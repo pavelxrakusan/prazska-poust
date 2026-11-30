@@ -2,6 +2,7 @@
 <html lang="cs">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' https://ryfhbzotchnirkbtslzf.supabase.co; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Pražská poušť — Modřany vs. Točná (1:1)</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <style>
@@ -494,7 +495,7 @@ body:not(.touch) button.b::after{bottom:3px}
 </div></div>
 
 <div id="obj"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==" crossorigin="anonymous"></script>
 <script>( function () {
 
 	class EffectComposer {
@@ -1494,6 +1495,7 @@ body:not(.touch) button.b::after{bottom:3px}
 } )();
 </script>
 <script>
+if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.body&&(document.body.innerHTML='')}}
 (function(){
 'use strict';
 var $=function(id){return document.getElementById(id);};
@@ -4462,14 +4464,15 @@ function saveGame(key){
 function loadGame(key){
   var raw=null,o;try{raw=localStorage.getItem(key||'pp_save')||localStorage.getItem('pp_auto');}catch(e){}
   if(!raw)return false;
-  try{o=JSON.parse(raw);}catch(e){return false;}
+  try{o=JSON.parse(raw);}catch(e){o=null;}
+  if(!o||typeof o!=='object'||!Array.isArray(o.fac)||o.fac.length<1||!Array.isArray(o.f)||!Array.isArray(o.sec)||o.sec.length<SECTORS.length||!Array.isArray(o.e)||!Array.isArray(o.dead)||!Array.isArray(o.base)||!Array.isArray(o.cam)||o.cam.length<4||typeof o.expl!=='string'||!isNum(o.credits&&o.credits[0])||!isNum(o.time)||(o.hero!==undefined&&!Array.isArray(o.hero))){msg('Uložená hra je poškozená',4500);return false;}
   if(o.win&&!sameWin(o.win)){rebootTo(o.win,{load:key||'pp_save',ws:'vlastni'});return false;}
   diff=o.diff||diff;menuFac=o.fac[0];newGame();
   FACT=o.fac;mission=o.mission||0;CAMPI=(o.camp!=null&&o.camp>=0&&CAMP)?o.camp:-1;missionT=o.missionT||0;airHold=o.airHold||0;wormK=mission===3?.45:1;
   ents.forEach(function(e){scene.remove(e.mesh);if(e.b)markDyn(e,-1);});ents=[];selection=[];
   fields.forEach(function(f){scene.remove(f.mesh);});fields=[];
   o.f.forEach(function(f){makeField(f[0],f[1],f[2]);fields[fields.length-1].amt=f[3];});
-  credits=o.credits;time=o.time;nextWorm=o.nextWorm;aiT=o.aiT;aiWave=o.aiWave;NEN=o.nen||1;DEAD=Array.isArray(o.tdead)?o.tdead:[false,false,false];if(o.hero)o.hero.forEach(function(q,i){if(HERO[i]){Object.assign(HERO[i],q);HERO[i].ent=null;if(!Array.isArray(HERO[i].tree)){HERO[i].tree=[];HERO[i].pts=Math.min(10,HERO[i].lvl);}heroRecalc(i);}});AIWV=o.aiw||[0,o.aiWave,o.aiWave];BASEP[0]=o.base[0];BASEP[1]=o.base[1];if(o.base[2])BASEP[2]=o.base[2];enemyRally=o.rally;ENR=o.enr||[null,o.rally,{x:0,z:0}];while(credits.length<3)credits.push(0);holdT=o.holdT||[0,0,0];
+  credits=o.credits;time=o.time;nextWorm=o.nextWorm;aiT=o.aiT;aiWave=o.aiWave;NEN=o.nen||1;DEAD=Array.isArray(o.tdead)?o.tdead:[false,false,false];if(o.hero)o.hero.forEach(function(q,i){var hc=heroClean(q);if(HERO[i]&&hc){Object.assign(HERO[i],hc);HERO[i].ent=null;if(!Array.isArray(HERO[i].tree)){HERO[i].tree=[];HERO[i].pts=Math.min(10,HERO[i].lvl);}heroRecalc(i);}});AIWV=o.aiw||[0,o.aiWave,o.aiWave];BASEP[0]=o.base[0];BASEP[1]=o.base[1];if(o.base[2])BASEP[2]=o.base[2];enemyRally=o.rally;ENR=o.enr||[null,o.rally,{x:0,z:0}];while(credits.length<3)credits.push(0);holdT=o.holdT||[0,0,0];
   SECTORS.forEach(function(S,i){S.owner=o.sec[i][0];S.cap=o.sec[i][1];S.contest=0;});paintOwn();
   LOADING=true;
   o.dead.forEach(function(i){if(BINFO[i]&&!BINFO[i].dead)destroyOSM(BINFO[i]);});
@@ -4494,7 +4497,7 @@ var FORUM={rows:null,err:'',reply:null,busy:false,kind:'pripominka'},FKIND={prip
 function fAgo(ts){var d=(Date.now()-new Date(ts).getTime())/1000;if(d<60)return 'teď';if(d<3600)return 'před '+Math.floor(d/60)+' min';if(d<86400)return 'před '+Math.floor(d/3600)+' h';var D=new Date(ts);return D.getDate()+'. '+(D.getMonth()+1)+'. '+D.getFullYear();}
 function forumLoad(){FORUM.err='';sbReq('/rest/v1/messages?select=id,user_id,nick,kind,body,reply_to,created_at&order=created_at.desc&limit=150').then(function(r){FORUM.rows=r||[];if(MTAB==='forum')renderForum();}).catch(function(e){FORUM.err=/Failed to fetch|NetworkError|Load failed/i.test(e.message)?'Vzkazy se teď nedají načíst – chybí připojení k internetu.':czErr(e.message);FORUM.rows=FORUM.rows||[];if(MTAB==='forum')renderForum();});}
 function fMsg(m,isRep){var mine=SB.s&&m.user_id===SB.s.uid;
-  return '<div class="fm'+(isRep?' rep':'')+'"><div class="fmh"><b>'+esc(m.nick)+'</b>'+(isRep?'':'<span class="fk k-'+m.kind+'">'+FKIND[m.kind]+'</span>')+'<span class="ft">'+fAgo(m.created_at)+'</span>'+(mine?'<button class="lnk" data-fdel="'+m.id+'">smazat</button>':'')+'</div><p>'+esc(m.body).replace(/\n/g,'<br>')+'</p>'+(isRep?'':'<button class="lnk" data-frep="'+m.id+'">Odpovědět</button>')+'</div>';}
+  return '<div class="fm'+(isRep?' rep':'')+'"><div class="fmh"><b>'+esc(m.nick)+'</b>'+(isRep?'':'<span class="fk k-'+esc(m.kind)+'">'+esc(FKIND[m.kind])+'</span>')+'<span class="ft">'+fAgo(m.created_at)+'</span>'+(mine?'<button class="lnk" data-fdel="'+esc(m.id)+'">smazat</button>':'')+'</div><p>'+esc(m.body).replace(/\n/g,'<br>')+'</p>'+(isRep?'':'<button class="lnk" data-frep="'+esc(m.id)+'">Odpovědět</button>')+'</div>';}
 function renderForum(){
   var h='';
   if(SB.s){var rp=FORUM.reply&&FORUM.rows?FORUM.rows.find(function(r){return r.id===FORUM.reply;}):null;
@@ -5349,7 +5352,7 @@ function aiSilo(mine){
 var WOX=0,WOZ=0,BOOT={};
 var WINS={klasik:['Klasický – Modřany a Točná',0,0],zbraslav:['Zbraslav a Točná',-1100,900],chuchle:['Chuchle a Modřany',-1200,-1300],libus:['Libuš a Písnice',1500,-1200],brezany:['Dolní Břežany a Točná',1500,1500]};
 function randWin(hw){var ax=268,az=173,M=hw-500,L=4000-hw;var x0=Math.max(-L,ax-M),x1=Math.min(L,ax+M),z0=Math.max(-L,az-M),z1=Math.min(L,az+M);return [Math.round((x0+Math.random()*(x1-x0))/10)*10,Math.round((z0+Math.random()*(z1-z0))/10)*10,hw];}
-function readBoot(){try{var m=/boot=([^&]+)/.exec(location.hash);if(m)BOOT=JSON.parse(decodeURIComponent(m[1]));}catch(_){BOOT={};}}
+function readBoot(){try{var m=/boot=([^&]+)/.exec(location.hash);if(m)BOOT=JSON.parse(decodeURIComponent(m[1]));if(!BOOT||typeof BOOT!=='object'||Array.isArray(BOOT))BOOT={};if(BOOT.load!==undefined&&BOOT.load!=='pp_save'&&BOOT.load!=='pp_auto')delete BOOT.load;}catch(_){BOOT={};}}
 function cropMap(d,cx,cz,HW){
   HW=HW||2000;if(d.half<=HW)return d;
   var G=d.grid,n8=d.n,c0=Math.round((cx+d.half-HW)/G),r0=Math.round((cz+d.half-HW)/G);
@@ -5753,7 +5756,26 @@ var CAMPD=[
 ];
 var CAMPI=-1,CAMP=null,campView=false;
 function campNew(fac){return {v:1,fac:fac,done:[],hero:{lvl:1,xp:0,pts:1,tree:[],gear:[0,0,0],kills:0},t:Date.now()};}
-function campLoad(){try{var r=localStorage.getItem('pp_camp');CAMP=r?JSON.parse(r):null;}catch(e){CAMP=null;}if(CAMP&&!Array.isArray(CAMP.done))CAMP=null;}
+function isNum(v){return typeof v==='number'&&isFinite(v);}
+function campValid(c){
+  if(!c||typeof c!=='object'||!Array.isArray(c.done)||!c.done.every(isNum))return false;
+  if(c.fac!=='pra'&&c.fac!=='poust')return false;
+  var h=c.hero;if(!h||typeof h!=='object'||!Array.isArray(h.tree)||!Array.isArray(h.gear))return false;
+  if(!isNum(h.lvl)||h.lvl<1||h.lvl>10)return false;
+  if(h.xp!==undefined&&!isNum(h.xp))return false;if(h.pts!==undefined&&!isNum(h.pts))return false;if(h.kills!==undefined&&!isNum(h.kills))return false;
+  if(!h.tree.every(isNum)||!h.gear.every(isNum))return false;
+  return true;
+}
+function heroClean(q){
+  if(!q||typeof q!=='object'||!isNum(q.lvl)||q.lvl<1||q.lvl>10)return null;
+  var r={lvl:Math.floor(q.lvl),xp:isNum(q.xp)?q.xp:0,pts:isNum(q.pts)?q.pts:0,resp:isNum(q.resp)?q.resp:0,rec:!!q.rec,kills:isNum(q.kills)?q.kills:0};
+  r.tree=Array.isArray(q.tree)?q.tree.filter(isNum):[];r.gear=Array.isArray(q.gear)?q.gear.filter(isNum).slice(0,3):[0,0,0];
+  while(r.gear.length<3)r.gear.push(0);
+  r.rk=Array.isArray(q.rk)&&q.rk.length===3&&q.rk.every(isNum)?q.rk.slice():[0,0,0];
+  r.cd=Array.isArray(q.cd)&&q.cd.length===3&&q.cd.every(isNum)?q.cd.slice():[0,0,0];
+  return r;
+}
+function campLoad(){try{var r=localStorage.getItem('pp_camp');CAMP=r?JSON.parse(r):null;}catch(e){CAMP=null;}if(!campValid(CAMP))CAMP=null;}
 function campSave(sync){if(!CAMP)return;CAMP.t=Date.now();try{localStorage.setItem('pp_camp',JSON.stringify(CAMP));}catch(e){}if(sync!==false)sbPush();}
 function campNext(){if(!CAMP)return 0;for(var i=0;i<CAMPD.length;i++)if(CAMP.done.indexOf(i)<0)return i;return CAMPD.length;}
 function campWin(i){var w=WINS[CAMPD[i].win]||WINS.klasik,hw=CAMPD[i].nen>1?3000:2000,L=4000-hw;return [Math.max(-L,Math.min(L,w[1])),Math.max(-L,Math.min(L,w[2])),hw];}
@@ -5817,7 +5839,7 @@ var SB={url:'https://ryfhbzotchnirkbtslzf.supabase.co',key:'sb_publishable_iEDV2
 var acctMode='log';
 try{SB.s=JSON.parse(localStorage.getItem('pp_sb')||'null');}catch(e){}
 function sbStore(){try{if(SB.s)localStorage.setItem('pp_sb',JSON.stringify(SB.s));else localStorage.removeItem('pp_sb');}catch(e){}}
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function sbReq(path,opt){
   opt=opt||{};var h={apikey:SB.key,'Content-Type':'application/json'};if(opt.auth&&SB.s)h.Authorization='Bearer '+SB.s.access_token;for(var k in opt.h)h[k]=opt.h[k];
   return fetch(SB.url+path,{method:opt.m||'GET',headers:h,body:opt.body?JSON.stringify(opt.body):undefined}).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null;}catch(e){}if(!r.ok){var m=(j&&(j.msg||j.error_description||j.message||j.error))||('HTTP '+r.status);throw new Error(m);}return j;});});
@@ -5856,6 +5878,7 @@ function sbPull(){
   return sbFresh().then(function(){return sbReq('/rest/v1/progress?select=nick,data,updated_at&user_id=eq.'+SB.s.uid,{auth:true});}).then(function(rows){
     var R=rows&&rows[0],rc=R&&R.data&&Array.isArray(R.data.done)?R.data:null;
     if(R&&R.nick&&!SB.s.nick){SB.s.nick=R.nick;sbStore();}
+    if(rc&&!campValid(rc))rc=null;
     if(rc&&(!CAMP||campScore(rc)>campScore(CAMP)||(campScore(rc)===campScore(CAMP)&&(rc.t||0)>(CAMP.t||0)))){CAMP=rc;campSave(false);SB.info='Postup načten z účtu.';}
     else if(CAMP){SB.info='Postup uložen do účtu.';return sbPush();}
     else SB.info='Účet je připravený. Začni kampaň.';
