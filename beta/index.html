@@ -1088,14 +1088,19 @@ function makeDetailTex(){
   var t=new THREE.DataTexture(data,N,N,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;
   return t;
 }
+// Vložení kódu za (nebo před) chunk Three.js; když chunk v r187 neexistuje nebo se nenahradí, console.error (test to zachytí).
+function chunkIns(src,name,code,before){
+  var inc='#include <'+name+'>';
+  if(!THREE.ShaderChunk[name]){console.error('chunk',name,'v Three.js neexistuje');return src;}
+  if(src.indexOf(inc)<0){console.error('chunk',name,'není ve shaderu, nahrazení se nepovedlo');return src;}
+  return src.replace(inc,function(){return before?code+'\n'+inc:inc+'\n'+code;});
+}
 function terrainDetail(mat){
   if(!DET)DET=makeDetailTex();
   fogPatch(mat,true);var prev=mat.onBeforeCompile;
   mat.onBeforeCompile=function(sh){
     prev(sh);sh.uniforms.detTex={value:DET};
-    sh.vertexShader='varying float vDd;varying float vSl;\n'+sh.vertexShader
-      .replace('#include <begin_vertex>','#include <begin_vertex>\nvSl=1.0-normal.y;')
-      .replace('#include <project_vertex>','#include <project_vertex>\nvDd=-mvPosition.z;');
+    sh.vertexShader=chunkIns(chunkIns('varying float vDd;varying float vSl;\n'+sh.vertexShader,'begin_vertex','vSl=1.0-normal.y;'),'project_vertex','vDd=-mvPosition.z;');
     var det=['float dd=max(vDd,0.0);',
       'float f1=1.0-smoothstep(120.0,650.0,dd);float f2=1.0-smoothstep(500.0,3200.0,dd);',
       'vec3 dn=texture2D(detTex,vFogW/6.5).rgb;vec3 dm=texture2D(detTex,vFogW/47.0+vec2(0.37)).rgb;vec3 dl=texture2D(detTex,vFogW/330.0+vec2(0.71)).rgb;',
@@ -1107,9 +1112,7 @@ function terrainDetail(mat){
       'float b0=texture2D(detTex,q2).g,bx=texture2D(detTex,q2+vec2(e,0.0)).g,bz=texture2D(detTex,q2+vec2(0.0,e)).g;',
       'float gx=(ax-a0)*2.0*f1+(bx-b0)*1.1*f2,gz=(az-a0)*2.0*f1+(bz-b0)*1.1*f2;',
       'vec3 nw=inverseTransformDirection(normal,viewMatrix);nw=normalize(nw+vec3(-gx,0.0,-gz));normal=normalize(transformDirection(nw,viewMatrix));}'].join('\n');
-    sh.fragmentShader='uniform sampler2D detTex;varying float vDd;varying float vSl;\n'+sh.fragmentShader
-      .replace('#include <map_fragment>','#include <map_fragment>\n'+det)
-      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+bump);
+    sh.fragmentShader=chunkIns(chunkIns('uniform sampler2D detTex;varying float vDd;varying float vSl;\n'+sh.fragmentShader,'map_fragment',det),'normal_fragment_maps',bump);
   };
   return mat;
 }
@@ -3081,8 +3084,8 @@ function fogInit(){
 function fogPatch(mat,own){
   mat.onBeforeCompile=function(sh){
     sh.uniforms.fogTex={value:fogTex};sh.uniforms.fogHalf={value:HALF};sh.uniforms.fogOff=FOGOFF;if(own)sh.uniforms.ownTex={value:ownTex};
-    sh.vertexShader='varying vec2 vFogW;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 fwp=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\nfwp=instanceMatrix*fwp;\n#endif\nfwp=modelMatrix*fwp;vFogW=fwp.xz;');
-    sh.fragmentShader='uniform sampler2D fogTex;uniform float fogHalf;uniform float fogOff;varying vec2 vFogW;\n'+(own?'uniform sampler2D ownTex;\n':'')+sh.fragmentShader.replace('#include <fog_fragment>','float fogv=max(fogOff,texture2D(fogTex,clamp((vFogW+fogHalf)/(2.0*fogHalf),0.0,1.0)).r);\ngl_FragColor.rgb=mix(gl_FragColor.rgb*vec3(0.16,0.13,0.1),gl_FragColor.rgb,fogv);\n'+(own?'vec4 owc=texture2D(ownTex,clamp((vFogW+fogHalf)/(2.0*fogHalf),0.0,1.0));gl_FragColor.rgb=mix(gl_FragColor.rgb,owc.rgb*(0.45+0.55*fogv),owc.a*.85);\n':'')+'#include <fog_fragment>');
+    sh.vertexShader=chunkIns('varying vec2 vFogW;\n'+sh.vertexShader,'project_vertex','vec4 fwp=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\nfwp=instanceMatrix*fwp;\n#endif\nfwp=modelMatrix*fwp;vFogW=fwp.xz;');
+    sh.fragmentShader=chunkIns('uniform sampler2D fogTex;uniform float fogHalf;uniform float fogOff;varying vec2 vFogW;\n'+(own?'uniform sampler2D ownTex;\n':'')+sh.fragmentShader,'fog_fragment','float fogv=max(fogOff,texture2D(fogTex,clamp((vFogW+fogHalf)/(2.0*fogHalf),0.0,1.0)).r);\ngl_FragColor.rgb=mix(gl_FragColor.rgb*vec3(0.16,0.13,0.1),gl_FragColor.rgb,fogv);\n'+(own?'vec4 owc=texture2D(ownTex,clamp((vFogW+fogHalf)/(2.0*fogHalf),0.0,1.0));gl_FragColor.rgb=mix(gl_FragColor.rgb,owc.rgb*(0.45+0.55*fogv),owc.a*.85);\n':''),true);
   };
   return mat;
 }
@@ -3369,10 +3372,8 @@ function waterPatch(m){
   var prev=m.onBeforeCompile;
   m.onBeforeCompile=function(sh){
     prev(sh);sh.uniforms.uWT=WT;
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(transformed,1.0)).xyz;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;uniform float uWT;')
-     .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nvec2 wq=vWp.xz;float wa=wq.x*.21+uWT*1.3,wb=wq.y*.17-uWT*1.1,wc=(wq.x+wq.y)*.33+uWT*1.9;vec3 wn=vec3(cos(wa)*.05+cos(wc)*.07,0.0,cos(wb)*.05+cos(wc)*.07);normal=normalize(normal+(viewMatrix*vec4(wn,0.0)).xyz*1.4);')
-     .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=0.92+0.07*(sin(vWp.x*.5+uWT*2.0)*sin(vWp.z*.43-uWT*1.6));');
+    sh.vertexShader=chunkIns(chunkIns(sh.vertexShader,'common','varying vec3 vWp;'),'begin_vertex','vWp=(modelMatrix*vec4(transformed,1.0)).xyz;');
+    sh.fragmentShader=chunkIns(chunkIns(chunkIns(sh.fragmentShader,'common','varying vec3 vWp;uniform float uWT;'),'normal_fragment_maps','vec2 wq=vWp.xz;float wa=wq.x*.21+uWT*1.3,wb=wq.y*.17-uWT*1.1,wc=(wq.x+wq.y)*.33+uWT*1.9;vec3 wn=vec3(cos(wa)*.05+cos(wc)*.07,0.0,cos(wb)*.05+cos(wc)*.07);normal=normalize(normal+(viewMatrix*vec4(wn,0.0)).xyz*1.4);'),'color_fragment','diffuseColor.rgb*=0.92+0.07*(sin(vWp.x*.5+uWT*2.0)*sin(vWp.z*.43-uWT*1.6));');
   };
   return m;
 }
@@ -3803,7 +3804,7 @@ var LITTEX=(function(){
 function nightWindows(mat){
   var prev=mat.onBeforeCompile;
   mat.onBeforeCompile=function(sh){prev(sh);sh.uniforms.litTex={value:LITTEX};sh.uniforms.uNight=NIGHTU;
-    sh.fragmentShader='uniform sampler2D litTex;uniform float uNight;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=texture2D(litTex,vMapUv*0.125).rgb*uNight*1.5;');};
+    sh.fragmentShader=chunkIns('uniform sampler2D litTex;uniform float uNight;\n'+sh.fragmentShader,'emissivemap_fragment','totalEmissiveRadiance+=texture2D(litTex,vMapUv*0.125).rgb*uNight*1.5;');};
   return mat;
 }
 var LAMPS=null;
@@ -3871,7 +3872,7 @@ function visFrame(rdt){
 // ---------- rim světlo na jednotkách ----------
 (function(){
   UMAT.onBeforeCompile=function(sh){
-    sh.fragmentShader=sh.fragmentShader.replace('#include <tonemapping_fragment>','float rimf=pow(1.0-clamp(dot(normalize(vViewPosition),normal),0.0,1.0),2.6);gl_FragColor.rgb+=rimf*vec3(1.0,0.74,0.42)*0.30;\n#include <tonemapping_fragment>');
+    sh.fragmentShader=chunkIns(sh.fragmentShader,'tonemapping_fragment','float rimf=pow(1.0-clamp(dot(normalize(vViewPosition),normal),0.0,1.0),2.6);gl_FragColor.rgb+=rimf*vec3(1.0,0.74,0.42)*0.30;',true);
   };
   UMAT.roughness=.5;UMAT.metalness=.26;UMAT.needsUpdate=true;
 })();

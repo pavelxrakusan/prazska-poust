@@ -108,6 +108,16 @@ FRAME_INFO_JS = """async ()=>{
 }"""
 
 
+SCENE_DIAG_JS = """()=>{const d=window.__dbg;if(!d||!d.scene)return null;
+  const sc=d.scene,cam=d.camera,r={mesh:0,instanced:0,points:0,sprite:0,other:0,cast:0,transpDouble:0,multiMat:0,culledOff:0,calls:d.renderer.info.render.calls,tris:d.renderer.info.render.triangles,progs:d.renderer.info.programs.length,mats:{}};
+  sc.traverse(o=>{let v=true;for(let p=o;p;p=p.parent)if(!p.visible){v=false;break;}if(!v)return;
+    if(o.isInstancedMesh)r.instanced++;else if(o.isMesh)r.mesh++;else if(o.isPoints)r.points++;else if(o.isSprite)r.sprite++;else return;
+    if(o.castShadow)r.cast++;if(o.frustumCulled===false)r.culledOff++;
+    const ms=Array.isArray(o.material)?o.material:[o.material];if(ms.length>1)r.multiMat++;
+    ms.forEach(m=>{if(m.transparent&&m.side===2)r.transpDouble++;r.mats[m.type]=(r.mats[m.type]||0)+1;});});
+  return r;}"""
+
+
 def perf_check(page, perf):
     """Porovná výkon s tests/perf_baseline.json. Draw cally a trojúhelníky +15 % = chyba, čas simulace 2× = varování."""
     base = json.load(open(PERF_BASE, encoding='utf-8')) if os.path.exists(PERF_BASE) else {}
@@ -130,7 +140,7 @@ NOGL2_JS = ("(()=>{const o=HTMLCanvasElement.prototype.getContext;"
             "HTMLCanvasElement.prototype.getContext=function(t,...a){if(t==='webgl2')return null;return o.call(this,t,...a)};})();")
 
 
-def beta_checks(b, pg, url):
+def beta_checks(b, pg, url, errs):
     """Jen beta: (1) bez WebGL2 se zobrazí hláška a hra nenastartuje, (2) uložená hra z ostré verze se v betě načte."""
     ok = True
     # (1) bez WebGL2
@@ -143,10 +153,14 @@ def beta_checks(b, pg, url):
     print('bez WebGL2:', txt)
     ok &= txt.startswith('Tvůj prohlížeč nepodporuje WebGL2.') and 'původní verzi' in txt
     ok &= p2.evaluate("!window.__game") is True
+    href = p2.evaluate("(()=>{const a=document.querySelector('#nogl2 a');return a?a.getAttribute('href'):null})()")
+    print('odkaz na ostrou verzi:', href); ok &= href == '../'
     p2.close()
     # (2) save vyrobený ostrou verzí (stejný origin = sdílený localStorage)
     p3 = pg.context.new_page()
     p3.add_init_script(SEED_JS)
+    p3.on('pageerror', lambda e: errs.append('ostrá verze: ' + str(e)))
+    p3.on('console', lambda m: errs.append('ostrá verze console.error: ' + m.text) if m.type == 'error' else None)
     p3.route(BASE + '**', serve)
     p3.set_default_timeout(120000)
     p3.goto(BASE + 'index.html')
@@ -177,6 +191,8 @@ def run():
         # chyby vždy; u bety i varování Three.js o zastaralém API (text začíná „THREE.“)
         if m.type == 'error':
             errs.append('console.error: ' + m.text); print('console.error:', m.text[:1500])
+        elif BETA and ('WebGL:' in m.text or 'GL_INVALID' in m.text):
+            errs.append('console.%s (WebGL): ' % m.type + m.text); print('console.%s (WebGL):' % m.type, m.text[:600])
         elif BETA and m.type == 'warning' and 'THREE.' in m.text:
             errs.append('console.warning: ' + m.text); print('console.warning:', m.text[:600])
     with sync_playwright() as p:
@@ -190,7 +206,7 @@ def run():
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('console', on_console)
         if BETA:
-            ok &= beta_checks(b, pg, url)
+            ok &= beta_checks(b, pg, url, errs)
         pg.goto(url)
         wait_js(pg, "document.getElementById('go').disabled===false", 180)
         pg.screenshot(path=f'{OUT}/01_menu.png')
@@ -200,6 +216,9 @@ def run():
           const HS=g.HERO[0];HS.rec=true;const h=g.spawn('hero',0,hq.x+30,hq.z+25);g.setSel([h]);
           g.heroXP(0,1500);const L=['A1','B1','C1','A2'].map(id=>g.treeLearn(0,id));g.heroGear(0,1);
           return {lvl:HS.lvl,learned:L,tree:HS.tree,hp:Math.round(h.maxhp)};}""")
+        if BETA:  # kompilace všech programů: chyba shaderu přijde jako console.error ('THREE.WebGLProgram: Shader Error')
+            pg.evaluate("()=>{const d=window.__dbg;d.renderer.compile(d.scene,d.camera)}")
+            print('renderer.compile(scene, camera) proběhl')
         print('velitel:', json.dumps(r, ensure_ascii=False))
         ok &= all(r['learned'])
         pg.keyboard.press('KeyK'); pg.wait_for_timeout(500); pg.screenshot(path=f'{OUT}/02_strom.png')
@@ -211,6 +230,8 @@ def run():
         pg.screenshot(path=f'{OUT}/03_bitva.png')
         ri = pg.evaluate(FRAME_INFO_JS)
         perf = {'calls': ri['calls'], 'tris': ri['tris'], 'sim_ms': sim_ms, 'ents': ri['ents'], 'seed': SEED}
+        if BETA:  # diagnostika draw callů: co je ve scéně viditelné a ve frustu (jen výpis, nic netvrdí)
+            print('scéna:', json.dumps(pg.evaluate(SCENE_DIAG_JS), ensure_ascii=False))
         print('výkon:', json.dumps(perf))
         ok &= perf_check(PAGE, perf)
         if QUICK:
