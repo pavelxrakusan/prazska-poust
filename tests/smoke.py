@@ -125,18 +125,72 @@ def perf_check(page, perf):
     return ok
 
 
+BETA = PAGE.replace(os.sep, '/').startswith('beta/')
+NOGL2_JS = ("(()=>{const o=HTMLCanvasElement.prototype.getContext;"
+            "HTMLCanvasElement.prototype.getContext=function(t,...a){if(t==='webgl2')return null;return o.call(this,t,...a)};})();")
+
+
+def beta_checks(b, pg, url):
+    """Jen beta: (1) bez WebGL2 se zobrazí hláška a hra nenastartuje, (2) uložená hra z ostré verze se v betě načte."""
+    ok = True
+    # (1) bez WebGL2
+    p2 = b.new_page(viewport={'width': 1000, 'height': 600})
+    p2.add_init_script(NOGL2_JS)
+    p2.route(BASE + '**', serve)
+    p2.goto(url)
+    wait_js(p2, "document.getElementById('nogl2')", 60)
+    txt = p2.evaluate("document.getElementById('nogl2').textContent")
+    print('bez WebGL2:', txt)
+    ok &= txt.startswith('Tvůj prohlížeč nepodporuje WebGL2.') and 'původní verzi' in txt
+    ok &= p2.evaluate("!window.__game") is True
+    p2.close()
+    # (2) save vyrobený ostrou verzí (stejný origin = sdílený localStorage)
+    p3 = pg.context.new_page()
+    p3.add_init_script(SEED_JS)
+    p3.route(BASE + '**', serve)
+    p3.set_default_timeout(120000)
+    p3.goto(BASE + 'index.html')
+    wait_js(p3, "document.getElementById('go').disabled===false", 180)
+    click(p3, '#mnav [data-tab=skirm]'); click(p3, '#go')
+    wait_js(p3, "window.__game&&window.__game.state==='play'&&window.__game.ents.length>5", 180)
+    saved = p3.evaluate("()=>{const r=window.__game.saveGame('pp_save');return r&&!!localStorage.getItem('pp_save')}")
+    p3.close()
+    print('save z ostré verze vytvořen:', saved); ok &= bool(saved)
+    pg.goto(url)
+    wait_js(pg, "document.getElementById('go').disabled===false", 180)
+    click(pg, '#ld')
+    try:
+        wait_js(pg, "window.__game&&window.__game.state==='play'", 90)  # save z jiného výseku mapy přenačte stránku
+    except TimeoutError:
+        print('diagnostika:', pg.evaluate("()=>({hash:location.hash,ms:document.getElementById('ms').textContent,go:document.getElementById('go').textContent,st:window.__game&&window.__game.state})"))
+        raise
+    n = pg.evaluate("window.__game.ents.filter(e=>!e.dead).length")
+    print('cizí save načten v betě, jednotek:', n); ok &= n > 5
+    pg.evaluate("localStorage.removeItem('pp_save');localStorage.removeItem('pp_auto')")
+    return ok
+
+
 def run():
     url = BASE + TEST.replace(os.sep, '/')
     errs = []; ok = True
+    def on_console(m):
+        # chyby vždy; u bety i varování Three.js o zastaralém API (text začíná „THREE.“)
+        if m.type == 'error':
+            errs.append('console.error: ' + m.text); print('console.error:', m.text[:1500])
+        elif BETA and m.type == 'warning' and 'THREE.' in m.text:
+            errs.append('console.warning: ' + m.text); print('console.warning:', m.text[:600])
     with sync_playwright() as p:
         b = p.chromium.launch(headless='--headed' not in sys.argv, executable_path=os.environ.get('CHROME') or None, args=os.environ.get('CHROME_ARGS','').split() or None)
-        pg = b.new_page(viewport={'width': 1440, 'height': 860})
+        ctx = b.new_context(viewport={'width': 1440, 'height': 860})   # explicitní kontext: stránky v něm sdílejí localStorage
+        pg = ctx.new_page()
         pg.add_init_script(SEED_JS)
         pg.add_init_script(GL_COUNTER_JS)
         pg.route(BASE + '**', serve)
         pg.set_default_timeout(120000)  # softwarové WebGL v Dockeru: snímky a akce čekají na pomalé framy
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.on('console', lambda m: errs.append('console.error: ' + m.text) if m.type == 'error' else None)
+        pg.on('console', on_console)
+        if BETA:
+            ok &= beta_checks(b, pg, url)
         pg.goto(url)
         wait_js(pg, "document.getElementById('go').disabled===false", 180)
         pg.screenshot(path=f'{OUT}/01_menu.png')
