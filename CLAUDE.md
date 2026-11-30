@@ -62,6 +62,7 @@ docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/all.p
 docker compose -f docker/compose.yml -p pp-dev stop                               # zastavení, nic nemaže
 python3 tests/test_guard.py                                                       # hlídač hranic (na Macu)
 ```
+- Když `docker` hlásí `~/.docker/config.json: operation not permitted` nebo nedosáhne na socket, příkaz běžel v sandboxu: pracovní složka není kořen projektu nebo před `docker` něco stojí. Nejdřív samostatně `cd /Users/pavelrakusan/projects/prazska-poust`, pak příkaz znovu.
 - `tests/all.py`: lint + smoke pro `index.html` a (pokud existuje) `beta/index.html`, na konci `CELKEM: OK/SELHALO`. Volby `--fast` (rychlý smoke), `--page <stránka>`.
 - `tests/lint.py`: ESLint nad scripty vytaženými ze stránky (čísla řádků sedí s HTML). Hlídá kolize jmen, lokální `H`, nedefinované proměnné, `eval`. Staré nálezy jsou v `tests/lint_baseline.json`, selže jen na nových.
 - Po každé úpravě HTML běží hook `.claude/hooks/check_game.py` (< 1 s): lokální `H`, nové duplicitní deklarace, háčky, ochrana `damage()`.
