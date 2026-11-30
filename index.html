@@ -339,6 +339,26 @@ body.inmenu #top,body.inmenu #panel,body.inmenu #mini,body.inmenu #minifr,body.i
 .mn:focus-visible,.cta:focus-visible{outline:2px solid var(--tl);outline-offset:2px}
 #mstat{font-family:var(--hf);font-size:11px;letter-spacing:.12em;color:var(--tl);min-height:14px}
 #mstat:not(:empty)::before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--tl);box-shadow:0 0 8px var(--tl);animation:pwb 1s infinite}
+#mb .fform{border:1px solid var(--lnd);padding:10px 12px;margin-bottom:14px;background:rgba(255,236,200,.05)}
+#mb .fkinds{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#mb .fkinds .tb{padding:6px 10px;font-size:11.5px}
+#mb textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;background:#3a2716;color:#fff3dc;border:1px solid #c9a165;padding:8px;resize:vertical}
+#mb .fsend{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:12.5px;color:var(--mut)}
+#mb .frto{font-size:13px;margin-bottom:6px}
+#mb .fm{padding:10px 0 10px 12px;border-left:2px solid var(--lnd);margin-bottom:8px}
+#mb .fm.rep{margin-left:22px;border-left-color:rgba(61,230,211,.45);padding-top:4px}
+#mb .fmh{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;font-size:13px}#mb .fmh b{color:#fff}
+#mb .fk{font-family:var(--hf);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;padding:2px 6px;border:1px solid var(--lnd)}
+#mb .fk.k-chyba{border-color:#ff8a6a;color:#ffb39d}#mb .fk.k-napad{border-color:var(--tl);color:#9ff3e9}#mb .fk.k-pripominka{border-color:#ffd65a;color:#ffe29a}
+#mb .ft{font-size:12px;opacity:.6}
+#mb .fm p{margin:4px 0;font-size:14px;line-height:1.5;word-wrap:break-word}
+#mb .fm .lnk{font-size:12px}
+#optp .vols{margin-bottom:10px}
+.vrow{display:grid;grid-template-columns:96px 1fr 30px;align-items:center;gap:8px;margin:4px 0;font-size:12.5px;color:var(--sand)}
+.vrow b{font-family:var(--hf);font-size:11px;text-align:right;color:#fff}
+.vrow input{width:100%;accent-color:var(--tl)}
+#mb .vrow{grid-template-columns:130px 1fr 36px;font-size:14px;margin:8px 0}
+#mb .sth{margin:14px 0 6px;font-family:var(--hf);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--mut)}
+#mb .stog{display:grid;grid-template-columns:1fr 1fr;gap:6px}#mb .stog .tb{padding:9px;font-size:12px}
 #mside .src a.fc4{display:inline-block;margin-bottom:6px;font-family:var(--hf);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--sand);text-decoration:none;opacity:1}#mside .src a.fc4:hover{color:var(--tl)}
 #mb .mcopy{display:none;margin-top:18px;font-size:12px;opacity:.6}#mb .mcopy a{color:inherit}
 #mside .src{margin-top:auto;font-size:10.5px;line-height:1.5;opacity:.55}
@@ -429,7 +449,7 @@ body:not(.touch) button.b::after{bottom:3px}
   <div style="flex:1"></div>
   <div class="hg"><span class="sp"><button class="tb on" data-sp="1">1×</button><button class="tb" data-sp="2">2×</button><button class="tb" data-sp="4">4×</button></span><button class="tb" id="gear" title="Nastavení"></button><button class="tb" id="menuBtn">Menu</button></div>
 </div>
-<div id="optp"><div class="og"><button class="tb on" id="shbtn">Stíny</button><button class="tb on" id="fxbtn">Efekty</button><button class="tb on" id="sndbtn">Zvuk</button><button class="tb on" id="musbtn">Hudba</button><button class="tb on" id="voicebtn">Hlas velitele</button><button class="tb" id="fsbtn">Celá obrazovka (F)</button><button class="tb on" id="edgebtn">Posun myší u okraje</button><button class="tb" id="helpbtn">Nápověda (F1)</button></div><span class="hint">WASD – posun · Q/E – otáčení · kolečko – zoom<br>pravé tl. / Ctrl+klik – příkaz · Shift+pravé – útok na cestě<br>Shift+číslo – uložit skupinu · číslo – vyvolat · dvojitý stisk – zacentrovat<br>Mezerník – pauza · H – základna · M – menu</span></div>
+<div id="optp"><div class="vols" id="optvol"></div><div class="og"><button class="tb on" id="shbtn">Stíny</button><button class="tb on" id="fxbtn">Efekty</button><button class="tb on" id="sndbtn">Zvuk</button><button class="tb on" id="musbtn">Hudba</button><button class="tb on" id="voicebtn">Hlas velitele</button><button class="tb" id="fsbtn">Celá obrazovka (F)</button><button class="tb on" id="edgebtn">Posun myší u okraje</button><button class="tb" id="helpbtn">Nápověda (F1)</button></div><span class="hint">WASD – posun · Q/E – otáčení · kolečko – zoom<br>pravé tl. / Ctrl+klik – příkaz · Shift+pravé – útok na cestě<br>Shift+číslo – uložit skupinu · číslo – vyvolat · dvojitý stisk – zacentrovat<br>Mezerník – pauza · H – základna · M – menu</span></div>
 <div id="banner"></div>
 <div id="nflash"></div><div id="grpbar"></div>
 <div id="htree"><div class="tbox"></div></div>
@@ -459,6 +479,8 @@ body:not(.touch) button.b::after{bottom:3px}
    <button class="mn" id="ld">Načíst hru<small>uložená bitva</small></button>
    <button class="mn" id="sv">Uložit hru<small>rozehraná bitva</small></button>
    <button class="mn" data-tab="help">Jak hrát<small>pravidla a ovládání</small></button>
+   <button class="mn" data-tab="forum">Vzkazy<small>připomínky, chyby, nápady</small></button>
+   <button class="mn" data-tab="set">Nastavení<small>zvuk, grafika, ovládání</small></button>
   </nav>
   <div id="mstat"></div>
   <div class="src"><a class="fc4" href="https://fourcorners.cz/" target="_blank" rel="noopener">© 2026 FourCorners</a><br>Mapa © přispěvatelé OpenStreetMap (ODbL)<br>Výškopis DMR 5G © ČÚZK (CC BY 4.0)</div>
@@ -1690,15 +1712,19 @@ function renderFrame(){
 
 // ================= zvuk (WebAudio – vše se generuje za běhu, žádné soubory) =================
 var AU={ctx:null,on:true,mus:true,last:{},inten:0,alertT:0,musOn:false,drums:false,beat:0,nextBeat:0,chord:0,chordT:0,melT:0,prev:{}};
-try{if(localStorage.getItem('pp_snd')==='0')AU.on=false;if(localStorage.getItem('pp_mus')==='0')AU.mus=false;}catch(_){}
+AU.vol={m:.85,s:1,mu:.55,v:.9};
+try{if(localStorage.getItem('pp_snd')==='0')AU.on=false;if(localStorage.getItem('pp_mus')==='0')AU.mus=false;var _v=JSON.parse(localStorage.getItem('pp_vol')||'null');if(_v)for(var _k in AU.vol)if(typeof _v[_k]==='number')AU.vol[_k]=Math.max(0,Math.min(1,_v[_k]));}catch(_){}
+function auApplyVol(){if(!AU.ctx)return;var t=AU.ctx.currentTime;AU.master.gain.setTargetAtTime(AU.vol.m,t,.05);AU.sfx.gain.setTargetAtTime(AU.on?AU.vol.s:0,t,.05);}
+function auSetVol(k,v){AU.vol[k]=v;try{localStorage.setItem('pp_vol',JSON.stringify(AU.vol));}catch(_){}auApplyVol();}
 function auNoise(sec,brown){
   var c=AU.ctx,n=Math.floor(c.sampleRate*sec),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0),l=0;
   for(var i=0;i<n;i++){var w=Math.random()*2-1;if(brown){l=(l+.02*w)/1.02;d[i]=l*3.5;}else d[i]=w;}
   return b;
 }
-function auImpulse(sec,decay){
-  var c=AU.ctx,n=Math.floor(c.sampleRate*sec),b=c.createBuffer(2,n,c.sampleRate);
-  for(var ch=0;ch<2;ch++){var d=b.getChannelData(ch);for(var i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,decay);}
+function auImpulse(sec,decay,dark,pre){
+  var c=AU.ctx,n=Math.floor(c.sampleRate*sec),b=c.createBuffer(2,n,c.sampleRate),p0=Math.floor(c.sampleRate*(pre||0));
+  for(var ch=0;ch<2;ch++){var d=b.getChannelData(ch),l=0;for(var i=0;i<n;i++){if(i<p0){d[i]=0;continue;}var w=Math.random()*2-1,k=dark?Math.max(.04,.6-dark*(i/n)):1;l+=k*(w-l);d[i]=l*Math.pow(1-i/n,decay)*(dark?1.8:1);}
+    }
   return b;
 }
 function auInit(){
@@ -1706,12 +1732,16 @@ function auInit(){
   var C=window.AudioContext||window.webkitAudioContext;if(!C)return;
   var c;try{c=AU.ctx=new C();}catch(e){return;}
   AU.comp=c.createDynamicsCompressor();AU.comp.threshold.value=-16;AU.comp.ratio.value=5;AU.comp.attack.value=.004;AU.comp.release.value=.2;AU.comp.connect(c.destination);
-  AU.master=c.createGain();AU.master.gain.value=.9;AU.master.connect(AU.comp);
-  AU.sfx=c.createGain();AU.sfx.gain.value=AU.on?1:0;AU.sfx.connect(AU.master);
-  AU.musG=c.createGain();AU.musG.gain.value=AU.mus?.3:0;AU.musG.connect(AU.master);
+  AU.lim=c.createDynamicsCompressor();AU.lim.threshold.value=-3;AU.lim.knee.value=0;AU.lim.ratio.value=20;AU.lim.attack.value=.001;AU.lim.release.value=.08;
+  AU.comp.disconnect();AU.comp.connect(AU.lim);AU.lim.connect(c.destination);
+  AU.master=c.createGain();AU.master.gain.value=AU.vol.m;AU.master.connect(AU.comp);
+  AU.sfx=c.createGain();AU.sfx.gain.value=AU.on?AU.vol.s:0;AU.sfx.connect(AU.master);
+  AU.duck=c.createGain();AU.duck.gain.value=1;AU.duck.connect(AU.master);
+  AU.musG=c.createGain();AU.musG.gain.value=0;AU.musG.connect(AU.duck);
   AU.nz=auNoise(2,false);AU.br=auNoise(5,true);
-  AU.rev=c.createConvolver();AU.rev.buffer=auImpulse(2.8,2.4);AU.revG=c.createGain();AU.revG.gain.value=.5;AU.rev.connect(AU.revG);AU.revG.connect(AU.master);
-  AU.sfxRev=c.createGain();AU.sfxRev.gain.value=.5;AU.sfxRev.connect(AU.rev);
+  AU.rev=c.createConvolver();AU.rev.buffer=auImpulse(3.2,2.2,.5,.02);AU.revG=c.createGain();AU.revG.gain.value=.45;AU.rev.connect(AU.revG);AU.revG.connect(AU.duck);
+  AU.srev=c.createConvolver();AU.srev.buffer=auImpulse(1.4,3.4,.9,.035);AU.srevG=c.createGain();AU.srevG.gain.value=.6;AU.srev.connect(AU.srevG);AU.srevG.connect(AU.sfx);
+  AU.sfxRev=c.createGain();AU.sfxRev.gain.value=.55;AU.sfxRev.connect(AU.srev);
   AU.musRev=c.createGain();AU.musRev.gain.value=1;AU.musRev.connect(AU.rev);
   auAmbient();
   document.addEventListener('visibilitychange',function(){if(!AU.ctx)return;if(document.hidden)AU.ctx.suspend();else AU.ctx.resume();});
@@ -1719,7 +1749,8 @@ function auInit(){
 function auSrc(buf,loop){var s=AU.ctx.createBufferSource();s.buffer=buf;s.loop=!!loop;return s;}
 function auOut(sp,vol,rev){
   var c=AU.ctx,g=c.createGain();g.gain.value=vol;var node=g;
-  if(c.createStereoPanner&&sp){var p=c.createStereoPanner();p.pan.value=sp.p;g.connect(p);node=p;}
+  if(sp){var lp=c.createBiquadFilter();lp.type='lowpass';lp.Q.value=.5;lp.frequency.value=700+17000*Math.pow(sp.v,1.3);node.connect(lp);node=lp;if(sp.v<.5)rev=Math.max(rev||0,.12+.35*(1-sp.v));}
+  if(c.createStereoPanner&&sp){var p=c.createStereoPanner();p.pan.value=sp.p;node.connect(p);node=p;}
   node.connect(AU.sfx);if(rev){var r=c.createGain();r.gain.value=rev;node.connect(r);r.connect(AU.sfxRev);}
   return g;
 }
@@ -1739,21 +1770,33 @@ function auSpat(x,z){
   if(v<.035)return null;
   return {v:v,p:cl((dx*Math.cos(cam.yaw)-dz*Math.sin(cam.yaw))/(ref*1.5),-1,1)};
 }
+function rv(a){return 1-a+Math.random()*2*a;}
 function auCool(k,ms){var n=performance.now();if(n-(AU.last[k]||0)<ms)return false;AU.last[k]=n;return true;}
 function auReady(){return AU.ctx&&AU.on&&AU.ctx.state==='running';}
 function auHeat(v){AU.inten=Math.min(1,AU.inten+v);}
 
 function auShot(u,w){
-  if(w==='hero'||w==='hero2'||w==='hero3')w='rifle';
+  if(w==='hero'||w==='hero2'||w==='hero3')w=w==='hero3'?'rocket':'rifle';
   if(!auReady()||(u.team>0&&!visNow(u.x,u.z)))return;
   var s=auSpat(u.x,u.z);if(!s)return;auHeat(w==='arty'||w==='cannon'?.03:.008);
-  var c=AU.ctx,t=c.currentTime+.005,o,v=s.v;
-  if(w==='rifle'){if(!auCool('rf',38))return;o=auOut(s,1);auBurst(o,t,.08,'bandpass',2400,1500,.9,.26*v,.002);auTone(o,t,200,80,.06,.12*v,'triangle');}
-  else if(w==='mg'){if(!auCool('mg',30))return;o=auOut(s,1);auBurst(o,t,.06,'bandpass',1700,1100,.8,.27*v,.002);auTone(o,t,150,70,.05,.14*v,'square');}
-  else if(w==='cannon'){if(!auCool('cn',60))return;o=auOut(s,1,.25);auTone(o,t,120,36,.32,.62*v,'sine');auBurst(o,t,.38,'lowpass',1800,200,.7,.42*v,.002);auBurst(o,t,.05,'highpass',3000,3000,.7,.3*v,.001);}
-  else if(w==='arty'){if(!auCool('ar',90))return;o=auOut(s,1,.5);auTone(o,t,78,24,.55,.78*v,'sine');auBurst(o,t,.7,'lowpass',900,120,.6,.5*v,.003,true);}
-  else if(w==='aa'){if(!auCool('aa',70))return;o=auOut(s,1);auBurst(o,t,.35,'bandpass',900,3200,1.2,.22*v,.01);auTone(o,t,300,120,.2,.08*v,'sawtooth');}
-  else{if(!auCool('rk',80))return;o=auOut(s,1,.2);auBurst(o,t,.55,'bandpass',500,2600,1,.3*v,.015);auTone(o,t,130,60,.35,.24*v,'sawtooth');}
+  var c=AU.ctx,t=c.currentTime+.005,o,v=s.v,p=rv(.08),q=rv(.15);
+  if(w==='rifle'){if(!auCool('rf',38))return;o=auOut(s,1,.18);
+    auBurst(o,t,.018,'highpass',4200*p,4200*p,.7,.22*v*q,.0008);          // prásknutí
+    auBurst(o,t+.002,.09,'bandpass',1900*p,900*p,1.1,.24*v*q,.002);       // tělo výstřelu
+    auTone(o,t,170*p,70,.07,.13*v*q,'triangle');}                          // úder
+  else if(w==='mg'){if(!auCool('mg',30))return;o=auOut(s,1,.15);
+    auBurst(o,t,.014,'highpass',3200*p,3200*p,.7,.18*v*q,.0008);
+    auBurst(o,t+.002,.07,'bandpass',1300*p,750*p,1,.25*v*q,.002);auTone(o,t,120*p,55,.06,.16*v*q,'square');}
+  else if(w==='cannon'){if(!auCool('cn',60))return;o=auOut(s,1,.35);
+    auBurst(o,t,.03,'highpass',2600,2600,.7,.3*v,.0008);
+    auTone(o,t,110*p,32,.4,.7*v,'sine');auBurst(o,t,.45,'lowpass',2000*p,180,.7,.45*v,.002);
+    auTone(o,t+.01,640*p,600*p,.25,.025*v,'triangle',.002);}               // kovový dozvuk hlavně
+  else if(w==='arty'){if(!auCool('ar',90))return;o=auOut(s,1,.55);
+    auTone(o,t,72*p,22,.7,.85*v,'sine');auBurst(o,t,.8,'lowpass',1000*p,110,.6,.55*v,.003,true);auBurst(o,t,.04,'highpass',2000,2000,.7,.25*v,.001);}
+  else if(w==='aa'){if(!auCool('aa',70))return;o=auOut(s,1,.2);
+    auBurst(o,t,.02,'highpass',3500,3500,.7,.18*v,.001);auBurst(o,t,.4,'bandpass',800*p,3400*p,1.3,.22*v,.012);auTone(o,t,300*p,110,.22,.07*v,'sawtooth');}
+  else{if(!auCool('rk',80))return;o=auOut(s,1,.25);                        // raketa: odpal + syčení motoru
+    auBurst(o,t,.05,'lowpass',900,300,.7,.3*v,.002);auBurst(o,t+.02,.6,'bandpass',600*p,3000*p,.9,.28*v,.03);auTone(o,t,140*p,60,.35,.18*v,'sawtooth');}
 }
 function auBoom(x,z,size,sand){
   if(!auReady())return;
@@ -1762,10 +1805,12 @@ function auBoom(x,z,size,sand){
   var f=cl(size/12,.12,1.6);if(!auCool('bm'+(f>.5?1:0),f>.5?50:55))return;
   auHeat(.02+f*.05);
   var c=AU.ctx,t=c.currentTime+.005,v=s.v,dur=.45+f*1.3,o=auOut(s,1,f>.4?.5:.15);
-  auBurst(o,t,dur,'lowpass',700+f*1900,80,.8,(.28+f*.5)*v,.003);
-  auTone(o,t,95,26,dur*.85,(.25+f*.6)*v,'sine');
-  auBurst(o,t,.09,'highpass',2500,2500,.7,.32*v,.001);
-  if(f>.45)auBurst(o,t+.12,dur*1.2,'lowpass',380,70,.6,.4*v,.1,true);
+  var p=rv(.1);
+  auBurst(o,t,.03,'highpass',2800*p,2800*p,.7,.34*v,.0008);
+  auBurst(o,t,dur,'lowpass',(700+f*1900)*p,80,.8,(.3+f*.5)*v,.003);
+  auTone(o,t,90*p,24,dur*.9,(.28+f*.65)*v,'sine');
+  if(f>.45){auBurst(o,t+.12,dur*1.3,'lowpass',380,60,.6,.42*v,.1,true);
+    for(var k=0;k<5+f*6;k++)auBurst(o,t+.15+Math.random()*dur*.9,.05,'bandpass',900+Math.random()*2200,700,1.4,.07*v*Math.random(),.002);} // padající trosky
 }
 function auCollapse(x,z,r){
   if(!auReady())return;var s=auSpat(x,z);if(!s)return;
@@ -1779,9 +1824,22 @@ function auWorm(erupt){
   auBurst(o,t,erupt?2.6:1.6,'lowpass',240,50,.7,erupt?.95:.55,.15,true);auTone(o,t,erupt?48:36,erupt?22:26,erupt?2.4:1.4,erupt?.7:.4,'sine',.1);
   if(erupt)auBurst(o,t+.05,1.2,'bandpass',900,200,.8,.35,.02);
 }
-function auClick(){if(!auReady()||!auCool('ck',25))return;var o=auOut(null,1);auTone(o,AU.ctx.currentTime,1500,950,.04,.06,'sine');}
-function auSel(){if(!auReady()||!auCool('sl',60))return;var o=auOut(null,1);auTone(o,AU.ctx.currentTime,820,980,.035,.045,'triangle');}
-function auCmd(){if(!auReady()||!auCool('cm',90))return;var c=AU.ctx,t=c.currentTime,o=auOut(null,1);auBurst(o,t,.07,'bandpass',1600,1200,2,.07,.003);auTone(o,t+.03,1100,1300,.05,.04,'square');}
+function auClick(){if(!auReady()||!auCool('ck',25))return;var o=auOut(null,1);auTone(o,AU.ctx.currentTime,1250,900,.035,.035,'sine',.002);auBurst(o,AU.ctx.currentTime,.012,'highpass',5000,5000,.7,.02,.001);}
+function auSel(kind){if(!auReady()||!auCool('sl',60))return;var c=AU.ctx,t=c.currentTime,o=auOut(null,1);
+  if(kind==='b'){auTone(o,t,180,120,.12,.12,'sine',.003);auBurst(o,t,.05,'lowpass',900,300,.7,.06,.002);}
+  else if(kind==='v'){auTone(o,t,62,90,.18,.13,'sawtooth',.01);auBurst(o,t,.16,'lowpass',400,180,.7,.07,.01);auRadio(.06);}
+  else{auRadio(.05);auTone(o,t+.02,820,980,.03,.03,'triangle');}}
+function auRadio(len,chat){ // vysílačka: šum otevření, případně „hovor“, cvaknutí
+  if(!auReady())return 0;var c=AU.ctx,t=c.currentTime+.005,o=auOut(null,1);
+  auBurst(o,t,.05,'bandpass',2400,1800,2.5,.05,.002);
+  var end=t+(len||.05);
+  if(chat){var n=Math.max(3,Math.round(chat*7)),tt=t+.06;
+    for(var i=0;i<n;i++){var d=.07+Math.random()*.16,f=520+Math.random()*700;
+      auBurst(o,tt,d,'bandpass',f,f*rv(.25),5,.09+Math.random()*.05,.015);auTone(o,tt,f*.24,f*.2*rv(.1),d,.03,'sawtooth',.015);tt+=d+(Math.random()<.25?.12:.02);}
+    end=tt;}
+  auBurst(o,end,.04,'highpass',3000,3000,.7,.035,.001);auTone(o,end,1900,1900,.02,.02,'square',.001);
+  return end-t;}
+function auCmd(){if(!auReady()||!auCool('cm',90))return;var c=AU.ctx,t=c.currentTime,o=auOut(null,1);auBurst(o,t,.06,'bandpass',2200,1500,2.5,.06,.002);auTone(o,t+.04,1000,1250,.05,.03,'square',.002);auTone(o,t+.1,1250,1250,.04,.02,'square',.002);}
 function auChime(k){
   if(!auReady())return;var c=AU.ctx,t=c.currentTime+.01,o=auOut(null,1,.4);
   function n(f,dt,d,p,ty){auTone(o,t+dt,f,f,d,p,ty||'triangle',.008);}
@@ -1797,18 +1855,20 @@ function auChime(k){
 function auAlert(e){
   if(!auReady())return;var n=performance.now();if(n-AU.alertT<9000)return;AU.alertT=n;
   var c=AU.ctx,t=c.currentTime+.01,o=auOut(null,1,.3);
-  for(var i=0;i<4;i++)auTone(o,t+i*.22,i%2?660:880,i%2?660:880,.2,.1,'square',.01);
+  for(var i=0;i<4;i++){auTone(o,t+i*.24,i%2?587:784,i%2?587:784,.2,.07,'triangle',.01);auTone(o,t+i*.24,i%2?1174:1568,i%2?1174:1568,.15,.02,'square',.01);}
   auHeat(.1);
 }
 
 // ----- ambient a motory -----
 function auAmbient(){
   var c=AU.ctx,w=auSrc(AU.br,true),wf=c.createBiquadFilter(),wg=c.createGain(),lf=c.createOscillator(),lg=c.createGain();
-  wf.type='lowpass';wf.frequency.value=520;wg.gain.value=.07;AU.wndG=wg;AU.wndF=wf;lf.frequency.value=.07;lg.gain.value=.035;lf.connect(lg);lg.connect(wg.gain);
+  wf.type='lowpass';wf.frequency.value=480;wg.gain.value=.045;AU.wndG=wg;AU.wndF=wf;lf.frequency.value=.07;lg.gain.value=.035;lf.connect(lg);lg.connect(wg.gain);
   w.connect(wf);wf.connect(wg);wg.connect(AU.sfx);w.start();lf.start();
   // motory vozidel
   AU.engG=c.createGain();AU.engG.gain.value=0;var ef=c.createBiquadFilter();ef.type='lowpass';ef.frequency.value=190;
-  [46,47.6,92.5].forEach(function(f,i){var o=c.createOscillator();o.type=i<2?'sawtooth':'square';o.frequency.value=f;var g=c.createGain();g.gain.value=i<2?.5:.12;o.connect(g);g.connect(ef);o.start();});
+  AU.engO=[];[46,47.6,92.5].forEach(function(f,i){var o=c.createOscillator();o.type=i<2?'sawtooth':'square';o.frequency.value=f;var g=c.createGain();g.gain.value=i<2?.5:.12;o.connect(g);g.connect(ef);o.start();AU.engO.push([o,f]);});AU.engF=ef;
+  // pásy tanků – kovové chrastění
+  AU.trkG=c.createGain();AU.trkG.gain.value=0;var ts=auSrc(AU.nz,true),tf=c.createBiquadFilter();tf.type='bandpass';tf.frequency.value=1400;tf.Q.value=3;var tam=c.createGain();tam.gain.value=.4;var tlo=c.createOscillator(),tlg=c.createGain();tlo.type='square';tlo.frequency.value=11;tlg.gain.value=.4;tlo.connect(tlg);tlg.connect(tam.gain);ts.connect(tf);tf.connect(tam);tam.connect(AU.trkG);AU.trkG.connect(AU.sfx);ts.start();tlo.start();
   var tl=c.createOscillator(),tg=c.createGain();tl.frequency.value=8.5;tg.gain.value=.25;tl.connect(tg);tg.connect(AU.engG.gain);tl.start();
   ef.connect(AU.engG);AU.engG.connect(AU.sfx);
   // rotory vrtulníků
@@ -1823,7 +1883,7 @@ function auAmbient(){
 var MSC=[293.66,311.13,349.23,392,440,466.16,523.25,587.33],MROOT=[73.42,58.27,65.41,55];
 function musStart(){
   if(AU.musOn||!AU.ctx)return;AU.musOn=true;var c=AU.ctx;
-  AU.padF=c.createBiquadFilter();AU.padF.type='lowpass';AU.padF.frequency.value=420;
+  AU.padF=c.createBiquadFilter();AU.padF.type='lowpass';AU.padF.frequency.value=380;AU.padF.Q.value=.4;
   var pg=c.createGain();pg.gain.value=.16;AU.padF.connect(pg);pg.connect(AU.musG);pg.connect(AU.musRev);
   AU.pads=[];[1,1.5,2,3.01].forEach(function(m,i){[-6,6].forEach(function(dt){var o=c.createOscillator();o.type=i<3?'sawtooth':'sine';o.detune.value=dt;o.frequency.value=MROOT[0]*m;var g=c.createGain();g.gain.value=i===3?.15:.5;o.connect(g);g.connect(AU.padF);o.start();AU.pads.push([o,m]);});});
   var lf=c.createOscillator(),lg=c.createGain();lf.frequency.value=.05;lg.gain.value=170;lf.connect(lg);lg.connect(AU.padF.frequency);lf.start();
@@ -1856,8 +1916,9 @@ function musTick(){
 function auFrame(dt){
   if(!AU.ctx||AU.ctx.state!=='running')return;
   AU.inten=Math.max(0,AU.inten-dt*.06);
-  if(state==='play'&&AU.mus)musStart();
-  if(AU.musG){var tg=AU.mus?(state==='play'?.3:.24):0;AU.musG.gain.setTargetAtTime(tg,AU.ctx.currentTime,.4);}
+  if(AU.mus)musStart();
+  if(AU.musG){var tg=AU.mus?AU.vol.mu*(state==='play'?.55:.5):0;AU.musG.gain.setTargetAtTime(tg,AU.ctx.currentTime,.4);}
+  if(AU.duck){var dk=performance.now()<(AU.duckT||0)?.45:1;AU.duck.gain.setTargetAtTime(dk,AU.ctx.currentTime,dk<1?.08:.6);}
   var ev=0,hv=0,i,e;
   if(state==='play'&&!paused&&dt>0){
     for(i=0;i<ents.length;i++){
@@ -1869,14 +1930,15 @@ function auFrame(dt){
     }
   }
   var t=AU.ctx.currentTime;
-  AU.engG.gain.setTargetAtTime(AU.on?Math.min(.3,ev*.04):0,t,.3);
+  AU.engG.gain.setTargetAtTime(AU.on?Math.min(.3,ev*.045):0,t,.3);AU.trkG.gain.setTargetAtTime(AU.on?Math.min(.05,ev*.008):0,t,.3);
+  var ek=1+.12*Math.min(4,ev);AU.engO.forEach(function(q){q[0].frequency.setTargetAtTime(q[1]*ek,t,.6);});AU.engF.frequency.setTargetAtTime(170+60*Math.min(4,ev),t,.6);
   AU.rotG.gain.setTargetAtTime(AU.on?Math.min(.5,hv*.14):0,t,.3);
   AU.wormG.gain.setTargetAtTime(AU.on&&(worm.on||worm.warn>0)?(worm.on?.55:.25):0,t,.4);
-  if(AU.wndG){AU.wndG.gain.setTargetAtTime(.07+.2*WX.k,t,.8);AU.wndF.frequency.setTargetAtTime(520+700*WX.k,t,.8);}
+  if(AU.wndG){AU.wndG.gain.setTargetAtTime(.045+.2*WX.k,t,.8);AU.wndF.frequency.setTargetAtTime(520+700*WX.k,t,.8);}
 }
 function auToggle(which){
   auInit();if(!AU.ctx)return;
-  if(which==='snd'){AU.on=!AU.on;AU.sfx.gain.setTargetAtTime(AU.on?1:0,AU.ctx.currentTime,.05);try{localStorage.setItem('pp_snd',AU.on?'1':'0');}catch(_){}}
+  if(which==='snd'){AU.on=!AU.on;auApplyVol();try{localStorage.setItem('pp_snd',AU.on?'1':'0');}catch(_){}}
   else{AU.mus=!AU.mus;try{localStorage.setItem('pp_mus',AU.mus?'1':'0');}catch(_){}}
   auButtons();
 }
@@ -3516,7 +3578,7 @@ function pickEntity(sx,sy,filter){
   }
   return best;
 }
-function setSel(list){selection=list;if(list&&list.length)auSel();if(list&&list.some(function(x){return x.hero&&x.team===0;}))heroSay(0,'sel');subAll=null;subI=-1;clearPending();refreshPanel();}
+function setSel(list){selection=list;if(list&&list.length){var f0=list.find(function(x){return x.team===0;});if(f0)auSel(f0.b?'b':(f0.def.veh||f0.def.air?'v':'i'));}if(list&&list.some(function(x){return x.hero&&x.team===0;}))heroSay(0,'sel');subAll=null;subI=-1;clearPending();refreshPanel();}
 function finishSelect(d){
   var x0=Math.min(d.x0,d.x1),x1=Math.max(d.x0,d.x1),y0=Math.min(d.y0,d.y1),y1=Math.max(d.y0,d.y1),i;
   if(x1-x0<6&&y1-y0<6){
@@ -4425,6 +4487,51 @@ function loadGame(key){
   setSel([]);return true;
 }
 
+
+
+// ---------- vzkazy (jednoduché fórum) ----------
+var FORUM={rows:null,err:'',reply:null,busy:false,kind:'pripominka'},FKIND={pripominka:'Připomínka',chyba:'Chyba',napad:'Nápad',jine:'Jiné'};
+function fAgo(ts){var d=(Date.now()-new Date(ts).getTime())/1000;if(d<60)return 'teď';if(d<3600)return 'před '+Math.floor(d/60)+' min';if(d<86400)return 'před '+Math.floor(d/3600)+' h';var D=new Date(ts);return D.getDate()+'. '+(D.getMonth()+1)+'. '+D.getFullYear();}
+function forumLoad(){FORUM.err='';sbReq('/rest/v1/messages?select=id,user_id,nick,kind,body,reply_to,created_at&order=created_at.desc&limit=150').then(function(r){FORUM.rows=r||[];if(MTAB==='forum')renderForum();}).catch(function(e){FORUM.err=/Failed to fetch|NetworkError|Load failed/i.test(e.message)?'Vzkazy se teď nedají načíst – chybí připojení k internetu.':czErr(e.message);FORUM.rows=FORUM.rows||[];if(MTAB==='forum')renderForum();});}
+function fMsg(m,isRep){var mine=SB.s&&m.user_id===SB.s.uid;
+  return '<div class="fm'+(isRep?' rep':'')+'"><div class="fmh"><b>'+esc(m.nick)+'</b>'+(isRep?'':'<span class="fk k-'+m.kind+'">'+FKIND[m.kind]+'</span>')+'<span class="ft">'+fAgo(m.created_at)+'</span>'+(mine?'<button class="lnk" data-fdel="'+m.id+'">smazat</button>':'')+'</div><p>'+esc(m.body).replace(/\n/g,'<br>')+'</p>'+(isRep?'':'<button class="lnk" data-frep="'+m.id+'">Odpovědět</button>')+'</div>';}
+function renderForum(){
+  var h='';
+  if(SB.s){var rp=FORUM.reply&&FORUM.rows?FORUM.rows.find(function(r){return r.id===FORUM.reply;}):null;
+    h+='<div class="fform">'+(rp?'<div class="frto">Odpověď pro <b>'+esc(rp.nick)+'</b> <button class="lnk" data-frep="0">zrušit</button></div>':'<div class="fkinds">'+Object.keys(FKIND).map(function(k){return '<button class="tb'+(FORUM.kind===k?' on':'')+'" data-fkind="'+k+'">'+FKIND[k]+'</button>';}).join('')+'</div>')+
+    '<textarea id="ftext" maxlength="1500" rows="3" placeholder="'+(rp?'Tvoje odpověď…':'Co tě napadlo, co nefunguje, co by se hodilo…')+'"></textarea><div class="fsend"><span>Píšeš jako <b>'+esc(SB.s.nick||SB.s.email.split('@')[0])+'</b></span><button class="tb on" id="fpost">Odeslat</button></div><div class="ainf" id="finf"></div></div>';}
+  else h+='<div class="acct" id="acct">'+acctHTML()+'</div><p class="note">Číst může každý, psát po přihlášení. Účet je stejný jako pro kampaň.</p>';
+  if(FORUM.rows===null){h+='<p class="note">Načítám vzkazy…</p>';forumLoad();}
+  else{
+    if(FORUM.err)h+='<p class="note">'+esc(FORUM.err)+'</p>';
+    var top=FORUM.rows.filter(function(r){return !r.reply_to;});
+    if(!top.length&&!FORUM.err)h+='<p class="note">Zatím tu nic není. Napiš první vzkaz.</p>';
+    top.forEach(function(m){h+=fMsg(m,false);FORUM.rows.filter(function(r){return r.reply_to===m.id;}).reverse().forEach(function(r){h+=fMsg(r,true);});});
+  }
+  $('mb').innerHTML=h;
+}
+function forumPost(){
+  if(FORUM.busy||!SB.s)return;var t=($('ftext').value||'').trim();if(t.length<2){$('finf').textContent='Napiš aspoň pár slov.';return;}
+  FORUM.busy=true;$('finf').textContent='Odesílám…';
+  sbFresh().then(function(){return sbReq('/rest/v1/messages',{m:'POST',auth:true,h:{Prefer:'return=minimal'},body:{nick:(SB.s.nick||SB.s.email.split('@')[0]).slice(0,24),kind:FORUM.kind,body:t.slice(0,1500),reply_to:FORUM.reply||null}});})
+  .then(function(){FORUM.busy=false;FORUM.reply=null;forumLoad();}).catch(function(e){FORUM.busy=false;var m=/rate_limit/.test(e.message)?'Moc vzkazů za sebou, zkus to za pár minut.':czErr(e.message);if($('finf'))$('finf').textContent=m;});
+}
+$('mb').addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b||MTAB!=='forum')return;
+  if(b.dataset.fkind){FORUM.kind=b.dataset.fkind;b.parentNode.querySelectorAll('.tb').forEach(function(x){x.classList.toggle('on',x===b);});return;}
+  if(b.dataset.frep!=null){var keep=$('ftext')?$('ftext').value:'';FORUM.reply=+b.dataset.frep||null;renderForum();if($('ftext')){$('ftext').value=keep;$('ftext').focus();}if(!SB.s&&$('amail'))$('amail').focus();return;}
+  if(b.dataset.fdel){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='opravdu smazat?';return;}sbFresh().then(function(){return sbReq('/rest/v1/messages?id=eq.'+b.dataset.fdel,{m:'DELETE',auth:true});}).then(forumLoad).catch(function(e){FORUM.err=czErr(e.message);renderForum();});return;}
+  if(b.id==='fpost'){forumPost();return;}
+});
+// ---------- nastavení: hlasitost a přepínače ----------
+var VOLS=[['m','Celkem'],['s','Efekty'],['mu','Hudba'],['v','Hlas velitele']];
+function volHTML(){return VOLS.map(function(q){var v=Math.round(AU.vol[q[0]]*100);return '<label class="vrow"><span>'+q[1]+'</span><input type="range" min="0" max="100" step="5" value="'+v+'" data-vol="'+q[0]+'"><b>'+v+'</b></label>';}).join('');}
+function setHTML(){
+  var T=[['sndbtn','Zvukové efekty'],['musbtn','Hudba'],['voicebtn','Hlas velitele'],['shbtn','Stíny'],['fxbtn','Vizuální efekty'],['edgebtn','Posun myší u okraje']];
+  return '<h3 class="sth">Zvuk</h3><div class="vols">'+volHTML()+'</div><h3 class="sth">Přepínače</h3><div class="stog">'+T.map(function(q){var b=$(q[0]);return '<button class="tb'+(b&&/\bon\b/.test(b.className)?' on':'')+'" data-tog="'+q[0]+'">'+q[1]+'</button>';}).join('')+'</div><p class="note">Hlas velitele používá české hlasy prohlížeče. Když chybí mužský hlas, velitel mluví přes vysílačku. Mužský hlas Antonín má například prohlížeč Microsoft Edge.</p>';
+}
+document.addEventListener('input',function(ev){var r=ev.target;if(!r.dataset||!r.dataset.vol)return;var v=+r.value/100;auSetVol(r.dataset.vol,v);document.querySelectorAll('input[data-vol="'+r.dataset.vol+'"]').forEach(function(q){if(q!==r)q.value=r.value;var b=q.parentNode.querySelector('b');if(b)b.textContent=r.value;});});
+document.addEventListener('change',function(ev){var r=ev.target;if(r.dataset&&r.dataset.vol){auInit();if(r.dataset.vol==='s'||r.dataset.vol==='m')auChime('ready');}});
+$('optvol').innerHTML=volHTML();
 // ================= HLAVNÍ MENU =================
 function homeHTML(){
   var h='<p class="lead">Vltava se scvrkla a z jižní Prahy zbyl vyprahlý písek. Jediné, co tu má cenu, je <b>modřanský cukr</b>. Kdo ovládne Točnou, ovládne nebe – a pod Komořany se probouzí obří červ.</p>';
@@ -4459,6 +4566,8 @@ function mtab(t){
   if(t==='home'){$('mt').textContent='Vítej, veliteli';$('ms').textContent='Realtime strategie v kulisách Prahy 12 v měřítku 1 : 1';$('mb').innerHTML=homeHTML();}
   else if(t==='help'){$('mt').textContent='Jak hrát';$('ms').textContent='Pravidla v kostce';$('mb').innerHTML=helpHTML();}
   else if(t==='camp'){$('mt').textContent='Kampaň';$('ms').textContent='Šest misí po Praze 12. Velitel si nese úroveň, strom dovedností a výbavu z mise do mise.';renderCamp();}
+  else if(t==='forum'){$('mt').textContent='Vzkazy';$('ms').textContent='Napiš, co tě ve hře baví, štve nebo chybí. Autor hry to čte.';FORUM.rows=null;renderForum();}
+  else if(t==='set'){$('mt').textContent='Nastavení';$('ms').textContent='Hlasitost, grafika a ovládání';$('mb').innerHTML=setHTML();}
   else if(t==='skirm'){$('mt').textContent='Rychlá bitva';$('ms').textContent='Vyber frakci, kus mapy a soupeře.';}
   else if(t==='pause'){$('mt').textContent='Pozastaveno';$('ms').textContent=CAMPI>=0?'Kampaň – mise '+(CAMPI+1)+': '+CAMPD[CAMPI].n:'Rychlá bitva';$('mb').innerHTML=pauseHTML();}
   menuBtns();var p=$('mpane');if(p)p.scrollTop=0;
@@ -4478,6 +4587,7 @@ $('mb').addEventListener('click',function(ev){var b=ev.target.closest('button');
   if(b.dataset.act==='save'){$('sv').click();return;}
   if(b.dataset.act==='again'){$('go').click();return;}
   if(b.id==='keys'){toggleHelp();return;}
+  if(b.dataset.tog){var o=$(b.dataset.tog);if(o){o.click();b.classList.toggle('on',/\bon\b/.test(o.className));}return;}
 });
 $('sv').addEventListener('click',function(){var ok=saveGame('pp_save');$('ms').textContent=ok?'Hra uložena.':'Uložení se nepodařilo (úložiště prohlížeče je plné nebo zakázané).';menuBtns();});
 $('ld').addEventListener('click',function(){if(!MREADY)return;if(loadGame('pp_save')){state='play';hideMenu();paused=false;msg('Hra načtena',1800);}else $('ms').textContent='Žádná uložená hra.';});
@@ -5348,8 +5458,14 @@ var HLINES={
       ab:[['Nálož!'],['Prémie pro všechny!'],['Volám nálet!']],lvl:['Byznys roste.'],die:['Tohle… si… zapíšu…'],back:['Šéf je zpátky.'],kill:['Konkurence skončila.']}
 };
 var voiceOn=true,lastLine=0,BUB=null,bubT=0,bubE=null,CZV=null;
-function czVoice(){if(CZV!==null)return CZV;try{var vs=speechSynthesis.getVoices();CZV=vs.find(function(v){return /^cs/i.test(v.lang);})||false;}catch(_){CZV=false;}return CZV;}
-try{if(window.speechSynthesis)speechSynthesis.onvoiceschanged=function(){CZV=null;};}catch(_){}
+var CZM=null,CZF=null;
+function czPick(){try{var vs=speechSynthesis.getVoices().filter(function(v){return /^cs/i.test(v.lang);});
+  var M=/anton[ií]n|jakub|ond[řr]ej|tom[áa][šs]|petr|pavel|ji[řr][ií]|martin|\bmale\b|mu[žz]/i,F=/vlasta|zuzana|iveta|jana|eli[šs]ka|tereza|female|[žz]ena/i;
+  CZM=vs.find(function(v){return M.test(v.name)&&!F.test(v.name);})||null;CZF=vs.find(function(v){return F.test(v.name);})||null;
+  CZV=vs.find(function(v){return v.localService;})||vs[0]||false;}catch(_){CZV=false;}}
+function czVoice(){if(CZV===null)czPick();return CZV;}
+function czFor(fac){czVoice();var male=fac!=='poust';var v=male?CZM:CZF;return {v:v||CZV,real:!!v,male:male};}
+try{if(window.speechSynthesis)speechSynthesis.onvoiceschanged=function(){CZV=null;CZM=null;CZF=null;};}catch(_){}
 function heroSay(t,kind,i,force){
   var e=heroOf(t);if(t!==0&&kind!=='die'&&kind!=='kill')return;
   var now=performance.now();if(!force&&now-lastLine<3500)return;lastLine=now;
@@ -5357,7 +5473,9 @@ function heroSay(t,kind,i,force){
   var s=L[Math.floor(Math.random()*L.length)];
   if(e){bubE=e;bubT=now+2800;if(!BUB){BUB=document.createElement('div');BUB.id='hbub';document.body.appendChild(BUB);}BUB.textContent=s;BUB.style.display='block';BUB.className=t===0?'':'foe';}
   else msg((t===0?hkit(0).name:hkit(t).name)+': „'+s+'“',2500);
-  if(voiceOn&&t===0&&window.speechSynthesis&&czVoice()){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(s);u.voice=czVoice();u.lang=u.voice.lang;u.rate=FACT[0]==='poust'?.92:1.05;u.pitch=FACT[0]==='poust'?1.15:.8;u.volume=AU.on?.9:0;speechSynthesis.speak(u);}catch(_){}}
+  if(voiceOn&&t===0){var VV=window.speechSynthesis&&czVoice()?czFor(FACT[0]):null;AU.duckT=performance.now()+2600;
+    if(VV&&(VV.real||!VV.male)){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(s);u.voice=VV.v;u.lang=VV.v.lang;u.pitch=VV.male?.92:1.05;u.rate=VV.male?1.02:.97;u.volume=AU.on?AU.vol.v*AU.vol.m:0;auRadio(.05);speechSynthesis.speak(u);}catch(_){}}
+    else auRadio(.05,Math.min(2.2,s.length*.045));}
 }
 function bubFrame(){
   if(!BUB||BUB.style.display==='none')return;
@@ -5714,7 +5832,7 @@ function czErr(m){m=String(m||'');if(/Invalid login/i.test(m))return 'Špatný e
 function acctHTML(){
   if(SB.s)return '<div class="arow"><span>Přihlášen: <b>'+esc(SB.s.nick||SB.s.email)+'</b>'+(SB.s.nick?' <small>('+esc(SB.s.email)+')</small>':'')+'</span><button class="tb" id="aout">Odhlásit</button></div><div class="ainf">'+esc(SB.info||syncLine())+'</div>';
   var reg=acctMode==='reg';
-  return '<div class="ahd"><b>'+(reg?'Registrace':'Přihlášení')+'</b> <span>– postup kampaně se uloží do účtu a pokračuješ na jakémkoli zařízení. Hrát jde i bez účtu.</span></div><div class="af">'+(reg?'<input id="anick" maxlength="24" placeholder="Přezdívka" autocomplete="nickname">':'')+'<input id="amail" type="email" placeholder="E-mail" autocomplete="email"><input id="apass" type="password" placeholder="Heslo (min. 6 znaků)" autocomplete="'+(reg?'new-password':'current-password')+'"><button class="tb on" id="'+(reg?'areg':'alog')+'">'+(reg?'Vytvořit účet':'Přihlásit')+'</button></div><div class="ainf">'+esc(SB.info)+'</div><div class="alinks"><button class="lnk" id="atog">'+(reg?'Už mám účet – přihlásit':'Nemám účet – registrovat')+'</button>'+(reg?'':' · <button class="lnk" id="arec">Zapomenuté heslo</button>')+'</div>';
+  return '<div class="ahd"><b>'+(reg?'Registrace':'Přihlášení')+'</b> <span>– s účtem se postup kampaně uloží do cloudu a můžeš psát vzkazy. Hrát jde i bez účtu.</span></div><div class="af">'+(reg?'<input id="anick" maxlength="24" placeholder="Přezdívka" autocomplete="nickname">':'')+'<input id="amail" type="email" placeholder="E-mail" autocomplete="email"><input id="apass" type="password" placeholder="Heslo (min. 6 znaků)" autocomplete="'+(reg?'new-password':'current-password')+'"><button class="tb on" id="'+(reg?'areg':'alog')+'">'+(reg?'Vytvořit účet':'Přihlásit')+'</button></div><div class="ainf">'+esc(SB.info)+'</div><div class="alinks"><button class="lnk" id="atog">'+(reg?'Už mám účet – přihlásit':'Nemám účet – registrovat')+'</button>'+(reg?'':' · <button class="lnk" id="arec">Zapomenuté heslo</button>')+'</div>';
 }
 function acctInfo(t){SB.info=t;var a=$('acct');if(a)a.innerHTML=acctHTML();}
 function acctSubmit(reg){
@@ -5732,7 +5850,7 @@ function acctRecover(){
   var em=($('amail').value||'').trim();if(!/^\S+@\S+\.\S+$/.test(em)){acctInfo('Napiš svůj e-mail a klikni znovu na „Zapomenuté heslo“.');return;}
   sbReq('/auth/v1/recover',{m:'POST',body:{email:em}}).then(function(){acctInfo('Poslali jsme ti e-mail s odkazem pro nové heslo.');}).catch(function(e){acctInfo(czErr(e.message));});
 }
-function sbSignOut(){var s=SB.s;SB.s=null;sbStore();SB.info='Odhlášeno. Postup zůstává i v tomto prohlížeči.';if(s)fetch(SB.url+'/auth/v1/logout',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+s.access_token}}).catch(function(){});if(campView)renderCamp();}
+function sbSignOut(){var s=SB.s;SB.s=null;sbStore();SB.info='Odhlášeno. Postup zůstává i v tomto prohlížeči.';if(s)fetch(SB.url+'/auth/v1/logout',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+s.access_token}}).catch(function(){});if(campView)renderCamp();if(MTAB==='forum')renderForum();}
 function campScore(c){return c?c.done.length*100+(c.hero?c.hero.lvl:0):-1;}
 function sbPull(){
   return sbFresh().then(function(){return sbReq('/rest/v1/progress?select=nick,data,updated_at&user_id=eq.'+SB.s.uid,{auth:true});}).then(function(rows){
@@ -5741,7 +5859,7 @@ function sbPull(){
     if(rc&&(!CAMP||campScore(rc)>campScore(CAMP)||(campScore(rc)===campScore(CAMP)&&(rc.t||0)>(CAMP.t||0)))){CAMP=rc;campSave(false);SB.info='Postup načten z účtu.';}
     else if(CAMP){SB.info='Postup uložen do účtu.';return sbPush();}
     else SB.info='Účet je připravený. Začni kampaň.';
-  }).then(function(){if(campView)renderCamp();}).catch(function(e){SB.info=czErr(e.message);if(campView)renderCamp();});
+  }).then(function(){if(campView)renderCamp();if(MTAB==='forum')renderForum();}).catch(function(e){SB.info=czErr(e.message);if(campView)renderCamp();if(MTAB==='forum')renderForum();});
 }
 function sbPush(clear){
   if(!SB.s)return Promise.resolve();
