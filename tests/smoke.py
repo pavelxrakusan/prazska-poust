@@ -19,10 +19,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _bp = os.environ.get('PLAYWRIGHT_BROWSERS_PATH')
 if _bp and _bp != '0' and not os.path.isabs(_bp):
     os.environ['PLAYWRIGHT_BROWSERS_PATH'] = os.path.join(ROOT, _bp)
-BASE = 'http://pp.test/'
+BASE = 'http://pp.test/'   # fiktivní adresa, soubory servíruje přímo Playwright (žádný lokální port)
 # testovaná stránka: index.html (ostrá hra) nebo --page beta/index.html (testovací verze)
 PAGE = sys.argv[sys.argv.index('--page') + 1] if '--page' in sys.argv else 'index.html'
-TEST = os.path.join(os.path.dirname(PAGE), '_test.html')   # kopie s háčky vedle stránky (kvůli relativním cestám)   # fiktivní adresa, soubory servíruje přímo Playwright (žádný lokální port)
+# kopie s háčky vedle stránky (kvůli relativním cestám), jméno podle PID, aby si souběžné běhy nepřepisovaly soubor
+TEST = os.path.join(os.path.dirname(PAGE), '_test_%d.html' % os.getpid())
 OUT = os.path.join(ROOT, 'tests', 'out')
 os.makedirs(OUT, exist_ok=True)
 
