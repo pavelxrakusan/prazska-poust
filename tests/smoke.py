@@ -80,15 +80,63 @@ def main():
         if os.path.exists(t):
             os.remove(t)
 
+SEED = int(sys.argv[sys.argv.index('--seed') + 1]) if '--seed' in sys.argv else 12345
+QUICK = '--quick' in sys.argv
+PERF_BASE = os.path.join(ROOT, 'tests', 'perf_baseline.json')
+# deterministický Math.random (mulberry32): stejný běh = stejná bitva, výsledky jdou porovnávat
+SEED_JS = ("(()=>{let a=%d>>>0;Math.random=function(){a=(a+0x6D2B79F5)>>>0;let t=a;"
+           "t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};})();" % SEED)
+
+
+# Počítadlo draw callů a trojúhelníků na snímek přímo na úrovni WebGL (nezávisí na verzi Three.js).
+# Instaluje se před načtením stránky (add_init_script), sčítá mezi dvěma requestAnimationFrame.
+GL_COUNTER_JS = """(()=>{let acc={calls:0,tris:0};window.__fi={last:null};
+  const wrap=(P)=>{if(!P)return;
+    const de=P.drawElements,da=P.drawArrays,dei=P.drawElementsInstanced,dai=P.drawArraysInstanced;
+    const tri=(mode,n,inst)=>{if(mode===4)acc.tris+=Math.floor(n/3)*(inst||1);};
+    P.drawElements=function(m,n,t,o){acc.calls++;tri(m,n);return de.call(this,m,n,t,o)};
+    P.drawArrays=function(m,f,n){acc.calls++;tri(m,n);return da.call(this,m,f,n)};
+    if(dei)P.drawElementsInstanced=function(m,n,t,o,c){acc.calls++;tri(m,n,c);return dei.call(this,m,n,t,o,c)};
+    if(dai)P.drawArraysInstanced=function(m,f,n,c){acc.calls++;tri(m,n,c);return dai.call(this,m,f,n,c)};};
+  wrap(window.WebGLRenderingContext&&WebGLRenderingContext.prototype);
+  wrap(window.WebGL2RenderingContext&&WebGL2RenderingContext.prototype);
+  const tick=()=>{if(acc.calls)window.__fi.last=acc;acc={calls:0,tris:0};requestAnimationFrame(tick)};requestAnimationFrame(tick);})();"""
+FRAME_INFO_JS = """async ()=>{
+  for(let i=0;i<40&&!(window.__fi&&window.__fi.last&&window.__fi.last.calls>2);i++) await new Promise(r=>setTimeout(r,250));
+  const l=(window.__fi&&window.__fi.last)||{calls:0,tris:0};
+  return {calls:l.calls,tris:l.tris,ents:window.__game.ents.filter(e=>!e.dead).length};
+}"""
+
+
+def perf_check(page, perf):
+    """Porovná výkon s tests/perf_baseline.json. Draw cally a trojúhelníky +15 % = chyba, čas simulace 2× = varování."""
+    base = json.load(open(PERF_BASE, encoding='utf-8')) if os.path.exists(PERF_BASE) else {}
+    if '--update-perf' in sys.argv or page not in base:
+        base[page] = perf
+        json.dump(base, open(PERF_BASE, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        print('výkon: baseline pro %s uložena' % page)
+        return True
+    b, ok = base[page], True
+    for k in ('calls', 'tris'):
+        if b.get(k) and perf[k] > b[k] * 1.15:
+            print('výkon: %s %d > baseline %d (+15 %%) SELHALO' % (k, perf[k], b[k])); ok = False
+    if b.get('sim_ms') and perf["sim_ms"] > b["sim_ms"] * 2:
+        print('výkon: VAROVÁNÍ simulace %d ms > baseline %d ms (2×)' % (perf['sim_ms'], b['sim_ms']))
+    return ok
+
+
 def run():
     url = BASE + TEST.replace(os.sep, '/')
     errs = []; ok = True
     with sync_playwright() as p:
         b = p.chromium.launch(headless='--headed' not in sys.argv, executable_path=os.environ.get('CHROME') or None, args=os.environ.get('CHROME_ARGS','').split() or None)
         pg = b.new_page(viewport={'width': 1440, 'height': 860})
+        pg.add_init_script(SEED_JS)
+        pg.add_init_script(GL_COUNTER_JS)
         pg.route(BASE + '**', serve)
         pg.set_default_timeout(120000)  # softwarové WebGL v Dockeru: snímky a akce čekají na pomalé framy
         pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.on('console', lambda m: errs.append('console.error: ' + m.text) if m.type == 'error' else None)
         pg.goto(url)
         wait_js(pg, "document.getElementById('go').disabled===false", 180)
         pg.screenshot(path=f'{OUT}/01_menu.png')
@@ -102,10 +150,19 @@ def run():
         ok &= all(r['learned'])
         pg.keyboard.press('KeyK'); pg.wait_for_timeout(500); pg.screenshot(path=f'{OUT}/02_strom.png')
         pg.keyboard.press('Escape')
-        pg.evaluate("window.__game.step(0.1,1200)")
+        sim_ms = pg.evaluate("()=>{const t=performance.now();window.__game.step(0.1,1200);return Math.round(performance.now()-t)}")
         bad = pg.evaluate("window.__game.ents.filter(e=>!e.dead&&!isFinite(e.hp)).length")
         print('simulace 120 s, jednotek s NaN HP:', bad); ok &= bad == 0
+        pg.wait_for_timeout(1000)
         pg.screenshot(path=f'{OUT}/03_bitva.png')
+        ri = pg.evaluate(FRAME_INFO_JS)
+        perf = {'calls': ri['calls'], 'tris': ri['tris'], 'sim_ms': sim_ms, 'ents': ri['ents'], 'seed': SEED}
+        print('výkon:', json.dumps(perf))
+        ok &= perf_check(PAGE, perf)
+        if QUICK:
+            b.close()
+            print('chyby v konzoli:', errs[:5]); ok &= not errs
+            print('VÝSLEDEK:', 'OK' if ok else 'SELHALO'); sys.exit(0 if ok else 1)
         # kampaň (čistý stav)
         pg.evaluate("localStorage.removeItem('pp_camp')"); pg.goto(url)
         wait_js(pg, "document.getElementById('go').disabled===false", 180)

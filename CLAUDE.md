@@ -14,6 +14,8 @@ Realtime strategie (ve stylu Dune 2 / C&C / Dawn of War) v prohlížeči. Odehr�
 | `map.json` | Mapová data 8 × 8 km (budovy, cesty, voda, les, pole, výškopis). Výšky jsou delta-kódované po 0,1 m, mřížka 10 m, n = 801. |
 | `tests/smoke.py` | Automatický test hry v Playwrightu (viz Testování). |
 | `tests/test_guard.py` | Test hlídače hranic projektu. |
+| `tests/all.py`, `tests/lint.py` | Všechny kontroly jedním příkazem, ESLint s baseline (`package.json`, `eslint.config.mjs`). |
+| `docs/plans/` | Implementační plány (aktuálně fáze 1: Three.js r187). |
 | `docker/` | Jediný kontejner `pp-dev` (náhled hry + testy). |
 | `supabase/migrations/` | Schéma databáze (už aplikované). |
 | `.claude/` | Nastavení Claude Code: `settings.json` (sandbox, hook), `hooks/guard.py` (hlídač hranic), `agents/` (workeři). |
@@ -41,7 +43,7 @@ Kód je rozdělený komentářovými hlavičkami `// ===== … =====` a `// ----
 ## Pasti a konvence
 
 - **Nikdy nepoužívej `H` jako lokální proměnnou.** `H(x,z)` je globální výška terénu a zastínění už jednou rozbilo hru.
-- Před commitem zkontroluj duplicitní deklarace na nejvyšší úrovni scriptu. Kolize jmen dřív způsobila nesmrtelné jednotky (NaN HP). Známé neškodné duplicity: `POPCAP`, `UPV`, `makeField`.
+- Před commitem zkontroluj duplicitní deklarace na nejvyšší úrovni scriptu. Kolize jmen dřív způsobila nesmrtelné jednotky (NaN HP). Známé neškodné duplicity: `POPCAP`, `UPV`, `makeField`, `FACN`. Hlídá to automaticky hook `check_game.py` po každé úpravě a ESLint (`tests/lint.py`).
 - `damage()` má ochranu `if(!(amt>0))return;` a opravu NaN, tu nemazat.
 - Hra je zatím jeden soubor, úpravy dělej cíleně (Edit). Rozdělení do modulů přijde s přechodem na nové Three.js.
 - `window.__dbg` / `window.__game` na konci scriptu jsou ladicí háčky, které používají testy. Neodstraňovat.
@@ -54,11 +56,17 @@ Kód je rozdělený komentářovými hlavičkami `// ===== … =====` a `// ----
 Celé lokální prostředí je **jeden kontejner `pp-dev`** (Python, Playwright, Chromium). Servíruje hru na http://127.0.0.1:8780 a spouštějí se v něm testy. Každý příkaz spouštěj samostatně a začínej přímo `docker` (ne `cd … &&`, ne roura), jinak spadne do sandboxu:
 
 ```bash
-docker compose -f docker/compose.yml -p pp-dev up -d            # start (po změně Dockerfile přidej --build)
-docker compose -f docker/compose.yml -p pp-dev exec pp-dev python tests/smoke.py
-docker compose -f docker/compose.yml -p pp-dev stop             # zastavení, nic nemaže
-python3 tests/test_guard.py                                      # test hlídače hranic (184 případů)
+docker compose -f docker/compose.yml -p pp-dev up -d                              # start (po změně Dockerfile --build)
+docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/all.py --fast   # během práce (~2 min)
+docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/all.py          # před commitem
+docker compose -f docker/compose.yml -p pp-dev stop                               # zastavení, nic nemaže
+python3 tests/test_guard.py                                                       # hlídač hranic (na Macu)
 ```
+- `tests/all.py`: lint + smoke pro `index.html` a (pokud existuje) `beta/index.html`, na konci `CELKEM: OK/SELHALO`. Volby `--fast` (rychlý smoke), `--page <stránka>`.
+- `tests/lint.py`: ESLint nad scripty vytaženými ze stránky (čísla řádků sedí s HTML). Hlídá kolize jmen, lokální `H`, nedefinované proměnné, `eval`. Staré nálezy jsou v `tests/lint_baseline.json`, selže jen na nových.
+- Po každé úpravě HTML běží hook `.claude/hooks/check_game.py` (< 1 s): lokální `H`, nové duplicitní deklarace, háčky, ochrana `damage()`.
+- **Výkon:** smoke měří na úrovni WebGL draw cally a trojúhelníky na snímek a čas simulace 120 s. Porovnává je s `tests/perf_baseline.json`: draw cally a trojúhelníky nad +15 % = chyba, simulace nad +50 % = varování. Výchozí stav r128: 137 draw callů, 5,16 M trojúhelníků. Baseline se mění jen vědomě (`--update-perf`, schvaluje Opus).
+- **Determinismus:** testy nahrazují `Math.random` generátorem se semínkem (`--seed`, výchozí 12345), takže stejný běh = stejná bitva.
 - `tests/smoke.py` si vyrobí `_test.html` s rozšířenými háčky, soubory servíruje přes Playwright `page.route` (žádný lokální port) a projde: menu, rychlou bitvu, velitele + strom dovedností, 2 minuty simulace (žádné NaN HP), misi 1 kampaně a chyby v konzoli. Po změnách ho vždy spusť. U vizuálních změn se podívej na snímky v `tests/out/`.
 - Klikání v testech přes `click(pg, sel)` (DOM klik). WebGL v Dockeru jede softwarově (bez GPU) a Playwrightí klik by čekal na snímek.
 - **Výkon (FPS) a vzhled pokročilé grafiky se v Dockeru posoudit nedají**, to se ověřuje v Pavlově prohlížeči (nebo přes rozšíření Claude in Chrome).
@@ -123,14 +131,25 @@ Workeři (`.claude/agents/`):
 
 | Agent | Model | Na co | Smí psát |
 |---|---|---|---|
-| `implementer` | Sonnet | kód hry a nástrojů podle zadání, po změně pustí testy | celý projekt kromě `.claude/` |
+| `implementer` | Sonnet | herní logika, UI, zvuk, AI, ukládání, nástroje v `tools/` | celý projekt kromě zamčených souborů |
+| `tech-artist` | Sonnet | shadery, materiály, světla, stíny, postprocessing, textury, modely, asset pipeline, výkon vykreslování | celý projekt kromě zamčených souborů |
 | `tester` | Sonnet | nové testy, ověřování oprav, kontrola snímků | jen `tests/` |
 | `reviewer` | Sonnet | revize `git diff` před commitem | nic |
 | `researcher` | Sonnet | rešerše na webu a GitHubu: knihovny, data, textury, licence | jen `docs/research/`, když je o to požádán |
 | `scout` | Haiku | rychlé hledání v kódu a shrnutí | nic |
 | `runner` | Haiku | testy, kontejner `pp-dev`, krátké shrnutí výstupu | nic |
 
-Zadání pro workera vždy obsahuje: cíl, soubory a místa (od `scout`), co nedělat, „hotovo, když…“ a jaký test má projít. Worker zná jen to, co dostane v zadání.
+Zadání pro workera vždy obsahuje: cíl, soubory a místa (od `scout`), co nedělat, „hotovo, když…“ a jaký test má projít. U práce podle plánu stačí cesta k plánu a číslo úkolu. Worker zná jen to, co dostane v zadání. Na nejtěžší úkoly (architektura, složité shadery) může Opus spustit workera s `model: opus`.
+
+**Hotovo (Definition of Done)** pro každý úkol:
+1. `tests/all.py` v `pp-dev` končí `CELKEM: OK` (lint bez nových nálezů, smoke obou stránek, výkon v toleranci).
+2. Opus si prohlédl snímky v `tests/out/` (u grafiky i porovnání s předchozím stavem).
+3. `reviewer` nemá kritické ani důležité nálezy.
+4. CLAUDE.md a plán jsou aktuální (nové soubory, příkazy, pasti).
+5. Commit česky `vX.Y: …` (beta `v11.0-beta.N: …`), push, kontrola nasazení Pages.
+6. U grafiky a výkonu: co má Pavel ověřit v prohlížeči (`#bench`, konkrétní scéna).
+
+**Paralelní práce:** do jednoho HTML souboru píše vždy jen jeden worker. Paralelně smí běžet jen úkoly v různých souborech (např. `tools/`, `tests/`, `assets/`), rešerše a čtení.
 
 Postup úkolu:
 1. Opus ujasní zadání. Když je nejasné nebo drahé na předělání, zeptá se Pavla.
