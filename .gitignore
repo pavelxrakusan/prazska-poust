@@ -1,0 +1,7 @@
+_test.html
+tests/out/
+__pycache__/
+.venv/
+.DS_Store
+.claude/settings.local.json
+.cache/

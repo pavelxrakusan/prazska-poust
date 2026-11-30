@@ -1,0 +1,29 @@
+# Jediný kontejner projektu: pp-dev (náhled hry + testy). Vždy s -p pp-dev.
+#   docker compose -f docker/compose.yml -p pp-dev up -d --build           # start, hra na http://127.0.0.1:8780
+#   docker compose -f docker/compose.yml -p pp-dev exec pp-dev python tests/smoke.py   # test
+#   docker compose -f docker/compose.yml -p pp-dev stop                     # zastavit (nic nemaže)
+# Na ostatní projekty v Dockeru se nesahá: žádné prune, down jen s -p pp-dev.
+name: pp-dev
+services:
+  pp-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: pp-dev:latest
+    container_name: pp-dev
+    labels:
+      project: prazska-poust
+    volumes:
+      - ..:/work            # jen složka projektu, nic jiného z Macu
+      - ../.claude:/work/.claude:ro   # hlídač a nastavení Claude Code z kontejneru nejdou změnit
+      - ../.git:/work/.git:ro         # git hooks/config taky ne (git na Macu běží mimo sandbox)
+    working_dir: /work
+    command: ["python", "-m", "http.server", "8000", "--bind", "0.0.0.0"]
+    ports:
+      - "127.0.0.1:8780:8000"   # jen localhost, rozsah projektu 8700–8799
+    cpus: 2
+    mem_limit: 4g
+    ipc: private
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
