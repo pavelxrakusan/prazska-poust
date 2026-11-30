@@ -1,0 +1,166 @@
+# Pražská poušť – bitva o jižní Prahu
+
+Realtime strategie (ve stylu Dune 2 / C&C / Dawn of War) v prohlížeči. Odehrává se v Praze 12 a okolí v měřítku 1 : 1: skutečné budovy a ulice z OpenStreetMap a výškopis z DMR 5G (ČÚZK). Autor: Pavel Rakušan, © 2026 FourCorners (https://fourcorners.cz/).
+
+- Hra: https://pavelxrakusan.github.io/prazska-poust/ (GitHub Pages z větve `main`, kořen repozitáře)
+- Repozitář: https://github.com/pavelxrakusan/prazska-poust
+- Komunikace s autorem a texty ve hře: **česky**.
+
+## Struktura
+
+| Soubor | Co to je |
+|---|---|
+| `index.html` | Celá hra: HTML, CSS a jeden velký `<script>` (~6 000 řádků). Three.js **r128** z CDN (cdnjs, globální `THREE`). |
+| `map.json` | Mapová data 8 × 8 km (budovy, cesty, voda, les, pole, výškopis). Výšky jsou delta-kódované po 0,1 m, mřížka 10 m, n = 801. |
+| `tests/smoke.py` | Automatický test hry v Playwrightu (viz Testování). |
+| `tests/test_guard.py` | Test hlídače hranic projektu. |
+| `docker/` | Jediný kontejner `pp-dev` (náhled hry + testy). |
+| `supabase/migrations/` | Schéma databáze (už aplikované). |
+| `.claude/` | Nastavení Claude Code: `settings.json` (sandbox, hook), `hooks/guard.py` (hlídač hranic), `agents/` (workeři). |
+| `tools/build8.py` | Původní generátor `map.json` z OSM a výškového rastru. Krok s DMR 5G proběhl ručně, `map.json` v repu je finální. |
+
+Offline verze (jeden HTML soubor s vloženou mapou) se **už nedělá**.
+
+## Orientace v index.html
+
+Kód je rozdělený komentářovými hlavičkami `// ===== … =====` a `// ---------- … ----------`. Najdeš je přes `grep -n "^// ====\|^// ------" index.html`. Hlavní bloky:
+- renderer, atmosféra, částice, postprocessing (vlastní vložený EffectComposer + UnrealBloom ze staré verze)
+- zvuk: vše syntetizované přes WebAudio, žádné soubory (`AU`, `auShot`, `auBoom`, `auRadio`, hudba `musTick`)
+- terén `H(x,z)`, budovy z OSM, stromy, navigační mřížka 4 m
+- jednotky `DEF`, modely `MODELS` (skládané z primitiv přes builder `p.B/C/S/K`, přední strana je +z), `buildModel` s cache podle `type_team`
+- stav `ents`, boj (`damage`, `kill`, `gainXP`, `fire`), pohyb, červ, AI (`aiTick`), `update(dt)`
+- výběr a ovládání, dotykové ovládání, HUD, mlha války, sektory (`SECTORS`, `ownedCount`)
+- mise (`mission` 0–4, `missionTick`, `applyMission`), ukládání (`saveGame`/`loadGame`, localStorage `pp_save`)
+- výsek mapy: hra vždy běží na výseku 4 × 4 km (se 2 soupeři 6 × 6 km) z 8 × 8 km dat. `cropMap`, `WINS`, letiště Točná musí být vždy uvnitř. Změna výseku = reboot stránky přes `location.hash` (`#boot={win,fac,mis,nen,diff,camp,auto,load}`).
+- VELITEL (hrdina): `HERO[team]`, strom dovedností `HTREE`, výbava `HGEAR` (4 možnosti na úrovních 3/6/9), modifikátory `heroRecalc` → `HMOD[team]`, schopnosti `heroCast`, hlášky `HLINES` + `heroSay` (speechSynthesis; bez mužského českého hlasu jde „vysílačka“ `auRadio`)
+- KAMPAŇ: `CAMPD` (6 misí), `CAMP` (localStorage `pp_camp`), `campStart`, `campApply`, `campEnd`
+- účet + cloud: `SB` (Supabase přes čistý `fetch`, bez knihovny), `sbPull`/`sbPush`
+- vzkazy (fórum): `FORUM`, `renderForum`, tabulka `messages`
+- hlavní menu: `mtab(tab)` s taby `home/camp/skirm/help/forum/set/pause/res`, `showMenu`/`hideMenu`
+
+## Pasti a konvence
+
+- **Nikdy nepoužívej `H` jako lokální proměnnou.** `H(x,z)` je globální výška terénu a zastínění už jednou rozbilo hru.
+- Před commitem zkontroluj duplicitní deklarace na nejvyšší úrovni scriptu. Kolize jmen dřív způsobila nesmrtelné jednotky (NaN HP). Známé neškodné duplicity: `POPCAP`, `UPV`, `makeField`.
+- `damage()` má ochranu `if(!(amt>0))return;` a opravu NaN, tu nemazat.
+- Hra je zatím jeden soubor, úpravy dělej cíleně (Edit). Rozdělení do modulů přijde s přechodem na nové Three.js.
+- `window.__dbg` / `window.__game` na konci scriptu jsou ladicí háčky, které používají testy. Neodstraňovat.
+- **CSP** je v `<meta http-equiv="Content-Security-Policy">` na začátku `index.html`, bez `unsafe-eval`. Nová externí doména (CDN, API) se musí přidat do CSP, jinak se nenačte. V testech nepoužívat `wait_for_function` (je to eval), ale `wait_js`.
+- **SRI**: Three.js z CDN má `integrity`. Při změně verze nebo souboru se hash musí přepočítat (spočítat v `pp-dev` a ověřit proti `api.cdnjs.com`).
+- Uživatelský text do HTML jen přes `esc()`. Data z localStorage a cloudu před použitím ověřit (`campValid`, `heroClean`, kontrola tvaru v `loadGame`).
+
+## Testování
+
+Celé lokální prostředí je **jeden kontejner `pp-dev`** (Python, Playwright, Chromium). Servíruje hru na http://127.0.0.1:8780 a spouštějí se v něm testy. Každý příkaz spouštěj samostatně a začínej přímo `docker` (ne `cd … &&`, ne roura), jinak spadne do sandboxu:
+
+```bash
+docker compose -f docker/compose.yml -p pp-dev up -d            # start (po změně Dockerfile přidej --build)
+docker compose -f docker/compose.yml -p pp-dev exec pp-dev python tests/smoke.py
+docker compose -f docker/compose.yml -p pp-dev stop             # zastavení, nic nemaže
+python3 tests/test_guard.py                                      # test hlídače hranic (184 případů)
+```
+- `tests/smoke.py` si vyrobí `_test.html` s rozšířenými háčky, soubory servíruje přes Playwright `page.route` (žádný lokální port) a projde: menu, rychlou bitvu, velitele + strom dovedností, 2 minuty simulace (žádné NaN HP), misi 1 kampaně a chyby v konzoli. Po změnách ho vždy spusť. U vizuálních změn se podívej na snímky v `tests/out/`.
+- Klikání v testech přes `click(pg, sel)` (DOM klik). WebGL v Dockeru jede softwarově (bez GPU) a Playwrightí klik by čekal na snímek.
+- **Výkon (FPS) a vzhled pokročilé grafiky se v Dockeru posoudit nedají**, to se ověřuje v Pavlově prohlížeči (nebo přes rozšíření Claude in Chrome).
+- Nativně na Macu (`.venv/bin/python tests/smoke.py`) test v sandboxu Claude Code nepoběží, Chromium nemůže registrovat Mach porty. Pavel si ho může pustit sám v terminálu (`--headed` = s oknem).
+
+## Nasazení
+
+Commit a push do `main` → GitHub Pages nasadí do 1–2 minut. Zprávy commitů česky ve stylu `v10.3: zvuk, nastavení, vzkazy` (číslo verze + co se změnilo).
+
+## Supabase (účty, postup kampaně, vzkazy)
+
+- Projekt `prazska-poust`, ref `ryfhbzotchnirkbtslzf`, eu-central-1, free tier. Schéma je v `supabase/migrations/` (už aplikované). Nové změny databáze piš jako další soubor migrace a aplikuj jen na tento projekt.
+- Publishable key je ve hře (`SB.key`), to je v pořádku. Service role key nikdy nedávat do klienta.
+- Tabulky (všechny s RLS):
+  - `progress(user_id PK, nick, data jsonb, updated_at)`: každý jen svůj řádek.
+  - `messages(id, user_id, nick, kind[pripominka|chyba|napad|jine], body ≤1500, reply_to, created_at)`: číst může každý, psát a mazat jen přihlášený vlastní. Trigger `messages_rate_limit` povolí max. 5 vzkazů za 10 min.
+- Auth: e-mail + heslo, potvrzení e-mailem. Site URL a redirect jsou nastavené na GitHub Pages. Výchozí Supabase e-mail má nízký hodinový limit, pro víc hráčů nastavit vlastní SMTP.
+
+## Ověření prostředí na začátku sezení
+
+Na začátku každého nového sezení (nebo když něco nefunguje) ověř a krátce nahlas:
+1. `pwd` je kořen tohoto projektu a `git remote -v` ukazuje jen `pavelxrakusan/prazska-poust`.
+2. `git status` a `git log --oneline -5`: v jakém stavu je repo.
+3. `docker version` a `docker ps --filter label=project=prazska-poust`: Docker běží, případné kontejnery `pp-*`.
+4. `gh auth status` (pokud je `gh`): přihlášení do GitHubu funguje.
+5. Dostupné MCP servery (Supabase, GitHub…): u Supabase zkontroluj, že pracuješ s ref `ryfhbzotchnirkbtslzf`.
+6. Hlídač `.claude/hooks/guard.py` je aktivní: zkus `ls ..` a příkaz musí být zablokovaný.
+7. `python3 tests/test_guard.py` projde a kontejner `pp-dev` jde nastartovat.
+
+## Hranice projektu (závazné)
+
+Cache npm, pip a prohlížeče Playwrightu jsou přesměrované do projektu (`.cache/`, `.venv/`, viz `env` v `.claude/settings.json`), aby se nic neukládalo do domovské složky.
+
+**Uvnitř této složky může Claude cokoliv** bez ptaní: upravovat a mazat soubory, instalovat balíčky do projektu (`node_modules`, `.venv`), spouštět servery, testy a Docker, commitovat a pushovat do `origin`.
+
+**Mimo tuto složku nic.** Konkrétně:
+- Nečíst, neupravovat ani nespouštět nic v jiných složkách. Hlavně ne v ostatních projektech v `~/projects` a ne v `~/.ssh`, `~/.config`, `~/Documents`, `~/Downloads`… Používej cesty od kořene projektu.
+- Žádné `sudo`, `brew install/upgrade`, globální `npm -g`, `pip install` mimo `.venv`, žádné `launchctl`, `crontab`, `defaults write`.
+- Žádné `pkill`/`killall`. Ukončuj jen procesy, které jsi sám spustil, podle PID.
+- **Docker:** s prostředky projektu (kontejnery, obrazy, svazky a sítě s předponou `pp-`, štítek `project=prazska-poust`) cokoliv: start, stop, rm, rmi, exec, logs, rebuild. **S cizími nic**, ani `logs`/`inspect`/`exec`. Výpis `docker ps`/`images` je v pořádku. Na stroji běží a leží další projekty, nesmí se jim nic stát. Nikdy `prune` v žádné podobě, `--privileged`, `docker.sock`, host namespace, `--cap-add`, `--device`, `docker context/login/swarm`. `docker compose` vždy s `-p pp-…`. Připojovat jen složku projektu, porty jen `127.0.0.1:8700–8799`. Pavel chce jen jeden kontejner (`pp-dev`), další (např. GIS nástroje) jen dočasně s `--rm`.
+- **Git/GitHub:** jen tento repozitář. Žádný `push --force`, žádné mazání větví na GitHubu, žádné změny `git remote` ani globálního `git config`.
+- **Supabase:** jen projekt `ryfhbzotchnirkbtslzf`. Ostatní projekty v účtu nikdy nečíst ani neměnit. Žádné zakládání, mazání ani pozastavování projektů.
+
+Technicky to hlídá hook `.claude/hooks/guard.py` (spouští se před každým nástrojem) a sandbox v `.claude/settings.json`:
+- Sandbox dovolí zápis jen do projektu a `$TMPDIR` a čtení `~/projects` jen pro tuto složku (`sandbox.filesystem`). `allowUnsandboxedCommands: false` brání obejít sandbox přes `dangerouslyDisableSandbox`.
+- Sandbox: Bash čte jen projekt (domovská složka je zakázaná celá), zapisuje jen do projektu a `$TMPDIR`, ale ne do `.git/hooks`, `.git/config`, `.claude/`, `docker/compose.yml`, `docker/Dockerfile`, `tests/test_guard.py`.
+- Mimo sandbox běží jen přesné tvary (`excludedCommands`): `git push origin main`, `git fetch origin`, `git pull --ff-only origin main`, `gh auth status`, `gh api repos/pavelxrakusan/prazska-poust/…`, `docker ps/images/version`, `docker compose -f docker/compose.yml -p pp-dev …` a `docker logs/inspect/port/exec/rm/rmi pp-…`. Vše ostatní (i `git commit`) běží v sandboxu. Příkaz musí stát samostatně, ne za `cd … &&` ani v rouře. Hlídač pro tyto programy používá povolené tvary (allowlist), ne seznam zákazů.
+- **Docker jen přes `docker/compose.yml`.** `docker run/build/volume/network` jsou zakázané. Nový kontejner (např. GIS nástroje) = nová služba `pp-…` v compose souboru s `profiles`, kterou schválí Pavel.
+- **Zamčené soubory** (`.claude/**`, `.mcp.json`, `docker/compose.yml`, `docker/Dockerfile`, `tests/test_guard.py`, `.git/**`) nezmění ani Edit/Write. Změnu navrhni Pavlovi. Ten odemkne příkazem `touch ~/.claude/pp-unlock` ve svém terminálu (platí 30 minut), po úpravě zámek smaže (`rm ~/.claude/pp-unlock`). Po každé změně hlídače spusť `python3 tests/test_guard.py` (184 případů).
+- `git commit` běží v sandboxu (zapisuje jen do `.git/objects` a refs). `git push -u`, `--force`, mazání větví a změny remote/config jsou zakázané.
+- Výjimka mimo projekt: paměť Claude Code tohoto projektu (`~/.claude/projects/<projekt>/memory`), schválil Pavel.
+- Hlídač dál blokuje: zápis do `.git/` (hooks, config) a `git config`/`git -c` (git běží mimo sandbox, šlo by tak spustit kód), `gh` mimo tento repozitář a `gh api` jinak než GET, MCP servery, které k projektu nepatří (povolené jsou Supabase hry, GitHub repozitář, prohlížeč, dokumentace). Při chybě hlídač blokuje.
+- Kontejner `pp-dev` má `.claude/` a `.git/` připojené jen pro čtení.
+- Osobní cesty k tajným údajům jsou v `.claude/settings.local.json` (necommituje se), sdílené zákazy čtení v `settings.json`.
+- Režim bez ptaní (`bypassPermissions`) se z projektového nastavení nenačte, spouštěj `claude --permission-mode bypassPermissions`. Když hook něco zablokuje, **neobcházej ho**: najdi cestu uvnitř projektu, nebo se zeptej Pavla.
+
+## Workflow agentů
+
+**Opus (hlavní agent) řídí, Sonnet a Haiku pracují.** Opus mluví s Pavlem, plánuje, rozkládá práci na malé úkoly s jasným „hotovo, když…“, rozhoduje o architektuře, kontroluje výsledky a jako jediný commituje a pushuje. Sám dělá jen drobnosti (do ~20 řádků), konfiguraci `.claude/` a commity.
+
+Workeři (`.claude/agents/`):
+
+| Agent | Model | Na co | Smí psát |
+|---|---|---|---|
+| `implementer` | Sonnet | kód hry a nástrojů podle zadání, po změně pustí testy | celý projekt kromě `.claude/` |
+| `tester` | Sonnet | nové testy, ověřování oprav, kontrola snímků | jen `tests/` |
+| `reviewer` | Sonnet | revize `git diff` před commitem | nic |
+| `researcher` | Sonnet | rešerše na webu a GitHubu: knihovny, data, textury, licence | jen `docs/research/`, když je o to požádán |
+| `scout` | Haiku | rychlé hledání v kódu a shrnutí | nic |
+| `runner` | Haiku | testy, kontejner `pp-dev`, krátké shrnutí výstupu | nic |
+
+Zadání pro workera vždy obsahuje: cíl, soubory a místa (od `scout`), co nedělat, „hotovo, když…“ a jaký test má projít. Worker zná jen to, co dostane v zadání.
+
+Postup úkolu:
+1. Opus ujasní zadání. Když je nejasné nebo drahé na předělání, zeptá se Pavla.
+2. `scout` najde relevantní místa v kódu (u rešerší `researcher`).
+3. Opus napíše plán a úkoly (TodoWrite).
+4. `implementer` provede změny. **Do `index.html` (a `beta/index.html`) píše vždy jen jeden agent najednou.** Paralelně jen úkoly v různých souborech nebo úkoly jen pro čtení.
+5. `runner` spustí smoke test v `pp-dev`. Když neprojde, úkol se vrací implementerovi, nejvýš 3×, pak rozhoduje Opus.
+6. `reviewer` projde `git diff`.
+7. Opus zkontroluje snímky v `tests/out/`, commitne česky (`vX.Y: co se změnilo`) a pushne na GitHub Pages.
+8. Opus pošle Pavlovi krátké shrnutí: co se změnilo, co je ověřené, co zbývá.
+
+### Superpowers (skills) v tomto projektu
+Procesní skills používá **jen Opus**, workeři je nespouštějí (dostávají hotové zadání).
+- Nová funkce nebo velká změna (nová grafika, mapa, mechanika): `superpowers:brainstorming` s Pavlem, pak `superpowers:writing-plans`. Plán ulož do `docs/plans/`.
+- Provedení plánu: `superpowers:subagent-driven-development` s workery výše (ne obecnými agenty).
+- Chyba nebo neprocházející test: `superpowers:systematic-debugging` dřív, než se začne opravovat.
+- Před commitem a před „hotovo“: `superpowers:verification-before-completion` (smoke test v `pp-dev`, `test_guard.py`, snímky).
+- Revize: `reviewer` (místo obecného `requesting-code-review`).
+- Nepoužívat: `using-git-worktrees` (sandbox, jeden pracovní strom stačí), `finishing-a-development-branch` (pracuje se přímo na `main`, betu oddělujeme složkou `beta/`).
+- Malé úpravy (texty, drobné opravy) jdou bez procesních skills, aby se neplýtvalo časem.
+
+## Plán (další kroky)
+
+1. **Přechod na aktuální Three.js (r187)** jako testovací verze. Body přechodu:
+   - ES moduly + importmap (od r160 není `three.min.js`)
+   - color management (r152): doladit barvy, `colorSpace` u CanvasTexture
+   - fyzikální jednotky světel (r155): přeladit intenzity
+   - 8× `onBeforeCompile` se starými názvy shader chunků: přepsat
+   - vložený EffectComposer/UnrealBloom nahradit addony z `three/addons`
+   - `WebGLMultisampleRenderTarget` → `samples`
+2. **Grafika:** postprocessing (GTAO, bloom, barevné ladění), textury terénu (Poly Haven / ambientCG, CC0), skutečné glTF modely a skeletální animace (Mixamo), VFX, textury fasád. Inspirace Dawn of War, ale nic převzatého z Warhammeru (chráněná IP).
+   **Věrnější mapa** (budovy, textury) až po přechodu na r187. Závazné: všechno musí unést git a GitHub Pages, **žádný jiný hosting**. Assety v řádu desítek MB, soubory pod 50 MB, binárky necommitovat opakovaně. Cesta: sdílené CC0 textury (fasády, povrchy) + masky využití území, ortofoto ČÚZK jen v nízkém rozlišení jako barevný podklad, výšky budov z DMP 1G − DMR 5G předpočítané do mapy. 3D model budov IPR Praha (LOD2) zvážit až po ověření licence a velikosti.
+3. Moderace vzkazů ve hře (role autora), případně namluvené hlášky velitelů.

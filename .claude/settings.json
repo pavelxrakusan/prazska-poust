@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "model": "opus",
+  "env": {
+    "PLAYWRIGHT_BROWSERS_PATH": ".venv/ms-playwright",
+    "npm_config_cache": ".cache/npm",
+    "PIP_CACHE_DIR": ".cache/pip"
+  },
+  "permissions": {
+    "deny": [
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.config/**)",
+      "Read(~/.gnupg/**)",
+      "Read(~/.docker/**)",
+      "Read(~/.netrc)",
+      "Read(~/.npmrc)",
+      "Read(~/.pypirc)",
+      "Read(~/.git-credentials)",
+      "Read(~/.zsh_history)",
+      "Read(~/.bash_history)",
+      "Read(~/Library/**)",
+      "Read(~/Documents/**)",
+      "Read(~/Desktop/**)",
+      "Read(~/Downloads/**)"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "autoAllowBashIfSandboxed": true,
+    "allowUnsandboxedCommands": false,
+    "excludedCommands": [
+      "git push origin main",
+      "git fetch origin",
+      "git pull --ff-only origin main",
+      "gh auth status",
+      "gh api repos/pavelxrakusan/prazska-poust/*",
+      "docker ps",
+      "docker ps *",
+      "docker images",
+      "docker images *",
+      "docker version",
+      "docker compose -f docker/compose.yml -p pp-dev *",
+      "docker logs pp-*",
+      "docker inspect pp-*",
+      "docker port pp-*",
+      "docker exec pp-*",
+      "docker rm pp-*",
+      "docker rmi pp-*"
+    ],
+    "filesystem": {
+      "denyRead": ["~"],
+      "allowRead": [".", "~/.claude/shell-snapshots", "~/.gitconfig"],
+      "denyWrite": [".git/hooks", ".git/config", ".git/info", ".gitmodules", ".gitattributes", ".claude", ".mcp.json",
+                    "docker/compose.yml", "docker/Dockerfile", "tests/test_guard.py"]
+    }
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Edit|MultiEdit|Write|NotebookEdit|Glob|Grep|LS|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\""
+          }
+        ]
+      }
+    ]
+  }
+}
