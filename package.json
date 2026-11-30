@@ -1,0 +1,10 @@
+{
+  "name": "prazska-poust-tools",
+  "private": true,
+  "description": "Vývojové nástroje (lint). Hra sama žádný build ani npm nepotřebuje.",
+  "type": "module",
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "globals": "^16.0.0"
+  }
+}
