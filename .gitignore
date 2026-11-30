@@ -1,4 +1,4 @@
-_test.html
+_test*.html
 tests/out/
 __pycache__/
 .venv/
