@@ -1,4 +1,4 @@
--- Bezpečnostní zpevnění (revize 2026-11-30). Projekt ryfhbzotchnirkbtslzf. ZATÍM NEAPLIKOVÁNO.
+-- Bezpečnostní zpevnění (revize 2026-11-30). Projekt ryfhbzotchnirkbtslzf. Aplikováno 2026-11-30 přes Supabase MCP.
 
 -- progress: rozumná velikost a tvar uloženého postupu
 alter table public.progress
@@ -25,6 +25,11 @@ begin
 end $$;
 revoke execute on function public.messages_rate_limit() from public, anon, authenticated;
 
--- vzkazy se nemění (není policy pro update), pro jistotu i bez grantu
-revoke update on public.messages from anon, authenticated;
-revoke update, delete, insert on public.progress from anon;
+-- index pro limit vzkazů na uživatele (count podle user_id + created_at)
+create index if not exists messages_user_created_idx on public.messages (user_id, created_at desc);
+
+-- nejmenší nutná práva (výchozí granty Supabase dávaly anon/authenticated vše včetně TRUNCATE, na který RLS neplatí)
+revoke all on public.progress, public.messages from anon, authenticated;
+grant select, insert, update, delete on public.progress to authenticated;
+grant select on public.messages to anon, authenticated;
+grant insert (nick, kind, body, reply_to), delete on public.messages to authenticated;
