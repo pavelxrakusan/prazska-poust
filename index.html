@@ -339,6 +339,8 @@ body.inmenu #top,body.inmenu #panel,body.inmenu #mini,body.inmenu #minifr,body.i
 .mn:focus-visible,.cta:focus-visible{outline:2px solid var(--tl);outline-offset:2px}
 #mstat{font-family:var(--hf);font-size:11px;letter-spacing:.12em;color:var(--tl);min-height:14px}
 #mstat:not(:empty)::before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--tl);box-shadow:0 0 8px var(--tl);animation:pwb 1s infinite}
+#mside .src a.fc4{display:inline-block;margin-bottom:6px;font-family:var(--hf);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--sand);text-decoration:none;opacity:1}#mside .src a.fc4:hover{color:var(--tl)}
+#mb .mcopy{display:none;margin-top:18px;font-size:12px;opacity:.6}#mb .mcopy a{color:inherit}
 #mside .src{margin-top:auto;font-size:10.5px;line-height:1.5;opacity:.55}
 #mpane{display:flex;flex-direction:column;min-height:0;overflow:auto;padding:30px 32px 26px;scrollbar-width:thin}
 #mhd{margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--lnd)}
@@ -392,6 +394,7 @@ body.inmenu #top,body.inmenu #panel,body.inmenu #mini,body.inmenu #minifr,body.i
  .mn{padding:8px 10px;font-size:11px;letter-spacing:.1em;white-space:nowrap;border-left:0;border-bottom:2px solid transparent}
  .mn small{display:none}.mn.on{border-bottom-color:var(--tl)}.mn.pri{margin:0}
  #mstat{flex:none}
+ #mb .mcopy{display:block}
  #mpane{padding:14px calc(16px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
  #mhd{margin-bottom:10px;padding-bottom:8px}#mhd h2{font-size:19px}#mhd p{font-size:13px}
  .tiles{grid-template-columns:1fr 1fr 1fr;gap:6px}.tile{padding:8px}.tile span{font-size:11.5px}
@@ -458,7 +461,7 @@ body:not(.touch) button.b::after{bottom:3px}
    <button class="mn" data-tab="help">Jak hrát<small>pravidla a ovládání</small></button>
   </nav>
   <div id="mstat"></div>
-  <div class="src">Mapa © přispěvatelé OpenStreetMap (ODbL)<br>Výškopis DMR 5G © ČÚZK (CC BY 4.0)</div>
+  <div class="src"><a class="fc4" href="https://fourcorners.cz/" target="_blank" rel="noopener">© 2026 FourCorners</a><br>Mapa © přispěvatelé OpenStreetMap (ODbL)<br>Výškopis DMR 5G © ČÚZK (CC BY 4.0)</div>
  </aside>
  <section id="mpane">
   <header id="mhd"><h2 id="mt">Pražská poušť</h2><p id="ms"></p></header>
@@ -4430,6 +4433,7 @@ function homeHTML(){
   if(CAMP){var nx=campNext();h+=nx<CAMPD.length?'<button class="cta pri" data-cm="'+nx+'">Pokračovat v kampani<small>Mise '+(nx+1)+' – '+CAMPD[nx].n+'</small></button>':'<button class="cta pri" data-t="camp">Kampaň dokončena<small>zahraj si mise znovu</small></button>';}
   else h+='<button class="cta pri" data-t="camp">Začít kampaň<small>doporučeno pro začátek</small></button>';
   h+='<button class="cta" data-t="skirm">Rychlá bitva<small>vlastní nastavení</small></button></div>';
+  h+='<p class="mcopy">© 2026 <a href="https://fourcorners.cz/" target="_blank" rel="noopener">FourCorners</a> · mapa © OpenStreetMap, výškopis © ČÚZK</p>';
   return h;
 }
 function helpHTML(){
