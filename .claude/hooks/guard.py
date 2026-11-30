@@ -234,8 +234,24 @@ def check_compose_file():
             block(COMPOSE + ': ' + m.group(1) + ' bez předpony pp- (' + m.group(2) + ')')
 
 
+def host_safe(args, what):
+    """Příkaz uvnitř kontejneru: glob a závorky neškodí, ale $… a `…` by shell provedl na Macu (mimo sandbox)."""
+    for t in args:
+        if '$' in t or '`' in t:
+            block(what + ': $… a `…` by se vyhodnotily na Macu mimo sandbox (' + t + ')')
+
+
 def check_compose(args):
-    no_expansion(args, 'docker compose')
+    sub_i = next((i for i, a in enumerate(args) if a in ('exec', 'run')), None)
+    if sub_i is not None:
+        # přepínače compose a podpříkazu kontroluj přísně, příkaz uvnitř kontejneru jen na $ a `
+        k = sub_i + 1
+        while k < len(args) and args[k].startswith('-'):
+            k += 2 if args[k] in ('-e', '--env', '-w', '--workdir', '--index') else 1
+        no_expansion(args[:k + 1], 'docker compose')
+        host_safe(args[k + 1:], 'docker compose ' + args[sub_i])
+    else:
+        no_expansion(args, 'docker compose')
     top = {'-f', '--file', '-p', '--project-name', '--profile', '--progress', '--ansi'}
     i, opts = 0, []
     while i < len(args) and args[i].startswith('-'):
@@ -299,7 +315,14 @@ def check_docker(args):
                 block('přepínač ' + k + ' u docker ' + sub + ' není povolený')
         return
     if sub in ('logs', 'inspect', 'port', 'exec', 'rm', 'rmi', 'stop', 'start', 'restart'):
-        no_expansion(rest, 'docker ' + sub, ('--format', '-f') if sub == 'inspect' else ())
+        if sub == 'exec':
+            k = 0
+            while k < len(rest) and rest[k].startswith('-'):
+                k += 2 if rest[k] in ('-e', '--env', '-w', '--workdir') else 1
+            no_expansion(rest[:k + 1], 'docker exec')
+            host_safe(rest[k + 1:], 'docker exec')
+        else:
+            no_expansion(rest, 'docker ' + sub, ('--format', '-f') if sub == 'inspect' else ())
         vals = {'logs': {'--since', '--until', '-n', '--tail'}, 'inspect': {'-f', '--format', '--type'},
                 'exec': {'-e', '--env', '-w', '--workdir'}, 'stop': {'-t', '--time'}, 'restart': {'-t', '--time'}}.get(sub, set())
         okf = {'logs': {'-f', '--follow', '-t', '--timestamps', '--details', '--since', '--until', '-n', '--tail'},

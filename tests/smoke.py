@@ -19,7 +19,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _bp = os.environ.get('PLAYWRIGHT_BROWSERS_PATH')
 if _bp and _bp != '0' and not os.path.isabs(_bp):
     os.environ['PLAYWRIGHT_BROWSERS_PATH'] = os.path.join(ROOT, _bp)
-BASE = 'http://pp.test/'   # fiktivní adresa, soubory servíruje přímo Playwright (žádný lokální port)
+BASE = 'http://pp.test/'
+# testovaná stránka: index.html (ostrá hra) nebo --page beta/index.html (testovací verze)
+PAGE = sys.argv[sys.argv.index('--page') + 1] if '--page' in sys.argv else 'index.html'
+TEST = os.path.join(os.path.dirname(PAGE), '_test.html')   # kopie s háčky vedle stránky (kvůli relativním cestám)   # fiktivní adresa, soubory servíruje přímo Playwright (žádný lokální port)
 OUT = os.path.join(ROOT, 'tests', 'out')
 os.makedirs(OUT, exist_ok=True)
 
@@ -30,12 +33,12 @@ EXTRA = ("window.__game={get HERO(){return HERO;},heroXP:function(t,v){heroXP(t,
          "get AU(){return AU;},")
 
 def build_test_copy():
-    s = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+    s = open(os.path.join(ROOT, PAGE), encoding='utf-8').read()
     line = next(l for l in s.split('\n') if l.startswith('window.__dbg='))
     hook = line.replace('window.__game={', EXTRA, 1)
     k = s.rindex('})();\n</script>')
     s = s[:k] + hook + '\n' + s[k:]
-    open(os.path.join(ROOT, '_test.html'), 'w', encoding='utf-8').write(s)
+    open(os.path.join(ROOT, TEST), 'w', encoding='utf-8').write(s)
 
 def serve(route):
     """Obslouží požadavek na BASE ze souborů projektu (bez HTTP serveru, funguje i v sandboxu)."""
@@ -72,12 +75,12 @@ def main():
     try:
         run()
     finally:  # _test.html nikdy nezůstane v repozitáři
-        t = os.path.join(ROOT, '_test.html')
+        t = os.path.join(ROOT, TEST)
         if os.path.exists(t):
             os.remove(t)
 
 def run():
-    url = BASE + '_test.html'
+    url = BASE + TEST.replace(os.sep, '/')
     errs = []; ok = True
     with sync_playwright() as p:
         b = p.chromium.launch(headless='--headed' not in sys.argv, executable_path=os.environ.get('CHROME') or None, args=os.environ.get('CHROME_ARGS','').split() or None)
