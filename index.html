@@ -266,6 +266,30 @@ body.touch .hi{font-size:10px}
 #help kbd{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:4px;padding:0 5px;font-size:11px}
 #helpx{position:absolute;right:12px;top:8px;background:none;border:0;color:#ffd58a;font-size:24px;cursor:pointer}
 @media(max-width:700px){#help .hg2{grid-template-columns:1fr}}
+#htree{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(10,6,3,.62)}
+#htree.on{display:flex}
+#htree .tbox{position:relative;width:min(920px,96vw);max-height:92vh;overflow:auto;background:linear-gradient(#2b1c0f,#1c120a);border:1px solid rgba(255,201,74,.6);border-radius:14px;padding:14px 16px;color:#f2e3c6;font:13px/1.35 system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#htree .tx{position:absolute;right:10px;top:8px;background:none;border:0;color:#ffd65a;font-size:26px;cursor:pointer}
+#htree .thd{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+#htree .tpo{width:64px;height:64px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,201,74,.5);flex:none}
+#htree .tpo img{width:100%;height:100%;object-fit:cover}
+#htree .thd b{display:block;font-size:18px;color:#ffd65a}#htree .thd span{display:block}#htree .thd em{font-style:normal;color:#ffd65a;font-weight:800}#htree .thd small{opacity:.7}
+#htree .tcols{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#htree h3{margin:4px 0 6px;font-size:14px;color:#ffc94a;text-transform:uppercase;letter-spacing:.06em}
+#htree .tnd{position:relative;border:1px solid rgba(255,255,255,.14);border-radius:9px;padding:6px 8px;margin-bottom:6px;background:rgba(255,255,255,.04);cursor:pointer}
+#htree .tnd+.tnd:before{content:'';position:absolute;left:50%;top:-7px;height:6px;border-left:2px solid rgba(255,201,74,.35)}
+#htree .tnh{display:flex;justify-content:space-between;gap:6px}#htree .tnh span{opacity:.75;font-size:11px;white-space:nowrap}
+#htree .tnd p,#htree .tgi p{margin:2px 0 0;font-size:11.5px;opacity:.82}
+#htree .tnd i{font-size:10px;color:#ff9a5a;font-style:normal;text-transform:uppercase}
+#htree .own{border-color:#ffd65a;background:rgba(255,201,74,.18)}#htree .own b{color:#ffd65a}
+#htree .avail{border-color:#8fe06a;box-shadow:0 0 10px rgba(143,224,106,.35)}#htree .avail:hover{background:rgba(143,224,106,.14)}
+#htree .lock,#htree .lvl,#htree .off{opacity:.45}#htree .nopts{opacity:.75}
+#htree .tgh{margin-top:12px}
+#htree .tgr{display:grid;grid-template-columns:70px repeat(4,1fr);gap:6px;margin-bottom:6px;align-items:stretch}
+#htree .tgr>span{font-size:11px;opacity:.75;align-self:center}
+#htree .tgi{border:1px solid rgba(255,255,255,.14);border-radius:9px;padding:6px 8px;background:rgba(255,255,255,.04);cursor:pointer}
+@media(max-width:700px){#htree .tcols{grid-template-columns:1fr}#htree .tgr{grid-template-columns:1fr 1fr}#htree .tgr>span{grid-column:1/-1}}
+.b.dim{opacity:.55}
 #herocard{position:fixed;left:14px;top:62px;display:flex;gap:8px;align-items:center;z-index:6;cursor:pointer;background:rgba(32,20,11,.85);border:1px solid rgba(255,201,74,.55);border-radius:10px;padding:6px 10px 6px 6px;min-width:190px}
 #herocard .hci{width:34px;height:34px;border-radius:8px;background:rgba(255,201,74,.18);display:flex;align-items:center;justify-content:center;color:#ffd65a}
 #herocard .hci svg{width:24px;height:24px;fill:currentColor}
@@ -275,6 +299,10 @@ body.touch .hi{font-size:10px}
 #herocard .hcbar.x i{background:#ffd65a}#herocard .hcbar.h i{background:#5fe07a}
 #herocard.dead{opacity:.6;filter:grayscale(.7)}#herocard.pts{box-shadow:0 0 12px rgba(255,214,90,.55)}
 #grpbar{top:118px}
+#herocard .hci{overflow:hidden;width:44px;height:44px}#portrait.hero{padding:0;overflow:hidden}
+#hbub{position:fixed;left:0;top:0;display:none;pointer-events:none;z-index:7;background:rgba(255,246,225,.95);color:#2a1a08;font:600 12px/1.3 var(--bf,sans-serif);padding:5px 10px;border-radius:10px;max-width:230px;white-space:normal;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+#hbub:after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:rgba(255,246,225,.95)}
+#hbub.foe{background:rgba(255,215,205,.95)}
 .b .pip{position:absolute;bottom:2px;left:5px;font-size:8px;color:#ffd65a;letter-spacing:1px;pointer-events:none}
 .b .plus{position:absolute;top:1px;left:3px;width:16px;height:16px;border-radius:8px;background:#ffd65a;color:#2a1a08;font:900 13px/16px sans-serif;text-align:center;cursor:pointer;box-shadow:0 0 8px rgba(255,214,90,.8)}
 </style>
@@ -294,16 +322,17 @@ body.touch .hi{font-size:10px}
   <div style="flex:1"></div>
   <div class="hg"><span class="sp"><button class="tb on" data-sp="1">1×</button><button class="tb" data-sp="2">2×</button><button class="tb" data-sp="4">4×</button></span><button class="tb" id="gear" title="Nastavení"></button><button class="tb" id="menuBtn">Menu</button></div>
 </div>
-<div id="optp"><div class="og"><button class="tb on" id="shbtn">Stíny</button><button class="tb on" id="fxbtn">Efekty</button><button class="tb on" id="sndbtn">Zvuk</button><button class="tb on" id="musbtn">Hudba</button><button class="tb" id="fsbtn">Celá obrazovka (F)</button><button class="tb on" id="edgebtn">Posun myší u okraje</button><button class="tb" id="helpbtn">Nápověda (F1)</button></div><span class="hint">WASD – posun · Q/E – otáčení · kolečko – zoom<br>pravé tl. / Ctrl+klik – příkaz · Shift+pravé – útok na cestě<br>Shift+číslo – uložit skupinu · číslo – vyvolat · dvojitý stisk – zacentrovat<br>Mezerník – pauza · H – základna · M – menu</span></div>
+<div id="optp"><div class="og"><button class="tb on" id="shbtn">Stíny</button><button class="tb on" id="fxbtn">Efekty</button><button class="tb on" id="sndbtn">Zvuk</button><button class="tb on" id="musbtn">Hudba</button><button class="tb on" id="voicebtn">Hlas velitele</button><button class="tb" id="fsbtn">Celá obrazovka (F)</button><button class="tb on" id="edgebtn">Posun myší u okraje</button><button class="tb" id="helpbtn">Nápověda (F1)</button></div><span class="hint">WASD – posun · Q/E – otáčení · kolečko – zoom<br>pravé tl. / Ctrl+klik – příkaz · Shift+pravé – útok na cestě<br>Shift+číslo – uložit skupinu · číslo – vyvolat · dvojitý stisk – zacentrovat<br>Mezerník – pauza · H – základna · M – menu</span></div>
 <div id="banner"></div>
 <div id="nflash"></div><div id="grpbar"></div>
+<div id="htree"><div class="tbox"></div></div>
 <div id="herocard" style="display:none" title="Velitel – klik vybere, druhý klik zaměří kameru (klávesa P)"><div class="hci"></div><div class="hcb"><b id="hcN"></b><span id="hcL"></span><div class="hcbar x"><i id="hcX"></i></div><div class="hcbar h"><i id="hcH"></i></div><span id="hcS"></span></div></div>
 <div id="help"><div class="hc"><button id="helpx">×</button><h2>Ovládání</h2>
 <div class="hg2"><div><h3>Kamera</h3><p><kbd>WASD</kbd> / šipky nebo myš u okraje obrazovky – posun<br><kbd>Q</kbd>/<kbd>E</kbd> otáčení · kolečko zoom · <kbd>H</kbd> základna<br><kbd>F</kbd> celá obrazovka · <kbd>Mezerník</kbd> pauza · <kbd>M</kbd> menu<br><kbd>-</kbd>/<kbd>+</kbd> rychlost hry</p>
 <h3>Výběr a skupiny</h3><p>Levé tlačítko / tažení – výběr · dvojklik – všechny stejné jednotky na obrazovce<br><kbd>Tab</kbd> – podskupina podle typu ve výběru<br><kbd>Shift</kbd>+<kbd>0–9</kbd> uloží skupinu · <kbd>0–9</kbd> vyvolá (dvakrát = zacentruje)</p></div>
 <div><h3>Jednotky (akční menu)</h3><p><kbd>C</kbd> přesunout · <kbd>T</kbd> zaútočit · <kbd>G</kbd> stát (drží pozici) · <kbd>X</kbd> zastavit<br>Pravé tlačítko = přesun / útok na cíl, <kbd>Shift</kbd>+pravé = útok na cestě</p>
 <h3>Budovy a výroba</h3><p>Písmeno v rohu tlačítka = klávesa. Klik na budovu (nebo její klávesa) ji rovnou vezme do ruky, popis se ukáže vlevo. Klikem do mapy ji postavíš, pravé tlačítko / <kbd>Esc</kbd> ruší.</p>
-<h3>Velitel</h3><p>Naverbuješ ho ve velitelství (jen jeden). <kbd>P</kbd> nebo klik na kartu vlevo nahoře ho vybere. Získává zkušenosti za boj, za boje jednotek v okolí a za sektory. Každá úroveň dá bod: <kbd>Y</kbd> <kbd>U</kbd> <kbd>I</kbd> použije schopnost, <kbd>Shift</kbd>+klávesa nebo „+“ ji vylepší. Na úrovních 3, 6 a 9 vybereš výbavu. Po smrti se vrátí u velitelství.</p>
+<h3>Velitel</h3><p>Naverbuješ ho ve velitelství (jen jeden). <kbd>P</kbd> nebo klik na kartu vlevo nahoře ho vybere. Získává zkušenosti za boj, za boje jednotek v okolí a za sektory. Každá úroveň dá bod do <b>stromu dovedností</b> (<kbd>K</kbd> nebo tlačítko u velitele): tři větve (útok, velení, obrana), 15 dovedností, ale jen 10 bodů – vyber si styl. <kbd>Y</kbd> <kbd>U</kbd> <kbd>I</kbd> použije naučenou schopnost. Na úrovních 3, 6 a 9 vybereš jednu ze čtyř výbav. Po smrti se vrátí u velitelství.</p>
 <h3>Raketové silo</h3><p><kbd>G</kbd> atomový úder · <kbd>T</kbd> salva raket · pak klikni na cíl</p>
 <h3>Energie</h3><p>Elektrárna napájí všechny budovy. Při nedostatku se zpomalí výroba, věže i radar. Ubikace a Kasárna zvyšují limit jednotek (začíná se na 10).</p></div></div></div></div>
 <div id="panel">
@@ -1606,7 +1635,7 @@ function auReady(){return AU.ctx&&AU.on&&AU.ctx.state==='running';}
 function auHeat(v){AU.inten=Math.min(1,AU.inten+v);}
 
 function auShot(u,w){
-  if(w==='hero'||w==='hero2')w='rifle';
+  if(w==='hero'||w==='hero2'||w==='hero3')w='rifle';
   if(!auReady()||(u.team>0&&!visNow(u.x,u.z)))return;
   var s=auSpat(u.x,u.z);if(!s)return;auHeat(w==='arty'||w==='cannon'?.03:.008);
   var c=AU.ctx,t=c.currentTime+.005,o,v=s.v;
@@ -2343,7 +2372,7 @@ function findPathW(sx,sz,tx,tz,W,veh){
 }
 
 // ================= jednotky =================
-var MULT={rifle:{inf:1,veh:.3,bld:.25,air:0},mg:{inf:1.15,veh:.35,bld:.25,air:0},rocket:{inf:.35,veh:1.5,bld:1.1,air:.6},cannon:{inf:.6,veh:1.1,bld:1,air:0},arty:{inf:1.1,veh:.8,bld:1.3,air:0},aa:{inf:0,veh:0,bld:0,air:1.6},hrocket:{inf:.75,veh:1.35,bld:.9,air:0},hero:{inf:1.15,veh:.55,bld:.45,air:.35},hero2:{inf:1.15,veh:1.15,bld:.8,air:.35}};
+var MULT={rifle:{inf:1,veh:.3,bld:.25,air:0},mg:{inf:1.15,veh:.35,bld:.25,air:0},rocket:{inf:.35,veh:1.5,bld:1.1,air:.6},cannon:{inf:.6,veh:1.1,bld:1,air:0},arty:{inf:1.1,veh:.8,bld:1.3,air:0},aa:{inf:0,veh:0,bld:0,air:1.6},hrocket:{inf:.75,veh:1.35,bld:.9,air:0},hero:{inf:1.15,veh:.55,bld:.45,air:.35},hero2:{inf:1.15,veh:1.15,bld:.8,air:.35},hero3:{inf:1.15,veh:1.1,bld:.7,air:1.2}};
 var DEF={
   hq:{b:1,hp:1500,r:19,name:'Velitelství',produces:['harv','hero'],sight:320,desc:'Srdce základny. Vyrábí sběrače.'},
   barracks:{b:1,hp:600,r:12,cost:300,name:'Kasárna',bt:10,use:10,pop:5,produces:['soldier','rocket'],sight:170,desc:'Výcvik pěchoty: pěšák a raketometník.'},
@@ -2378,7 +2407,7 @@ function uniq(team){return FACT[team]==='pra'?'htank':'raider';}
 var BUILDS=['barracks','refinery','factory','radar','repair','mg','rturret','aa','heliport','power','dorm','silo'],TRAINS=['harv','hero','soldier','rocket','scout','tank','htank','raider','arty','aav','heli','drone'];
 function armOf(e){return e.b?'bld':(e.def.air?'air':(e.def.veh?'veh':'inf'));}
 function eH(e){return H(e.x,e.z)+(e.alt||0);}
-function canHit(u,e){var w=u.def.wpn;if(!w)return false;if(e.def.hi&&w!=='aa')return false;var m=MULT[w][armOf(e)];return m>0;}
+function canHit(u,e){var w=u.def.wpn;if(!w)return false;if(e.def.hi&&w!=='aa'&&w!=='hero3')return false;var m=MULT[w][armOf(e)];return m>0;}
 function reqText(type){var d=DEF[type];if(d.reqAir)return 'držet sektor Letiště Točná';return d.req?DEF[d.req].name+(d.req2?' + '+DEF[d.req2].name:''):'';}
 
 
@@ -2711,10 +2740,7 @@ function buildModel(type,team){
     if(type==='hq')MODELS[team?'hq1':'hq0'](p,k);
     else if(type==='soldier'){MODELS.soldier(p,k);MODELS.soldierGun(p,k);}
     else if(type==='rocket'){MODELS.soldier(p,k);MODELS.rocketGun(p,k);}
-    else if(type==='hero'){MODELS.soldier(p,k);MODELS.soldierGun(p,k);var fc=FACT[team];
-      p.B('root',.46,.78,.05,0,1.0,-.2,fc==='poust'?0xc9a46a:k,{rx:.18});p.B('root',.12,.05,.15,-.24,1.53,0,0xd9b44a);p.B('root',.12,.05,.15,.24,1.53,0,0xd9b44a);
-      if(fc==='poust'){p.S('root',.17,0,1.72,-.02,0xc9a46a,{sy:.9});p.B('root',.2,.06,.04,0,1.62,.12,0x3a3020);}else p.S('root',.155,.03,1.78,0,fc==='syn'?0x222222:0x7a1d1d,{sy:.42});
-      p.B('root',.06,.06,.06,-.12,1.36,.17,0xd9b44a);}
+    else if(type==='hero'){var fc=FACT[team];(fc==='poust'?MODELS.heroPoust:(fc==='syn'?MODELS.heroSyn:MODELS.heroPra))(p,k);}
     else MODELS[type](p,k);
     c=MCACHE[key]={};
     for(var nd in p.n){var q=p.n[nd];c[nd]={s:q.s.length?mergeGeos(q.s,nd==='root'?2:1):null,g:q.g.length?mergeGeos(q.g):null,piv:p.piv[nd]||[0,0,0],par:p.par[nd],rot:p.rot[nd]};}
@@ -2853,7 +2879,13 @@ function damage(e,amt,src){
   if(e.osm){osmDamage(e,amt);return;}
   if(e.dead)return;
   if(!isFinite(e.hp))e.hp=isFinite(e.maxhp)?e.maxhp:e.def.hp;if(!isFinite(e.maxhp))e.maxhp=e.def.hp;
+  if(e.team>=0&&!e.b){var HM=HMOD[e.team];
+    if(HM&&HM.holdDR<1&&(e.hold||e.hero)&&heroNear(e,80))amt*=HM.holdDR;
+    if(e.hero&&HM){if(HM.dodge&&Math.random()<HM.dodge)return;amt*=HM.dr;
+      if(e.shield>0){var ab=Math.min(e.shield,amt);e.shield-=ab;amt-=ab;e.lastHit=time;if(!(amt>0))return;}}}
+  if(src&&src.hero&&!src.dead&&HMOD[src.team]&&HMOD[src.team].leech)src.hp=Math.min(src.maxhp,src.hp+amt*HMOD[src.team].leech);
   e.hp-=amt;if(e.hero)e.lastHit=time;if(e.team===0&&src&&src.team>0)auAlert(e);
+  if(e.hp<=0&&e.hero&&HMOD[e.team]&&HMOD[e.team].cheat&&time>=(e.cheatT||0)){e.hp=e.maxhp*.3;e.cheatT=time+120;boom(e.x,e.z,1.5,4,0xffd65a);if(e.team===0)msg('★ '+hkit(0).name+' odmítl padnout!',2000);return;}
   if(src&&!e.b&&e.def.wpn&&!e.order&&!e.target&&src.team!==e.team&&!src.dead&&!src.osm&&canHit(e,src))e.target=src;
   if(e.hp<=0){gainXP(src,e);kill(e);}
 }
@@ -2926,7 +2958,7 @@ function speedAt(u){
   if(u.def.veh){if(f&4)s*=1.25;else if(f&8)s*=.55;}
   else if(f&8)s*=.85;
   s*=1-.12*WX.r;if(FLOODY>-900&&H(u.x,u.z)<FLOODY)s*=.55;
-  if(u.buffT>time)s*=u.buffK||1;if(u.slowT>time)s*=.5;
+  if(u.buffT>time)s*=u.buffK||1;if(u.slowT>time)s*=.5;if(u.spdK)s*=u.spdK;
   return s;
 }
 function stepTo(u,tx,tz,dt,stop){
@@ -3240,7 +3272,7 @@ function update(dt){
       if(e.def.heal)healAround(e,dt);
       if(e.type==='silo')siloTick(e,dt);
       if(e.queue.length){
-        var q=e.queue[0];if(reqOk(e.team,q.type))q.t+=dt*PW[e.team].k*(FACT[e.team]==='syn'?1.15:1);
+        var q=e.queue[0];if(reqOk(e.team,q.type))q.t+=dt*PW[e.team].k*(FACT[e.team]==='syn'?1.15:1)*heroTrainK(e.team,q.type);
         if(q.t>=DEF[q.type].bt){e.queue.shift();spawnFrom(e,q.type);}
       }
       if(e.def.wpn){
@@ -3375,7 +3407,7 @@ function pickEntity(sx,sy,filter){
   }
   return best;
 }
-function setSel(list){selection=list;if(list&&list.length)auSel();subAll=null;subI=-1;clearPending();refreshPanel();}
+function setSel(list){selection=list;if(list&&list.length)auSel();if(list&&list.some(function(x){return x.hero&&x.team===0;}))heroSay(0,'sel');subAll=null;subI=-1;clearPending();refreshPanel();}
 function finishSelect(d){
   var x0=Math.min(d.x0,d.x1),x1=Math.max(d.x0,d.x1),y0=Math.min(d.y0,d.y1),y1=Math.max(d.y0,d.y1),i;
   if(x1-x0<6&&y1-y0<6){
@@ -3414,6 +3446,7 @@ function command(sx,sy,shift,forceMove){
   var g=groundAt(sx,sy);if(!g)return;auCmd();
   var units=sel.filter(function(e){return !e.b;});
   units.forEach(function(u){u.hold=false;});
+  if(units.some(function(u){return u.hero&&u.team===0;}))heroSay(0,(shift&&!forceMove)?'atk':'move');
   if(!units.length){
     sel.forEach(function(b){if(b.def.produces&&b.def.produces.length)b.rally={x:g.x,z:g.z};});
     marker(g.x,g.z,0x7dff8a);msg('Shromaždiště nastaveno',1500);return;
@@ -3502,6 +3535,7 @@ window.addEventListener('keydown',function(e){
   if(c==='F1'||(c==='Slash'&&e.shiftKey&&state==='play')){e.preventDefault();toggleHelp();return;}
   if(c==='KeyF'){toggleFS();return;}
   if(state!=='play')return;
+  if(treeOn&&(c==='Escape'||c==='KeyK')){toggleTree(false);return;}
   if(c==='Escape'){if(helpOn){toggleHelp();return;}if(hAim){cancelHAim();return;}if(aim){cancelAim();return;}if(cmdMode){setCmd(null);return;}if(pendingBuild){clearPending();refreshPanel();return;}if(placing)cancelPlace();else setSel([]);return;}
   if(c==='Space'){togglePause();return;}
   if(c==='KeyH'){var hq=ents.find(function(x){return x.team===0&&x.type==='hq';});if(hq){cam.x=hq.x;cam.z=hq.z+40;}return;}
@@ -3521,7 +3555,8 @@ window.addEventListener('keydown',function(e){
   var own=selection.filter(function(x){return x.team===0&&!x.dead;});
   var hasU=own.some(function(x){return !x.b;}),silo=!hasU&&own.some(function(x){return x.type==='silo'&&x.prog>=1;});
   if(hasU){
-    var hi=['KeyY','KeyU','KeyI'].indexOf(c);if(hi>=0&&own.some(function(x){return x.hero;})){if(e.shiftKey)heroLearn(0,hi);else heroAct(hi);return;}
+    var hi=['KeyY','KeyU','KeyI'].indexOf(c);var hh=own.some(function(x){return x.hero;});if(hi>=0&&hh){if(e.shiftKey)toggleTree(true);else heroAct(hi);return;}
+    if(c==='KeyK'&&hh){toggleTree(true);return;}
     if(c==='KeyC')doAct('move');else if(c==='KeyT')doAct('attack');else if(c==='KeyG')doAct('hold');else if(c==='KeyX')doAct('stop');
     return;
   }
@@ -3675,6 +3710,7 @@ $('btns').addEventListener('click',function(e){
 });
 function refreshPanel(){
   refreshPanel0();
+  if(selection.length===1&&selection[0].hero&&!selection[0].dead){$('portrait').innerHTML=portraitHTML(selection[0].team);$('portrait').classList.add('hero');}else $('portrait').classList.remove('hero');
   var own=selection.filter(function(e){return e.team===0&&!e.dead;});
   var hasU=own.some(function(e){return !e.b;}),silo=!hasU&&own.some(function(e){return e.type==='silo'&&e.prog>=1;});
   $('buildRow').style.display=(hasU||silo)?'none':'';
@@ -3721,7 +3757,7 @@ function updateUI(){
       if(e.b&&e.prog<1)sub='Stavba '+Math.round(e.prog*100)+' %';
       else if(e.queue&&e.queue.length)sub='Výroba: '+DEF[e.queue[0].type].name+' '+Math.round(e.queue[0].t/DEF[e.queue[0].type].bt*100)+' % (+'+(e.queue.length-1)+')';
       else if(e.type==='harv')sub='Náklad: '+Math.round(e.carry)+' / '+e.def.carry+(e.pending?' · plánuje trasu':'');
-      else sub=Math.round(e.hp)+' / '+e.maxhp+' HP'+(e.def.range?' · dostřel '+e.def.range+' m':'');
+      else sub=Math.round(e.hp)+' / '+Math.round(e.maxhp)+' HP'+(e.def.range?' · dostřel '+Math.round(e.def.range)+' m':'');
       if(e.vet)sub=new Array(e.vet+1).join('★')+' '+sub;
     }else sub=Math.round(hp)+' / '+mx+' HP celkem';
     if(!pendingBuild)$('selsub').textContent=sub;
@@ -4190,11 +4226,11 @@ function aiSmart(army,hq,mine){
 // ================= stage 1: povýšení, skupiny, mise, ukládání =================
 var VETXP=[10,26,50];
 function gainXP(u,v){
-  if(u&&v&&!u.osm&&u.team!==v.team&&u.team>=0){var hv=xpVal(v);if(v.hero)heroXP(u.team,hv*.5);
+  if(u&&v&&!u.osm&&u.team!==v.team&&u.team>=0){var hv=xpVal(v);if(v.hero){heroXP(u.team,hv*.5);if(u.team===0)heroSay(0,'kill',0,true);}
     if(u.hero){heroXP(u.team,hv);HERO[u.team].kills++;return;}
     var he=heroOf(u.team);if(he&&Math.hypot(he.x-u.x,he.z-u.z)<160)heroXP(u.team,hv*.35);}
   if(!u||u.b||u.dead||u.osm||!v)return;
-  u.xp=(u.xp||0)+(v.b?(v.def.cost||300)/60:(v.def.cost||60)/18);
+  u.xp=(u.xp||0)+(v.b?(v.def.cost||300)/60:(v.def.cost||60)/18)*xpMul(u);
   var nv=u.xp>=VETXP[2]?3:(u.xp>=VETXP[1]?2:(u.xp>=VETXP[0]?1:0));
   if(nv>(u.vet||0)){u.vet=nv;var add=u.maxhp*.12;u.maxhp+=add;u.hp+=add;
     if(u.team===0&&visNow(u.x,u.z)){msg(u.def.name+' povýšen: '+new Array(nv+1).join('★'),1800);auChime('ready');}}
@@ -4232,7 +4268,7 @@ function rleEnc(a){var s=[],v=a[0],n=0;for(var i=0;i<a.length;i++){if(a[i]===v&&
 function rleDec(str,out){var p=0;str.split(',').forEach(function(t){var a=t.split(':'),v=+a[0],n=+a[1];for(var i=0;i<n;i++)out[p++]=v;});}
 function hasSave(){try{return !!(localStorage.getItem('pp_save')||localStorage.getItem('pp_auto'));}catch(e){return false;}}
 function snapshot(){
-  var o={v:1,diff:diff,fac:FACT,mission:mission,missionT:missionT,airHold:airHold,credits:credits,time:time,nextWorm:nextWorm,aiT:aiT,aiWave:aiWave,aiw:AIWV,nen:NEN,win:[WOX,WOZ,HALF],tdead:DEAD,hero:HERO.map(function(q){return {lvl:q.lvl,xp:q.xp,pts:q.pts,rk:q.rk,gear:q.gear,cd:q.cd,resp:q.resp,rec:q.rec,kills:q.kills};}),base:BASEP,rally:enemyRally,enr:ENR,holdT:holdT,
+  var o={v:1,diff:diff,fac:FACT,mission:mission,missionT:missionT,airHold:airHold,credits:credits,time:time,nextWorm:nextWorm,aiT:aiT,aiWave:aiWave,aiw:AIWV,nen:NEN,win:[WOX,WOZ,HALF],tdead:DEAD,hero:HERO.map(function(q){return {lvl:q.lvl,xp:q.xp,pts:q.pts,rk:q.rk,tree:q.tree,gear:q.gear,cd:q.cd,resp:q.resp,rec:q.rec,kills:q.kills};}),base:BASEP,rally:enemyRally,enr:ENR,holdT:holdT,
     cam:[cam.x,cam.z,cam.dist,cam.yaw],
     sec:SECTORS.map(function(S){return [S.owner,S.cap];}),
     f:fields.map(function(f){return [f.x,f.z,f.max,f.amt];}),
@@ -4255,7 +4291,7 @@ function loadGame(key){
   ents.forEach(function(e){scene.remove(e.mesh);if(e.b)markDyn(e,-1);});ents=[];selection=[];
   fields.forEach(function(f){scene.remove(f.mesh);});fields=[];
   o.f.forEach(function(f){makeField(f[0],f[1],f[2]);fields[fields.length-1].amt=f[3];});
-  credits=o.credits;time=o.time;nextWorm=o.nextWorm;aiT=o.aiT;aiWave=o.aiWave;NEN=o.nen||1;DEAD=Array.isArray(o.tdead)?o.tdead:[false,false,false];if(o.hero)o.hero.forEach(function(q,i){if(HERO[i]){Object.assign(HERO[i],q);HERO[i].ent=null;}});AIWV=o.aiw||[0,o.aiWave,o.aiWave];BASEP[0]=o.base[0];BASEP[1]=o.base[1];if(o.base[2])BASEP[2]=o.base[2];enemyRally=o.rally;ENR=o.enr||[null,o.rally,{x:0,z:0}];while(credits.length<3)credits.push(0);holdT=o.holdT||[0,0,0];
+  credits=o.credits;time=o.time;nextWorm=o.nextWorm;aiT=o.aiT;aiWave=o.aiWave;NEN=o.nen||1;DEAD=Array.isArray(o.tdead)?o.tdead:[false,false,false];if(o.hero)o.hero.forEach(function(q,i){if(HERO[i]){Object.assign(HERO[i],q);HERO[i].ent=null;if(!Array.isArray(HERO[i].tree)){HERO[i].tree=[];HERO[i].pts=Math.min(10,HERO[i].lvl);}heroRecalc(i);}});AIWV=o.aiw||[0,o.aiWave,o.aiWave];BASEP[0]=o.base[0];BASEP[1]=o.base[1];if(o.base[2])BASEP[2]=o.base[2];enemyRally=o.rally;ENR=o.enr||[null,o.rally,{x:0,z:0}];while(credits.length<3)credits.push(0);holdT=o.holdT||[0,0,0];
   SECTORS.forEach(function(S,i){S.owner=o.sec[i][0];S.cap=o.sec[i][1];S.contest=0;});paintOwn();
   LOADING=true;
   o.dead.forEach(function(i){if(BINFO[i]&&!BINFO[i].dead)destroyOSM(BINFO[i]);});
@@ -4917,16 +4953,20 @@ function doAct(id){
   if(id==='stop'){stopSel();msg('Jednotky zastaveny',1000);return;}
   if(id==='hold'){own.forEach(function(u){if(!u.b){u.hold=true;u.order=null;u.path=null;u.goal=null;}});msg('Jednotky drží pozici – střílejí jen v dostřelu',1800);return;}
   if(id==='ha0'||id==='ha1'||id==='ha2'){heroAct(+id.charAt(2));return;}
-  if(id==='hg1'||id==='hg2'){heroGear(0,id==='hg1'?1:2);return;}
+  if(id==='htree'){toggleTree();return;}
   if(id==='nuke'||id==='salvo'){
     var s=own.filter(function(e){return siloReady(e,id);})[0];
     if(!s){msg('Silo se ještě nabíjí',1500);auChime('deny');return;}
     startAim(id,s);
   }
 }
-var ACT=[['move','move','Přesunout','C','u'],['attack','atk','Zaútočit','T','u'],['hold','hold','Stát','G','u'],['stop','stop','Zastavit','X','u'],['nuke','nuke','Atomový úder','G','s'],['salvo','silo','Salva raket','T','s'],['ha0','hgren','Schopnost 1','Y','h'],['ha1','hrally','Schopnost 2','U','h'],['ha2','hbarr','Schopnost 3','I','h'],['hg1','gear','Výbava A','výbava','g'],['hg2','gear','Výbava B','výbava','g']];
+var ACT=[['move','move','Přesunout','C','u'],['attack','atk','Zaútočit','T','u'],['hold','hold','Stát','G','u'],['stop','stop','Zastavit','X','u'],['nuke','nuke','Atomový úder','G','s'],['salvo','silo','Salva raket','T','s'],['ha0','hgren','Schopnost 1','Y','h'],['ha1','hrally','Schopnost 2','U','h'],['ha2','hbarr','Schopnost 3','I','h'],['htree','gear','Strom dovedností','K','g']];
 ACT.forEach(function(a){$('actRow').appendChild(mkAct(a[0],a[1],a[2],a[3],a[4]));});
-$('actRow').addEventListener('click',function(ev){var pl=ev.target.closest('.plus');if(!pl)return;ev.stopPropagation();ev.preventDefault();var b=pl.closest('button');heroLearn(0,+b.dataset.id.charAt(2));},true);
+$('htree').addEventListener('click',function(ev){
+  if(ev.target===$('htree')||ev.target.closest('.tx')){toggleTree(false);return;}
+  var n=ev.target.closest('.tnd');if(n){treeLearn(0,n.dataset.n);return;}
+  var g=ev.target.closest('.tgi');if(g){var p=g.dataset.g.split(':'),k=+p[0];if(k!==gearTier(0)){msg(HERO[0].gear[k]?'Výbavu této úrovně už máš.':'Výbava se odemkne na úrovni '+HGL[k]+'.',1600);auChime('deny');return;}heroGear(0,+p[1]);}
+});
 $('bgo').addEventListener('click',function(){if(pendingBuild){var t=pendingBuild;clearPending();startPlace(t);refreshPanel();}});
 function visRow(id){return Array.prototype.filter.call($(id).querySelectorAll('button.b'),function(b){return b.style.display!=='none';});}
 var lastHK='';
@@ -4983,6 +5023,7 @@ var EDX=-1,EDY=-1;
 window.addEventListener('pointermove',function(e){mouseIn=true;EDX=e.clientX;EDY=e.clientY;if(e.target===cv){mouse.x=e.clientX;mouse.y=e.clientY;}});
 document.addEventListener('mouseleave',function(){mouseIn=false;});
 $('fsbtn').addEventListener('click',toggleFS);
+$('voicebtn').addEventListener('click',function(){voiceOn=!voiceOn;this.className='tb'+(voiceOn?' on':'');try{if(!voiceOn)speechSynthesis.cancel();}catch(_){}});
 $('helpbtn').addEventListener('click',toggleHelp);
 $('help').addEventListener('click',function(e){if(e.target.id==='help'||e.target.id==='helpx')toggleHelp();});
 $('edgebtn').addEventListener('click',function(){edgeOn=!edgeOn;this.className='tb'+(edgeOn?' on':'');});
@@ -5012,7 +5053,7 @@ function game6Frame(rdt){
   var gdt=(state==='play'&&!paused)?rdt*speed:0;
   rainFrame(rdt);floodFrame(rdt,gdt);
   if(gdt>0){missilesUpdate(gdt);cloudsUpdate(gdt);radsUpdate(gdt);}
-  hAimFrame();heroUI();
+  hAimFrame();heroUI();bubFrame();
   aimFrame();hudPW();updateAct();grpUI();hotkeyLabels();
 }
 function aiSilo(mine){
@@ -5061,6 +5102,102 @@ function rebootTo(win,extra){
   location.hash='boot='+encodeURIComponent(JSON.stringify(b));location.reload();
 }
 function sameWin(w){return Math.abs(w[0]-WOX)<11&&Math.abs(w[1]-WOZ)<11&&(w[2]||2000)===HALF;}
+// ================= VELITEL: vzhled, portrét, hlášky =================
+MODELS.heroPra=function(p,k){ // poručík – důstojnický kabát, baret, dalekohled
+  p.node('legL',-.11,.95,0).node('legR',.11,.95,0);
+  ['legL','legR'].forEach(function(l){p.B(l,.15,.5,.17,0,-.25,0,0x3a3f2c);p.B(l,.15,.42,.16,0,-.68,.02,0x2a2a22);p.B(l,.17,.14,.3,0,-.9,.05,0x15130f);});
+  p.B('root',.46,.62,.3,0,.86,-.01,0x50573c);p.B('root',.48,.08,.32,0,1.06,0,0x2a2116);p.B('root',.1,.07,.04,0,1.06,.17,0xd9b44a);
+  p.B('root',.42,.5,.26,0,1.34,0,0x5a6244);p.B('root',.03,.5,.02,0,1.34,.135,0x30331f);
+  for(var i=0;i<3;i++){p.S('root',.018,-.07,1.2+i*.11,.14,0xd9b44a);p.S('root',.018,.07,1.2+i*.11,.14,0xd9b44a);}
+  p.B('root',.16,.05,.18,-.27,1.56,0,0xd9b44a);p.B('root',.16,.05,.18,.27,1.56,0,0xd9b44a);
+  p.B('root',.12,.38,.13,-.27,1.32,.06,0x5a6244,{rx:-.6});p.B('root',.12,.38,.13,.27,1.32,.06,0x5a6244,{rx:-.9});
+  p.B('root',.13,.08,.14,-.27,1.45,.0,k);
+  p.S('root',.06,-.22,1.18,.3,C_.skin);p.S('root',.06,.2,1.2,.36,C_.skin);
+  p.C('root',.065,.075,.1,0,1.6,0,C_.skin);p.S('root',.115,0,1.7,.01,C_.skin);
+  p.S('root',.155,.035,1.79,0,0x7a1d1d,{sy:.42});p.S('root',.03,-.08,1.8,.11,0xd9b44a);
+  p.B('root',.16,.02,.03,0,1.74,.1,0x2a1d10);p.S('root',.018,-.04,1.7,.105,C_.dark);p.S('root',.018,.04,1.7,.105,C_.dark);p.B('root',.12,.03,.02,0,1.63,.11,0x4a3220);
+  p.C('root',.035,.035,.1,-.04,1.42,.17,0x222222,{rx:Math.PI/2},8);p.C('root',.035,.035,.1,.04,1.42,.17,0x222222,{rx:Math.PI/2},8);
+  p.B('root',.05,.08,.55,.14,1.26,.38,C_.dark);p.B('root',.045,.16,.06,.14,1.16,.44,C_.dark,{rx:.2});p.C('root',.05,.05,.12,.14,1.2,.3,0x3a3a3a,{},10);p.C('root',.016,.016,.22,.14,1.28,.72,C_.dark,{rx:Math.PI/2},6);
+};
+MODELS.heroPoust=function(p,k){ // vůdkyně klanu – plášť, kapuce, šátek, brýle, dlouhá puška
+  p.node('legL',-.1,.95,0).node('legR',.1,.95,0);
+  ['legL','legR'].forEach(function(l){p.B(l,.14,.5,.16,0,-.25,0,0x8a7552);p.B(l,.14,.42,.15,0,-.68,.02,0x6b5a40);p.B(l,.16,.14,.28,0,-.9,.05,0x3a2c1c);});
+  p.K('root',.36,1.05,0,.95,-.02,0xc9a46a,{},10);p.K('root',.37,.6,0,.82,-.05,0xb08a52,{},10);
+  p.B('root',.38,.46,.24,0,1.34,0,0xc9a46a);p.B('root',.08,.6,.03,-.08,1.3,.13,k,{rz:.55});
+  for(var i=0;i<5;i++)p.C('root',.025,.025,.07,-.12+i*.06,1.36+i*.04,.14,0xb87333,{},6);
+  p.B('root',.11,.38,.12,-.24,1.32,.06,0xb08a52,{rx:-.6});p.B('root',.11,.38,.12,.24,1.32,.06,0xb08a52,{rx:-.9});
+  p.S('root',.055,-.2,1.18,.3,0x6b4a2a);p.S('root',.055,.19,1.2,.36,0x6b4a2a);
+  p.C('root',.065,.075,.1,0,1.6,0,0x8a6a48);p.S('root',.11,0,1.7,.01,0x9c7650);
+  p.S('root',.17,0,1.73,-.02,0xc9a46a,{sy:1.0,sz:1.05});p.K('root',.12,.22,0,1.82,-.12,0xc9a46a,{rx:-.9},8);
+  p.B('root',.22,.1,.06,0,1.64,.1,0x5a4632);
+  p.B('root',.2,.05,.03,0,1.72,.12,0x2a2a2a);p.S('root',.028,-.045,1.72,.13,0x3de6d3,{glow:1});p.S('root',.028,.045,1.72,.13,0x3de6d3,{glow:1});
+  p.B('root',.045,.07,.95,.15,1.28,.36,0x3a2c1c);p.C('root',.014,.014,.4,.15,1.3,1.02,C_.dark,{rx:Math.PI/2},6);p.C('root',.03,.03,.22,.15,1.36,.3,0x222222,{rx:Math.PI/2},8);
+};
+MODELS.heroSyn=function(p,k){ // šéf syndikátu – oblek, brýle, kravata, samopal s bubnem
+  p.node('legL',-.1,.95,0).node('legR',.1,.95,0);
+  ['legL','legR'].forEach(function(l){p.B(l,.15,.5,.17,0,-.25,0,0x1c1c20);p.B(l,.14,.42,.15,0,-.68,.02,0x1c1c20);p.B(l,.16,.12,.28,0,-.9,.05,0x0c0c0c);});
+  p.B('root',.42,.22,.26,0,1.0,0,0x1c1c20);p.B('root',.44,.56,.28,0,1.32,0,0x23232a);
+  p.B('root',.12,.42,.02,0,1.36,.145,0xeeeeee);p.B('root',.05,.34,.02,0,1.32,.155,k);
+  p.B('root',.12,.38,.13,-.26,1.32,.06,0x23232a,{rx:-.6});p.B('root',.12,.38,.13,.26,1.32,.06,0x23232a,{rx:-.9});p.B('root',.05,.03,.05,-.26,1.16,.2,0xd9b44a);
+  p.S('root',.055,-.2,1.18,.3,C_.skin);p.S('root',.055,.2,1.2,.36,C_.skin);
+  p.C('root',.065,.075,.1,0,1.6,0,C_.skin);p.S('root',.115,0,1.7,.01,C_.skin);p.S('root',.12,0,1.76,-.02,0x15110c,{sy:.6});
+  p.B('root',.2,.05,.03,0,1.71,.1,0x050505);p.B('root',.1,.025,.02,0,1.63,.11,0x6a4a38);
+  p.B('root',.06,.1,.5,.15,1.24,.36,0x111111);p.C('root',.09,.09,.06,.15,1.16,.38,0x111111,{rz:Math.PI/2},12);p.B('root',.05,.1,.16,.15,1.22,.06,0x5a3a20);p.C('root',.022,.022,.2,.15,1.26,.7,0x222222,{rx:Math.PI/2},6);
+};
+// ---------- portrét (render 3D modelu do obrázku) ----------
+var PORTR={};
+function heroPortrait(t){
+  var key=FACT[t]+'_'+t;if(PORTR[key])return PORTR[key];
+  try{
+    var S=128,rt=new THREE.WebGLRenderTarget(S,S),sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(24,1,.1,20);
+    var bg=new THREE.Color(0x2a1a0c);sc.background=bg;
+    sc.add(new THREE.HemisphereLight(0xffe8c8,0x3a2a18,1.1));var dl=new THREE.DirectionalLight(0xffd8a0,1.4);dl.position.set(1.2,2.4,2);sc.add(dl);
+    var rim=new THREE.DirectionalLight(TC[t],.9);rim.position.set(-1.5,1.8,-1);sc.add(rim);
+    var m=buildModel('hero',t);m.position.set(0,0,0);m.rotation.y=-.35;sc.add(m);
+    var bb=new THREE.Box3().setFromObject(m),hh=bb.max.y-bb.min.y,ty=bb.min.y+hh*.84;cam.position.set(hh*.12,ty+hh*.03,hh*.95);cam.lookAt(0,ty,0);
+    var prevT=renderer.getRenderTarget();renderer.setRenderTarget(rt);renderer.render(sc,cam);
+    var px=new Uint8Array(S*S*4);renderer.readRenderTargetPixels(rt,0,0,S,S,px);renderer.setRenderTarget(prevT);rt.dispose();
+    var c=document.createElement('canvas');c.width=c.height=S;var x=c.getContext('2d'),id=x.createImageData(S,S);
+    for(var y=0;y<S;y++)id.data.set(px.subarray((S-1-y)*S*4,(S-y)*S*4),y*S*4);
+    x.putImageData(id,0,0);
+    var g=x.createRadialGradient(S/2,S/2,S*.3,S/2,S/2,S*.72);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.55)');x.fillStyle=g;x.fillRect(0,0,S,S);
+    PORTR[key]=c.toDataURL();
+  }catch(err){PORTR[key]='';}
+  return PORTR[key];
+}
+function portraitHTML(t){var u=heroPortrait(t);return u?'<img src="'+u+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">':ico('hero');}
+// ---------- hlášky ----------
+var HLINES={
+ pra:{sel:['Poručík Horák, slyším.','Rozkaz?','Modřany se nevzdávají.','Jsem připravený.','Co potřebujete, veliteli?'],
+      move:['Rozumím, přesun.','Jdeme.','Za mnou, chlapi!','Na pozici.','Provedu.'],atk:['Palte!','Do nich!','Za Prahu!','Cíl vidím.','Útok!'],
+      ab:[['Granát!','Kryjte se – granát!'],['Za mnou, ke mně!','Kupředu, Modřany!'],['Dělostřelectvo, palte na moje souřadnice!','Navádím dělostřelectvo!']],
+      lvl:['Zase o něco chytřejší.','Zkušenost se počítá.','Jsem připraven na víc.'],die:['Ještě se vrátím…','Kryjte ústup…'],back:['Zpátky ve službě.','Poručík Horák hlásí návrat.'],kill:['Jejich velitel padl!']},
+ poust:{sel:['Písek šeptá.','Jarmila poslouchá.','Duna je trpělivá.','Mluv.','Cítím vítr.'],
+      move:['Jako vítr.','Písek ukáže cestu.','Jdu.','Tiše a rychle.','Kudy vede duna…'],atk:['Pohřbím je.','Pro klan!','Písek si je vezme.','Úder!','Teď!'],
+      ab:[['Skok!','Přes dunu!'],['Vstaň, píseční víre!','Oslepte je!'],['Pane pouště, přijď!','Červe, probuď se!']],
+      lvl:['Poušť mě učí.','Silnější s každou bouří.','Klan roste se mnou.'],die:['Písek… mě… přijme…','Vrátím se s bouří…'],back:['Duna se vrací.','Písek mě vrátil.'],kill:['Jejich vůdce je prach!']},
+ syn:{sel:['Co je?','Čas jsou peníze.','Mluvte rychle.'],move:['Jasně, šéfe.','Jdu.'],atk:['Vyřiďte je.','Zaplatí.'],
+      ab:[['Nálož!'],['Prémie pro všechny!'],['Volám nálet!']],lvl:['Byznys roste.'],die:['Tohle… si… zapíšu…'],back:['Šéf je zpátky.'],kill:['Konkurence skončila.']}
+};
+var voiceOn=true,lastLine=0,BUB=null,bubT=0,bubE=null,CZV=null;
+function czVoice(){if(CZV!==null)return CZV;try{var vs=speechSynthesis.getVoices();CZV=vs.find(function(v){return /^cs/i.test(v.lang);})||false;}catch(_){CZV=false;}return CZV;}
+try{if(window.speechSynthesis)speechSynthesis.onvoiceschanged=function(){CZV=null;};}catch(_){}
+function heroSay(t,kind,i,force){
+  var e=heroOf(t);if(t!==0&&kind!=='die'&&kind!=='kill')return;
+  var now=performance.now();if(!force&&now-lastLine<3500)return;lastLine=now;
+  var L=(HLINES[FACT[t]]||HLINES.pra)[kind];if(!L)return;if(kind==='ab')L=L[i]||L[0];
+  var s=L[Math.floor(Math.random()*L.length)];
+  if(e){bubE=e;bubT=now+2800;if(!BUB){BUB=document.createElement('div');BUB.id='hbub';document.body.appendChild(BUB);}BUB.textContent=s;BUB.style.display='block';BUB.className=t===0?'':'foe';}
+  else msg((t===0?hkit(0).name:hkit(t).name)+': „'+s+'“',2500);
+  if(voiceOn&&t===0&&window.speechSynthesis&&czVoice()){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(s);u.voice=czVoice();u.lang=u.voice.lang;u.rate=FACT[0]==='poust'?.92:1.05;u.pitch=FACT[0]==='poust'?1.15:.8;u.volume=AU.on?.9:0;speechSynthesis.speak(u);}catch(_){}}
+}
+function bubFrame(){
+  if(!BUB||BUB.style.display==='none')return;
+  if(performance.now()>bubT||!bubE||bubE.dead){BUB.style.display='none';return;}
+  var p=toScreen(bubE.x,eH(bubE)+8.5,bubE.z);if(p.z>1){BUB.style.display='none';return;}
+  BUB.style.transform='translate('+Math.round(p.x)+'px,'+Math.round(p.y)+'px) translate(-50%,-100%)';
+}
+
 // ================= VELITEL (hrdina, roste s hrou) =================
 var HXP=[0,100,250,450,700,1000,1400,1900,2500,3200];
 var HKIT={
@@ -5075,19 +5212,47 @@ var HKIT={
 };
 HKIT.syn={name:'Šéf Syndikátu',base:{hp:500,dmg:15,range:110,speed:9,cd:.55,sight:230},ab:HKIT.pra.ab.map(function(a,i){var b=Object.assign({},a);b.name=['Nálož','Prémie','Nálet'][i];return b;})};
 var HGEAR=[
- [{n:'Pancéřová vesta',d:'+30 % životů',hp:1.3},{n:'Odstřelovačka',d:'+35 % dostřel, +10 % poškození',rng:1.35,dmg:1.1}],
- [{n:'Polní medik',d:'Rychlá regenerace a léčení pěchoty v okolí',med:1},{n:'Prototyp pušky',d:'+40 % poškození, účinná i proti tankům',dmg:1.4,at:1}],
- [{n:'Velitelský prapor',d:'Dvojnásobná síla a dosah aury',aura:1},{n:'Exoskelet',d:'+30 % rychlost, +25 % životů',spd:1.3,hp:1.25}]];
-var HGL=[3,6,9],HERO=[],HFX=[],hAim=null,HAIMR=null,heroT=0,lastHC='';
-function heroReset(){HERO=[0,1,2].map(function(){return {lvl:1,xp:0,pts:1,rk:[0,0,0],gear:[0,0,0],cd:[0,0,0],resp:0,rec:false,ent:null,kills:0};});HFX=[];hAim=null;if(HAIMR)HAIMR.visible=false;lastHC='';}
+ [{n:'Pancéřová vesta',d:'+30 % životů',m:{hp:1.3}},{n:'Odstřelovačka',d:'+35 % dostřel, +10 % poškození',m:{rng:1.35,dmg:1.1}},{n:'Rychlopalná puška',d:'Střílí o 35 % rychleji',m:{fire:1.35}},{n:'Taktické rádio',d:'Schopnosti se nabíjí o 20 % rychleji',m:{cdr:.2}}],
+ [{n:'Polní medik',d:'Rychlá regenerace a léčení pěchoty v okolí',m:{med:1}},{n:'Prototyp pušky',d:'+40 % poškození, účinná i proti tankům',m:{dmg:1.4,at:1}},{n:'Raketomet na zádech',d:'Plnou silou zasahuje i vrtulníky, +10 % poškození',m:{air:1,dmg:1.1}},{n:'Průzkumný dron',d:'+60 % dohled velitele',m:{sight:1.6}}],
+ [{n:'Velitelský prapor',d:'Dvojnásobná síla a dosah aury',m:{aura2:1}},{n:'Exoskelet',d:'+30 % rychlost, +25 % životů',m:{spd:1.3,hp:1.25}},{n:'Osobní štít',d:'Štít pohltí 250 poškození, po 5 s klidu se dobíjí',m:{shield:250}},{n:'Medaile hrdiny',d:'+15 % poškození, jednotky v okolí rychleji získávají zkušenosti',m:{dmg:1.15,xpAura:1.3}}]];
+var HTREE={
+ pra:[{n:'Útok',k:[{id:'A1',L:1,ab:0},{id:'A2',L:2,n:'Ostrostřelec',d:'+20 % poškození a +10 % dostřel velitele',m:{dmg:1.2,rng:1.1}},{id:'A3',L:3,ab:0,n:'Tříštivé granáty',d:'Schopnost 1 o úroveň výš (větší výbuch i poškození)'},{id:'A4',L:6,ab:2},{id:'A5',L:8,abs:[0,2],n:'Soustředěná palba',d:'Schopnost 1 i ultimátní schopnost o úroveň výš'}]},
+      {n:'Velení',k:[{id:'B1',L:1,ab:1},{id:'B2',L:2,n:'Inspirace',d:'Aura velitele +6 % poškození a dosah +30 m',m:{auraAdd:.06,auraR:30}},{id:'B3',L:4,n:'Veteránský výcvik',d:'Jednotky v okolí velitele získávají o 50 % víc zkušeností',m:{xpAura:1.5}},{id:'B4',L:5,ab:1,n:'Bojová porada',d:'Schopnost 2 o úroveň výš a všechny schopnosti se nabíjí o 15 % rychleji',m:{cdr:.15}},{id:'B5',L:7,n:'Mobilizace',d:'Dokud velitel žije, výroba všech jednotek je o 20 % rychlejší',m:{trainInf:1.2,trainVeh:1.2}}]},
+      {n:'Obrana',k:[{id:'C1',L:1,n:'Pevná vůle',d:'+25 % životů velitele',m:{hp:1.25}},{id:'C2',L:3,n:'Zákop',d:'Velitel a jednotky do 80 m, které drží pozici (G), dostávají o 25 % menší poškození',m:{holdDR:.75}},{id:'C3',L:4,n:'Polní nemocnice',d:'Jednotky v okolí velitele se léčí 1,5 HP/s',m:{regenAura:1.5}},{id:'C4',L:6,n:'Neprůstřelná vesta',d:'Velitel dostává o 20 % menší poškození',m:{dr:.8}},{id:'C5',L:8,n:'Nezlomný',d:'Jednou za 2 minuty přežije smrtelný zásah s 30 % životů',m:{cheat:1}}]}],
+ poust:[{n:'Lov',k:[{id:'A1',L:1,ab:0},{id:'A2',L:2,n:'Pouštní oko',d:'+25 % dostřel a +20 % dohled velitele',m:{rng:1.25,sight:1.2}},{id:'A3',L:3,ab:0,n:'Smrtící skok',d:'Schopnost 1 o úroveň výš (delší skok, silnější úder)'},{id:'A4',L:6,ab:2},{id:'A5',L:8,abs:[0,2],n:'Hlad červa',d:'Schopnost 1 i ultimátní schopnost o úroveň výš'}]},
+      {n:'Bouře',k:[{id:'B1',L:1,ab:1},{id:'B2',L:2,n:'Pouštní vítr',d:'Jednotky v okolí velitele jsou o 15 % rychlejší',m:{spdAura:1.15}},{id:'B3',L:4,ab:1,n:'Oslepení',d:'Schopnost 2 o úroveň výš (větší dosah, delší účinek)'},{id:'B4',L:5,n:'Duch pouště',d:'Velitel je o 25 % rychlejší a schopnosti se nabíjí o 15 % rychleji',m:{spd:1.25,cdr:.15}},{id:'B5',L:7,n:'Nájezdníci',d:'Dokud velitel žije, vozidla se vyrábějí o 25 % rychleji',m:{trainVeh:1.25}}]},
+      {n:'Přežití',k:[{id:'C1',L:1,n:'Tvrdá kůže',d:'+25 % životů velitele',m:{hp:1.25}},{id:'C2',L:3,n:'Pijavice',d:'Velitel se léčí o 15 % poškození, které způsobí',m:{leech:.15}},{id:'C3',L:4,n:'Úhyb',d:'20% šance, že se velitel zásahu vyhne',m:{dodge:.2}},{id:'C4',L:6,n:'Krystalová zbroj',d:'Velitel dostává o 20 % menší poškození',m:{dr:.8}},{id:'C5',L:8,n:'Znovuzrození',d:'Jednou za 2 minuty přežije smrtelný zásah s 30 % životů',m:{cheat:1}}]}]
+};
+HTREE.syn=HTREE.pra;
+var HMOD=[null,null,null],HMULK=['hp','dmg','rng','spd','sight','fire','dr','xpAura','trainInf','trainVeh','holdDR','spdAura'];
+function htree(t){return HTREE[FACT[t]]||HTREE.pra;}
+function tnode(t,id){var T=htree(t);for(var b=0;b<3;b++)for(var k=0;k<T[b].k.length;k++)if(T[b].k[k].id===id)return T[b].k[k];return null;}
+function nodeName(t,nd){return nd.n||(nd.ab!=null?hkit(t).ab[nd.ab].name:'?');}
+function nodeDesc(t,nd){return nd.d||(nd.ab!=null?hkit(t).ab[nd.ab].desc:'');}
+function heroRecalc(t){
+  var HS=HERO[t],o={hp:1,dmg:1,rng:1,spd:1,sight:1,fire:1,cdr:0,auraAdd:0,auraR:0,dr:1,leech:0,dodge:0,cheat:0,regenAura:0,xpAura:1,trainInf:1,trainVeh:1,holdDR:1,spdAura:1,at:0,air:0,shield:0,med:0,aura2:0};
+  function addM(m){if(!m)return;for(var k in m){if(HMULK.indexOf(k)>=0)o[k]*=m[k];else o[k]+=m[k];}}
+  HS.rk=[0,0,0];
+  HS.tree.forEach(function(id){var nd=tnode(t,id);if(!nd)return;if(nd.ab!=null)HS.rk[nd.ab]++;if(nd.abs)nd.abs.forEach(function(a){HS.rk[a]++;});addM(nd.m);});
+  HS.rk=HS.rk.map(function(r){return Math.min(3,r);});
+  HS.gear.forEach(function(g,i){if(g)addM(HGEAR[i][g-1].m);});
+  o.cdr=Math.min(.5,o.cdr);HMOD[t]=o;return o;
+}
+function heroTrainK(t,type){var M=HMOD[t];if(!M||!heroOf(t))return 1;var d=DEF[type];if(!d||d.b||type==='hero')return 1;return (d.veh||d.air)?M.trainVeh:M.trainInf;}
+function heroNear(u,R){var h=heroOf(u.team);return !!h&&Math.hypot(h.x-u.x,h.z-u.z)<=R;}
+function xpMul(u){var M=HMOD[u.team];return (M&&M.xpAura>1&&heroNear(u,160))?M.xpAura:1;}
+var HGL=[3,6,9],HERO=[],HFX=[],hAim=null,HAIMR=null,heroT=0,lastHC='',lastPK='';
+function heroReset(){HERO=[0,1,2].map(function(){return {lvl:1,xp:0,pts:1,rk:[0,0,0],tree:[],gear:[0,0,0],cd:[0,0,0],resp:0,rec:false,ent:null,kills:0};});HMOD=[null,null,null];HFX=[];hAim=null;if(HAIMR)HAIMR.visible=false;lastHC='';treeSig='';}
+var treeSig='',treeOn=false;
 heroReset();
 function hkit(t){return HKIT[FACT[t]]||HKIT.pra;}
 function heroQueued(t){return ents.some(function(b){return !b.dead&&b.team===t&&b.queue&&b.queue.some(function(q){return q.type==='hero';});});}
 function heroOf(t){var h=HERO[t];return h&&h.ent&&!h.ent.dead?h.ent:null;}
-function gearFx(t){var HS=HERO[t],o={hp:1,dmg:1,rng:1,spd:1,aura:0,med:0,at:0};HS.gear.forEach(function(g,i){if(!g)return;var G=HGEAR[i][g-1];for(var k in G)if(k!=='n'&&k!=='d'){if(k==='aura'||k==='med'||k==='at')o[k]=1;else o[k]*=G[k];}});return o;}
+function gearFx(t){return HMOD[t]||heroRecalc(t);}
 function heroApply(e){
-  var HS=HERO[e.team],K=hkit(e.team),B=K.base,G=gearFx(e.team),L=HS.lvl;
-  e.def=Object.assign({},DEF.hero,{name:K.name,dmg:B.dmg*(1+.1*(L-1))*G.dmg,range:B.range*G.rng,speed:B.speed*G.spd,cd:B.cd,sight:B.sight*(1+.03*(L-1)),wpn:G.at?'hero2':'hero'});
+  var HS=HERO[e.team],K=hkit(e.team),B=K.base,G=heroRecalc(e.team),L=HS.lvl;
+  e.def=Object.assign({},DEF.hero,{name:K.name,dmg:B.dmg*(1+.1*(L-1))*G.dmg,range:B.range*G.rng,speed:B.speed*G.spd,cd:B.cd/G.fire,sight:B.sight*(1+.03*(L-1))*G.sight,wpn:G.air?'hero3':(G.at?'hero2':'hero')});
+  if(G.shield&&!(e.shield>=0))e.shield=G.shield;
   var mh=B.hp*(1+.12*(L-1))*G.hp*(FACT[e.team]==='syn'?1.1:1),ratio=(e.maxhp>0&&isFinite(e.hp))?e.hp/e.maxhp:1;
   e.maxhp=Math.round(mh);e.hp=Math.max(1,e.maxhp*ratio);e.hero=true;e.r=1.1;
 }
@@ -5108,12 +5273,13 @@ function heroXP(t,v){
   while(HS.lvl<10&&HS.xp>=HXP[HS.lvl]){
     HS.lvl++;HS.pts++;var e=heroOf(t);
     if(e){heroApply(e);e.hp=Math.min(e.maxhp,e.hp+e.maxhp*.25);ringFx(e.x,e.z,25,0xffd65a);}
-    if(t===0){msg('★ '+hkit(0).name+' dosáhl úrovně '+HS.lvl+'! Máš bod schopností'+(HGL.indexOf(HS.lvl)>=0?' a novou výbavu':'')+'.',3500);auChime('ready');}
+    if(t===0){heroSay(0,'lvl',0,true);msg('★ '+hkit(0).name+' dosáhl úrovně '+HS.lvl+'! Máš bod do stromu dovedností'+(HGL.indexOf(HS.lvl)>=0?' a novou výbavu':'')+' (K).',3500);auChime('ready');}
     if(t>0)heroAISpend(t);
   }
 }
 function heroDied(e){
   var HS=HERO[e.team];HS.ent=null;HS.resp=25+6*HS.lvl;
+  if(e.team===0){heroSay(0,'die',0,true);}
   if(e.team===0)msg('✖ '+hkit(0).name+' padl! Vrátí se u velitelství za '+Math.round(HS.resp)+' s.',4000);
   else if(visNow(e.x,e.z))msg('Nepřátelský velitel padl!',2500);
 }
@@ -5135,7 +5301,7 @@ function heroCast(t,i,x,z){
   var HS=HERO[t],e=heroOf(t),ab=hkit(t).ab[i],r=HS.rk[i];
   if(!e||r<1||HS.cd[i]>0)return false;
   if(ab.type==='ground'){var rg=abR(ab,r,'range');if(Math.hypot(x-e.x,z-e.z)>rg){if(t===0){msg('Cíl je mimo dosah ('+rg+' m)',1500);auChime('deny');}return false;}}
-  HS.cd[i]=abR(ab,r,'cd');var R=abR(ab,r,'R'),dm=abR(ab,r,'dmg');
+  HS.cd[i]=abR(ab,r,'cd')*(1-gearFx(t).cdr);var R=abR(ab,r,'R'),dm=abR(ab,r,'dmg');
   if(ab.id==='gren'){HFX.push({t:.6,f:function(){heroBlast(t,x,z,R,dm,heroOf(t));}});if(t===0||visNow(e.x,e.z))puff(e.x,H(e.x,e.z)+3,e.z,0xd0c0a0,1.5,.6,4);}
   else if(ab.id==='rally'){var k=abR(ab,r,'k'),du=abR(ab,r,'dur');ents.forEach(function(u){if(u.dead||u.team!==t||u.b)return;if(Math.hypot(u.x-e.x,u.z-e.z)<=R){u.buffT=time+du;u.buffK=k;}});ringFx(e.x,e.z,R,0x7cf0ff);if(t===0)msg('Za mnou! Jednotky v okolí jsou posílené na '+du+' s.',1800);}
   else if(ab.id==='barr'){var n=abR(ab,r,'n');ringFx(x,z,R,0xff5a3a);for(var q=0;q<n;q++)(function(q){var a=Math.random()*6.28,rr=Math.sqrt(Math.random())*R,px=x+Math.cos(a)*rr,pz=z+Math.sin(a)*rr;HFX.push({t:2.5+q*.22,f:function(){heroBlast(t,px,pz,9,dm,heroOf(t));}});})(q);
@@ -5147,25 +5313,24 @@ function heroCast(t,i,x,z){
     ringFx(e.x,e.z,R,0xe0b070);if(t===0)msg('Písečný vír oslabil nepřátele v okolí.',1600);}
   else if(ab.id==='worm'){ringFx(x,z,R,0xe0b070);HFX.push({t:3,f:function(){heroBlast(t,x,z,R,dm,heroOf(t));if(t===0||visNow(x,z)){for(var s=0;s<20;s++){var a3=Math.random()*6.28,r3=Math.random()*R;puff(x+Math.cos(a3)*r3,H(x,z)+3,z+Math.sin(a3)*r3,0xb89060,6,3,14);}shake=Math.max(shake,1);}}});
     if(t===0)msg('Červ se blíží – vyrazí za 3 s.',1800);else if(ents.some(function(u){return !u.dead&&u.team===0&&Math.hypot(u.x-x,u.z-z)<R+20;}))msg('⚠ Země se chvěje – blíží se přivolaný červ!',2500);}
-  if(t===0)auCmd();
+  if(t===0){auCmd();heroSay(0,'ab',i,true);}
   return true;
 }
-function heroLearn(t,i){
-  var HS=HERO[t],ab=hkit(t).ab[i];
-  if(!HS.rec||HS.pts<1)return false;
-  if(HS.rk[i]>=3){if(t===0)msg(ab.name+' má už nejvyšší úroveň.',1400);return false;}
-  if(HS.lvl<ab.ul){if(t===0)msg(ab.name+' se odemkne na úrovni '+ab.ul+'.',1600);return false;}
-  HS.pts--;HS.rk[i]++;if(t===0){msg(ab.name+' – úroveň '+HS.rk[i],1400);auChime('ready');}lastHC='';return true;
+function heroLearn(t,i){if(t===0)toggleTree(true);return false;}
+function nodeState(t,id){var HS=HERO[t];if(HS.tree.indexOf(id)>=0)return 'own';var T=htree(t);for(var b=0;b<3;b++){var ks=T[b].k;for(var k=0;k<ks.length;k++)if(ks[k].id===id){if(k>0&&HS.tree.indexOf(ks[k-1].id)<0)return 'lock';if(HS.lvl<ks[k].L)return 'lvl';return HS.pts>0?'avail':'nopts';}}return 'lock';}
+function treeLearn(t,id){
+  var HS=HERO[t],st=nodeState(t,id),nd=tnode(t,id);if(!nd)return false;
+  if(st!=='avail'){if(t===0){msg(st==='own'?'Už naučeno.':(st==='lock'?'Nejdřív se nauč předchozí dovednost ve větvi.':(st==='lvl'?'Odemkne se na úrovni '+nd.L+'.':'Nemáš volný bod – získáš ho další úrovní.')),1800);auChime('deny');}return false;}
+  HS.pts--;HS.tree.push(id);var e=heroOf(t);if(e)heroApply(e);else heroRecalc(t);
+  if(t===0){msg('★ '+nodeName(t,nd),1500);auChime('ready');}lastHC='';treeSig='';return true;
 }
 function gearTier(t){var HS=HERO[t];for(var k=0;k<3;k++)if(!HS.gear[k])return HS.lvl>=HGL[k]?k:-1;return -1;}
-function heroGear(t,c){var k=gearTier(t);if(k<0)return false;var HS=HERO[t];HS.gear[k]=c;var e=heroOf(t);if(e)heroApply(e);if(t===0){msg('Výbava: '+HGEAR[k][c-1].n,1800);auChime('ready');}lastHC='';return true;}
+function heroGear(t,c){var k=gearTier(t);if(k<0)return false;var HS=HERO[t];HS.gear[k]=c;var e=heroOf(t);if(e)heroApply(e);else heroRecalc(t);if(t===0){msg('Výbava: '+HGEAR[k][c-1].n,1800);auChime('ready');}lastHC='';treeSig='';return true;}
+var AIPREF=['A1','B1','C1','A2','A3','A4','B2','C2','A5','B3','C3','B4','C4','B5','C5'];
 function heroAISpend(t){
-  var HS=HERO[t],guard=12;
-  while(HS.pts>0&&guard--){var best=-1;
-    if(HS.lvl>=6&&HS.rk[2]<Math.min(3,1+Math.floor((HS.lvl-6)/2)))best=2;
-    else{for(var i=0;i<2;i++)if(HS.rk[i]<3&&(best<0||HS.rk[i]<HS.rk[best]))best=i;if(best<0&&HS.rk[2]<3&&HS.lvl>=6)best=2;}
-    if(best<0||!heroLearn(t,best))break;}
-  var k=gearTier(t);if(k>=0)heroGear(t,1+Math.floor(Math.random()*2));
+  var HS=HERO[t],guard=16;
+  while(HS.pts>0&&guard--){var nx=AIPREF.filter(function(id){return nodeState(t,id)==='avail';})[0];if(!nx||!treeLearn(t,nx))break;}
+  var k=gearTier(t);if(k>=0)heroGear(t,1+Math.floor(Math.random()*4));
 }
 function heroAI(t){
   var e=heroOf(t);if(!e)return;var HS=HERO[t],kit=hkit(t);
@@ -5182,7 +5347,7 @@ function heroFrame(gdt){
   if(gdt<=0)return;
   for(var i=HFX.length-1;i>=0;i--){HFX[i].t-=gdt;if(HFX[i].t<=0){var f=HFX[i].f;HFX.splice(i,1);f();}}
   heroT-=gdt;var tick=heroT<=0;if(tick)heroT=.3;
-  if(tick)ents.forEach(function(u){u.auraK=1;});
+  if(tick)ents.forEach(function(u){u.auraK=1;u.spdK=1;});
   for(var t=0;t<=NEN;t++){
     var HS=HERO[t];if(!HS)continue;
     for(var k=0;k<3;k++)if(HS.cd[k]>0)HS.cd[k]=Math.max(0,HS.cd[k]-gdt);
@@ -5191,14 +5356,16 @@ function heroFrame(gdt){
       heroXP(t,.5*gdt);
       var G=gearFx(t);
       if(time-(e.lastHit||-99)>6||G.med)e.hp=Math.min(e.maxhp,e.hp+e.maxhp*(G.med?.02:.01)*gdt);
+      if(G.shield&&time-(e.lastHit||-99)>5)e.shield=Math.min(G.shield,(e.shield||0)+15*gdt);
       if(e.jump){var j=e.jump;j.p+=gdt/.45;var p=Math.min(1,j.p);e.x=j.sx+(j.tx-j.sx)*p;e.z=j.sz+(j.tz-j.sz)*p;e.alt=Math.sin(p*Math.PI)*18;
         if(p>=1){e.jump=null;e.alt=0;var ab=hkit(t).ab[0],r=Math.max(1,HS.rk[0]);heroBlast(t,e.x,e.z,abR(ab,r,'R'),abR(ab,r,'dmg'),e);}}
-      if(tick){var AR=G.aura?90:60,AK=1+(.08+.02*HS.lvl)*(G.aura?2:1);
-        ents.forEach(function(u){if(u.dead||u.team!==t||u.b||u===e)return;if(Math.hypot(u.x-e.x,u.z-e.z)<=AR){u.auraK=Math.max(u.auraK||1,AK);if(G.med&&!u.def.veh)u.hp=Math.min(u.maxhp,u.hp+2*.3*4);}});}
+      if(tick){var AR=(60+G.auraR)*(G.aura2?1.5:1),AK=1+(.08+.02*HS.lvl+G.auraAdd)*(G.aura2?2:1);
+        if(G.regenAura)e.hp=Math.min(e.maxhp,e.hp+G.regenAura*.3);
+        ents.forEach(function(u){if(u.dead||u.team!==t||u.b||u===e)return;if(Math.hypot(u.x-e.x,u.z-e.z)<=AR){u.auraK=Math.max(u.auraK||1,AK);if(G.spdAura>1)u.spdK=G.spdAura;if(G.med&&!u.def.veh)u.hp=Math.min(u.maxhp,u.hp+2*.3*4);if(G.regenAura)u.hp=Math.min(u.maxhp,u.hp+G.regenAura*.3);}});}
     }else if(HS.rec&&HS.resp>0){
       HS.resp-=gdt;
       if(HS.resp<=0){var hq=ents.find(function(b){return !b.dead&&b.team===t&&b.type==='hq';});
-        if(hq){var a=Math.random()*6.28,q=findFree(hq.x+Math.cos(a)*(hq.r+8),hq.z+Math.sin(a)*(hq.r+8),3,60);spawn('hero',t,q[0],q[1]);if(t===0)msg('★ '+hkit(0).name+' je zpět u velitelství.',2500);}
+        if(hq){var a=Math.random()*6.28,q=findFree(hq.x+Math.cos(a)*(hq.r+8),hq.z+Math.sin(a)*(hq.r+8),3,60);spawn('hero',t,q[0],q[1]);if(t===0){msg('★ '+hkit(0).name+' je zpět u velitelství.',2500);heroSay(0,'back',0,true);}}
         else HS.resp=5;}
     }
   }
@@ -5221,7 +5388,7 @@ function hAimFrame(){
 function heroAct(i){
   var HS=HERO[0],ab=hkit(0).ab[i];
   if(!heroOf(0))return;
-  if(HS.rk[i]<1){if(!heroLearn(0,i)&&HS.pts<1)msg('Na '+ab.name+' potřebuješ bod schopností (získáš úrovní).',1800);return;}
+  if(HS.rk[i]<1){msg(ab.name+' se naučíš ve stromu dovedností (K).',1800);toggleTree(true);return;}
   if(HS.cd[i]>0){msg(ab.name+' se nabíjí ('+Math.ceil(HS.cd[i])+' s)',1200);auChime('deny');return;}
   if(ab.type==='ground')startHAim(i);else heroCast(0,i);
 }
@@ -5232,13 +5399,14 @@ function heroUI(){
   var HS=HERO[0],e=heroOf(0),card=$('herocard');
   if(!HS.rec){if(card.style.display!=='none')card.style.display='none';return;}
   card.style.display='';
+  if(lastPK!==FACT[0]){lastPK=FACT[0];card.querySelector('.hci').innerHTML=portraitHTML(0);}
   var K=hkit(0),nxt=HS.lvl<10?HXP[HS.lvl]:HS.xp,prv=HXP[HS.lvl-1],xpP=HS.lvl<10?(HS.xp-prv)/(nxt-prv):1;
   var hpP=e?e.hp/e.maxhp:0,gt=gearTier(0);
   $('hcX').style.width=Math.round(xpP*100)+'%';$('hcH').style.width=Math.round(hpP*100)+'%';
   var sig=K.name+HS.lvl+'|'+HS.pts+'|'+(gt>=0)+'|'+(e?1:Math.ceil(HS.resp));
   if(sig!==lastHC){lastHC=sig;
     $('hcN').textContent=K.name;$('hcL').textContent='Úroveň '+HS.lvl+(HS.lvl>=10?' (max)':'');
-    $('hcS').textContent=!e?'Vrátí se za '+Math.ceil(HS.resp)+' s':((HS.pts?HS.pts+' bod'+(HS.pts>1&&HS.pts<5?'y':(HS.pts>4?'ů':''))+' schopností':'')+(gt>=0?(HS.pts?' · ':'')+'nová výbava':''));
+    $('hcS').textContent=!e?'Vrátí se za '+Math.ceil(HS.resp)+' s':((HS.pts?HS.pts+' bod'+(HS.pts>1&&HS.pts<5?'y':(HS.pts>4?'ů':''))+' do stromu (K)':'')+(gt>=0?(HS.pts?' · ':'')+'nová výbava':''));
     card.classList.toggle('dead',!e);card.classList.toggle('pts',HS.pts>0||gt>=0);
   }
   // tlačítka schopností
@@ -5249,17 +5417,39 @@ function heroUI(){
       b.style.display=sel?'':'none';if(!sel)return;
       var nmE=b.querySelector('.nm');if(nmE.textContent!==ab.name)nmE.textContent=ab.name;
       if(b.dataset.ic!==ab.ico){b.dataset.ic=ab.ico;b.querySelector('svg')&&(b.querySelector('svg').outerHTML=ico(ab.ico));}
-      var cd=HS.cd[i],co=b.querySelector('.co'),txt=r<1?(HS.lvl<ab.ul?'úr. '+ab.ul:'naučit'):(cd>0?Math.ceil(cd)+' s':['Y','U','I'][i]);if(co.textContent!==txt)co.textContent=txt;
-      b.disabled=r<1&&(HS.pts<1||HS.lvl<ab.ul);
+      var cd=HS.cd[i],co=b.querySelector('.co'),txt=r<1?'strom':(cd>0?Math.ceil(cd)+' s':['Y','U','I'][i]);if(co.textContent!==txt)co.textContent=txt;
+      b.disabled=false;b.classList.toggle('dim',r<1);
       var pip=b.querySelector('.pip');if(!pip){pip=document.createElement('span');pip.className='pip';b.appendChild(pip);}var ps='●●●'.slice(0,r)+'○○○'.slice(0,3-r);if(pip.textContent!==ps)pip.textContent=ps;
-      var pl=b.querySelector('.plus');var canUp=HS.pts>0&&r<3&&HS.lvl>=ab.ul&&r>=1;
-      if(canUp&&!pl){pl=document.createElement('span');pl.className='plus';pl.textContent='+';pl.title='Zvýšit úroveň schopnosti (Shift+'+['Y','U','I'][i]+')';b.appendChild(pl);}else if(!canUp&&pl)pl.remove();
       b.title=ab.name+' – '+ab.desc+(r?' (úroveň '+r+'/3)':'');
     }
-    if(id==='hg1'||id==='hg2'){var c=id==='hg1'?0:1;b.style.display=(sel&&gt>=0)?'':'none';if(gt>=0){var G=HGEAR[gt][c];var n2=b.querySelector('.nm');if(n2.textContent!==G.n)n2.textContent=G.n;b.title=G.n+' – '+G.d+' (výbava se vybírá jednou)';b.querySelector('.co').textContent='výbava';}}
+    if(id==='htree'){b.style.display=sel?'':'none';var pl2=b.querySelector('.plus'),need=HS.pts>0||gt>=0;if(need&&!pl2){pl2=document.createElement('span');pl2.className='plus';pl2.textContent='!';b.appendChild(pl2);}else if(!need&&pl2)pl2.remove();}
   });
+  if(treeOn)treeRender();
 }
 
+// ---------- okno stromu dovedností ----------
+function toggleTree(on){
+  var HS=HERO[0];if(on===undefined)on=!treeOn;
+  if(on&&!HS.rec){msg('Nejdřív naverbuj velitele ve velitelství.',1800);return;}
+  treeOn=on;$('htree').className=on?'on':'';treeSig='';if(on)treeRender();
+}
+function treeRender(){
+  var HS=HERO[0],t=0,T=htree(0),gt=gearTier(0);
+  var sig=FACT[0]+HS.lvl+'|'+HS.pts+'|'+HS.tree.join()+'|'+HS.gear.join();if(sig===treeSig)return;treeSig=sig;
+  var h='<button class="tx">×</button><div class="thd"><div class="tpo">'+portraitHTML(0)+'</div><div><b>'+hkit(0).name+'</b><span>Úroveň '+HS.lvl+' · volné body: <em>'+HS.pts+'</em></span><small>Body získáš každou úrovní (max. 10). Všechno se naučit nedá – vyber si styl.</small></div></div><div class="tcols">';
+  T.forEach(function(br){
+    h+='<div class="tcol"><h3>'+br.n+'</h3>';
+    br.k.forEach(function(nd){var st=nodeState(t,nd.id),nm=nodeName(t,nd);
+      h+='<div class="tnd '+st+'" data-n="'+nd.id+'"><div class="tnh"><b>'+nm+'</b><span>'+(st==='own'?'✔':'úr. '+nd.L)+'</span></div><p>'+nodeDesc(t,nd)+'</p>'+(nd.ab!=null&&nd.ab===2?'<i>ultimátní</i>':'')+'</div>';});
+    h+='</div>';});
+  h+='</div><h3 class="tgh">Výbava</h3>';
+  HGEAR.forEach(function(row,k){
+    h+='<div class="tgr"><span>Úroveň '+HGL[k]+'</span>';
+    row.forEach(function(G,c){var st=HS.gear[k]?(HS.gear[k]===c+1?'own':'off'):(k===gt?'avail':'lock');
+      h+='<div class="tgi '+st+'" data-g="'+k+':'+(c+1)+'"><b>'+G.n+'</b><p>'+G.d+'</p></div>';});
+    h+='</div>';});
+  $('htree').querySelector('.tbox').innerHTML=h;
+}
 function init(data){
   readBoot();
   var w0=BOOT.win||[0,0,2000];data=cropMap(data,w0[0],w0[1],w0[2]||2000);
