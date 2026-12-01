@@ -4,10 +4,12 @@ Spuštění (z kořene repozitáře):
     python tests/compare.py [--tolerance 5] [--seed 12345] [--post-ref] [--report-only]
 
 Pro každou stránku vyrobí snímky tests/out/cmp_<scéna>_<r128|r187>.png pro scény
-menu, den, noc, velitel (1440x860, stejný seed, pevná kamera a denní doba) a spočítá
+menu, den, noc, les, velitel (1440x860, stejný seed, pevná kamera a denní doba) a spočítá
 průměrný jas a průměrnou barvu (Pillow). Tabulka jde na konzoli a do tests/out/cmp_summary.json.
 --post-ref porovnává r128 s postem proti betě s postem. --report-only vždy končí kódem 0.
 Když beta existuje a jas některé scény se liší o víc než --tolerance %, skončí kódem 1.
+Scéna les (kamera nad nejbližším lesem, poledne): posuzuje se průměrná barva RGB výřezu uprostřed snímku, každý kanál se smí lišit od r128
+nejvýš o FOREST_TOL % (8). Jas samotný průměr nezachytí (v betě byla lesní půda bílá, a přitom byl průměrný jas v toleranci).
 """
 import json, mimetypes, os, sys
 from urllib.parse import urlparse, unquote
@@ -32,9 +34,15 @@ SEED_JS = ("(()=>{let a=%d>>>0;window.__SEEDFN=function(){a=%d>>>0;};Math.random
 # Rozšíření háčků jen v testovací kopii: čtení/zápis herního času (denní doba) a kamera.
 EXTRA = ("window.__game={get HERO(){return HERO;},heroXP:function(t,v){heroXP(t,v)},"
          "treeLearn:treeLearn,setPost:setPost,heroGear:heroGear,toggleTree:toggleTree,"
-         "get time(){return time;},set time(v){time=v;},get cam(){return cam;},")
+         "get time(){return time;},set time(v){time=v;},get cam(){return cam;},"
+         # střed lesa nejblíž základně hráče: bod, kolem kterého je v okolí +-50 m celá mřížka 5x5 uvnitř lesního polygonu
+         "forestSpot:function(x0,z0){var best=null,bd=1e18;MAPD.a.forEach(function(a){if(a[0]!=='forest')return;var rs=ringsOf(a),b=bboxR(rs);"
+         "for(var x=Math.max(b[0],-HALF+150);x<=Math.min(b[2],HALF-150);x+=25)for(var z=Math.max(b[1],-HALF+150);z<=Math.min(b[3],HALF-150);z+=25){"
+         "var ok=true;for(var i=-2;i<=2&&ok;i++)for(var j=-2;j<=2;j++)if(!pipR(x+i*25,z+j*25,rs)){ok=false;break;}"
+         "var d=Math.hypot(x-x0,z-z0);if(ok&&d<bd){bd=d;best=[x,z];}}});return best;},")
 
-SCENES = ['menu', 'den', 'noc', 'velitel']
+SCENES = ['menu', 'den', 'noc', 'les', 'velitel']
+FOREST_TOL = 8.0   # scéna les: průměrná barva výřezu lesa se smí lišit od r128 nejvýš o tolik % na kanál
 TIME_DAY = 300     # TOD=(0.30+time/1500)%1 -> 0,5 = poledne
 TIME_NIGHT = 975   # TOD 0,95 = hluboká noc
 
@@ -86,7 +94,7 @@ def set_time(pg, t):
 
 
 def shoot_version(b, page, tag, post=False):
-    """Vyfotí 4 scény jedné verze (snímky cmp_<scéna>_<tag>.png). post zapne/vypne postprocessing
+    """Vyfotí 5 scén jedné verze (snímky cmp_<scéna>_<tag>.png). post zapne/vypne postprocessing
     přes háček setPost (obě verze ho mají). Vrací (chyby z konzole, [x,z] kamery základny)."""
     test = build_copy(page)
     errs = []
@@ -117,6 +125,16 @@ def shoot_version(b, page, tag, post=False):
         set_time(pg, TIME_NIGHT); pg.wait_for_timeout(2500)
         set_time(pg, TIME_NIGHT); pg.wait_for_timeout(300)
         pg.screenshot(path=f'{OUT}/cmp_noc_{tag}.png')
+        # les: kamera nad nejbližším lesem (podklad lesa, stromy, stíny), poledne
+        set_time(pg, TIME_DAY)
+        fs = pg.evaluate("a=>{const g=window.__game;const f=g.forestSpot(a[0],a[1]);if(f){g.cam.x=f[0];g.cam.z=f[1];g.cam.yaw=0;g.cam.dist=120;}return f;}", pos)
+        if not fs:
+            errs.append('scéna les: v okně není vhodný les')
+        pg.wait_for_timeout(2500)
+        set_time(pg, TIME_DAY); pg.wait_for_timeout(300)
+        pg.screenshot(path=f'{OUT}/cmp_les_{tag}.png')
+        pg.evaluate("a=>{const g=window.__game;g.cam.x=a[0];g.cam.z=a[1];g.cam.dist=160;}", pos)
+        pg.wait_for_timeout(800)
         # velitel: strom dovedností (K), zpět ve dne
         set_time(pg, TIME_DAY)
         pg.evaluate("""()=>{const g=window.__game;const hq=g.ents.find(e=>e.team===0&&e.type==='hq');
@@ -140,6 +158,9 @@ def stats(path):
     r, g, bl = ImageStat.Stat(im.resize((im.width // 2, im.height // 2))).mean
     lum = 0.2126 * r + 0.7152 * g + 0.0722 * bl
     r = {'lum': round(lum, 2), 'rgb': [round(r, 1), round(g, 1), round(bl, 1)]}
+    if '_les_' in path:   # výřez uprostřed snímku (bez menu a HUD): sníh místo lesní půdy průměrný jas nezmění, barvu ano
+        c = im.crop((420, 200, 1020, 560))
+        r['crop_rgb'] = [round(v, 1) for v in ImageStat.Stat(c).mean]
     if 'velitel' in path:   # portrét velitele v okně stromu dovedností (renderuje se do RT, jiná cesta barev)
         pc = im.crop((279, 95, 325, 155)).resize((1, 1), Image.BOX).getpixel((0, 0))
         r['portret_rgb'] = list(pc)
@@ -187,12 +208,20 @@ def main():
             a, c = row[ta]['lum'], row[tb]['lum']
             diff = round((c - a) / max(a, 1e-6) * 100, 2)
             row['diff_pct'] = diff
-            if abs(diff) > TOL:
+            if abs(diff) > TOL and sc != 'les':   # les se posuzuje barvou výřezu (FOREST_TOL), ne jasem celého snímku
                 ok = False
+        if sc == 'les' and len(versions) > 1:
+            ca, cb = row[ta]['crop_rgb'], row[tb]['crop_rgb']
+            row['crop_diff_pct'] = [round((y - x) / max(x, 1e-6) * 100, 2) for x, y in zip(ca, cb)]
+            if any(abs(v) > FOREST_TOL for v in row['crop_diff_pct']):
+                ok = False
+                print('les: průměrná barva výřezu se liší o víc než %.0f %% na kanál: %s' % (FOREST_TOL, row['crop_diff_pct']))
         summary[sc] = row
         for _, tag, _p in versions:
             print('%-8s %-6s %8.2f   %-20s %s' % (sc, tag, row[tag]['lum'], row[tag]['rgb'],
                   ('%+.2f %%' % diff) if (diff is not None and tag == tb) else ''))
+    if 'crop_diff_pct' in summary.get('les', {}):
+        print('les výřez RGB:', {t: summary['les'][t]['crop_rgb'] for _, t, _p in versions}, 'rozdíl %:', summary['les']['crop_diff_pct'])
     print('portrét velitele (RGB):', {t: summary['velitel'][t].get('portret_rgb') for _, t, _p in versions})
     summary['_errors'] = {k: v[:5] for k, v in allerrs.items()}
     summary['_meta'] = {'seed': SEED, 'tolerance_pct': TOL, 'time_day': TIME_DAY, 'time_night': TIME_NIGHT}
@@ -203,6 +232,8 @@ def main():
     if len(versions) == 1:
         print('VÝSLEDEK: OK (jen r128, beta neexistuje)')
         sys.exit(0)
+    if any(allerrs.values()):
+        ok = False   # chyby z konzole = selhání (kromě --report-only)
     print('VÝSLEDEK:', 'OK' if ok else 'SELHALO')
     sys.exit(0 if (ok or '--report-only' in sys.argv) else 1)
 

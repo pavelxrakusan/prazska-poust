@@ -9,7 +9,6 @@ const H_RULES = [
 ];
 
 const common = {
-  globals: { ...globals.browser, THREE: 'readonly' },
   rules: {
     'no-undef': 'error',
     'no-redeclare': ['error', { builtinGlobals: false }],
@@ -29,7 +28,8 @@ const common = {
   },
 };
 
+// THREE je globál jen v klasických scriptech (r128 z CDN); moduly ho importují.
 export default [
-  { files: ['**/*.script.js'], languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: common.globals }, rules: common.rules },
-  { files: ['**/*.module.js'], languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: common.globals }, rules: common.rules },
+  { files: ['**/*.script.js'], languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: { ...globals.browser, THREE: 'readonly' } }, rules: common.rules },
+  { files: ['**/*.module.js'], languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: { ...globals.browser } }, rules: common.rules },
 ];
