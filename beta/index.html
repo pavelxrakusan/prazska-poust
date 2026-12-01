@@ -523,6 +523,69 @@ if(window.top!==window.self){try{window.top.location=window.self.location}catch(
 if(window.__noGL2)return;
 var $=function(id){return document.getElementById(id);};
 var cl=function(v,a,b){return Math.max(a,Math.min(b,v));};
+// ---------- benchmark #bench ----------
+// Režim #bench (nebo #bench=sekundy): rychlá bitva bez menu, pevné semínko, pevná trasa kamery, měření snímků. Nic se neukládá.
+var BENCHM=/(?:^|[#&])bench(?:=(\d+))?(?:&|$)/.exec(location.hash),BENCH=!!BENCHM,BENCHSEC=BENCHM&&+BENCHM[1]>0?+BENCHM[1]:30;
+if(BENCH){
+  window.__benchOn=true;
+  (function(){
+    var a=12345;Math.random=function(){a=(a+0x6D2B79F5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};
+    var WARM=3,started=false,t0=0,tm=0,prev=0,acc={c:0,t:0},dts=[],cs=0,ts=0,done=false,hud=null;
+    function wrapGL(gl){
+      var de=gl.drawElements,da=gl.drawArrays,dei=gl.drawElementsInstanced,dai=gl.drawArraysInstanced;
+      function tri(m,n,k){if(m===4)acc.t+=Math.floor(n/3)*(k||1);else if(m===5||m===6)acc.t+=Math.max(0,n-2)*(k||1);}
+      gl.drawElements=function(m,n,t,o){acc.c++;tri(m,n);return de.call(gl,m,n,t,o);};
+      gl.drawArrays=function(m,f,n){acc.c++;tri(m,n);return da.call(gl,m,f,n);};
+      if(dei)gl.drawElementsInstanced=function(m,n,t,o,k){acc.c++;tri(m,n,k);return dei.call(gl,m,n,t,o,k);};
+      if(dai)gl.drawArraysInstanced=function(m,f,n,k){acc.c++;tri(m,n,k);return dai.call(gl,m,f,n,k);};
+    }
+    function pct(arr,p){var s=arr.slice().sort(function(x,y){return x-y;});return s[Math.min(s.length-1,Math.max(0,Math.floor(p*(s.length-1))))];}
+    function r2(v){return Math.round(v*100)/100;}
+    function panel(r){
+      var d=document.createElement('div');
+      d.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99999;background:rgba(14,10,6,.94);color:#f6e6c8;border:1px solid #3de6d3;border-radius:8px;padding:18px 22px;font:14px/1.5 system-ui,sans-serif;min-width:300px;box-shadow:0 0 40px #000';
+      var h=document.createElement('div');h.textContent='Měření výkonu hotovo';h.style.cssText='font-size:17px;font-weight:700;margin-bottom:8px;color:#3de6d3';d.appendChild(h);
+      var rows=[['Verze Three.js',r.version],['Průměrné FPS',r.fps_avg],['FPS (5. percentil)',r.fps_p5],['Doba snímku (95. percentil)',r.frame_ms_p95+' ms'],['Draw cally na snímek',r.draw_calls],['Trojúhelníky na snímek',r.triangles],['Postprocessing',r.post?'ano':'ne'],['Rozlišení',r.w+' × '+r.h+' (DPR '+r.dpr+')'],['Naměřeno snímků',r.frames]];
+      rows.forEach(function(x){var l=document.createElement('div');l.style.cssText='display:flex;justify-content:space-between;gap:24px';var s1=document.createElement('span'),s2=document.createElement('b');s1.textContent=x[0];s2.textContent=String(x[1]);l.appendChild(s1);l.appendChild(s2);d.appendChild(l);});
+      var txt=JSON.stringify(r);
+      var pre=document.createElement('textarea');pre.readOnly=true;pre.value=txt;pre.rows=3;pre.style.cssText='display:block;width:100%;box-sizing:border-box;margin-top:10px;background:#000;color:#f6e6c8;border:1px solid #555;font:12px monospace';d.appendChild(pre);
+      var b=document.createElement('button');b.textContent='Kopírovat';b.style.cssText='margin-top:8px;padding:6px 16px;cursor:pointer;background:#3de6d3;border:0;border-radius:4px;font-weight:700';
+      b.addEventListener('click',function(){
+        var ok=function(){b.textContent='Zkopírováno';};
+        var fb=function(){pre.focus();pre.select();try{document.execCommand('copy');ok();}catch(e){b.textContent='Označeno, zkopíruj ručně (Ctrl+C)';}};
+        if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(ok,fb);}else fb();
+      });
+      d.appendChild(b);document.body.appendChild(d);
+    }
+    function finish(){
+      done=true;var n=dts.length,tot=0;for(var i=0;i<n;i++)tot+=dts[i];
+      var fp=[];for(i=0;i<n;i++)fp.push(1000/dts[i]);
+      var r={fps_avg:r2(n*1000/Math.max(1,tot)),fps_p5:r2(pct(fp,.05)),frame_ms_p95:r2(pct(dts,.95)),draw_calls:Math.round(cs/Math.max(1,n)),triangles:Math.round(ts/Math.max(1,n)),version:'r'+THREE.REVISION,post:!!(postOn&&composer),dpr:r2(renderer.getPixelRatio()),w:innerWidth,h:innerHeight,frames:n,seconds:r2(tot/1000)};
+      window.__bench=r;if(hud)hud.remove();panel(r);
+    }
+    function tick(now){
+      if(done)return;requestAnimationFrame(tick);
+      if(!started){
+        if(typeof MREADY!=='undefined'&&MREADY&&state==='menu'){newGame();state='play';hideMenu();started=true;t0=now;wrapGL(renderer.getContext());
+          hud=document.createElement('div');hud.style.cssText='position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:99999;background:rgba(0,0,0,.7);color:#f6e6c8;padding:4px 12px;border-radius:4px;font:13px system-ui,sans-serif';document.body.appendChild(hud);}
+        return;
+      }
+      var t=(now-t0)/1000;
+      // pevná trasa: kruh kolem základny hráče, plynulá změna vzdálenosti a směru pohledu
+      var P=BASEP[0],ang=t*.35;
+      cam.x=P[0]+Math.cos(ang)*260;cam.z=P[1]+Math.sin(ang)*260;cam.yaw=ang+Math.PI/2;cam.dist=260+90*Math.sin(t*.5);
+      if(t<WARM){hud.textContent='Benchmark: zahřívání…';acc.c=0;acc.t=0;prev=now;return;}
+      if(!tm)tm=now;
+      var el=(now-tm)/1000;
+      if(prev&&!document.hidden){dts.push(now-prev);cs+=acc.c;ts+=acc.t;}
+      acc.c=0;acc.t=0;prev=now;
+      hud.textContent='Benchmark: '+Math.max(0,Math.ceil(BENCHSEC-el))+' s';
+      if(el>=BENCHSEC&&dts.length>0)finish();
+    }
+    document.addEventListener('visibilitychange',function(){prev=0;});   // po návratu ze skryté záložky nezapočítat obří dt
+    requestAnimationFrame(tick);
+  })();
+}
 var TC=[0x2f9bff,0xe0452f,0xe6b830],TCS=['#3fa4ff','#ff5a40','#f0c23c'];
 var POPCAP=40;
 var TOUCH=(window.matchMedia&&matchMedia('(pointer: coarse)').matches)||('ontouchstart' in window),LOWQ=TOUCH;
@@ -3497,6 +3560,7 @@ function snapshot(){
   return o;
 }
 function saveGame(key){
+  if(window.__benchOn)return false;
   try{localStorage.setItem(key||'pp_save',JSON.stringify(snapshot()));return true;}catch(e){return false;}
 }
 function loadGame(key){
@@ -4926,6 +4990,7 @@ function sbPull(){
   }).then(function(){if(campView)renderCamp();if(MTAB==='forum')renderForum();}).catch(function(e){SB.info=czErr(e.message);if(campView)renderCamp();if(MTAB==='forum')renderForum();});
 }
 function sbPush(clear){
+  if(window.__benchOn)return Promise.resolve();
   if(!SB.s)return Promise.resolve();
   return sbFresh().then(function(){return sbReq('/rest/v1/progress?on_conflict=user_id',{m:'POST',auth:true,h:{Prefer:'resolution=merge-duplicates,return=minimal'},body:{user_id:SB.s.uid,nick:SB.s.nick||null,data:clear?{}:(CAMP||{}),updated_at:new Date().toISOString()}});})
     .then(function(){SB.last=Date.now();SB.info='';}).catch(function(e){SB.info='Uložení do účtu selhalo: '+czErr(e.message);});
