@@ -484,7 +484,7 @@ body:not(.touch) button.b::after{bottom:3px}
    <button class="mn" data-tab="set">Nastavení<small>zvuk, grafika, ovládání</small></button>
   </nav>
   <div id="mstat"></div>
-  <div class="src"><a class="fc4" href="https://fourcorners.cz/" target="_blank" rel="noopener">© 2026 FourCorners</a><br>Mapa © přispěvatelé OpenStreetMap (ODbL)<br>Výškopis DMR 5G © ČÚZK (CC BY 4.0)</div>
+  <div class="src"><a class="fc4" href="https://www.airepublic.cz/" target="_blank" rel="noopener">© 2026 Pavel X. Rakušan</a><br>Mapa © přispěvatelé OpenStreetMap (ODbL)<br>Výškopis DMR 5G © ČÚZK (CC BY 4.0)</div>
  </aside>
  <section id="mpane">
   <header id="mhd"><h2 id="mt">Pražská poušť · BETA</h2><p id="ms"></p></header>
@@ -497,26 +497,34 @@ body:not(.touch) button.b::after{bottom:3px}
 <div id="obj"></div>
 <script>
 (function(){
+function nogl2Msg(txt){
+  if(document.getElementById('nogl2'))return;
+  var d=document.createElement('div');
+  d.id='nogl2';d.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;z-index:99;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:#1a120b;color:#f6e9d2;font:18px system-ui,sans-serif';
+  var t=document.createElement('p');t.appendChild(document.createTextNode(txt));
+  var a=document.createElement('a');a.href='../';a.style.color='#f0c23c';a.textContent='původní verzi';t.appendChild(a);t.appendChild(document.createTextNode('.'));
+  d.appendChild(t);document.body.appendChild(d);
+}
 var c=document.createElement('canvas'),g=null;try{g=c.getContext('webgl2');}catch(e){}
-if(g)return;
-window.__noGL2=true;
-var d=document.createElement('div');
-d.id='nogl2';d.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;z-index:99;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:#1a120b;color:#f6e9d2;font:18px system-ui,sans-serif';
-var t=document.createElement('p');t.appendChild(document.createTextNode('Tvůj prohlížeč nepodporuje WebGL2. Zkus aktuální Chrome, Firefox nebo Safari, nebo hraj '));
-var a=document.createElement('a');a.href='../';a.style.color='#f0c23c';a.textContent='původní verzi';t.appendChild(a);t.appendChild(document.createTextNode('.'));
-d.appendChild(t);document.body.appendChild(d);
+var im=!!(window.HTMLScriptElement&&HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap'));
+if(!g){window.__noGL2=true;nogl2Msg('Tvůj prohlížeč nepodporuje WebGL2. Zkus aktuální Chrome, Firefox nebo Safari, nebo hraj ');return;}
+if(!im){window.__noGL2=true;nogl2Msg('Tvůj prohlížeč je příliš starý pro tuto betu (chybí podpora importmap). Zkus aktuální Chrome, Firefox nebo Safari, nebo hraj ');return;}
+var failTxt='Hru se nepodařilo načíst (chybí součásti Three.js, pomalé připojení nebo starý prohlížeč). Zkus aktuální Chrome, Firefox nebo Safari, nebo hraj ';
+window.__ppLoadFail=function(){if(!window.__ppBoot)nogl2Msg(failTxt);};   // jen hláška; __noGL2 se nenastavuje, na pomalé síti se hra po stažení modulů spustí a hlášku modul odstraní
+setTimeout(window.__ppLoadFail,30000);
 })();
 </script>
 <script type="importmap">
 {"imports":{"three":"../vendor/three-0.187.0/three.module.js","three/addons/":"../vendor/three-0.187.0/addons/"}}
 </script>
-<script type="module">
+<script type="module" onerror="window.__ppLoadFail&&window.__ppLoadFail()">
 import * as THREE from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+window.__ppBoot=1;if(!window.__noGL2){var ng=document.getElementById('nogl2');if(ng)ng.remove();}   // pozdní zpráva pojistky 30 s zmizí, hra se spustí; zpráva o chybějícím WebGL2/importmap (__noGL2) zůstává
 if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.body&&(document.body.innerHTML='')}}
 (function(){
 'use strict';
@@ -566,7 +574,8 @@ if(BENCH){
     function tick(now){
       if(done)return;requestAnimationFrame(tick);
       if(!started){
-        if(typeof MREADY!=='undefined'&&MREADY&&state==='menu'){newGame();state='play';hideMenu();started=true;t0=now;wrapGL(renderer.getContext());
+        if(typeof MREADY!=='undefined'&&MREADY&&state==='menu'){a=12345;newGame();   // stejné semínko před výběrem základen = stejná scéna v obou verzích
+        state='play';hideMenu();started=true;t0=now;wrapGL(renderer.getContext());
           hud=document.createElement('div');hud.style.cssText='position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:99999;background:rgba(0,0,0,.7);color:#f6e6c8;padding:4px 12px;border-radius:4px;font:13px system-ui,sans-serif';document.body.appendChild(hud);}
         return;
       }
@@ -758,6 +767,7 @@ function fxFrame(){
 }
 
 // ---------- postprocessing: bloom + filmové ladění ----------
+var FOGPOST={value:1};   // 1 = s postem (míchá se lineárně), 0 = bez postu (míchá se v zobrazovacím prostoru jako r128; viz setPost)
 var composer=null,postOn=!LOWQ,gradePass=null,bloomPass=null;
 // ladění gradingu: den (GRD) a noc (GRN) se plynule prolíná podle NIGHTU; hodnoty doladěny proti r128 s postem (tests/compare.py --post-ref)
 var GRD={sat:.5,gam:.9,exp:1,con:.2,lift:0,warm:0},GRN={sat:1.2,gam:1.1,exp:1,con:.2,lift:0,warm:.18};
@@ -1179,20 +1189,21 @@ function terrainDetail(mat){
   if(!DET)DET=makeDetailTex();
   fogPatch(mat,true);var prev=mat.onBeforeCompile;
   mat.onBeforeCompile=function(sh){
-    prev(sh);sh.uniforms.detTex={value:DET};
+    prev(sh);sh.uniforms.detTex={value:DET};sh.uniforms.terSat=TERSAT;
     sh.vertexShader=chunkIns(chunkIns('varying float vDd;varying float vSl;\n'+sh.vertexShader,'begin_vertex','vSl=1.0-normal.y;'),'project_vertex','vDd=-mvPosition.z;');
     var det=['float dd=max(vDd,0.0);',
       'float f1=1.0-smoothstep(120.0,650.0,dd);float f2=1.0-smoothstep(500.0,3200.0,dd);',
       'vec3 dn=texture2D(detTex,vFogW/6.5).rgb;vec3 dm=texture2D(detTex,vFogW/47.0+vec2(0.37)).rgb;vec3 dl=texture2D(detTex,vFogW/330.0+vec2(0.71)).rgb;',
       'float lum=(dn.r-0.5)*0.38*f1+(dm.g-0.5)*0.46*f2+(dl.b-0.5)*0.50;',
       'diffuseColor.rgb*=pow(max(1.0+lum,0.0),2.2);',   // r128 násobilo v gamma prostoru; r187 je lineární => stejný vzhled dá mocnina 2,2
+      'float ldf=dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722));diffuseColor.rgb=max(mix(vec3(ldf),diffuseColor.rgb,1.0+(fogPost>0.5?terSat.x:0.0)*(1.0-smoothstep(0.10,terSat.y,ldf))),vec3(0.0));',   // s postem: tmavá půda (les) je v r128 sytější (ACES na surových hodnotách), r187 ji po sRGB kódování odbarvuje do bílomodra
       'float rk=smoothstep(0.09,0.30,vSl);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.6121,0.5156,0.4281),rk*0.65);'].join('\n');
     var bump=['{float e=1.5/256.0;vec2 q1=vFogW/6.5,q2=vFogW/47.0+vec2(0.37);',
       'float a0=texture2D(detTex,q1).r,ax=texture2D(detTex,q1+vec2(e,0.0)).r,az=texture2D(detTex,q1+vec2(0.0,e)).r;',
       'float b0=texture2D(detTex,q2).g,bx=texture2D(detTex,q2+vec2(e,0.0)).g,bz=texture2D(detTex,q2+vec2(0.0,e)).g;',
       'float gx=(ax-a0)*2.0*f1+(bx-b0)*1.1*f2,gz=(az-a0)*2.0*f1+(bz-b0)*1.1*f2;',
       'vec3 nw=inverseTransformDirection(normal,viewMatrix);nw=normalize(nw+vec3(-gx,0.0,-gz));normal=normalize(transformDirection(nw,viewMatrix));}'].join('\n');
-    sh.fragmentShader=chunkIns(chunkIns('uniform sampler2D detTex;varying float vDd;varying float vSl;\n'+sh.fragmentShader,'map_fragment',det),'normal_fragment_maps',bump);
+    sh.fragmentShader=chunkIns(chunkIns('uniform sampler2D detTex;uniform vec2 terSat;varying float vDd;varying float vSl;\n'+sh.fragmentShader,'map_fragment',det),'normal_fragment_maps',bump);
   };
   return mat;
 }
@@ -2849,7 +2860,7 @@ function setSpeed(s){speed=s;document.querySelectorAll('[data-sp]').forEach(func
 document.querySelectorAll('[data-sp]').forEach(function(b){b.addEventListener('click',function(){setSpeed(+b.dataset.sp);});});
 $('sndbtn').addEventListener('click',function(){auToggle('snd');});$('musbtn').addEventListener('click',function(){auToggle('mus');});auButtons();
 var SUN_DIRECT=4.4,HEMI_DIRECT=1.2,HEMI_POST=LIGHT_K.hemi; // přímý režim (bez postu): silnější světla, jinak ACES v rendereru zešedne den
-function setPost(on){postOn=on&&!!composer;renderer.toneMapping=postOn?THREE.NoToneMapping:THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;LIGHT_K.sun=postOn?SUN_POST:SUN_DIRECT;LIGHT_K.hemi=postOn?HEMI_POST:HEMI_DIRECT;$('fxbtn').className='tb'+(postOn?' on':'');}
+function setPost(on){postOn=on&&!!composer;FOGPOST.value=postOn?1:0;renderer.toneMapping=postOn?THREE.NoToneMapping:THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;LIGHT_K.sun=postOn?SUN_POST:SUN_DIRECT;LIGHT_K.hemi=postOn?HEMI_POST:HEMI_DIRECT;$('fxbtn').className='tb'+(postOn?' on':'');}
 $('fxbtn').addEventListener('click',function(){if(!composer)initPost();setPost(!postOn);resize();});
 $('shbtn').addEventListener('click',function(){shadowsOn=!shadowsOn;this.className='tb'+(shadowsOn?' on':'');});
 if(LOWQ){shadowsOn=false;$('shbtn').className='tb';$('fxbtn').style.display='none';}
@@ -3162,11 +3173,13 @@ function fogInit(){
   fogTex.magFilter=THREE.LinearFilter;fogTex.minFilter=THREE.LinearFilter;fogTex.needsUpdate=true;
   fogCanvas=document.createElement('canvas');fogCanvas.width=fogCanvas.height=NF;
 }
+// Mlha války a barva sektorů se vkládá před colorspace_fragment. Ztmavení mlhou se s postem násobí lineárně (změřeno compare.py --post-ref: odpovídá r128), barva sektorů (ownTex, bajty = zobrazené hodnoty) se s postem ve dne míchá v zobrazovacím prostoru (v lineárním zvedala tmavou lesní půdu do bílomodra: scéna „les“ v compare.py) a k noci plynule přechází na lineární míchání (r128 ho v noci propaluje exponováním, změřeno scénou noc), bez postu v zobrazovacím (gama) prostoru, protože r128 tam míchá až po sRGB kódování. ownTex zůstává bez colorSpace (bajty = zobrazené hodnoty).
+var FOGMULP={value:new THREE.Vector3(0.13,0.085,0.042)},FOGTINT={value:new THREE.Vector4(0,0.3,0.8,1)},TERSAT={value:new THREE.Vector2(0.45,0.35)};   // post: ztmavení neprozkoumaného terénu (lineárně) a váha lineárního míchání barvy sektorů při mlze 0 (den, noc)
 function fogPatch(mat,own){
   mat.onBeforeCompile=function(sh){
-    sh.uniforms.fogTex={value:fogTex};sh.uniforms.fogHalf={value:HALF};sh.uniforms.fogOff=FOGOFF;if(own)sh.uniforms.ownTex={value:ownTex};
+    sh.uniforms.fogTex={value:fogTex};sh.uniforms.fogHalf={value:HALF};sh.uniforms.fogOff=FOGOFF;sh.uniforms.fogPost=FOGPOST;sh.uniforms.uNightF=NIGHTU;sh.uniforms.fogMulP=FOGMULP;sh.uniforms.fogTint=FOGTINT;if(own)sh.uniforms.ownTex={value:ownTex};
     sh.vertexShader=chunkIns('varying vec2 vFogW;\n'+sh.vertexShader,'project_vertex','vec4 fwp=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\nfwp=instanceMatrix*fwp;\n#endif\nfwp=modelMatrix*fwp;vFogW=fwp.xz;');
-    sh.fragmentShader=chunkIns('uniform sampler2D fogTex;uniform float fogHalf;uniform float fogOff;varying vec2 vFogW;\n'+(own?'uniform sampler2D ownTex;\n':'')+sh.fragmentShader,'fog_fragment','float fogv=max(fogOff,texture2D(fogTex,clamp((vFogW+fogHalf)/(2.0*fogHalf),0.0,1.0)).r);\ngl_FragColor.rgb=mix(gl_FragColor.rgb*vec3(0.16,0.13,0.1),gl_FragColor.rgb,fogv);\n'+(own?'vec4 owc=texture2D(ownTex,clamp((vFogW+fogHalf)/(2.0*fogHalf),0.0,1.0));gl_FragColor.rgb=mix(gl_FragColor.rgb,owc.rgb*(0.45+0.55*fogv),owc.a*.85);\n':''),true);
+    sh.fragmentShader=chunkIns('uniform sampler2D fogTex;uniform float fogHalf;uniform float fogOff;uniform float fogPost;uniform float uNightF;uniform vec3 fogMulP;uniform vec4 fogTint;varying vec2 vFogW;\n'+(own?'uniform sampler2D ownTex;\n':'')+sh.fragmentShader,'colorspace_fragment','float fogv=max(fogOff,texture2D(fogTex,clamp((vFogW+fogHalf)/(2.0*fogHalf),0.0,1.0)).r);\nvec3 gd=fogPost>0.5?gl_FragColor.rgb:pow(max(gl_FragColor.rgb,vec3(0.0)),vec3(1.0/2.2));\ngd=mix(gd*(fogPost>0.5?fogMulP:vec3(0.24,0.24,0.33)),gd,fogv);\n'+(own?'vec4 owc=texture2D(ownTex,clamp((vFogW+fogHalf)/(2.0*fogHalf),0.0,1.0));\nvec3 tw=owc.rgb*(0.45+0.55*fogv);float ta=owc.a*.85;\nif(fogPost>0.5){vec3 lm=mix(gd,tw,ta);vec3 dm=pow(mix(pow(max(gd,vec3(0.0)),vec3(1.0/2.2)),tw,ta),vec3(2.2));gd=mix(dm,lm,max(mix(fogTint.x,fogTint.y,uNightF),fogv*mix(fogTint.z,fogTint.w,uNightF)));}else gd=mix(gd,tw,ta);\n':'')+'gl_FragColor.rgb=fogPost>0.5?gd:pow(gd,vec3(2.2));\n',true);
   };
   return mat;
 }
@@ -3645,7 +3658,7 @@ function homeHTML(){
   if(CAMP){var nx=campNext();h+=nx<CAMPD.length?'<button class="cta pri" data-cm="'+nx+'">Pokračovat v kampani<small>Mise '+(nx+1)+' – '+CAMPD[nx].n+'</small></button>':'<button class="cta pri" data-t="camp">Kampaň dokončena<small>zahraj si mise znovu</small></button>';}
   else h+='<button class="cta pri" data-t="camp">Začít kampaň<small>doporučeno pro začátek</small></button>';
   h+='<button class="cta" data-t="skirm">Rychlá bitva<small>vlastní nastavení</small></button></div>';
-  h+='<p class="mcopy">© 2026 <a href="https://fourcorners.cz/" target="_blank" rel="noopener">FourCorners</a> · mapa © OpenStreetMap, výškopis © ČÚZK</p>';
+  h+='<p class="mcopy">© 2026 <a href="https://www.airepublic.cz/" target="_blank" rel="noopener">Pavel X. Rakušan</a> · mapa © OpenStreetMap, výškopis © ČÚZK</p>';
   return h;
 }
 function helpHTML(){
@@ -3813,7 +3826,7 @@ function drawSelLabel(){
 var HOLOMAT=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,forceSinglePass:true,
   uniforms:{uCol:{value:new THREE.Color(0x3de6d3)},uT:{value:0}},
   vertexShader:'varying vec3 vN;varying vec3 vV;varying float vY;void main(){vec4 w=modelMatrix*vec4(position,1.0);vY=w.y;vN=normalize(mat3(modelMatrix)*normal);vV=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}',
-  fragmentShader:'uniform vec3 uCol;uniform float uT;varying vec3 vN;varying vec3 vV;varying float vY;void main(){float f=pow(1.0-abs(dot(normalize(vN),vV)),1.6);float sl=0.55+0.45*step(0.5,fract(vY*1.6-uT*1.8));gl_FragColor=vec4(uCol*(0.06+f*0.75)*sl,0.8);}'});
+  fragmentShader:'uniform vec3 uCol;uniform float uT;varying vec3 vN;varying vec3 vV;varying float vY;void main(){float f=pow(1.0-abs(dot(normalize(vN),vV)),1.6);float sl=0.55+0.45*step(0.5,fract(vY*1.6-uT*1.8));gl_FragColor=vec4(uCol*(0.06+f*0.75)*sl,0.8);\n#include <colorspace_fragment>\n}'});
 HOLOMAT.color=HOLOMAT.uniforms.uCol.value;
 function holoGhost(type){
   var g=buildModel(type,0);
@@ -3863,7 +3876,7 @@ var TRK={n:LOWQ?1500:5000,i:0,mesh:null,pos:null,rot:null,birth:null,TU:{value:0
   var m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
     uniforms:{uTime:TRK.TU,fogTex:{value:null},fogHalf:{value:0}},
     vertexShader:'attribute vec4 iPos;attribute vec2 iRot;attribute float iBirth;uniform float uTime;varying vec2 vUv;varying float vA;varying vec2 vW;void main(){vUv=uv;vec3 p=position;p.x*=iPos.w;p.z*=1.7;float c=iRot.x,s=iRot.y;vec3 r=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c)+iPos.xyz;vW=r.xz;float age=uTime-iBirth;vA=age<0.0?0.0:clamp(1.0-age/40.0,0.0,1.0);gl_Position=projectionMatrix*viewMatrix*vec4(r,1.0);}',
-    fragmentShader:'uniform sampler2D fogTex;uniform float fogHalf;varying vec2 vUv;varying float vA;varying vec2 vW;void main(){if(vA<=0.0)discard;float tr=0.55+0.45*step(0.45,fract(vUv.y*3.0));float edge=smoothstep(0.0,0.2,vUv.x)*smoothstep(1.0,0.8,vUv.x);float fv=texture2D(fogTex,clamp((vW+fogHalf)/(2.0*fogHalf),0.0,1.0)).r;gl_FragColor=vec4(vec3(0.30,0.20,0.11)*(0.4+0.6*fv),0.24*vA*tr*edge);}'});
+    fragmentShader:'uniform sampler2D fogTex;uniform float fogHalf;varying vec2 vUv;varying float vA;varying vec2 vW;void main(){if(vA<=0.0)discard;float tr=0.55+0.45*step(0.45,fract(vUv.y*3.0));float edge=smoothstep(0.0,0.2,vUv.x)*smoothstep(1.0,0.8,vUv.x);float fv=texture2D(fogTex,clamp((vW+fogHalf)/(2.0*fogHalf),0.0,1.0)).r;gl_FragColor=vec4(pow(vec3(0.30,0.20,0.11),vec3(2.2))*(0.4+0.6*fv),0.24*vA*tr*edge);\n#include <colorspace_fragment>\n}'});
   TRK.mesh=new THREE.Mesh(g,m);TRK.mesh.frustumCulled=false;TRK.mesh.renderOrder=1;scene.add(TRK.mesh);
 })();
 function trackMark(u){
@@ -3902,7 +3915,7 @@ function lampsInit(){
   var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));
   var head=new THREE.Points(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uN:NIGHTU,uScale:PSCALE,fogTex:{value:fogTex},fogHalf:{value:HALF}},
     vertexShader:'uniform float uScale;varying vec2 vW;void main(){vec3 p=position+vec3(0.0,7.0,0.0);vW=p.xz;vec4 mv=modelViewMatrix*vec4(p,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(2.6*uScale/max(-mv.z,1.0),1.5,26.0);}',
-    fragmentShader:'uniform float uN;uniform sampler2D fogTex;uniform float fogHalf;varying vec2 vW;void main(){vec2 q=gl_PointCoord*2.0-1.0;float r=dot(q,q);if(r>1.0)discard;float fv=texture2D(fogTex,clamp((vW+fogHalf)/(2.0*fogHalf),0.0,1.0)).r;gl_FragColor=vec4(vec3(1.0,0.72,0.38)*2.2,uN*(1.0-r)*(0.25+0.75*fv));}'}));
+    fragmentShader:'uniform float uN;uniform sampler2D fogTex;uniform float fogHalf;varying vec2 vW;void main(){vec2 q=gl_PointCoord*2.0-1.0;float r=dot(q,q);if(r>1.0)discard;float fv=texture2D(fogTex,clamp((vW+fogHalf)/(2.0*fogHalf),0.0,1.0)).r;vec3 lc=pow(vec3(1.0,0.72,0.38),vec3(2.2));gl_FragColor=vec4(lc*2.2,uN*(1.0-r)*(0.25+0.75*fv));\n#include <colorspace_fragment>\n}'}));
   head.frustumCulled=false;head.renderOrder=5;scene.add(head);
   var pc=document.createElement('canvas');pc.width=pc.height=64;var pg=pc.getContext('2d'),gr=pg.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,190,110,.9)');gr.addColorStop(.5,'rgba(255,160,80,.3)');gr.addColorStop(1,'rgba(255,150,70,0)');pg.fillStyle=gr;pg.fillRect(0,0,64,64);
   var pool=new THREE.PlaneGeometry(1,1);pool.rotateX(-Math.PI/2);
@@ -3956,7 +3969,7 @@ function visFrame(rdt){
 // ---------- rim světlo na jednotkách ----------
 (function(){
   UMAT.onBeforeCompile=function(sh){
-    sh.fragmentShader=chunkIns(sh.fragmentShader,'tonemapping_fragment','float rimf=pow(1.0-clamp(dot(normalize(vViewPosition),normal),0.0,1.0),2.6);gl_FragColor.rgb+=rimf*vec3(1.0,0.74,0.42)*0.30;',true);
+    sh.fragmentShader=chunkIns(sh.fragmentShader,'tonemapping_fragment','float rimf=pow(1.0-clamp(dot(normalize(vViewPosition),normal),0.0,1.0),2.6);gl_FragColor.rgb+=rimf*pow(vec3(1.0,0.74,0.42),vec3(2.2))*0.07;',true);
   };
   UMAT.roughness=.5;UMAT.metalness=.26;UMAT.needsUpdate=true;
 })();

@@ -8,7 +8,7 @@ Spuštění (z kořene repozitáře):
 Test si udělá kopii index.html s testovacími háčky (window.__game rozšíří
 o interní funkce), servíruje repozitář přes Playwright (page.route, bez lokálního portu) a projde: menu, rychlou bitvu,
 velitele + strom dovedností, misi kampaně a 2 minuty simulace s AI.
-Snímky obrazovky ukládá do tests/out/.
+Snímky obrazovky ukládá do tests/out/index/ nebo tests/out/beta/ (podle stránky).
 """
 import mimetypes, os, re, sys, json
 from urllib.parse import urlparse, unquote
@@ -24,7 +24,7 @@ BASE = 'http://pp.test/'   # fiktivní adresa, soubory servíruje přímo Playwr
 PAGE = sys.argv[sys.argv.index('--page') + 1] if '--page' in sys.argv else 'index.html'
 # kopie s háčky vedle stránky (kvůli relativním cestám), jméno podle PID, aby si souběžné běhy nepřepisovaly soubor
 TEST = os.path.join(os.path.dirname(PAGE), '_test_%d.html' % os.getpid())
-OUT = os.path.join(ROOT, 'tests', 'out')
+OUT = os.path.join(ROOT, 'tests', 'out', 'beta' if PAGE.replace(os.sep, '/').startswith('beta/') else 'index')   # beta nepřepíše snímky ostré verze
 os.makedirs(OUT, exist_ok=True)
 
 EXTRA = ("window.__game={get HERO(){return HERO;},heroXP:function(t,v){heroXP(t,v)},"
@@ -138,6 +138,7 @@ def perf_check(page, perf):
 BETA = PAGE.replace(os.sep, '/').startswith('beta/')
 NOGL2_JS = ("(()=>{const o=HTMLCanvasElement.prototype.getContext;"
             "HTMLCanvasElement.prototype.getContext=function(t,...a){if(t==='webgl2')return null;return o.call(this,t,...a)};})();")
+NOIMPORTMAP_JS = "(()=>{HTMLScriptElement.supports=()=>false;})();"
 
 
 def beta_checks(b, pg, url, errs):
@@ -155,6 +156,19 @@ def beta_checks(b, pg, url, errs):
     ok &= p2.evaluate("!window.__game") is True
     href = p2.evaluate("(()=>{const a=document.querySelector('#nogl2 a');return a?a.getAttribute('href'):null})()")
     print('odkaz na ostrou verzi:', href); ok &= href == '../'
+    p2.close()
+    # (1b) bez podpory importmap (HTMLScriptElement.supports -> false)
+    p2 = b.new_page(viewport={'width': 1000, 'height': 600})
+    p2.add_init_script(NOIMPORTMAP_JS)
+    p2.route(BASE + '**', serve)
+    p2.goto(url)
+    wait_js(p2, "document.getElementById('nogl2')", 60)
+    txt = p2.evaluate("document.getElementById('nogl2').textContent")
+    print('bez importmap:', txt)
+    ok &= 'importmap' in txt
+    ok &= p2.evaluate("!window.__game") is True
+    href = p2.evaluate("(()=>{const a=document.querySelector('#nogl2 a');return a?a.getAttribute('href'):null})()")
+    print('odkaz na ostrou verzi (importmap):', href); ok &= href == '../'
     p2.close()
     # (2) save vyrobený ostrou verzí (stejný origin = sdílený localStorage)
     p3 = pg.context.new_page()
@@ -180,7 +194,24 @@ def beta_checks(b, pg, url, errs):
         raise
     n = pg.evaluate("window.__game.ents.filter(e=>!e.dead).length")
     print('cizí save načten v betě, jednotek:', n); ok &= n > 5
-    pg.evaluate("localStorage.removeItem('pp_save');localStorage.removeItem('pp_auto')")
+    # (3) opačný směr: save z bety (pg běží ve hře) se načte v ostré verzi
+    saved_b = pg.evaluate("()=>{const r=window.__game.saveGame('pp_save');return r&&!!localStorage.getItem('pp_save')}")
+    print('save z bety vytvořen:', saved_b); ok &= bool(saved_b)
+    pg.goto('about:blank')  # pg přestane renderovat bitvu, ať softwarové WebGL nezpomaluje p4
+    p4 = pg.context.new_page()
+    p4.add_init_script(SEED_JS)
+    p4.on('pageerror', lambda e: errs.append('ostrá verze (load): ' + str(e)))
+    p4.on('console', lambda m: errs.append('ostrá verze (load) console.error: ' + m.text) if m.type == 'error' else None)
+    p4.route(BASE + '**', serve)
+    p4.set_default_timeout(120000)
+    p4.goto(BASE + 'index.html')
+    wait_js(p4, "document.getElementById('go').disabled===false", 180)
+    click(p4, '#ld')
+    wait_js(p4, "window.__game&&window.__game.state==='play'", 90)
+    n2 = p4.evaluate("window.__game.ents.filter(e=>!e.dead).length")
+    print('save z bety načten v ostré verzi, jednotek:', n2); ok &= n2 > 5
+    p4.evaluate("localStorage.removeItem('pp_save');localStorage.removeItem('pp_auto')")
+    p4.close()
     return ok
 
 
@@ -242,6 +273,7 @@ def run():
         pb = ctx.new_page()
         pb.set_default_timeout(120000)
         pb.on('pageerror', lambda e: errs.append('bench: ' + str(e)))
+        pb.on('console', lambda m: errs.append('bench console.error: ' + m.text) if m.type == 'error' else None)
         pb.route(BASE + '**', serve)
         pb.goto(url + '#bench=4')
         wait_js(pb, "window.__bench", 400)

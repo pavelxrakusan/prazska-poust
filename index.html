@@ -484,7 +484,7 @@ body:not(.touch) button.b::after{bottom:3px}
    <button class="mn" data-tab="set">Nastavení<small>zvuk, grafika, ovládání</small></button>
   </nav>
   <div id="mstat"></div>
-  <div class="src"><a class="fc4" href="https://fourcorners.cz/" target="_blank" rel="noopener">© 2026 FourCorners</a><br>Mapa © přispěvatelé OpenStreetMap (ODbL)<br>Výškopis DMR 5G © ČÚZK (CC BY 4.0)</div>
+  <div class="src"><a class="fc4" href="https://www.airepublic.cz/" target="_blank" rel="noopener">© 2026 Pavel X. Rakušan</a><br>Mapa © přispěvatelé OpenStreetMap (ODbL)<br>Výškopis DMR 5G © ČÚZK (CC BY 4.0)</div>
  </aside>
  <section id="mpane">
   <header id="mhd"><h2 id="mt">Pražská poušť</h2><p id="ms"></p></header>
@@ -1543,7 +1543,8 @@ if(BENCH){
     function tick(now){
       if(done)return;requestAnimationFrame(tick);
       if(!started){
-        if(typeof MREADY!=='undefined'&&MREADY&&state==='menu'){newGame();state='play';hideMenu();started=true;t0=now;wrapGL(renderer.getContext());
+        if(typeof MREADY!=='undefined'&&MREADY&&state==='menu'){a=12345;newGame();   // stejné semínko před výběrem základen = stejná scéna v obou verzích
+        state='play';hideMenu();started=true;t0=now;wrapGL(renderer.getContext());
           hud=document.createElement('div');hud.style.cssText='position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:99999;background:rgba(0,0,0,.7);color:#f6e6c8;padding:4px 12px;border-radius:4px;font:13px system-ui,sans-serif';document.body.appendChild(hud);}
         return;
       }
@@ -4607,7 +4608,7 @@ function homeHTML(){
   if(CAMP){var nx=campNext();h+=nx<CAMPD.length?'<button class="cta pri" data-cm="'+nx+'">Pokračovat v kampani<small>Mise '+(nx+1)+' – '+CAMPD[nx].n+'</small></button>':'<button class="cta pri" data-t="camp">Kampaň dokončena<small>zahraj si mise znovu</small></button>';}
   else h+='<button class="cta pri" data-t="camp">Začít kampaň<small>doporučeno pro začátek</small></button>';
   h+='<button class="cta" data-t="skirm">Rychlá bitva<small>vlastní nastavení</small></button></div>';
-  h+='<p class="mcopy">© 2026 <a href="https://fourcorners.cz/" target="_blank" rel="noopener">FourCorners</a> · mapa © OpenStreetMap, výškopis © ČÚZK</p>';
+  h+='<p class="mcopy">© 2026 <a href="https://www.airepublic.cz/" target="_blank" rel="noopener">Pavel X. Rakušan</a> · mapa © OpenStreetMap, výškopis © ČÚZK</p>';
   return h;
 }
 function helpHTML(){

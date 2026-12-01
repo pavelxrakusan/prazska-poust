@@ -1,6 +1,6 @@
 # Pražská poušť – bitva o jižní Prahu
 
-Realtime strategie (ve stylu Dune 2 / C&C / Dawn of War) v prohlížeči. Odehrává se v Praze 12 a okolí v měřítku 1 : 1: skutečné budovy a ulice z OpenStreetMap a výškopis z DMR 5G (ČÚZK). Autor: Pavel Rakušan, © 2026 FourCorners (https://fourcorners.cz/).
+Realtime strategie (ve stylu Dune 2 / C&C / Dawn of War) v prohlížeči. Odehrává se v Praze 12 a okolí v měřítku 1 : 1: skutečné budovy a ulice z OpenStreetMap a výškopis z DMR 5G (ČÚZK). Autor: Pavel X. Rakušan, © 2026, https://www.airepublic.cz/ (ve hře v menu a na úvodní obrazovce, v obou verzích).
 
 - Hra: https://pavelxrakusan.github.io/prazska-poust/ (GitHub Pages z větve `main`, kořen repozitáře)
 - Repozitář: https://github.com/pavelxrakusan/prazska-poust
@@ -11,6 +11,8 @@ Realtime strategie (ve stylu Dune 2 / C&C / Dawn of War) v prohlížeči. Odehr�
 | Soubor | Co to je |
 |---|---|
 | `index.html` | Celá hra: HTML, CSS a jeden velký `<script>` (~6 000 řádků). Three.js **r128** z CDN (cdnjs, globální `THREE`). |
+| `beta/index.html` | Beta na Three.js **r187** (ES moduly, importmap na `../vendor/three-0.187.0/`, postprocessing z addonů). Hra: …/prazska-poust/beta/. Sdílí localStorage s ostrou verzí, formát uložení se nesmí lišit. |
+| `vendor/three-0.187.0/` | Three.js 0.187.0 z npm (ověřené sha512, `MANIFEST.json`), stahuje `tools/vendor_three.py`, hlídá `tests/test_vendor.py` (součást `all.py`; porovnává sha256 s `MANIFEST.json`, vazbu na npm sha512 ověřuje jen `vendor_three.py` při stažení, takže vendor a manifest se ručně neupravují). Limit 2,5 MB. |
 | `map.json` | Mapová data 8 × 8 km (budovy, cesty, voda, les, pole, výškopis). Výšky jsou delta-kódované po 0,1 m, mřížka 10 m, n = 801. |
 | `tests/smoke.py` | Automatický test hry v Playwrightu (viz Testování). |
 | `tests/test_guard.py` | Test hlídače hranic projektu. |
@@ -64,10 +66,12 @@ python3 tests/test_guard.py                                                     
 ```
 - **Docker příkaz nikdy s `2>&1`, `| tail`, `| grep`, `; echo` ani jiným dodatkem.** Cokoli navíc za příkazem (i přesměrování) = jiný tvar = sandbox = chyba `unknown shorthand flag 'f'` nebo `~/.docker/config.json`. Výstup je krátký, čti ho celý.
 - Když `docker` hlásí `~/.docker/config.json: operation not permitted` nebo nedosáhne na socket, příkaz běžel v sandboxu: pracovní složka není kořen projektu nebo před `docker` něco stojí. Nejdřív samostatně `cd /Users/pavelrakusan/projects/prazska-poust`, pak příkaz znovu.
-- `tests/all.py`: lint + smoke pro `index.html` a (pokud existuje) `beta/index.html`, na konci `CELKEM: OK/SELHALO`. Volby `--fast` (rychlý smoke), `--page <stránka>`.
+- `tests/all.py`: kontrola vendoru, lint + smoke pro `index.html` a (pokud existuje) `beta/index.html`, na konci `CELKEM: OK/SELHALO`. Volby `--fast` (rychlý smoke), `--page <stránka>`.
+- `tests/compare.py`: snímky 5 scén (menu/den/noc/les/velitel) r128 proti betě a tabulka jasu, tolerance ±5 % (u scény les průměrná barva výřezu lesa po kanálech, ±8 %). Selže i na chybě v konzoli. `--post-ref` porovná obě verze s postprocessingem, `--report-only` jen vypíše. Barvy a světla bety se ladí proti němu.
+- **`#bench`** (i `#bench=sekundy`, výchozí 30): v obou verzích rychlá bitva s pevným semínkem a trasou kamery, pak panel s FPS, 5. percentilem, dobou snímku, draw cally (všechny průchody vč. stínů) a tlačítkem Kopírovat. Výsledek ve `window.__bench`. Nic neukládá. Výkon se porovnává jen bench proti benchi na stejném zařízení.
 - `tests/lint.py`: ESLint nad scripty vytaženými ze stránky (čísla řádků sedí s HTML). Hlídá kolize jmen, lokální `H`, nedefinované proměnné, `eval`. Staré nálezy jsou v `tests/lint_baseline.json`, selže jen na nových.
 - Po každé úpravě HTML běží hook `.claude/hooks/check_game.py` (< 1 s): lokální `H`, nové duplicitní deklarace, háčky, ochrana `damage()`.
-- **Výkon:** smoke měří na úrovni WebGL draw cally a trojúhelníky na snímek a čas simulace 120 s. Porovnává je s `tests/perf_baseline.json`: draw cally a trojúhelníky nad +15 % = chyba, simulace nad +50 % = varování. Výchozí stav r128: 137 draw callů, 5,16 M trojúhelníků. Baseline se mění jen vědomě (`--update-perf`, schvaluje Opus).
+- **Výkon:** smoke měří na úrovni WebGL draw cally a trojúhelníky na snímek a čas simulace 120 s. Porovnává je s `tests/perf_baseline.json`: draw cally a trojúhelníky nad +15 % = chyba, simulace nad +50 % = varování. Výchozí stav r128: 137 draw callů, 5,16 M trojúhelníků; beta r187 s postprocessingem: 132 draw callů, 4,90 M. Baseline se mění jen vědomě (`--update-perf`, schvaluje Opus).
 - **Determinismus:** testy nahrazují `Math.random` generátorem se semínkem (`--seed`, výchozí 12345), takže stejný běh = stejná bitva.
 - `tests/smoke.py` si vyrobí `_test.html` s rozšířenými háčky, soubory servíruje přes Playwright `page.route` (žádný lokální port) a projde: menu, rychlou bitvu, velitele + strom dovedností, 2 minuty simulace (žádné NaN HP), misi 1 kampaně a chyby v konzoli. Po změnách ho vždy spusť. U vizuálních změn se podívej na snímky v `tests/out/`.
 - Klikání v testech přes `click(pg, sel)` (DOM klik). WebGL v Dockeru jede softwarově (bez GPU) a Playwrightí klik by čekal na snímek.
@@ -145,7 +149,7 @@ Zadání pro workera vždy obsahuje: cíl, soubory a místa (od `scout`), co ned
 
 **Hotovo (Definition of Done)** pro každý úkol:
 1. `tests/all.py` v `pp-dev` končí `CELKEM: OK` (lint bez nových nálezů, smoke obou stránek, výkon v toleranci).
-2. Opus si prohlédl snímky v `tests/out/` (u grafiky i porovnání s předchozím stavem).
+2. Opus si prohlédl snímky v `tests/out/index/` a `tests/out/beta/` (srovnání verzí `tests/out/cmp_*`; u grafiky i porovnání s předchozím stavem).
 3. `reviewer` nemá kritické ani důležité nálezy.
 4. CLAUDE.md a plán jsou aktuální (nové soubory, příkazy, pasti).
 5. Commit česky `vX.Y: …` (beta `v11.0-beta.N: …`), push, kontrola nasazení Pages.
