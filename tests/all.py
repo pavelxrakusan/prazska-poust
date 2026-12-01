@@ -35,6 +35,8 @@ def main():
     ok = True
     if os.path.isdir(os.path.join(ROOT, 'vendor')):
         ok &= step('vendor (Three.js, sha256)', ['tests/test_vendor.py'])
+    if os.path.isdir(os.path.join(ROOT, 'assets')):
+        ok &= step('assets (textury, licence)', ['tests/test_assets.py'])
     for p in PAGES:
         ok &= step('lint ' + p, ['tests/lint.py', '--page', p])
     for p in PAGES:

@@ -13,6 +13,7 @@ Realtime strategie (ve stylu Dune 2 / C&C / Dawn of War) v prohlížeči. Odehr�
 | `index.html` | Celá hra: HTML, CSS a jeden velký `<script>` (~6 000 řádků). Three.js **r128** z CDN (cdnjs, globální `THREE`). |
 | `beta/index.html` | Beta na Three.js **r187** (ES moduly, importmap na `../vendor/three-0.187.0/`, postprocessing z addonů). Hra: …/prazska-poust/beta/. Sdílí localStorage s ostrou verzí, formát uložení se nesmí lišit. |
 | `vendor/three-0.187.0/` | Three.js 0.187.0 z npm (ověřené sha512, `MANIFEST.json`), stahuje `tools/vendor_three.py`, hlídá `tests/test_vendor.py` (součást `all.py`; porovnává sha256 s `MANIFEST.json`, vazbu na npm sha512 ověřuje jen `vendor_three.py` při stažení, takže vendor a manifest se ručně neupravují). Limit 2,5 MB. |
+| `assets/textures/` | Textury terénu pro betu (Poly Haven, CC0, 512 px, `MANIFEST.json` se zdrojem a sha256, licence v `assets/LICENSES.md`). Jednorázově stáhl `tools/fetch_textures.py`, hlídá `tests/test_assets.py`. Beta je načítá asynchronně (`window.__terTex`), bez nich zůstane procedurální vzhled. Rozpočet assetů fáze 2: do 8 MB. |
 | `map.json` | Mapová data 8 × 8 km (budovy, cesty, voda, les, pole, výškopis). Výšky jsou delta-kódované po 0,1 m, mřížka 10 m, n = 801. |
 | `tests/smoke.py` | Automatický test hry v Playwrightu (viz Testování). |
 | `tests/test_guard.py` | Test hlídače hranic projektu. |
