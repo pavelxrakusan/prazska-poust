@@ -1529,7 +1529,7 @@ if(BENCH){
       var d=document.createElement('div');
       d.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99999;background:rgba(14,10,6,.94);color:#f6e6c8;border:1px solid #3de6d3;border-radius:8px;padding:18px 22px;font:14px/1.5 system-ui,sans-serif;min-width:300px;box-shadow:0 0 40px #000';
       var h=document.createElement('div');h.textContent='Měření výkonu hotovo';h.style.cssText='font-size:17px;font-weight:700;margin-bottom:8px;color:#3de6d3';d.appendChild(h);
-      var rows=[['Verze Three.js',r.version],['Průměrné FPS',r.fps_avg],['FPS (5. percentil)',r.fps_p5],['Doba snímku (95. percentil)',r.frame_ms_p95+' ms'],['Draw cally na snímek',r.draw_calls],['Trojúhelníky na snímek',r.triangles],['Rozpis volání',JSON.stringify(r.passes)],['Postprocessing',r.post?'ano':'ne'],['Rozlišení',r.w+' × '+r.h+' (DPR '+r.dpr+')'],['Naměřeno snímků',r.frames]];
+      var rows=[['Verze Three.js',r.version],['Průměrné FPS',r.fps_avg],['FPS (5. percentil)',r.fps_p5],['Doba snímku (95. percentil)',r.frame_ms_p95+' ms'],['Draw cally na snímek',r.draw_calls],['Trojúhelníky na snímek',r.triangles],['Rozpis volání',JSON.stringify(r.passes)],['Kvalita',r.q],['Postprocessing',r.post?'ano':'ne'],['Rozlišení',r.w+' × '+r.h+' (DPR '+r.dpr+')'],['Naměřeno snímků',r.frames]];
       rows.forEach(function(x){var l=document.createElement('div');l.style.cssText='display:flex;justify-content:space-between;gap:24px';var s1=document.createElement('span'),s2=document.createElement('b');s1.textContent=x[0];s2.textContent=String(x[1]);l.appendChild(s1);l.appendChild(s2);d.appendChild(l);});
       var txt=JSON.stringify(r);
       var pre=document.createElement('textarea');pre.readOnly=true;pre.value=txt;pre.rows=3;pre.style.cssText='display:block;width:100%;box-sizing:border-box;margin-top:10px;background:#000;color:#f6e6c8;border:1px solid #555;font:12px monospace';d.appendChild(pre);
@@ -1545,7 +1545,7 @@ if(BENCH){
     function finish(){
       done=true;var n=dts.length,tot=0;for(var i=0;i<n;i++)tot+=dts[i];
       var fp=[];for(i=0;i<n;i++)fp.push(1000/dts[i]);
-      var r={fps_avg:r2(n*1000/Math.max(1,tot)),fps_p5:r2(pct(fp,.05)),frame_ms_p95:r2(pct(dts,.95)),draw_calls:Math.round(cs/Math.max(1,n)),triangles:Math.round(ts/Math.max(1,n)),passes:psr(n),version:'r'+THREE.REVISION,post:!!(postOn&&composer),dpr:r2(renderer.getPixelRatio()),w:innerWidth,h:innerHeight,frames:n,seconds:r2(tot/1000)};
+      var r={fps_avg:r2(n*1000/Math.max(1,tot)),fps_p5:r2(pct(fp,.05)),frame_ms_p95:r2(pct(dts,.95)),draw_calls:Math.round(cs/Math.max(1,n)),triangles:Math.round(ts/Math.max(1,n)),passes:psr(n),version:'r'+THREE.REVISION,q:(window.__q?window.__q().q:'r128'),post:!!(postOn&&composer),dpr:r2(renderer.getPixelRatio()),w:innerWidth,h:innerHeight,frames:n,seconds:r2(tot/1000)};
       window.__bench=r;if(hud)hud.remove();panel(r);
     }
     function tick(now){
