@@ -3,9 +3,9 @@
     docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/models_beta.py
 
 Kontroly:
-  1. normální běh: všechna vozidla (tank, htank, scout, raider, harv, arty, aav) se načtou (window.__unitGlb), v bitvě mají glTF model
+  1. normální běh: všechna vozidla (tank, htank, scout, raider, harv, arty, aav, heli, drone) se načtou (window.__unitGlb), v bitvě mají glTF model
      (userData.glb), indexovanou geometrii, barvu týmu (geometrie týmů se liší), věž `head` (kromě harv) nebo maják `blink` (harv), nejvýš 8 k
-     trojúhelníků na vozidlo (htank výjimka), věž tanku se při míření otáčí, každé zničené vozidlo udělá vrak bez chyby;
+     trojúhelníků na vozidlo (htank výjimka), letecké (heli, drone) mají rotory spin/spin2/spinMore a ty se po krocích simulace otočí, věž tanku se při míření otáčí, každé zničené vozidlo udělá vrak bez chyby;
   2. jednotka vzniklá před dokončením načítání (soubor je zdržený) se po načtení přepne na glTF model se zachovanou pozicí a rotací;
   3. fallback: soubory vrací 404, hra běží dál s procedurálním modelem, v konzoli je jen console.warn (žádné console.error kromě
      samotného 404 prohlížeče).
@@ -20,7 +20,8 @@ from smoke import BASE, ROOT, TEST, OUT, serve, wait_js, click
 from playwright.sync_api import sync_playwright
 
 errs = []
-TYPES = ['tank', 'htank', 'scout', 'raider', 'harv', 'arty', 'aav']
+TYPES = ['tank', 'htank', 'scout', 'raider', 'harv', 'arty', 'aav', 'heli', 'drone']
+AIR = ('heli', 'drone')   # letecké: rotory (spin; heli i spin2, dron spinMore = 3 další), bez věže, bez vraku
 
 
 def on_console(m):
@@ -75,16 +76,27 @@ def run():
         per = pg.evaluate("""(types)=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq');
           const per={};types.forEach((t,i)=>{const u0=g.spawn(t,0,hq.x+20+i*9,hq.z+90),u1=g.spawn(t,1,hq.x+20+i*9,hq.z+105);
             const ms=[];u0.mesh.traverse(o=>{if(o.isMesh)ms.push(o)});
-            per[t]={glb:!!u0.mesh.userData.glb&&!!u1.mesh.userData.glb,head:!!u0.mesh.userData.head,blink:!!u0.mesh.userData.blink,indexed:ms.every(o=>!!o.geometry.index),
+            per[t]={glb:!!u0.mesh.userData.glb&&!!u1.mesh.userData.glb,head:!!u0.mesh.userData.head,blink:!!u0.mesh.userData.blink,spin:!!u0.mesh.userData.spin,spin2:!!u0.mesh.userData.spin2,more:(u0.mesh.userData.spinMore||[]).length,indexed:ms.every(o=>!!o.geometry.index),
               team:(function(){let s0=0,s1=0;u0.mesh.traverse(o=>{if(o.isMesh&&o.geometry.attributes.color)s0+=o.geometry.attributes.color.array.reduce((x,y)=>x+y,0)});u1.mesh.traverse(o=>{if(o.isMesh&&o.geometry.attributes.color)s1+=o.geometry.attributes.color.array.reduce((x,y)=>x+y,0)});return Math.abs(s0-s1)>1e-3;})(),
               tris:window.__ugInfo(t).tris,wreck:null,id:u0.id,id1:u1.id};});
           return per;}""", TYPES)
         r['per'] = per
         for t, d in r['per'].items():
-            exp_head = t != 'harv'
+            exp_head = t != 'harv' and t not in AIR
             good = d['glb'] and d['indexed'] and d['team'] and d['head'] == exp_head and d['blink'] == (t == 'harv') and (d['tris'] <= 8000 or t == 'htank')
-            print('  %-7s glb=%s indexed=%s tým=%s head=%s blink=%s tris=%d %s' % (t, d['glb'], d['indexed'], d['team'], d['head'], d['blink'], d['tris'], 'OK' if good else 'SELHALO'))
+            if t in AIR:   # rotory: heli spin + spin2, dron spin + 3 další; ostatní typy žádný spin
+                good = good and d['spin'] and d['spin2'] == (t == 'heli') and d['more'] == (3 if t == 'drone' else 0)
+            else:
+                good = good and not d['spin']
+            print('  %-7s glb=%s indexed=%s tým=%s head=%s blink=%s spin=%s/%s/%d tris=%d %s' % (t, d['glb'], d['indexed'], d['team'], d['head'], d['blink'], d['spin'], d['spin2'], d['more'], d['tris'], 'OK' if good else 'SELHALO'))
             ok &= good
+        # rotory se točí: po několika krocích simulace se úhel změní (spin heli, spin2 heli, všechny 4 rotory dronu)
+        sp = pg.evaluate("""([ids])=>{const g=window.__game,res={};ids.forEach(([t,i])=>{const a=g.ents.find(e=>e.id===i),u=a.mesh.userData;
+            const rs=[u.spin].concat(u.spin2?[u.spin2]:[],u.spinMore||[]),b=rs.map(o=>o.rotation.x+o.rotation.y);res[t]={b:b,rs:rs};});
+          g.step(0.1,10);
+          Object.keys(res).forEach(t=>{res[t]=res[t].rs.map((o,k)=>Math.abs(o.rotation.x+o.rotation.y-res[t].b[k])>.5);});return res;}""", [[[t, r['per'][t]['id']] for t in AIR]])
+        print('rotory se točí:', sp)
+        ok &= all(all(v) and len(v) > 0 for v in sp.values())
         # vraky: každé vozidlo zničit (makeWreck volá buildModel + traverse), bez chyby
         wr = pg.evaluate("""([ids])=>{const g=window.__game;const res=[];ids.forEach(i=>{const a=g.ents.find(e=>e.id===i);if(!a){res.push(false);return;}g.damage(a,1e6,null);});g.step(0.1,5);
           ids.forEach(i=>{const a=g.ents.find(e=>e.id===i);res.push(!a||a.dead)});return res;}""", [[r['id']] + [d['id'] for d in r['per'].values()] + [d['id1'] for d in r['per'].values()]])
