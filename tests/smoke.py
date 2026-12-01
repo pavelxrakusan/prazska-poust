@@ -236,12 +236,30 @@ def run():
             print('scéna:', json.dumps(pg.evaluate(SCENE_DIAG_JS), ensure_ascii=False))
         print('výkon:', json.dumps(perf))
         ok &= perf_check(PAGE, perf)
+        # benchmark #bench (krátký běh #bench=4): doběhne, vrátí rozumná čísla a nic neuloží
+        pg.evaluate("localStorage.removeItem('pp_auto');localStorage.removeItem('pp_save')")
+        pg.goto('about:blank')   # hra na této stránce by si za 90 s sama uložila pp_auto
+        pb = ctx.new_page()
+        pb.set_default_timeout(120000)
+        pb.on('pageerror', lambda e: errs.append('bench: ' + str(e)))
+        pb.route(BASE + '**', serve)
+        pb.goto(url + '#bench=4')
+        wait_js(pb, "window.__bench", 400)
+        bn = pb.evaluate("window.__bench")
+        print('bench:', json.dumps(bn))
+        ok &= bn['fps_avg'] > 0 and bn['draw_calls'] > 0 and bn['triangles'] > 0
+        ok &= bn['version'] == ('r187' if BETA else 'r128')
+        sv = pb.evaluate("[localStorage.getItem('pp_auto'),localStorage.getItem('pp_save')]")
+        print('bench neukládá:', sv == [None, None]); ok &= sv == [None, None]
+        pb.screenshot(path=f'{OUT}/05_bench.png')
+        pb.evaluate("localStorage.removeItem('pp_camp')")   # čistý stav pro kampaň níž
+        pb.close()
         if QUICK:
             b.close()
             print('chyby v konzoli:', errs[:5]); ok &= not errs
             print('VÝSLEDEK:', 'OK' if ok else 'SELHALO'); sys.exit(0 if ok else 1)
         # kampaň (čistý stav)
-        pg.evaluate("localStorage.removeItem('pp_camp')"); pg.goto(url)
+        pg.goto(url)   # pg je po benchi na about:blank, pp_camp smazán ještě na stránce benche
         wait_js(pg, "document.getElementById('go').disabled===false", 180)
         click(pg, '#mnav [data-tab=camp]'); click(pg, '[data-cn="pra"]'); pg.wait_for_timeout(300)
         click(pg, '[data-cm="0"]')   # mise může přenačíst stránku s jiným výsekem mapy
