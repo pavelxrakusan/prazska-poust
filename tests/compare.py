@@ -119,6 +119,7 @@ def shoot_version(b, page, tag, post=False):
         pg.goto(BASE + test.replace(os.sep, '/'))
         wait_js(pg, "document.getElementById('go').disabled===false", 180)
         pg.wait_for_timeout(1500)
+        print('  přidaný start (AO budov, halo terénu) ms:', pg.evaluate('[window.__aoMs,window.__aoMs2]'))
         pg.evaluate('p=>window.__game.setPost(p)', post)
         pg.wait_for_timeout(500)
         pg.screenshot(path=f'{OUT}/cmp_menu_{tag}.png')

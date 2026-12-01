@@ -1164,6 +1164,11 @@ function buildGroundCanvas(){
     var gd=g.createRadialGradient(0,0,0,0,0,rr0);gd.addColorStop(0,Math.random()<.5?'rgba(238,212,160,.20)':'rgba(150,112,62,.14)');gd.addColorStop(1,'rgba(220,188,130,0)');g.fillStyle=gd;g.beginPath();g.arc(0,0,rr0,0,6.3);g.fill();g.restore();}
   MAPD.r.forEach(function(r){if(r[1]===2||r[0]>4)return;var p=pts(r[2],1);for(var k=0;k<p.length-1;k++){if(Math.random()>.16)continue;var a=p[k],b=p[k+1],t=Math.random(),x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t,rr=6+Math.random()*18;
     g.save();g.translate(x,z);g.rotate(WA+(Math.random()-.5)*.5);g.scale(1,.38+Math.random()*.25);var gd2=g.createRadialGradient(0,0,0,0,0,rr);gd2.addColorStop(0,'rgba(222,190,132,.92)');gd2.addColorStop(.55,'rgba(222,190,132,.55)');gd2.addColorStop(1,'rgba(222,190,132,0)');g.fillStyle=gd2;g.beginPath();g.arc(0,0,rr,0,6.3);g.fill();g.restore();}});
+  // měkké halo kolem půdorysů (kontaktní stín na zemi, pod stopou)
+  var aoT1=performance.now();
+  var OFS=TEX*1.5,OFSW=OFS/s;g.save();g.shadowColor='rgba(28,20,12,.6)';g.shadowBlur=28*TEX/4096;g.shadowOffsetX=-OFS;g.fillStyle='#000';g.beginPath();   // tvar mimo plátno, jen stín dopadá na místo; shadowOffset je v pixelech (transformace na něj nepůsobí), proto se tvar posouvá ve světě o OFS/s
+  MAPD.b.forEach(function(b){var p=pts(b[2],.5);p.forEach(function(q,i){i?g.lineTo(q[0]+OFSW,q[1]):g.moveTo(q[0]+OFSW,q[1]);});g.closePath();});
+  g.fill();g.restore();window.__aoMs2=performance.now()-aoT1;
   // stopy budov
   g.save();g.shadowColor='rgba(28,20,12,.75)';g.shadowBlur=11*TEX/4096;g.fillStyle='rgba(70,60,50,.85)';g.beginPath();
   MAPD.b.forEach(function(b){var p=pts(b[2],.5);p.forEach(function(q,i){i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});g.closePath();});
@@ -1338,13 +1343,14 @@ var BCOL={
 };
 var ROOFC=[0xa5482f,0x8c3c28,0x6b5f58,0x96543a,0x50504e,0xb05a36];
 function buildBuildings(){
-  var P=[],N=[],C=[],U=[],col=new THREE.Color(),rc=new THREE.Color();
+  var P=[],N=[],C=[],U=[],NOAO=[],col=new THREE.Color(),rc=new THREE.Color(),noao=0;
   var SANDB=new THREE.Color(0xd9b67c),aoc=new THREE.Color(),snd=new THREE.Color(),WDX=.8,WDZ=.6;
   function tri(a,b,c,nx,ny,nz,cc,ua,ub,uc){
     P.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);
     var cs=cc.length?cc:[cc,cc,cc];
     for(var k=0;k<3;k++){N.push(nx,ny,nz);C.push(cs[k].r,cs[k].g,cs[k].b);}
     U.push(ua[0],ua[1],ub[0],ub[1],uc[0],uc[1]);
+    if(noao)NOAO.push(P.length/3-3);
   }
   var ZU=[.04,.04];
   function bxs(cx,cy,cz,sx,sy,sz,ry,cc){
@@ -1383,7 +1389,7 @@ function buildBuildings(){
       var nx=dz/L,nz=-dx/L;
       var u1=win?L/wsp:0,v0=win?(base-gr)/fh:0,v1=win?(top-gr)/fh:0;
       var A=[a[0],base,a[1]],B=[c[0],base,c[1]],Ct=[c[0],top,c[1]],D=[a[0],top,a[1]];
-      aoc.copy(col).multiplyScalar(.6).lerp(SANDB,.18);
+      aoc.copy(col).multiplyScalar(.8).lerp(SANDB,.12); // zbytek ztmavení u paty dělá kontaktní AO ve shaderu (aBase)
       if(win){tri(A,B,Ct,nx,0,nz,[aoc,aoc,col],[0,v0],[u1,v0],[u1,v1]);tri(A,Ct,D,nx,0,nz,[aoc,col,col],[0,v0],[u1,v1],[0,v1]);}
       else{tri(A,B,Ct,nx,0,nz,[aoc,aoc,col],ZU,ZU,ZU);tri(A,Ct,D,nx,0,nz,[aoc,col,col],ZU,ZU,ZU);}
       if(DET&&typ===1&&L>9&&h>7&&((i+((cx*7)|0))&1)){
@@ -1424,7 +1430,7 @@ function buildBuildings(){
         var p0=[a[0]+dx*t0,a[1]+dz*t0],p1=[a[0]+dx*t1,a[1]+dz*t1],q0=[a[0]+dx*(t0+.12)+ox*dd,a[1]+dz*(t0+.12)+oz*dd],q1=[a[0]+dx*(t1-.12)+ox*dd,a[1]+dz*(t1-.12)+oz*dd];
         var W0=[p0[0],H(p0[0],p0[1])+dh,p0[1]],W1=[p1[0],H(p1[0],p1[1])+dh,p1[1]],G0=[q0[0],H(q0[0],q0[1])-.15,q0[1]],G1=[q1[0],H(q1[0],q1[1])-.15,q1[1]];
         var sl=Math.hypot(dh,dd),snx=ox*dh/sl,sny=dd/sl,snz=oz*dh/sl;snd.copy(SANDB).multiplyScalar(.92+Math.random()*.12);
-        tri(W0,G0,G1,snx,sny,snz,snd,ZU,ZU,ZU);tri(W0,G1,W1,snx,sny,snz,snd,ZU,ZU,ZU);
+        noao=1;tri(W0,G0,G1,snx,sny,snz,snd,ZU,ZU,ZU);tri(W0,G1,W1,snx,sny,snz,snd,ZU,ZU,ZU);noao=0;
       }
     }
     // střecha
@@ -1471,12 +1477,23 @@ function buildBuildings(){
   var g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));
   g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));
+  // kontaktní AO u paty: aBase = výška vrcholu nad terénem (m), navátý písek ho nemá (9 = bez ztmavení). Statické, rozpad budov ho nemění.
+  var aoT0=performance.now(),AB=new Float32Array(P.length/3),ak;
+  for(ak=0;ak<AB.length;ak++)AB[ak]=Math.max(-3,Math.min(9,P[ak*3+1]-H(P[ak*3],P[ak*3+2])));
+  for(ak=0;ak<NOAO.length;ak++){AB[NOAO[ak]]=AB[NOAO[ak]+1]=AB[NOAO[ak]+2]=9;}
+  g.setAttribute('aBase',new THREE.Float32BufferAttribute(AB,1));window.__aoMs=performance.now()-aoT0;
   // textura oken
   var wc=document.createElement('canvas');wc.width=wc.height=64;var w=wc.getContext('2d');
   w.fillStyle='#fff';w.fillRect(0,0,64,64);w.fillStyle='#4b5a66';w.fillRect(18,22,28,24);w.fillStyle='#93a7b5';w.fillRect(20,24,24,9);
   w.fillStyle='#ddd8cf';w.fillRect(0,0,64,4);
   var wt=sTex(new THREE.CanvasTexture(wc));wt.wrapS=wt.wrapT=THREE.RepeatWrapping;wt.anisotropy=4;
-  var m=new THREE.Mesh(g,nightWindows(fogPatch(new THREE.MeshLambertMaterial({vertexColors:true,map:wt,side:THREE.DoubleSide}))));
+  var bmat=nightWindows(fogPatch(new THREE.MeshLambertMaterial({vertexColors:true,map:wt,side:THREE.DoubleSide})));
+  var bprev=bmat.onBeforeCompile;
+  bmat.onBeforeCompile=function(sh){bprev(sh);
+    sh.vertexShader=chunkIns('attribute float aBase;varying float vAB;\n'+sh.vertexShader,'begin_vertex','vAB=aBase;');
+    sh.fragmentShader=chunkIns('varying float vAB;\n'+sh.fragmentShader,'color_fragment','diffuseColor.rgb*=mix(0.4,1.0,smoothstep(0.0,4.0,vAB));');};
+  bmat.customProgramCacheKey=function(){return 'nightwin_bao';};
+  var m=new THREE.Mesh(g,bmat);
   m.castShadow=true;m.receiveShadow=true;scene.add(m);BMESH=m;initBuildingData();
   return P.length/9;
 }
