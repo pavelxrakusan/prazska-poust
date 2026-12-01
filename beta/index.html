@@ -2145,6 +2145,7 @@ MODELS.tank=function(p,k){
 };
 var MCACHE={};
 function buildModel(type,team){
+  if(UGT&&UGT[type])return ugModel(type,team);   // glTF šablona je načtená (UGT je var, před přiřazením undefined)
   var key=type+'_'+team+(type==='hero'?FACT[team]:''),c=MCACHE[key];
   if(!c){
     var p=new PB(),k=TC[team];
@@ -2204,6 +2205,100 @@ MODELS.drone=function(p,k){
 };
 MODELS.htank=MODELS.tank;MODELS.raider=MODELS.scout;
 function modelOf(type,t){return buildModel(type,t);}
+
+// ---------- glTF modely jednotek (fáze 3, úkol 0b) ----------
+// Soubory z assets/models se načtou asynchronně po startu (dynamický import GLTFLoaderu, takže jeho chyba hru nerozbije). Model se jednou
+// „upeče“ do dvou sloučených geometrií (tělo a věž) s barvami ve vrcholech a sdíleným UMAT: stejné světlo i look jako procedurální jednotky
+// a 2 draw cally na jednotku, ne 17 (jeden na materiál a mesh). Pásy jsou skinned, ale nehýbou se, proto se vezme jejich klidová póza
+// (skeleton.pose) a skelet se zahodí (žádný SkeletonUtils.clone, žádné bone textury, žádný mixer). Věž je Group v pivotu (userData.head).
+// UNITGLB: file, len = délka modelu v metrech (osa z po otočení; = dnešní procedurální tank), rotY = otočení tak, aby předek mířil na +z,
+// head = jména uzlů věže (první určuje pivot), team = jména materiálů, které se přebarví na TC[team].
+var UNITGLB={
+  tank:{file:'tank.glb',len:10,rotY:Math.PI/2,head:['Tank_Turret','Tank_Gun'],team:['Main']},   // procedurální tank má i s hlavní 10,4 m; glTF je v ose x, proto rotY
+  htank:{file:'htank.glb',len:10,rotY:Math.PI/2,head:['Tank_Turret','Tank_Gun'],team:['Main']}   // spawn ho dál zvětšuje ×1,22 jako procedurální
+};
+var UGT={},UGC={};
+window.__unitGlb={};
+window.__ugInfo=function(t){var T=UGT[t];return T&&{dims:T.dims,piv:T.piv,scale:T.scale,parts:T.parts.length};};   // ladění/testy: rozměry modelu po úpravě na len
+function ugPrep(type,cfg,gltf){
+  var root=gltf.scene,parts=[],v=new THREE.Vector3(),nm3=new THREE.Matrix3(),sk=[];
+  root.traverse(function(o){if(o.isSkinnedMesh&&o.skeleton){o.skeleton.pose();sk.push(o);}});   // klidová póza podle bind matic
+  root.updateMatrixWorld(true);
+  root.traverse(function(o){
+    if(!o.isMesh||!o.geometry.attributes.position)return;
+    var path='',a=o;while(a){path+=a.name+'|';a=a.parent;}
+    var pos=o.geometry.attributes.position,nor=o.geometry.attributes.normal,n=pos.count,P=new Float32Array(n*3),N=new Float32Array(n*3);
+    nm3.getNormalMatrix(o.matrixWorld);
+    for(var i=0;i<n;i++){
+      if(o.isSkinnedMesh)o.getVertexPosition(i,v);else v.fromBufferAttribute(pos,i);
+      v.applyMatrix4(o.matrixWorld);P[i*3]=v.x;P[i*3+1]=v.y;P[i*3+2]=v.z;
+      if(nor){v.fromBufferAttribute(nor,i).applyMatrix3(nm3).normalize();N[i*3]=v.x;N[i*3+1]=v.y;N[i*3+2]=v.z;}
+    }
+    var idx=o.geometry.index?Array.from(o.geometry.index.array):null;
+    var mats=Array.isArray(o.material)?o.material[0]:o.material;
+    parts.push({P:P,N:N,idx:idx,n:n,col:mats.color?mats.color.clone():new THREE.Color(0x888888),team:cfg.team.indexOf(mats.name)>=0,head:cfg.head.some(function(h){return path.indexOf(h)>=0;}),piv:path.indexOf(cfg.head[0])>=0});
+  });
+  if(!parts.length)throw new Error('model bez geometrie');
+  var cr=Math.cos(cfg.rotY),sr=Math.sin(cfg.rotY),mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9],pv=[1e9,1e9,1e9,-1e9,-1e9,-1e9];
+  function rot(p,i,r){var x=p[i*3],z=p[i*3+2];r[0]=cr*x+sr*z;r[1]=p[i*3+1];r[2]=-sr*x+cr*z;}   // otočení kolem y (stejně jako Object3D.rotation.y)
+  var r=[0,0,0];
+  parts.forEach(function(pt){for(var i=0;i<pt.n;i++){rot(pt.P,i,r);for(var k=0;k<3;k++){if(r[k]<mn[k])mn[k]=r[k];if(r[k]>mx[k])mx[k]=r[k];if(pt.piv){if(r[k]<pv[k])pv[k]=r[k];if(r[k]>pv[k+3])pv[k+3]=r[k];}}}});
+  var s=cfg.len/(mx[2]-mn[2]),cx=(mn[0]+mx[0])/2,cz=(mn[2]+mx[2])/2;
+  parts.forEach(function(pt){for(var i=0;i<pt.n;i++){rot(pt.P,i,r);pt.P[i*3]=(r[0]-cx)*s;pt.P[i*3+1]=(r[1]-mn[1])*s;pt.P[i*3+2]=(r[2]-cz)*s;rot(pt.N,i,r);pt.N[i*3]=r[0];pt.N[i*3+1]=r[1];pt.N[i*3+2]=r[2];}});
+  var hasPiv=pv[0]<1e8,piv=hasPiv?[((pv[0]+pv[3])/2-cx)*s,((pv[1]+pv[4])/2-mn[1])*s,((pv[2]+pv[5])/2-cz)*s]:[0,0,0];
+  UGT[type]={parts:parts,piv:piv,dims:[(mx[0]-mn[0])*s,(mx[1]-mn[1])*s,(mx[2]-mn[2])*s],scale:s};
+  sk.forEach(function(o){o.skeleton.dispose();});
+}
+function ugGeo(parts,head,team,piv){
+  var P=[],N=[],C=[],col=new THREE.Color();
+  parts.forEach(function(pt){
+    if(pt.head!==head)return;
+    if(pt.team)col.setHex(TC[team]);else col.copy(pt.col);
+    var ix=pt.idx,m=ix?ix.length:pt.n;
+    for(var j=0;j<m;j++){
+      var i=ix?ix[j]:j;
+      P.push(pt.P[i*3]-(head?piv[0]:0),pt.P[i*3+1]-(head?piv[1]:0),pt.P[i*3+2]-(head?piv[2]:0));N.push(pt.N[i*3],pt.N[i*3+1],pt.N[i*3+2]);C.push(col.r,col.g,col.b);
+    }
+  });
+  if(!P.length)return null;
+  var g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
+  g.computeBoundingSphere();return g;
+}
+function ugModel(type,team){
+  var key=type+'_'+team,c=UGC[key],T=UGT[type];
+  if(!c)c=UGC[key]={body:ugGeo(T.parts,false,team,T.piv),head:ugGeo(T.parts,true,team,T.piv)};   // geometrie jsou sdílené mezi všemi jednotkami typu a týmu
+  var root=new THREE.Group(),m;
+  if(c.body){m=new THREE.Mesh(c.body,UMAT);m.castShadow=true;m.receiveShadow=true;root.add(m);}
+  if(c.head){
+    var hp=new THREE.Group();hp.position.set(T.piv[0],T.piv[1],T.piv[2]);root.add(hp);
+    m=new THREE.Mesh(c.head,UMAT);m.castShadow=true;m.receiveShadow=true;hp.add(m);root.userData.head=hp;
+  }
+  root.userData.glb=true;
+  return root;
+}
+function ugSwap(type){   // jednotky vzniklé před načtením přepnout na glTF model (pozice, rotace, měřítko, viditelnost, natočení věže zůstanou)
+  for(var i=0;i<ents.length;i++){
+    var e=ents[i];if(e.type!==type||e.dead||!e.mesh||e.mesh.userData.glb)continue;
+    var o=e.mesh,g=ugModel(type,e.team);
+    g.position.copy(o.position);g.rotation.copy(o.rotation);g.scale.copy(o.scale);g.visible=o.visible;
+    if(o.userData.head&&g.userData.head)g.userData.head.rotation.y=o.userData.head.rotation.y;
+    scene.remove(o);scene.add(g);e.mesh=g;
+  }
+}
+async function ugLoad(){
+  var mod;
+  try{mod=await import('three/addons/loaders/GLTFLoader.js');}catch(err){console.warn('GLTFLoader se nenačetl, zůstávají procedurální modely:',err&&err.message);for(var t in UNITGLB)window.__unitGlb[t]='fail';return;}
+  var loader=new mod.GLTFLoader();
+  for(var type in UNITGLB){
+    var cfg=UNITGLB[type];window.__unitGlb[type]='loading';
+    try{
+      var gltf=await loader.loadAsync(new URL('../assets/models/'+cfg.file,location.href).href);
+      ugPrep(type,cfg,gltf);window.__unitGlb[type]='ok';ugSwap(type);
+    }catch(err){window.__unitGlb[type]='fail';console.warn('glTF model '+type+' se nenačetl, zůstává procedurální:',err&&err.message);}
+  }
+}
+setTimeout(ugLoad,0);
 
 // ================= stav =================
 var ents=[],fields=[],fx=[],selection=[],nextId=1;
