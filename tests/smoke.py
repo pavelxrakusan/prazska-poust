@@ -219,6 +219,8 @@ def run():
         if BETA:  # kompilace všech programů: chyba shaderu přijde jako console.error ('THREE.WebGLProgram: Shader Error')
             pg.evaluate("()=>{const d=window.__dbg;d.renderer.compile(d.scene,d.camera)}")
             print('renderer.compile(scene, camera) proběhl')
+            post = pg.evaluate("()=>window.__dbg.post")
+            print('postprocessing (window.__dbg.post):', post); ok &= post is True
         print('velitel:', json.dumps(r, ensure_ascii=False))
         ok &= all(r['learned'])
         pg.keyboard.press('KeyK'); pg.wait_for_timeout(500); pg.screenshot(path=f'{OUT}/02_strom.png')

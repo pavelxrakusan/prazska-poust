@@ -1,11 +1,12 @@
 """Porovnání vzhledu r128 (index.html) a r187 (beta/index.html) pro fázi 1.
 
 Spuštění (z kořene repozitáře):
-    python tests/compare.py [--tolerance 5] [--seed 12345]
+    python tests/compare.py [--tolerance 5] [--seed 12345] [--post-ref] [--report-only]
 
 Pro každou stránku vyrobí snímky tests/out/cmp_<scéna>_<r128|r187>.png pro scény
 menu, den, noc, velitel (1440x860, stejný seed, pevná kamera a denní doba) a spočítá
 průměrný jas a průměrnou barvu (Pillow). Tabulka jde na konzoli a do tests/out/cmp_summary.json.
+--post-ref porovnává r128 s postem proti betě s postem. --report-only vždy končí kódem 0.
 Když beta existuje a jas některé scény se liší o víc než --tolerance %, skončí kódem 1.
 """
 import json, mimetypes, os, sys
@@ -84,10 +85,9 @@ def set_time(pg, t):
     pg.evaluate("t=>{window.__game.time=t}", t)
 
 
-def shoot_version(b, page, tag, post=False, pos=None):
-    """Vyfotí 4 scény jedné verze. post=False vypne postprocessing (r128 má post zapnutý,
-    beta zatím ne; kalibrace jasu jde proti r128 bez postu). pos = [x,z] pevná kamera (jinak základna hráče).
-    Vrací (chyby z konzole, [x,z] kamery)."""
+def shoot_version(b, page, tag, post=False):
+    """Vyfotí 4 scény jedné verze (snímky cmp_<scéna>_<tag>.png). post zapne/vypne postprocessing
+    přes háček setPost (obě verze ho mají). Vrací (chyby z konzole, [x,z] kamery základny)."""
     test = build_copy(page)
     errs = []
     try:
@@ -110,8 +110,8 @@ def shoot_version(b, page, tag, post=False, pos=None):
         wait_js(pg, "window.__game&&window.__game.state==='play'&&window.__game.ents.length>5", 240)
         pg.wait_for_timeout(1500)
         pos = pg.evaluate("""a=>{const g=window.__game;const hq=g.ents.find(e=>e.team===0&&e.type==='hq');
-          const x=a[1]?a[1][0]:hq.x,z=a[1]?a[1][1]:hq.z;
-          g.cam.x=x;g.cam.z=z;g.cam.yaw=0;g.cam.dist=160;g.time=a[0];g.setPost(a[2]);return [x,z];}""", [TIME_DAY, pos, post])
+          const x=hq.x,z=hq.z;
+          g.cam.x=x;g.cam.z=z;g.cam.yaw=0;g.cam.dist=160;g.time=a[0];g.setPost(a[1]);return [x,z];}""", [TIME_DAY, post])
         pg.wait_for_timeout(2500)
         pg.screenshot(path=f'{OUT}/cmp_den_{tag}.png')
         set_time(pg, TIME_NIGHT); pg.wait_for_timeout(2500)
@@ -136,10 +136,8 @@ def shoot_version(b, page, tag, post=False, pos=None):
 def stats(path):
     from PIL import Image
     im = Image.open(path).convert('RGB')
-    n = im.width * im.height
-    px = list(im.resize((im.width // 2, im.height // 2)).getdata())
-    m = len(px)
-    r = sum(p[0] for p in px) / m; g = sum(p[1] for p in px) / m; bl = sum(p[2] for p in px) / m
+    from PIL import ImageStat
+    r, g, bl = ImageStat.Stat(im.resize((im.width // 2, im.height // 2))).mean
     lum = 0.2126 * r + 0.7152 * g + 0.0722 * bl
     r = {'lum': round(lum, 2), 'rgb': [round(r, 1), round(g, 1), round(bl, 1)]}
     if 'velitel' in path:   # portrét velitele v okně stromu dovedností (renderuje se do RT, jiná cesta barev)
@@ -149,29 +147,32 @@ def stats(path):
 
 
 def main():
-    # r128 = reference bez postu (kalibrace), r187 = beta; --post-ref přidá r128p (s postem, jen informativně)
-    versions = [('index.html', 'r128', False)]
-    if os.path.exists(os.path.join(ROOT, 'beta', 'index.html')):
-        versions.append(('beta/index.html', 'r187', False))
-    else:
-        print('beta zatím neexistuje')
+    # výchozí: r128 bez postu (kalibrace) proti betě bez postu (r187)
+    # --post-ref: místo bezpostové kalibrace porovná r128 s postem (r128p) proti betě s postem (r187p)
+    beta = os.path.exists(os.path.join(ROOT, 'beta', 'index.html'))
     if '--post-ref' in sys.argv:
-        versions.append(('index.html', 'r128p', True))
+        versions = [('index.html', 'r128p', True)]
+        if beta:
+            versions.append(('beta/index.html', 'r187p', True))
+    else:
+        versions = [('index.html', 'r128', False)]
+        if beta:
+            versions.append(('beta/index.html', 'r187', False))
+    if not beta:
+        print('beta zatím neexistuje')
+    ta, tb = versions[0][1], versions[-1][1]
     allerrs = {}
-    pos = None
     with sync_playwright() as p:
         b = p.chromium.launch(headless='--headed' not in sys.argv, executable_path=os.environ.get('CHROME') or None,
                               args=os.environ.get('CHROME_ARGS', '').split() or None)
         summ = os.path.join(OUT, 'cmp_summary.json')
         for page, tag, post in versions:
-            if '--only-beta' in sys.argv and tag.startswith('r128') and os.path.exists(summ):
-                if pos is None:
-                    pos = json.load(open(summ)).get('_meta', {}).get('pos')
+            if '--only-beta' in sys.argv and tag.startswith('r128') and os.path.exists(summ) and all(os.path.exists(f'{OUT}/cmp_{sc}_{tag}.png') for sc in SCENES):
                 print('přeskakuji', tag, '(--only-beta, použity staré snímky)')
                 allerrs[tag] = []
                 continue
             print('snímám', page, tag)
-            allerrs[tag], hq = shoot_version(b, page, tag, post, None)
+            allerrs[tag], hq = shoot_version(b, page, tag, post)
             print('  základna hráče', tag, [round(v) for v in hq])
         b.close()
 
@@ -182,8 +183,8 @@ def main():
         for _, tag, _p in versions:
             row[tag] = stats(f'{OUT}/cmp_{sc}_{tag}.png')
         diff = None
-        if 'r187' in row:
-            a, c = row['r128']['lum'], row['r187']['lum']
+        if len(versions) > 1:
+            a, c = row[ta]['lum'], row[tb]['lum']
             diff = round((c - a) / max(a, 1e-6) * 100, 2)
             row['diff_pct'] = diff
             if abs(diff) > TOL:
@@ -191,10 +192,10 @@ def main():
         summary[sc] = row
         for _, tag, _p in versions:
             print('%-8s %-6s %8.2f   %-20s %s' % (sc, tag, row[tag]['lum'], row[tag]['rgb'],
-                  ('%+.2f %%' % diff) if (diff is not None and tag == 'r187') else ''))
+                  ('%+.2f %%' % diff) if (diff is not None and tag == tb) else ''))
     print('portrét velitele (RGB):', {t: summary['velitel'][t].get('portret_rgb') for _, t, _p in versions})
     summary['_errors'] = {k: v[:5] for k, v in allerrs.items()}
-    summary['_meta'] = {'seed': SEED, 'tolerance_pct': TOL, 'time_day': TIME_DAY, 'time_night': TIME_NIGHT, 'pos': None}
+    summary['_meta'] = {'seed': SEED, 'tolerance_pct': TOL, 'time_day': TIME_DAY, 'time_night': TIME_NIGHT}
     json.dump(summary, open(f'{OUT}/cmp_summary.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     for tag, e in allerrs.items():
         if e:
@@ -203,7 +204,7 @@ def main():
         print('VÝSLEDEK: OK (jen r128, beta neexistuje)')
         sys.exit(0)
     print('VÝSLEDEK:', 'OK' if ok else 'SELHALO')
-    sys.exit(0 if ok else 1)
+    sys.exit(0 if (ok or '--report-only' in sys.argv) else 1)
 
 
 if __name__ == '__main__':
