@@ -644,7 +644,10 @@ scene.fog=new THREE.Fog(SKY,2000,6000);
 var camera=new THREE.PerspectiveCamera(48,1,1,14000);
 var hemi=new THREE.HemisphereLight(0xdfe8f2,0x8a6b46,0.52*LIGHT_K.hemi);scene.add(hemi);
 var sun=new THREE.DirectionalLight(0xffd7a0,1.05*LIGHT_K.sun);
-sun.castShadow=true;sun.shadow.mapSize.set(LOWQ?1024:2048,LOWQ?1024:2048);sun.shadow.bias=-0.0012;sun.shadow.normalBias=1.4;
+sun.castShadow=true;
+// velikost stínové mapy podle kvality: nízká 1024 (stíny jsou tam stejně vypnuté), střední 2048, vysoká 4096 (když to GPU dovolí)
+function shadowMapSize(){return Q==='low'?1024:(Q==='high'&&renderer.capabilities.maxTextureSize>=4096?4096:2048);}
+var SHM=shadowMapSize();sun.shadow.mapSize.set(SHM,SHM);sun.shadow.bias=-0.0003;sun.shadow.normalBias=1.4;   // bias a normalBias se každý snímek přepočítají podle velikosti texelu (viz updateCamera)
 scene.add(sun);scene.add(sun.target);
 var SUNDIR=new THREE.Vector3(-0.62,0.50,0.46).normalize();
 // ================= atmosféra: nebe, částice, otisky, prach, postprocessing =================
@@ -2754,6 +2757,7 @@ function update(dt){
 
 // ---------- kamera ----------
 var shadowsOn=true;
+var _shS=0,_shM=0,_shT=new THREE.Vector3(),_shX=new THREE.Vector3(),_shY=new THREE.Vector3();
 function pitchOf(d){return .52+.5*cl((d-40)/1600,0,1);}
 function updateCam(dt){
   var sp=cam.dist*1.1*dt;
@@ -2775,10 +2779,18 @@ function updateCam(dt){
   camera.lookAt(cam.x+sx,gy,cam.z+sz);
   var wsf=1-.72*WX.k-.4*WX.r;scene.fog.near=(cam.dist*2.2+600)*wsf;scene.fog.far=(cam.dist*5+3500)*wsf;
   // stíny kolem středu pohledu
-  var S=Math.min(1400,cam.dist*1.35+60);
-  var sc=sun.shadow.camera;sc.left=-S;sc.right=S;sc.top=S;sc.bottom=-S;sc.near=1;sc.far=4000;sc.updateProjectionMatrix();
+  // rozsah S po skocích (násobky 1,25), aby se velikost texelu neměnila každý snímek při plynulém zoomu
+  var S=Math.min(1400,60*Math.pow(1.25,Math.ceil(Math.log(Math.max(1,(cam.dist*1.35+60)/60))/Math.log(1.25)-1e-6)));
+  var sc=sun.shadow.camera;
+  if(S!==_shS||SHM!==_shM){_shS=S;_shM=SHM;sc.left=-S;sc.right=S;sc.top=S;sc.bottom=-S;sc.near=1;sc.far=Math.min(4000,1500+S*1.6+400);sc.updateProjectionMatrix();
+    var tex=2*S/SHM;sun.shadow.bias=-0.4/(sc.far-sc.near);sun.shadow.normalBias=Math.min(1.6,Math.max(0.12,tex*1.1));}
   var tx=cam.x-Math.sin(cam.yaw)*cam.dist*.15,tz=cam.z-Math.cos(cam.yaw)*cam.dist*.15;
-  sun.target.position.set(tx,gy,tz);sun.position.set(tx+SUNDIR.x*1500,gy+SUNDIR.y*1500,tz+SUNDIR.z*1500);
+  // přichycení cíle na mřížku texelů v osách stínové kamery (x = up × SUNDIR, y = SUNDIR × x), jinak stíny při posunu plavou
+  _shT.set(tx,gy,tz);
+  _shX.set(SUNDIR.z,0,-SUNDIR.x);var lx=_shX.length();if(lx>1e-4){_shX.multiplyScalar(1/lx);_shY.crossVectors(SUNDIR,_shX);
+    var texl=2*S/SHM,dx=_shT.dot(_shX),dy=_shT.dot(_shY);
+    _shT.addScaledVector(_shX,Math.round(dx/texl)*texl-dx).addScaledVector(_shY,Math.round(dy/texl)*texl-dy);}
+  sun.target.position.copy(_shT);sun.position.set(_shT.x+SUNDIR.x*1500,_shT.y+SUNDIR.y*1500,_shT.z+SUNDIR.z*1500);
   sun.castShadow=shadowsOn&&cam.dist<1300;
 }
 
@@ -3864,6 +3876,7 @@ function qAutoFrame(rdt){
   QAUTO=false;var s=QF.d.slice().sort(function(a,b){return a-b;});
   if(s[15]>25){
     Q='mid';renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,QPR.mid));
+    SHM=shadowMapSize();sun.shadow.mapSize.set(SHM,SHM);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
     if(composer){disposePost();initPost();setPost(postOn);}
     resize();msg('Pomalé snímky: grafika snížena na střední',4000);
   }
