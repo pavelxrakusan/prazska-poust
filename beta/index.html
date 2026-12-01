@@ -2206,28 +2206,96 @@ MODELS.drone=function(p,k){
 MODELS.htank=MODELS.tank;MODELS.raider=MODELS.scout;
 function modelOf(type,t){return buildModel(type,t);}
 
-// ---------- glTF modely jednotek (fáze 3, úkol 0b) ----------
+// ---------- glTF modely jednotek (fáze 3, úkoly 0b a 1) ----------
 // Soubory z assets/models se načtou asynchronně po startu (dynamický import GLTFLoaderu, takže jeho chyba hru nerozbije). Model se jednou
-// „upeče“ do dvou sloučených geometrií (tělo a věž) s barvami ve vrcholech a sdíleným UMAT: stejné světlo i look jako procedurální jednotky
-// a 2 draw cally na jednotku, ne 17 (jeden na materiál a mesh). Pásy jsou skinned, ale nehýbou se, proto se vezme jejich klidová póza
+// „upeče“ do sloučených indexovaných geometrií (tělo, věž, maják) s barvami ve vrcholech a sdíleným UMAT: stejné světlo i look jako procedurální
+// jednotky a 2 draw cally na jednotku, ne 17 (jeden na materiál a mesh). Pásy jsou skinned, ale nehýbou se, proto se vezme jejich klidová póza
 // (skeleton.pose) a skelet se zahodí (žádný SkeletonUtils.clone, žádné bone textury, žádný mixer). Věž je Group v pivotu (userData.head).
-// UNITGLB: file, len = délka modelu v metrech (osa z po otočení; = dnešní procedurální tank), rotY = otočení tak, aby předek mířil na +z,
-// head = jména uzlů věže (první určuje pivot), team = jména materiálů, které se přebarví na TC[team].
+// Textury (truck: Atlas) se nenačítají přes GLTFLoader (blob: URL by narazily na CSP connect-src): ugFetch z GLB vyřízne obrázky, dekóduje je
+// přes createImageBitmap a ugPrep je navzorkuje do barev vrcholů. Doplňky z primitiv (cfg.extra, builder PB v metrech hotového modelu) se
+// přidají do téže geometrie: uzel 'head' (a jeho potomci) = věž, 'blink' = maják, vše ostatní tělo; barva k = tým.
+// UNITGLB: file, len = délka modelu v metrech (osa z po otočení), rotY = otočení tak, aby předek mířil na +z,
+// head = jména uzlů věže v GLB (první určuje pivot), team = jména materiálů, které se přebarví na TC[team], remap = {materiál: hex},
+// extra = function(p,k) doplňky z primitiv.
+var UGTEAM=0xfe01fe;   // zástupná barva týmu v doplňcích (v ugGeo se nahradí TC[team])
+function ugTeamBox(p,k){p.B('root',.1,.9,3.8,1.68,2.2,-1.1,k);p.B('root',.1,.9,3.8,-1.68,2.2,-1.1,k);p.B('root',2.6,.08,3.9,0,3.43,-1.2,k);}   // týmové pruhy po bocích a panel na střeše skříňového vozu (shora je vidět, čí je)
 var UNITGLB={
   tank:{file:'tank.glb',len:10,rotY:Math.PI/2,head:['Tank_Turret','Tank_Gun'],team:['Main']},   // procedurální tank má i s hlavní 10,4 m; glTF je v ose x, proto rotY
-  htank:{file:'htank.glb',len:10,rotY:Math.PI/2,head:['Tank_Turret','Tank_Gun'],team:['Main']}   // spawn ho dál zvětšuje ×1,22 jako procedurální
+  htank:{file:'htank.glb',len:10,rotY:Math.PI/2,head:['Tank_Turret','Tank_Gun'],team:['Main']},   // spawn ho dál zvětšuje ×1,22 jako procedurální
+  scout:{file:'scout.glb',len:4.2,rotY:0,head:[],team:['White'],extra:function(p,k){   // SUV + kulomet na střeše (head)
+    p.node('head',0,1.5,-.35);
+    p.C('head',.1,.12,.26,0,.13,0,C_.dark,{},8);p.B('head',.14,.16,.9,0,.34,.3,C_.dark);p.C('head',.03,.03,.7,0,.34,.95,C_.dark,{rx:Math.PI/2},6);
+    p.B('head',.7,.42,.04,0,.5,.62,k);p.B('head',.16,.14,.24,.14,.2,.08,C_.olive);
+    p.C('root',.015,.015,2.2,.85,1.9,-1.75,C_.dark,{},4);
+  }},
+  raider:{file:'scout.glb',len:4.6,rotY:0,head:[],team:['White'],remap:{Grey:0x8a7448,Black:0x2f2a22},extra:function(p,k){   // stejný vůz, ale pískový, s mříží, rezervou a raketnicí na střeše
+    p.B('root',2.0,.08,.1,0,.62,2.4,C_.steel);for(var i=0;i<5;i++)p.B('root',.08,.5,.08,-.8+i*.4,.88,2.4,C_.steel);
+    p.B('root',2.0,.08,.1,0,1.12,2.4,C_.steel);
+    p.C('root',.5,.5,.2,0,1.0,-2.4,C_.rub,{rx:Math.PI/2},10);p.C('root',.26,.26,.22,0,1.0,-2.4,C_.steel,{rx:Math.PI/2},8);
+    p.B('root',.1,.5,.1,-1.0,1.78,.9,C_.dark);p.B('root',.1,.5,.1,1.0,1.78,.9,C_.dark);p.B('root',2.1,.08,.1,0,2.06,.9,C_.dark);
+    p.node('head',0,1.72,-.2);
+    p.C('head',.28,.34,.2,0,.1,0,C_.dark,{},8);
+    [-1,1].forEach(function(s){p.B('head',.5,.5,1.5,s*.5,.55,.2,0x6a6a48);p.B('head',.52,.1,1.52,s*.5,.84,.2,k);for(var t=0;t<2;t++)p.C('head',.1,.1,.06,s*.5+(t?.14:-.14),.55,.97,C_.dark,{rx:Math.PI/2},6);});
+  }},
+  harv:{file:'truck.glb',len:6.6,rotY:0,head:[],team:[],extra:function(p,k){   // skříňový nákladní vůz + násypka na střeše, tým = pruhy po bocích a panel na střeše
+    ugTeamBox(p,k);
+    p.C('root',1.5,.9,1.0,0,3.9,-1.4,0xd8c070,{},10);p.C('root',1.55,1.55,.16,0,4.4,-1.4,k,{},10);p.C('root',1.1,1.1,.1,0,4.5,-1.4,C_.dark,{},10);p.C('root',.28,.28,1.3,.95,3.9,-2.9,C_.steel,{rx:.9},6);
+    p.node('blink',0,3.0,2.25);p.C('blink',.13,.13,.18,0,0,0,C_.ora,{glow:1},8);
+  }},
+  arty:{file:'truck.glb',len:6.6,rotY:0,head:[],team:[],extra:function(p,k){   // raketnice na otočném věnci na střeše skříně
+    ugTeamBox(p,k);
+    p.node('head',0,3.45,-1.3);
+    p.C('head',1.0,1.1,.3,0,.15,0,C_.dark,{},10);p.B('head',.7,.7,.5,0,.65,.2,C_.olv2);
+    p.node('rack',0,.9,.1,'head',[-.45,0,0]);
+    p.B('rack',2.0,1.0,3.4,0,.5,-.1,0x5d6646);p.B('rack',2.02,.1,3.42,0,.56,-.1,k);
+    for(var i=0;i<12;i++)p.C('rack',.15,.15,.06,-.8+(i%6)*.32,(i<6?.72:.28),1.62,C_.dark,{rx:Math.PI/2},6);
+  }},
+  aav:{file:'truck.glb',len:6.6,rotY:0,head:[],team:[],extra:function(p,k){   // PVO věž se dvěma raketami a radarem
+    ugTeamBox(p,k);
+    p.node('head',0,3.45,-1.3);
+    p.C('head',.95,1.05,.3,0,.15,0,C_.dark,{},10);p.B('head',1.4,.9,1.0,0,.65,-.3,0x5d6646);
+    p.C('head',.05,.05,1.0,0,1.5,-.6,C_.dark,{},4);p.C('head',.9,.1,.12,0,2.05,-.6,0x8a8c8d,{rx:-1.1},10);
+    p.node('rack',0,.95,.3,'head',[-.55,0,0]);
+    [-1,1].forEach(function(s){p.B('rack',.55,.55,2.2,s*.9,0,0,k);p.C('rack',.15,.15,.06,s*.9,0,1.13,C_.dark,{rx:Math.PI/2},6);p.K('rack',.13,.3,s*.9,0,1.3,C_.white,{rx:Math.PI/2},6);});
+  }}
 };
-var UGT={},UGC={};
-window.__unitGlb={};
-window.__ugInfo=function(t){var T=UGT[t];return T&&{dims:T.dims,piv:T.piv,scale:T.scale,parts:T.parts.length};};   // ladění/testy: rozměry modelu po úpravě na len
-function ugPrep(type,cfg,gltf){
-  var root=gltf.scene,parts=[],v=new THREE.Vector3(),nm3=new THREE.Matrix3(),sk=[];
+var UGT={},UGC={},UGF={};
+window.__unitGlb={};for(var _ut in UNITGLB)window.__unitGlb[_ut]='loading';   // všechny typy hned na „loading“: smoke čeká, až žádný nezbude
+window.__ugInfo=function(t){var T=UGT[t];if(!T)return null;var tr=0;T.parts.forEach(function(q){tr+=(q.idx?q.idx.length:q.n)/3;});return {dims:T.dims,piv:T.piv,scale:T.scale,parts:T.parts.length,tris:Math.round(tr)};};   // ladění/testy
+// GLB -> {buf: GLB bez textur, tex: {jméno materiálu: {w,h,d}}}; textury dekóduje sám (createImageBitmap), aby GLTFLoader nesahal na blob: URL
+async function ugFetch(url){
+  var res=await fetch(url);if(!res.ok)throw new Error('HTTP '+res.status);
+  var buf=await res.arrayBuffer(),dv=new DataView(buf);
+  if(dv.getUint32(0,true)!==0x46546C67)throw new Error('není GLB');
+  var jl=dv.getUint32(12,true),js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl)));
+  if(!js.images||!js.images.length)return {buf:buf,tex:{}};
+  var bo=20+jl,bl=dv.getUint32(bo,true),bin=new Uint8Array(buf,bo+8,bl),tex={},imgs=[];
+  for(var i=0;i<js.images.length;i++){
+    var im=js.images[i],bv=js.bufferViews[im.bufferView],b0=bv.byteOffset||0;
+    var bm=await createImageBitmap(new Blob([bin.subarray(b0,b0+bv.byteLength)],{type:im.mimeType||'image/png'}),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
+    var cv=document.createElement('canvas');cv.width=bm.width;cv.height=bm.height;var cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(bm,0,0);
+    imgs[i]={w:bm.width,h:bm.height,d:cx.getImageData(0,0,bm.width,bm.height).data};if(bm.close)bm.close();
+  }
+  (js.materials||[]).forEach(function(m){
+    var bt=m.pbrMetallicRoughness&&m.pbrMetallicRoughness.baseColorTexture;
+    if(bt&&js.textures&&js.textures[bt.index]&&imgs[js.textures[bt.index].source])tex[m.name]=imgs[js.textures[bt.index].source];
+    if(m.pbrMetallicRoughness){delete m.pbrMetallicRoughness.baseColorTexture;delete m.pbrMetallicRoughness.metallicRoughnessTexture;}
+    delete m.normalTexture;delete m.occlusionTexture;delete m.emissiveTexture;
+  });
+  delete js.textures;delete js.images;delete js.samplers;
+  var jb=new TextEncoder().encode(JSON.stringify(js)),jp=(jb.length+3)&~3,out=new Uint8Array(28+jp+bl),dv2=new DataView(out.buffer);
+  out.fill(32,20,20+jp);out.set(jb,20);dv2.setUint32(0,0x46546C67,true);dv2.setUint32(4,2,true);dv2.setUint32(8,out.length,true);dv2.setUint32(12,jp,true);dv2.setUint32(16,0x4E4F534A,true);
+  dv2.setUint32(20+jp,bl,true);dv2.setUint32(24+jp,0x004E4942,true);out.set(bin,28+jp);
+  return {buf:out.buffer,tex:tex};
+}
+function ugPrep(type,cfg,gltf,tex){
+  var root=gltf.scene,parts=[],v=new THREE.Vector3(),nm3=new THREE.Matrix3(),sk=[],tc=new THREE.Color();
   root.traverse(function(o){if(o.isSkinnedMesh&&o.skeleton){o.skeleton.pose();sk.push(o);}});   // klidová póza podle bind matic
   root.updateMatrixWorld(true);
   root.traverse(function(o){
     if(!o.isMesh||!o.geometry.attributes.position)return;
     var path='',a=o;while(a){path+=a.name+'|';a=a.parent;}
-    var pos=o.geometry.attributes.position,nor=o.geometry.attributes.normal,n=pos.count,P=new Float32Array(n*3),N=new Float32Array(n*3);
+    var pos=o.geometry.attributes.position,nor=o.geometry.attributes.normal,uv=o.geometry.attributes.uv,n=pos.count,P=new Float32Array(n*3),N=new Float32Array(n*3);
     nm3.getNormalMatrix(o.matrixWorld);
     for(var i=0;i<n;i++){
       if(o.isSkinnedMesh)o.getVertexPosition(i,v);else v.fromBufferAttribute(pos,i);
@@ -2235,8 +2303,18 @@ function ugPrep(type,cfg,gltf){
       if(nor){v.fromBufferAttribute(nor,i).applyMatrix3(nm3).normalize();N[i*3]=v.x;N[i*3+1]=v.y;N[i*3+2]=v.z;}
     }
     var idx=o.geometry.index?Array.from(o.geometry.index.array):null;
-    var mats=Array.isArray(o.material)?o.material[0]:o.material;
-    parts.push({P:P,N:N,idx:idx,n:n,col:mats.color?mats.color.clone():new THREE.Color(0x888888),team:cfg.team.indexOf(mats.name)>=0,head:cfg.head.some(function(h){return path.indexOf(h)>=0;}),piv:path.indexOf(cfg.head[0])>=0});
+    var mats=Array.isArray(o.material)?o.material[0]:o.material,col=mats.color?mats.color.clone():new THREE.Color(0x888888),vc=null,tx=tex&&tex[mats.name];
+    if(cfg.remap&&cfg.remap[mats.name]!==undefined)col.setHex(cfg.remap[mats.name]);
+    if(tx&&uv){   // textura -> barva vrcholu (nejbližší texel, barva materiálu se násobí)
+      vc=new Float32Array(n*3);
+      for(i=0;i<n;i++){
+        var u=uv.getX(i),w=uv.getY(i);u-=Math.floor(u);w-=Math.floor(w);
+        var tx0=Math.min(tx.w-1,Math.floor(u*tx.w)),ty0=Math.min(tx.h-1,Math.floor(w*tx.h)),q=(ty0*tx.w+tx0)*4;
+        tc.setRGB(tx.d[q]/255,tx.d[q+1]/255,tx.d[q+2]/255,THREE.SRGBColorSpace);vc[i*3]=tc.r*col.r;vc[i*3+1]=tc.g*col.g;vc[i*3+2]=tc.b*col.b;
+      }
+    }
+    var hd=cfg.head.some(function(h){return path.indexOf(h)>=0;});
+    parts.push({P:P,N:N,idx:idx,n:n,col:col,vc:vc,team:cfg.team.indexOf(mats.name)>=0,grp:hd?'h':'b',piv:cfg.head.length>0&&path.indexOf(cfg.head[0])>=0});
   });
   if(!parts.length)throw new Error('model bez geometrie');
   var cr=Math.cos(cfg.rotY),sr=Math.sin(cfg.rotY),mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9],pv=[1e9,1e9,1e9,-1e9,-1e9,-1e9];
@@ -2245,34 +2323,63 @@ function ugPrep(type,cfg,gltf){
   parts.forEach(function(pt){for(var i=0;i<pt.n;i++){rot(pt.P,i,r);for(var k=0;k<3;k++){if(r[k]<mn[k])mn[k]=r[k];if(r[k]>mx[k])mx[k]=r[k];if(pt.piv){if(r[k]<pv[k])pv[k]=r[k];if(r[k]>pv[k+3])pv[k+3]=r[k];}}}});
   var s=cfg.len/(mx[2]-mn[2]),cx=(mn[0]+mx[0])/2,cz=(mn[2]+mx[2])/2;
   parts.forEach(function(pt){for(var i=0;i<pt.n;i++){rot(pt.P,i,r);pt.P[i*3]=(r[0]-cx)*s;pt.P[i*3+1]=(r[1]-mn[1])*s;pt.P[i*3+2]=(r[2]-cz)*s;rot(pt.N,i,r);pt.N[i*3]=r[0];pt.N[i*3+1]=r[1];pt.N[i*3+2]=r[2];}});
-  var hasPiv=pv[0]<1e8,piv=hasPiv?[((pv[0]+pv[3])/2-cx)*s,((pv[1]+pv[4])/2-mn[1])*s,((pv[2]+pv[5])/2-cz)*s]:[0,0,0];
-  UGT[type]={parts:parts,piv:piv,dims:[(mx[0]-mn[0])*s,(mx[1]-mn[1])*s,(mx[2]-mn[2])*s],scale:s};
+  var hasPiv=pv[0]<1e8,pivs={h:hasPiv?[((pv[0]+pv[3])/2-cx)*s,((pv[1]+pv[4])/2-mn[1])*s,((pv[2]+pv[5])/2-cz)*s]:[0,0,0],k:[0,0,0]};
+  var dims=[(mx[0]-mn[0])*s,(mx[1]-mn[1])*s,(mx[2]-mn[2])*s];
+  if(cfg.extra)ugExtra(cfg,parts,pivs);
+  UGT[type]={parts:parts,piv:pivs.h,pivs:pivs,dims:dims,scale:s};
   sk.forEach(function(o){o.skeleton.dispose();});
 }
-function ugGeo(parts,head,team,piv){
-  var P=[],N=[],C=[],col=new THREE.Color();
+// doplňky z primitiv -> části ve stejném tvaru jako z glTF (souřadnice hotového modelu); řetěz uzlů (pivot, rotace) se vloží přímo do vrcholů
+function ugExtra(cfg,parts,pivs){
+  var p=new PB();cfg.extra(p,UGTEAM);
+  function chain(nd){
+    if(nd==='root')return new THREE.Matrix4();
+    var pr=p.piv[nd],ro=p.rot[nd]||[0,0,0],m=new THREE.Matrix4().compose(new THREE.Vector3(pr[0],pr[1],pr[2]),new THREE.Quaternion().setFromEuler(new THREE.Euler(ro[0],ro[1],ro[2])),new THREE.Vector3(1,1,1));
+    return chain(p.par[nd]).multiply(m);
+  }
+  function grpOf(nd){while(nd!=='root'){if(nd==='head')return 'h';if(nd==='blink')return 'k';nd=p.par[nd];}return 'b';}
+  for(var nd in p.n){
+    var M=chain(nd),G=grpOf(nd);
+    if(nd==='head'||nd==='blink')pivs[nd==='head'?'h':'k']=[M.elements[12],M.elements[13],M.elements[14]];
+    p.n[nd].s.concat(p.n[nd].g).forEach(function(it){
+      var g=it.g.clone().applyMatrix4(M),pos=g.attributes.position,nr=g.attributes.normal;
+      parts.push({P:new Float32Array(pos.array),N:new Float32Array(nr.array),idx:null,n:pos.count,col:new THREE.Color(it.c),vc:null,team:it.c===UGTEAM,grp:G,piv:false});
+      g.dispose();
+    });
+  }
+}
+function ugGeo(parts,grp,team,piv){
+  var nv=0,ni=0,col=new THREE.Color();
+  parts.forEach(function(pt){if(pt.grp===grp){nv+=pt.n;ni+=pt.idx?pt.idx.length:pt.n;}});
+  if(!nv)return null;
+  var P=new Float32Array(nv*3),N=new Float32Array(nv*3),C=new Float32Array(nv*3),I=nv>65535?new Uint32Array(ni):new Uint16Array(ni),vo=0,io=0,px=piv[0],py=piv[1],pz=piv[2];
+  if(grp==='b'){px=py=pz=0;}
   parts.forEach(function(pt){
-    if(pt.head!==head)return;
+    if(pt.grp!==grp)return;
     if(pt.team)col.setHex(TC[team]);else col.copy(pt.col);
-    var ix=pt.idx,m=ix?ix.length:pt.n;
-    for(var j=0;j<m;j++){
-      var i=ix?ix[j]:j;
-      P.push(pt.P[i*3]-(head?piv[0]:0),pt.P[i*3+1]-(head?piv[1]:0),pt.P[i*3+2]-(head?piv[2]:0));N.push(pt.N[i*3],pt.N[i*3+1],pt.N[i*3+2]);C.push(col.r,col.g,col.b);
+    for(var i=0;i<pt.n;i++){
+      var o=(vo+i)*3;P[o]=pt.P[i*3]-px;P[o+1]=pt.P[i*3+1]-py;P[o+2]=pt.P[i*3+2]-pz;N[o]=pt.N[i*3];N[o+1]=pt.N[i*3+1];N[o+2]=pt.N[i*3+2];
+      if(pt.vc){C[o]=pt.vc[i*3];C[o+1]=pt.vc[i*3+1];C[o+2]=pt.vc[i*3+2];}else{C[o]=col.r;C[o+1]=col.g;C[o+2]=col.b;}
     }
+    if(pt.idx)for(var j=0;j<pt.idx.length;j++)I[io++]=vo+pt.idx[j];else for(j=0;j<pt.n;j++)I[io++]=vo+j;
+    vo+=pt.n;
   });
-  if(!P.length)return null;
   var g=new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
+  g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setIndex(new THREE.BufferAttribute(I,1));
   g.computeBoundingSphere();return g;
 }
 function ugModel(type,team){
   var key=type+'_'+team,c=UGC[key],T=UGT[type];
-  if(!c)c=UGC[key]={body:ugGeo(T.parts,false,team,T.piv),head:ugGeo(T.parts,true,team,T.piv)};   // geometrie jsou sdílené mezi všemi jednotkami typu a týmu
+  if(!c)c=UGC[key]={body:ugGeo(T.parts,'b',team,T.pivs.h),head:ugGeo(T.parts,'h',team,T.pivs.h),blink:ugGeo(T.parts,'k',team,T.pivs.k)};   // geometrie jsou sdílené mezi všemi jednotkami typu a týmu
   var root=new THREE.Group(),m;
   if(c.body){m=new THREE.Mesh(c.body,UMAT);m.castShadow=true;m.receiveShadow=true;root.add(m);}
   if(c.head){
-    var hp=new THREE.Group();hp.position.set(T.piv[0],T.piv[1],T.piv[2]);root.add(hp);
+    var hp=new THREE.Group();hp.position.set(T.pivs.h[0],T.pivs.h[1],T.pivs.h[2]);root.add(hp);
     m=new THREE.Mesh(c.head,UMAT);m.castShadow=true;m.receiveShadow=true;hp.add(m);root.userData.head=hp;
+  }
+  if(c.blink){
+    var bp=new THREE.Group();bp.position.set(T.pivs.k[0],T.pivs.k[1],T.pivs.k[2]);root.add(bp);
+    bp.add(new THREE.Mesh(c.blink,GMAT));root.userData.blink=bp;
   }
   root.userData.glb=true;
   return root;
@@ -2289,13 +2396,19 @@ function ugSwap(type){   // jednotky vzniklé před načtením přepnout na glTF
 async function ugLoad(){
   var mod;
   try{mod=await import('three/addons/loaders/GLTFLoader.js');}catch(err){console.warn('GLTFLoader se nenačetl, zůstávají procedurální modely:',err&&err.message);for(var t in UNITGLB)window.__unitGlb[t]='fail';return;}
+  try{
   var loader=new mod.GLTFLoader();
   for(var type in UNITGLB){
-    var cfg=UNITGLB[type];window.__unitGlb[type]='loading';
+    var cfg=UNITGLB[type];
     try{
-      var gltf=await loader.loadAsync(new URL('../assets/models/'+cfg.file,location.href).href);
-      ugPrep(type,cfg,gltf);window.__unitGlb[type]='ok';ugSwap(type);
+      if(!UGF[cfg.file])UGF[cfg.file]=(async function(f){var d=await ugFetch(new URL('../assets/models/'+f,location.href).href);return {gltf:await loader.parseAsync(d.buf,''),tex:d.tex};})(cfg.file);   // jeden soubor = jedno načtení (scout/raider, truck/harv/arty/aav)
+      var gf=await UGF[cfg.file];
+      ugPrep(type,cfg,gf.gltf,gf.tex);window.__unitGlb[type]='ok';ugSwap(type);
     }catch(err){window.__unitGlb[type]='fail';console.warn('glTF model '+type+' se nenačetl, zůstává procedurální:',err&&err.message);}
+  }
+  }finally{
+    UGF={};   // načtené scény a dekódované textury už nejsou potřeba (vše je upečené v UGT)
+    for(var t2 in UNITGLB)if(window.__unitGlb[t2]==='loading')window.__unitGlb[t2]='fail';
   }
 }
 setTimeout(ugLoad,0);

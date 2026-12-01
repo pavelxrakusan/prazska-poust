@@ -315,6 +315,9 @@ def run():
         pg.keyboard.press('Escape')
         # Reálná smyčka hry (počasí, bouře, déšť, boj) závisí na rychlosti CPU a měnila by měřený snímek.
         # Od teď simulaci řídí jen step(): hra se zastaví (proměnná paused, bez bannerů), snímky se jen vykreslují.
+        if BETA:  # glTF modely se načítají za běhu: počet trojúhelníků je stabilní až po načtení všech (žádná hodnota 'loading')
+            wait_js(pg, "window.__unitGlb&&Object.keys(window.__unitGlb).length>0&&Object.values(window.__unitGlb).every(v=>v!=='loading')", 120)
+            print('glTF modely:', pg.evaluate("()=>window.__unitGlb"))
         pg.evaluate("()=>{window.__game.paused=true}")
         sim_ms = pg.evaluate("()=>{const t=performance.now();window.__game.step(0.1,1200);return Math.round(performance.now()-t)}")
         bad = pg.evaluate("window.__game.ents.filter(e=>!e.dead&&!isFinite(e.hp)).length")

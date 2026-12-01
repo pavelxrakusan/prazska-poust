@@ -3,8 +3,9 @@
     docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/models_beta.py
 
 Kontroly:
-  1. normální běh: tank.glb i htank.glb se načtou (window.__unitGlb), tank v bitvě má glTF model (userData.glb), věž se při míření otáčí,
-     zničený tank udělá vrak bez chyby;
+  1. normální běh: všechna vozidla (tank, htank, scout, raider, harv, arty, aav) se načtou (window.__unitGlb), v bitvě mají glTF model
+     (userData.glb), indexovanou geometrii, barvu týmu (geometrie týmů se liší), věž `head` (kromě harv) nebo maják `blink` (harv), nejvýš 8 k
+     trojúhelníků na vozidlo (htank výjimka), věž tanku se při míření otáčí, každé zničené vozidlo udělá vrak bez chyby;
   2. jednotka vzniklá před dokončením načítání (soubor je zdržený) se po načtení přepne na glTF model se zachovanou pozicí a rotací;
   3. fallback: soubory vrací 404, hra běží dál s procedurálním modelem, v konzoli je jen console.warn (žádné console.error kromě
      samotného 404 prohlížeče).
@@ -19,6 +20,7 @@ from smoke import BASE, ROOT, TEST, OUT, serve, wait_js, click
 from playwright.sync_api import sync_playwright
 
 errs = []
+TYPES = ['tank', 'htank', 'scout', 'raider', 'harv', 'arty', 'aav']
 
 
 def on_console(m):
@@ -56,23 +58,37 @@ def run():
         # 1) normální načtení
         pg = new_page(ctx, serve)
         start_battle(pg)
-        wait_js(pg, "window.__unitGlb&&window.__unitGlb.tank==='ok'&&window.__unitGlb.htank==='ok'", 120)
-        r = pg.evaluate("""()=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq');
+        wait_js(pg, "Object.values(window.__unitGlb).length===%d&&Object.values(window.__unitGlb).every(v=>v==='ok')" % len(TYPES), 120)
+        r = pg.evaluate("""(types)=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq');
           const a=g.spawn('tank',0,hq.x+40,hq.z+40),en=g.spawn('tank',1,hq.x+75,hq.z+50),h=g.spawn('htank',0,hq.x+60,hq.z+40);
           g.cam.x=a.x;g.cam.z=a.z+10;g.cam.dist=70;
-          return {glb:!!a.mesh.userData.glb,glbEn:!!en.mesh.userData.glb,glbH:!!h.mesh.userData.glb,head:!!a.mesh.userData.head,id:a.id,idE:en.id,info:window.__ugInfo('tank'),state:window.__unitGlb};}""")
-        print('glTF tank:', r)
-        ok &= r['glb'] and r['glbEn'] and r['glbH'] and r['head'] and r['state'] == {'tank': 'ok', 'htank': 'ok'}
+          return {glb:!!a.mesh.userData.glb,glbEn:!!en.mesh.userData.glb,glbH:!!h.mesh.userData.glb,head:!!a.mesh.userData.head,id:a.id,idE:en.id,info:window.__ugInfo('tank'),state:window.__unitGlb};}""", TYPES)
+        print('glTF tank:', {k: r[k] for k in ('glb', 'glbEn', 'glbH', 'head', 'state')})
+        ok &= r['glb'] and r['glbEn'] and r['glbH'] and r['head'] and all(v == 'ok' for v in r['state'].values())
         # míření: nepřítel v dostřelu, věž se musí otočit od výchozího natočení
-        pg.evaluate("""([i,j])=>{const g=window.__game,a=g.ents.find(e=>e.id===i),e=g.ents.find(x=>x.id===j);a.face=0;a.mesh.rotation.y=0;e.hp=e.maxhp=1e9;g.step(0.1,15);}""", [r['id'], r['idE']])
+        pg.evaluate("""([i,j])=>{const g=window.__game,a=g.ents.find(e=>e.id===i),e=g.ents.find(x=>x.id===j);a.face=0;a.mesh.rotation.y=0;e.hp=e.maxhp=1e9;for(let k=0;k<15;k++){e.x=a.x+50;e.z=a.z+30;a.target=e;g.step(0.1,1);}}   // cíl pevně na azimutu ~1,03 rad (AI by ho jinak posouvala)""", [r['id'], r['idE']])
         hr = pg.evaluate("([i])=>{const a=window.__game.ents.find(e=>e.id===i);return Math.abs(a.mesh.userData.head.rotation.y)}", [r['id']])
         print('natočení věže při míření (rad):', round(hr, 3))
         ok &= hr > 0.05
         pg.wait_for_timeout(1200)
         pg.screenshot(path=os.path.join(OUT, 'model_tank.png'))
-        # vrak
-        wr = pg.evaluate("""([i])=>{const g=window.__game,a=g.ents.find(e=>e.id===i);g.damage(a,1e6,null);g.step(0.1,5);return a.dead}""", [r['id']])
-        print('vrak glTF tanku, zničen:', wr); ok &= wr is True
+        per = pg.evaluate("""(types)=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq');
+          const per={};types.forEach((t,i)=>{const u0=g.spawn(t,0,hq.x+20+i*9,hq.z+90),u1=g.spawn(t,1,hq.x+20+i*9,hq.z+105);
+            const ms=[];u0.mesh.traverse(o=>{if(o.isMesh)ms.push(o)});
+            per[t]={glb:!!u0.mesh.userData.glb&&!!u1.mesh.userData.glb,head:!!u0.mesh.userData.head,blink:!!u0.mesh.userData.blink,indexed:ms.every(o=>!!o.geometry.index),
+              team:(function(){let s0=0,s1=0;u0.mesh.traverse(o=>{if(o.isMesh&&o.geometry.attributes.color)s0+=o.geometry.attributes.color.array.reduce((x,y)=>x+y,0)});u1.mesh.traverse(o=>{if(o.isMesh&&o.geometry.attributes.color)s1+=o.geometry.attributes.color.array.reduce((x,y)=>x+y,0)});return Math.abs(s0-s1)>1e-3;})(),
+              tris:window.__ugInfo(t).tris,wreck:null,id:u0.id,id1:u1.id};});
+          return per;}""", TYPES)
+        r['per'] = per
+        for t, d in r['per'].items():
+            exp_head = t != 'harv'
+            good = d['glb'] and d['indexed'] and d['team'] and d['head'] == exp_head and d['blink'] == (t == 'harv') and (d['tris'] <= 8000 or t == 'htank')
+            print('  %-7s glb=%s indexed=%s tým=%s head=%s blink=%s tris=%d %s' % (t, d['glb'], d['indexed'], d['team'], d['head'], d['blink'], d['tris'], 'OK' if good else 'SELHALO'))
+            ok &= good
+        # vraky: každé vozidlo zničit (makeWreck volá buildModel + traverse), bez chyby
+        wr = pg.evaluate("""([ids])=>{const g=window.__game;const res=[];ids.forEach(i=>{const a=g.ents.find(e=>e.id===i);if(!a){res.push(false);return;}g.damage(a,1e6,null);});g.step(0.1,5);
+          ids.forEach(i=>{const a=g.ents.find(e=>e.id===i);res.push(!a||a.dead)});return res;}""", [[r['id']] + [d['id'] for d in r['per'].values()] + [d['id1'] for d in r['per'].values()]])
+        print('vraky glTF vozidel, zničeno:', all(wr), len(wr)); ok &= all(wr)
         pg.close()
 
         # 2) přepnutí jednotky vzniklé před načtením: požadavky na .glb se podrží, dokud test nespawnuje tank
