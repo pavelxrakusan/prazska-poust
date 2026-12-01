@@ -793,12 +793,12 @@ function fxFrame(){
 var FOGPOST={value:1};   // 1 = s postem (míchá se lineárně), 0 = bez postu (míchá se v zobrazovacím prostoru jako r128; viz setPost)
 var composer=null,postOn=!LOWQ,gradePass=null,bloomPass=null;
 // ladění gradingu: den (GRD) a noc (GRN) se plynule prolíná podle NIGHTU; hodnoty doladěny proti r128 s postem (tests/compare.py --post-ref)
-var GRD={sat:.5,gam:.9,exp:1,con:.2,lift:0,warm:0},GRN={sat:1.2,gam:1.1,exp:1,con:.2,lift:0,warm:.18};
+var GRD={sat:.5,gam:.9,exp:1,con:.2,lift:0,warm:0,satd:.75,cool:.2,chr:.3,hue:-.09},GRN={sat:1.2,gam:1.1,exp:1,con:.2,lift:0,warm:.18,satd:0,cool:1,chr:0,hue:0};   // satd = přidaná sytost ve stínech a středních tónech (střechy, koruny), cool = chladný nádech stínů, hue = otočení odstínu v YIQ (rad, záporné = k žluté), chr = sytost jen u už sytých barev (koruny, střechy; terén zůstává)
 var GRK=Object.keys(GRD),GRU=GRK.map(function(k){return 'u'+k.charAt(0).toUpperCase()+k.slice(1);});
 var SUN_POST=4.9; // v postu je slunce silnější než v přímém režimu (LIGHT_K.sun), aby den seděl na r128 s postem
-var GRADE={uniforms:{tDiffuse:{value:null},uExp:{value:1.0},uSat:{value:1.34},uGam:{value:1},uCon:{value:.2},uLift:{value:0},uWarm:{value:.18},uVig:{value:1.2},uT:{value:0},uHaze:{value:0},uRay:{value:0},uSun:{value:new THREE.Vector2(.5,1.2)},uTilt:{value:0},uRes:{value:new THREE.Vector2(1,1)}},
+var GRADE={uniforms:{tDiffuse:{value:null},uExp:{value:1.0},uSat:{value:1.34},uGam:{value:1},uCon:{value:.2},uLift:{value:0},uWarm:{value:.18},uSatd:{value:0},uChr:{value:0},uHue:{value:0},uCool:{value:1},uVig:{value:1.2},uT:{value:0},uHaze:{value:0},uRay:{value:0},uSun:{value:new THREE.Vector2(.5,1.2)},uTilt:{value:0},uRes:{value:new THREE.Vector2(1,1)}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-  fragmentShader:['uniform sampler2D tDiffuse;uniform float uExp,uSat,uGam,uCon,uLift,uWarm,uVig,uT,uHaze,uRay,uTilt;uniform vec2 uSun,uRes;varying vec2 vUv;',
+  fragmentShader:['uniform sampler2D tDiffuse;uniform float uExp,uSat,uGam,uCon,uLift,uWarm,uSatd,uChr,uHue,uCool,uVig,uT,uHaze,uRay,uTilt;uniform vec2 uSun,uRes;varying vec2 vUv;',
     'vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}',
     'float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}',
     'void main(){vec2 uv=vUv;',
@@ -812,7 +812,7 @@ var GRADE={uniforms:{tDiffuse:{value:null},uExp:{value:1.0},uSat:{value:1.34},uG
     '  for(int i=0;i<28;i++){p+=d;vec3 sm=texture2D(tDiffuse,clamp(p,0.001,0.999)).rgb;acc+=sm*max(dot(sm,vec3(0.333))-0.6,0.0)*w;w*=0.94;}',
     '  c+=acc*uRay*0.11*vec3(1.0,0.78,0.48);}',
     ' c*=uExp;c=aces(c);c=mix(c*12.92,1.055*pow(c,vec3(1.0/2.4))-0.055,step(0.0031308,c));float l=dot(c,vec3(0.299,0.587,0.114));',
-    ' c=mix(vec3(l),c,uSat);c=pow(c,vec3(uGam));c=mix(c*vec3(0.88,0.98,1.08),c*vec3(1.06,1.0,0.92),smoothstep(0.10,0.75,l));c=c*c*(3.0-2.0*c)*uCon+c*(1.0-uCon);c=c*(1.0-uLift)+uLift;',
+    ' c=mix(vec3(l),c,uSat);{float cs=(max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)))/max(max(c.r,max(c.g,c.b)),0.001);c=mix(vec3(l),c,1.0+uSatd*smoothstep(0.07,0.22,l)*(1.0-smoothstep(0.3,0.7,l))+uChr*smoothstep(0.3,0.65,cs));float yy=dot(c,vec3(0.299,0.587,0.114)),ii=dot(c,vec3(0.596,-0.274,-0.322)),qq=dot(c,vec3(0.211,-0.523,0.312));float ci=ii*cos(uHue)-qq*sin(uHue),cq=ii*sin(uHue)+qq*cos(uHue);c=vec3(yy+0.956*ci+0.621*cq,yy-0.272*ci-0.647*cq,yy-1.106*ci+1.703*cq);}c=pow(c,vec3(uGam));c=mix(c*mix(vec3(1.0),vec3(0.88,0.98,1.08),uCool),c*vec3(1.06,1.0,0.92),smoothstep(0.10,0.75,l));c=c*c*(3.0-2.0*c)*uCon+c*(1.0-uCon);c=c*(1.0-uLift)+uLift;',
     ' c=mix(c,c*vec3(1.04,0.98,0.9),uWarm);',
     ' vec2 q=vUv-0.5;c*=1.0-dot(q,q)*uVig;c=mix(c,c*vec3(1.0,0.92,0.82),clamp(dot(q,q)*1.3,0.0,0.3));',
     ' c+=(hash(vUv*vec2(1731.0,977.0)+uT)-0.5)*0.014;c=clamp(c,0.0,1.0);gl_FragColor=vec4(c,1.0);}'].join('\n')};
