@@ -1,0 +1,210 @@
+"""Porovnání vzhledu r128 (index.html) a r187 (beta/index.html) pro fázi 1.
+
+Spuštění (z kořene repozitáře):
+    python tests/compare.py [--tolerance 5] [--seed 12345]
+
+Pro každou stránku vyrobí snímky tests/out/cmp_<scéna>_<r128|r187>.png pro scény
+menu, den, noc, velitel (1440x860, stejný seed, pevná kamera a denní doba) a spočítá
+průměrný jas a průměrnou barvu (Pillow). Tabulka jde na konzoli a do tests/out/cmp_summary.json.
+Když beta existuje a jas některé scény se liší o víc než --tolerance %, skončí kódem 1.
+"""
+import json, mimetypes, os, sys
+from urllib.parse import urlparse, unquote
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_bp = os.environ.get('PLAYWRIGHT_BROWSERS_PATH')
+if _bp and _bp != '0' and not os.path.isabs(_bp):
+    os.environ['PLAYWRIGHT_BROWSERS_PATH'] = os.path.join(ROOT, _bp)
+BASE = 'http://pp.test/'
+OUT = os.path.join(ROOT, 'tests', 'out')
+os.makedirs(OUT, exist_ok=True)
+
+def arg(name, default):
+    return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
+
+SEED = int(arg('--seed', 12345))
+TOL = float(arg('--tolerance', 5))
+SEED_JS = ("(()=>{let a=%d>>>0;window.__SEEDFN=function(){a=%d>>>0;};Math.random=function(){a=(a+0x6D2B79F5)>>>0;let t=a;"
+           "t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};})();" % (SEED, SEED))
+
+# Rozšíření háčků jen v testovací kopii: čtení/zápis herního času (denní doba) a kamera.
+EXTRA = ("window.__game={get HERO(){return HERO;},heroXP:function(t,v){heroXP(t,v)},"
+         "treeLearn:treeLearn,setPost:setPost,heroGear:heroGear,toggleTree:toggleTree,"
+         "get time(){return time;},set time(v){time=v;},get cam(){return cam;},")
+
+SCENES = ['menu', 'den', 'noc', 'velitel']
+TIME_DAY = 300     # TOD=(0.30+time/1500)%1 -> 0,5 = poledne
+TIME_NIGHT = 975   # TOD 0,95 = hluboká noc
+
+
+def serve(route):
+    rel = unquote(urlparse(route.request.url).path).lstrip('/') or 'index.html'
+    f = os.path.realpath(os.path.join(ROOT, rel.replace('\0', '')))
+    if not f.startswith(ROOT + os.sep) or not os.path.isfile(f) or f.split(os.sep)[len(ROOT.split(os.sep))] in ('.git', '.claude', '.venv', '.cache'):
+        return route.fulfill(status=404, body='not found')
+    ct = mimetypes.guess_type(f)[0] or 'application/octet-stream'
+    with open(f, 'rb') as fh:
+        route.fulfill(status=200, body=fh.read(), headers={'Content-Type': ct, 'Cache-Control': 'no-store'})
+
+
+def wait_js(pg, expr, timeout_s):
+    import time
+    end = time.time() + timeout_s
+    while time.time() < end:
+        try:
+            if pg.evaluate('() => !!(' + expr + ')'):
+                return
+        except Exception:
+            pass
+        pg.wait_for_timeout(250)
+    raise TimeoutError('nesplněno do %d s: %s' % (timeout_s, expr))
+
+
+def click(pg, sel):
+    pg.wait_for_selector(sel, state='visible', timeout=60000)
+    pg.eval_on_selector(sel, 'e => e.click()')
+
+
+def build_copy(page):
+    s = open(os.path.join(ROOT, page), encoding='utf-8').read()
+    line = next(l for l in s.split('\n') if l.startswith('window.__dbg='))
+    hook = line.replace('window.__game={', EXTRA, 1)
+    k = s.rindex('})();\n</script>')
+    s = s[:k] + hook + '\n' + s[k:]
+    # základny se losují Math.random() po rebootu stránky; pevné osetí těsně před výběrem => stejné v r128 i r187
+    assert 'function pickBases(){' in s
+    s = s.replace('function pickBases(){', 'function pickBases(){if(window.__SEEDFN)window.__SEEDFN();', 1)
+    test = os.path.join(os.path.dirname(page), '_test_%d.html' % os.getpid())
+    open(os.path.join(ROOT, test), 'w', encoding='utf-8').write(s)
+    return test
+
+
+def set_time(pg, t):
+    pg.evaluate("t=>{window.__game.time=t}", t)
+
+
+def shoot_version(b, page, tag, post=False, pos=None):
+    """Vyfotí 4 scény jedné verze. post=False vypne postprocessing (r128 má post zapnutý,
+    beta zatím ne; kalibrace jasu jde proti r128 bez postu). pos = [x,z] pevná kamera (jinak základna hráče).
+    Vrací (chyby z konzole, [x,z] kamery)."""
+    test = build_copy(page)
+    errs = []
+    try:
+        ctx = b.new_context(viewport={'width': 1440, 'height': 860})
+        pg = ctx.new_page()
+        pg.add_init_script(SEED_JS)
+        pg.route(BASE + '**', serve)
+        pg.set_default_timeout(120000)
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.on('console', lambda m: errs.append('console.error: ' + m.text) if m.type == 'error' else None)
+        pg.goto(BASE + test.replace(os.sep, '/'))
+        wait_js(pg, "document.getElementById('go').disabled===false", 180)
+        pg.wait_for_timeout(1500)
+        pg.evaluate('p=>window.__game.setPost(p)', post)
+        pg.wait_for_timeout(500)
+        pg.screenshot(path=f'{OUT}/cmp_menu_{tag}.png')
+        # rychlá bitva, pevná kamera u základny hráče
+        click(pg, '#mnav [data-tab=skirm]')
+        click(pg, '#go')
+        wait_js(pg, "window.__game&&window.__game.state==='play'&&window.__game.ents.length>5", 240)
+        pg.wait_for_timeout(1500)
+        pos = pg.evaluate("""a=>{const g=window.__game;const hq=g.ents.find(e=>e.team===0&&e.type==='hq');
+          const x=a[1]?a[1][0]:hq.x,z=a[1]?a[1][1]:hq.z;
+          g.cam.x=x;g.cam.z=z;g.cam.yaw=0;g.cam.dist=160;g.time=a[0];g.setPost(a[2]);return [x,z];}""", [TIME_DAY, pos, post])
+        pg.wait_for_timeout(2500)
+        pg.screenshot(path=f'{OUT}/cmp_den_{tag}.png')
+        set_time(pg, TIME_NIGHT); pg.wait_for_timeout(2500)
+        set_time(pg, TIME_NIGHT); pg.wait_for_timeout(300)
+        pg.screenshot(path=f'{OUT}/cmp_noc_{tag}.png')
+        # velitel: strom dovedností (K), zpět ve dne
+        set_time(pg, TIME_DAY)
+        pg.evaluate("""()=>{const g=window.__game;const hq=g.ents.find(e=>e.team===0&&e.type==='hq');
+          g.HERO[0].rec=true;const h=g.spawn('hero',0,hq.x+30,hq.z+25);g.setSel([h]);
+          g.heroXP(0,1500);['A1','B1','C1','A2'].forEach(id=>g.treeLearn(0,id));g.heroGear(0,1);}""")
+        pg.keyboard.press('KeyK'); pg.wait_for_timeout(1500)
+        set_time(pg, TIME_DAY); pg.wait_for_timeout(500)
+        pg.screenshot(path=f'{OUT}/cmp_velitel_{tag}.png')
+        ctx.close()
+    finally:
+        t = os.path.join(ROOT, test)
+        if os.path.exists(t):
+            os.remove(t)
+    return errs, pos
+
+
+def stats(path):
+    from PIL import Image
+    im = Image.open(path).convert('RGB')
+    n = im.width * im.height
+    px = list(im.resize((im.width // 2, im.height // 2)).getdata())
+    m = len(px)
+    r = sum(p[0] for p in px) / m; g = sum(p[1] for p in px) / m; bl = sum(p[2] for p in px) / m
+    lum = 0.2126 * r + 0.7152 * g + 0.0722 * bl
+    r = {'lum': round(lum, 2), 'rgb': [round(r, 1), round(g, 1), round(bl, 1)]}
+    if 'velitel' in path:   # portrét velitele v okně stromu dovedností (renderuje se do RT, jiná cesta barev)
+        pc = im.crop((279, 95, 325, 155)).resize((1, 1), Image.BOX).getpixel((0, 0))
+        r['portret_rgb'] = list(pc)
+    return r
+
+
+def main():
+    # r128 = reference bez postu (kalibrace), r187 = beta; --post-ref přidá r128p (s postem, jen informativně)
+    versions = [('index.html', 'r128', False)]
+    if os.path.exists(os.path.join(ROOT, 'beta', 'index.html')):
+        versions.append(('beta/index.html', 'r187', False))
+    else:
+        print('beta zatím neexistuje')
+    if '--post-ref' in sys.argv:
+        versions.append(('index.html', 'r128p', True))
+    allerrs = {}
+    pos = None
+    with sync_playwright() as p:
+        b = p.chromium.launch(headless='--headed' not in sys.argv, executable_path=os.environ.get('CHROME') or None,
+                              args=os.environ.get('CHROME_ARGS', '').split() or None)
+        summ = os.path.join(OUT, 'cmp_summary.json')
+        for page, tag, post in versions:
+            if '--only-beta' in sys.argv and tag.startswith('r128') and os.path.exists(summ):
+                if pos is None:
+                    pos = json.load(open(summ)).get('_meta', {}).get('pos')
+                print('přeskakuji', tag, '(--only-beta, použity staré snímky)')
+                allerrs[tag] = []
+                continue
+            print('snímám', page, tag)
+            allerrs[tag], hq = shoot_version(b, page, tag, post, None)
+            print('  základna hráče', tag, [round(v) for v in hq])
+        b.close()
+
+    summary, ok = {}, True
+    print('%-8s %-6s %8s   %-20s %s' % ('scéna', 'verze', 'jas', 'RGB', 'rozdíl jasu'))
+    for sc in SCENES:
+        row = {}
+        for _, tag, _p in versions:
+            row[tag] = stats(f'{OUT}/cmp_{sc}_{tag}.png')
+        diff = None
+        if 'r187' in row:
+            a, c = row['r128']['lum'], row['r187']['lum']
+            diff = round((c - a) / max(a, 1e-6) * 100, 2)
+            row['diff_pct'] = diff
+            if abs(diff) > TOL:
+                ok = False
+        summary[sc] = row
+        for _, tag, _p in versions:
+            print('%-8s %-6s %8.2f   %-20s %s' % (sc, tag, row[tag]['lum'], row[tag]['rgb'],
+                  ('%+.2f %%' % diff) if (diff is not None and tag == 'r187') else ''))
+    print('portrét velitele (RGB):', {t: summary['velitel'][t].get('portret_rgb') for _, t, _p in versions})
+    summary['_errors'] = {k: v[:5] for k, v in allerrs.items()}
+    summary['_meta'] = {'seed': SEED, 'tolerance_pct': TOL, 'time_day': TIME_DAY, 'time_night': TIME_NIGHT, 'pos': None}
+    json.dump(summary, open(f'{OUT}/cmp_summary.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    for tag, e in allerrs.items():
+        if e:
+            print('chyby v konzoli %s:' % tag, e[:5])
+    if len(versions) == 1:
+        print('VÝSLEDEK: OK (jen r128, beta neexistuje)')
+        sys.exit(0)
+    print('VÝSLEDEK:', 'OK' if ok else 'SELHALO')
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == '__main__':
+    main()
