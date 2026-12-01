@@ -7,10 +7,10 @@
   "seed": 12345
  },
  "beta/index.html": {
-  "calls": 132,
-  "tris": 4902140,
+  "calls": 99,
+  "tris": 4903917,
   "sim_ms": 107,
-  "ents": 24,
+  "ents": 23,
   "seed": 12345
  }
 }
