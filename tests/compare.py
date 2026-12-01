@@ -4,7 +4,7 @@ Spuštění (z kořene repozitáře):
     python tests/compare.py [--tolerance 5] [--seed 12345] [--post-ref] [--report-only]
 
 Pro každou stránku vyrobí snímky tests/out/cmp_<scéna>_<r128|r187>.png pro scény
-menu, den, noc, les, velitel (1440x860, stejný seed, pevná kamera a denní doba) a spočítá
+menu, den, noc, les, zblizka, velitel (1440x860, stejný seed, pevná kamera a denní doba) a spočítá
 průměrný jas a průměrnou barvu (Pillow). Tabulka jde na konzoli a do tests/out/cmp_summary.json.
 --post-ref porovnává r128 s postem proti betě s postem. --report-only vždy končí kódem 0.
 Když beta existuje a jas některé scény se liší o víc než --tolerance %, skončí kódem 1.
@@ -39,9 +39,19 @@ EXTRA = ("window.__game={get HERO(){return HERO;},heroXP:function(t,v){heroXP(t,
          "forestSpot:function(x0,z0){var best=null,bd=1e18;MAPD.a.forEach(function(a){if(a[0]!=='forest')return;var rs=ringsOf(a),b=bboxR(rs);"
          "for(var x=Math.max(b[0],-HALF+150);x<=Math.min(b[2],HALF-150);x+=25)for(var z=Math.max(b[1],-HALF+150);z<=Math.min(b[3],HALF-150);z+=25){"
          "var ok=true;for(var i=-2;i<=2&&ok;i++)for(var j=-2;j<=2;j++)if(!pipR(x+i*25,z+j*25,rs)){ok=false;break;}"
-         "var d=Math.hypot(x-x0,z-z0);if(ok&&d<bd){bd=d;best=[x,z];}}});return best;},")
+         "var d=Math.hypot(x-x0,z-z0);if(ok&&d<bd){bd=d;best=[x,z];}}});return best;},"
+         # blízká scéna: místo na silnici (třída 0-3), s jedné strany pole (farm), s druhé zástavba; nejbližší základně hráče
+         "closeSpot:function(x0,z0){var farms=[],blds=[];MAPD.a.forEach(function(a){if(a[0]==='farm')farms.push(ringsOf(a));});"
+         "MAPD.b.forEach(function(b){var p=pts(b[2],.5);if(Math.abs(p[0][0]-x0)<2200&&Math.abs(p[0][1]-z0)<2200)blds.push(p);});"
+         "function inB(x,z){for(var i=0;i<blds.length;i++)if(pip(x,z,blds[i]))return true;return false;}"
+         "function inF(x,z){for(var i=0;i<farms.length;i++)if(pipR(x,z,farms[i]))return true;return false;}"
+         "var best=null,bd=1e18;MAPD.r.forEach(function(r){if(r[1]===2||r[0]>3)return;var p=pts(r[2],1);"
+         "for(var k=0;k<p.length-1;k++){var a=p[k],b=p[k+1],mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);"
+         "if(L<20||Math.abs(mx)>HALF-200||Math.abs(mz)>HALF-200)continue;var nx=-dz/L,nz=dx/L;"
+         "for(var sg=-1;sg<=1;sg+=2){var fx=mx+sg*nx*30,fz=mz+sg*nz*30,bx=mx-sg*nx*26,bz=mz-sg*nz*26;"
+         "if(inF(fx,fz)&&inF(mx+sg*nx*60,mz+sg*nz*60)&&inB(bx,bz)){var d=Math.hypot(mx-x0,mz-z0);if(d<bd){bd=d;best=[mx,mz,sg*nx,sg*nz,L];}}}}});return best;},")
 
-SCENES = ['menu', 'den', 'noc', 'les', 'velitel']
+SCENES = ['menu', 'den', 'noc', 'les', 'zblizka', 'velitel']
 FOREST_TOL = 8.0   # scéna les: průměrná barva výřezu lesa se smí lišit od r128 nejvýš o tolik % na kanál
 TIME_DAY = 300     # TOD=(0.30+time/1500)%1 -> 0,5 = poledne
 TIME_NIGHT = 975   # TOD 0,95 = hluboká noc
@@ -133,7 +143,14 @@ def shoot_version(b, page, tag, post=False):
         pg.wait_for_timeout(2500)
         set_time(pg, TIME_DAY); pg.wait_for_timeout(300)
         pg.screenshot(path=f'{OUT}/cmp_les_{tag}.png')
-        pg.evaluate("a=>{const g=window.__game;g.cam.x=a[0];g.cam.z=a[1];g.cam.dist=160;}", pos)
+        # zblízka: kamera nízko (dist 40) u silnice s polem na jedné a zástavbou na druhé straně; pohled kolmo na silnici
+        cs = pg.evaluate("a=>{const g=window.__game;const f=g.closeSpot(a[0],a[1]);if(f){g.cam.x=f[0];g.cam.z=f[1];g.cam.dist=40;g.cam.yaw=Math.atan2(f[2],f[3]);}return f;}", pos)
+        if not cs:
+            errs.append('scéna zblizka: v okně není silnice s polem a zástavbou')
+        pg.wait_for_timeout(2500)
+        set_time(pg, TIME_DAY); pg.wait_for_timeout(300)
+        pg.screenshot(path=f'{OUT}/cmp_zblizka_{tag}.png')
+        pg.evaluate("a=>{const g=window.__game;g.cam.x=a[0];g.cam.z=a[1];g.cam.dist=160;g.cam.yaw=0;}", pos)
         pg.wait_for_timeout(800)
         # velitel: strom dovedností (K), zpět ve dne
         set_time(pg, TIME_DAY)
@@ -208,7 +225,7 @@ def main():
             a, c = row[ta]['lum'], row[tb]['lum']
             diff = round((c - a) / max(a, 1e-6) * 100, 2)
             row['diff_pct'] = diff
-            if abs(diff) > TOL and sc != 'les':   # les se posuzuje barvou výřezu (FOREST_TOL), ne jasem celého snímku
+            if abs(diff) > TOL and sc not in ('les', 'zblizka'):   # les se posuzuje barvou výřezu (FOREST_TOL), ne jasem celého snímku
                 ok = False
         if sc == 'les' and len(versions) > 1:
             ca, cb = row[ta]['crop_rgb'], row[tb]['crop_rgb']

@@ -281,6 +281,9 @@ def run():
         print('bench:', json.dumps(bn))
         ok &= bn['fps_avg'] > 0 and bn['draw_calls'] > 0 and bn['triangles'] > 0
         ok &= bn['version'] == ('r187' if BETA else 'r128')
+        if BETA:  # textury terénu (assets/textures) se musí opravdu načíst, selhání je jen console.warn
+            tt = pb.evaluate("window.__terTex||null")
+            print('textury terénu:', json.dumps(tt)); ok &= bool(tt and tt.get('ok'))
         sv = pb.evaluate("[localStorage.getItem('pp_auto'),localStorage.getItem('pp_save')]")
         print('bench neukládá:', sv == [None, None]); ok &= sv == [None, None]
         pb.screenshot(path=f'{OUT}/05_bench.png')
