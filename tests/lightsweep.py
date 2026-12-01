@@ -14,8 +14,8 @@ C.EXTRA = compare_extra
 def lum(png):
     from PIL import Image
     im = Image.open(io.BytesIO(png)).convert('RGB')
-    px = list(im.resize((im.width // 2, im.height // 2)).getdata())
-    r = sum(p[0] for p in px) / len(px); g = sum(p[1] for p in px) / len(px); b = sum(p[2] for p in px) / len(px)
+    from PIL import ImageStat
+    r, g, b = ImageStat.Stat(im.resize((im.width // 2, im.height // 2))).mean
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
