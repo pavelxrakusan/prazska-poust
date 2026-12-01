@@ -112,6 +112,7 @@ def shoot_version(b, page, tag, post=False):
         ctx = b.new_context(viewport={'width': 1440, 'height': 860})
         pg = ctx.new_page()
         pg.add_init_script(SEED_JS)
+        pg.add_init_script("try{localStorage.setItem('pp_q','high')}catch(e){}")   # beta: Docker (SwiftShader) by automaticky dal nízkou kvalitu, porovnává se vysoká
         pg.route(BASE + '**', serve)
         pg.set_default_timeout(120000)
         pg.on('pageerror', lambda e: errs.append(str(e)))

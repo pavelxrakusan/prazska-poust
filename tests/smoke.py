@@ -215,6 +215,47 @@ def beta_checks(b, pg, url, errs):
     return ok
 
 
+def quality_checks(b, ctx, url, errs, on_console):
+    """Jen beta: tři úrovně kvality se načtou bez chyb (kompilace shaderů, konzole) a dělají, co mají. Automatika v Dockeru (SwiftShader) dá nízkou."""
+    ok = True
+    exp = {'low': (False, 1.0), 'mid': (True, 1.25), 'high': (True, 1.75)}   # (postprocessing, nejvyšší pixelRatio)
+    for lv, via_bench in (('low', True), ('mid', False)):
+        pq = ctx.new_page()
+        pq.set_default_timeout(120000)
+        pq.on('pageerror', lambda e, lv=lv: errs.append('kvalita %s: %s' % (lv, e)))
+        pq.on('console', on_console)
+        pq.route(BASE + '**', serve)
+        if via_bench:   # #bench&q=low přebije uložené pp_q=high
+            pq.goto(url + '#bench=2&q=' + lv)
+            wait_js(pq, "window.__bench", 400)
+            bq = pq.evaluate("window.__bench.q")
+        else:
+            pq.add_init_script("try{localStorage.setItem('pp_q','%s')}catch(e){}" % lv)
+            pq.goto(url)
+            wait_js(pq, "document.getElementById('go').disabled===false", 180)
+            bq = lv
+        pq.evaluate("()=>{const d=window.__dbg;d.renderer.compile(d.scene,d.camera)}")
+        info = pq.evaluate("()=>({q:window.__q(),post:window.__dbg.post})")
+        print('kvalita', lv, ':', json.dumps(info))
+        good = bq == lv and info['q']['q'] == lv and info['post'] == exp[lv][0] and info['q']['pr'] <= exp[lv][1] + 1e-6
+        print('  kvalita %s: %s' % (lv, 'OK' if good else 'SELHALO')); ok &= good
+        pq.evaluate("localStorage.removeItem('pp_q')")   # nenechat mid/low pro další stránky kontextu
+        pq.close()
+    # automatika bez uložené volby (nový kontext = čisté úložiště): SwiftShader/slabá GPU = low
+    c2 = b.new_context(viewport={'width': 1000, 'height': 600})
+    pa = c2.new_page(); pa.set_default_timeout(120000)
+    pa.on('pageerror', lambda e: errs.append('kvalita auto: %s' % e))
+    pa.on('console', on_console)
+    pa.route(BASE + '**', serve)
+    pa.goto(url); wait_js(pa, "document.getElementById('go').disabled===false", 180)
+    q = pa.evaluate("window.__q()")
+    print('kvalita auto:', json.dumps(q))
+    good = q['q'] in ('low', 'mid', 'high') and (not q['weak'] or q['q'] == 'low')
+    print('  kvalita auto: %s' % ('OK' if good else 'SELHALO')); ok &= good
+    c2.close()
+    return ok
+
+
 def run():
     url = BASE + TEST.replace(os.sep, '/')
     errs = []; ok = True
@@ -232,6 +273,8 @@ def run():
         pg = ctx.new_page()
         pg.add_init_script(SEED_JS)
         pg.add_init_script(GL_COUNTER_JS)
+        if BETA:   # Docker = SwiftShader, automatika by dala nízkou kvalitu: výkon a snímky se měří na vysoké (stejně jako před zavedením úrovní)
+            pg.add_init_script("try{localStorage.setItem('pp_q','high')}catch(e){}")
         pg.route(BASE + '**', serve)
         pg.set_default_timeout(120000)  # softwarové WebGL v Dockeru: snímky a akce čekají na pomalé framy
         pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -281,6 +324,7 @@ def run():
         print('bench:', json.dumps(bn))
         ok &= bn['fps_avg'] > 0 and bn['draw_calls'] > 0 and bn['triangles'] > 0
         ok &= bn['version'] == ('r187' if BETA else 'r128')
+        ok &= bn.get('q') == ('high' if BETA else 'r128')
         if BETA:  # textury terénu (assets/textures) se musí opravdu načíst, selhání je jen console.warn
             tt = pb.evaluate("window.__terTex||null")
             print('textury terénu:', json.dumps(tt)); ok &= bool(tt and tt.get('ok'))
@@ -289,6 +333,8 @@ def run():
         pb.screenshot(path=f'{OUT}/05_bench.png')
         pb.evaluate("localStorage.removeItem('pp_camp')")   # čistý stav pro kampaň níž
         pb.close()
+        if BETA:
+            ok &= quality_checks(b, ctx, url, errs, on_console)
         if QUICK:
             b.close()
             print('chyby v konzoli:', errs[:5]); ok &= not errs

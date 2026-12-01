@@ -559,7 +559,7 @@ if(BENCH){
       var d=document.createElement('div');
       d.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99999;background:rgba(14,10,6,.94);color:#f6e6c8;border:1px solid #3de6d3;border-radius:8px;padding:18px 22px;font:14px/1.5 system-ui,sans-serif;min-width:300px;box-shadow:0 0 40px #000';
       var h=document.createElement('div');h.textContent='Měření výkonu hotovo';h.style.cssText='font-size:17px;font-weight:700;margin-bottom:8px;color:#3de6d3';d.appendChild(h);
-      var rows=[['Verze Three.js',r.version],['Průměrné FPS',r.fps_avg],['FPS (5. percentil)',r.fps_p5],['Doba snímku (95. percentil)',r.frame_ms_p95+' ms'],['Draw cally na snímek',r.draw_calls],['Trojúhelníky na snímek',r.triangles],['Rozpis volání',JSON.stringify(r.passes)],['Postprocessing',r.post?'ano':'ne'],['Rozlišení',r.w+' × '+r.h+' (DPR '+r.dpr+')'],['Naměřeno snímků',r.frames]];
+      var rows=[['Verze Three.js',r.version],['Průměrné FPS',r.fps_avg],['FPS (5. percentil)',r.fps_p5],['Doba snímku (95. percentil)',r.frame_ms_p95+' ms'],['Draw cally na snímek',r.draw_calls],['Trojúhelníky na snímek',r.triangles],['Rozpis volání',JSON.stringify(r.passes)],['Kvalita',r.q],['Postprocessing',r.post?'ano':'ne'],['Rozlišení',r.w+' × '+r.h+' (DPR '+r.dpr+')'],['Naměřeno snímků',r.frames]];
       rows.forEach(function(x){var l=document.createElement('div');l.style.cssText='display:flex;justify-content:space-between;gap:24px';var s1=document.createElement('span'),s2=document.createElement('b');s1.textContent=x[0];s2.textContent=String(x[1]);l.appendChild(s1);l.appendChild(s2);d.appendChild(l);});
       var txt=JSON.stringify(r);
       var pre=document.createElement('textarea');pre.readOnly=true;pre.value=txt;pre.rows=3;pre.style.cssText='display:block;width:100%;box-sizing:border-box;margin-top:10px;background:#000;color:#f6e6c8;border:1px solid #555;font:12px monospace';d.appendChild(pre);
@@ -575,7 +575,7 @@ if(BENCH){
     function finish(){
       done=true;var n=dts.length,tot=0;for(var i=0;i<n;i++)tot+=dts[i];
       var fp=[];for(i=0;i<n;i++)fp.push(1000/dts[i]);
-      var r={fps_avg:r2(n*1000/Math.max(1,tot)),fps_p5:r2(pct(fp,.05)),frame_ms_p95:r2(pct(dts,.95)),draw_calls:Math.round(cs/Math.max(1,n)),triangles:Math.round(ts/Math.max(1,n)),passes:psr(n),version:'r'+THREE.REVISION,post:!!(postOn&&composer),dpr:r2(renderer.getPixelRatio()),w:innerWidth,h:innerHeight,frames:n,seconds:r2(tot/1000)};
+      var r={fps_avg:r2(n*1000/Math.max(1,tot)),fps_p5:r2(pct(fp,.05)),frame_ms_p95:r2(pct(dts,.95)),draw_calls:Math.round(cs/Math.max(1,n)),triangles:Math.round(ts/Math.max(1,n)),passes:psr(n),version:'r'+THREE.REVISION,q:(window.__q?window.__q().q:'r128'),post:!!(postOn&&composer),dpr:r2(renderer.getPixelRatio()),w:innerWidth,h:innerHeight,frames:n,seconds:r2(tot/1000)};
       window.__bench=r;if(hud)hud.remove();panel(r);
     }
     function tick(now){
@@ -605,7 +605,7 @@ if(BENCH){
 }
 var TC=[0x2f9bff,0xe0452f,0xe6b830],TCS=['#3fa4ff','#ff5a40','#f0c23c'];
 var POPCAP=40;
-var TOUCH=(window.matchMedia&&matchMedia('(pointer: coarse)').matches)||('ontouchstart' in window),LOWQ=TOUCH;
+var TOUCH=(window.matchMedia&&matchMedia('(pointer: coarse)').matches)||('ontouchstart' in window);
 if(TOUCH)document.body.classList.add('touch');
 var DIFF={easy:{inc:.7,cap:.7,wave:9,cred:450},normal:{inc:1,cap:1,wave:6,cred:600},hard:{inc:1.4,cap:1.3,wave:5,cred:900}},diff='normal',gamesN=0;
 var MAPD,HALF,G,NG,HT;
@@ -613,7 +613,22 @@ var MAPD,HALF,G,NG,HT;
 // ================= renderer =================
 var cv=$('c'),ov=$('ov'),octx=ov.getContext('2d'),mini=$('mini'),mctx=mini.getContext('2d');
 var renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,LOWQ?1.5:1.75));
+// ---------- úroveň kvality (nízká / střední / vysoká) ----------
+// Volba v nastavení (localStorage pp_q: auto|low|mid|high), v #bench přes &q=. Rozhoduje se při startu stránky; LOWQ = nízká úroveň (zachovaná stará zkratka).
+// Automatika: dotyk nebo slabá GPU = low, neznámá GPU = mid, jinak high (a po ~30 snímcích hry, když je medián snímku > 25 ms, o stupeň níž, jednou; viz qAutoFrame).
+var QSET='auto';try{var _qv=localStorage.getItem('pp_q');if(/^(low|mid|high)$/.test(_qv))QSET=_qv;}catch(_){}
+var GPUINFO='';try{var _gl=renderer.getContext(),_dx=_gl.getExtension('WEBGL_debug_renderer_info');if(_dx)GPUINFO=String(_gl.getParameter(_dx.UNMASKED_RENDERER_WEBGL)||'');}catch(_){}
+var GPUWEAK=/SwiftShader|llvmpipe|softpipe|Mali-4\d\d|Adreno \(TM\) [3-5]\d\d|PowerVR/i.test(GPUINFO);
+var QB=BENCH?/[#&]q=(low|mid|high)(?:&|$)/.exec(location.hash):null;
+var Q='high',QAUTO=false;
+if(QB)Q=QB[1];
+else if(QSET!=='auto')Q=QSET;
+else if(TOUCH||GPUWEAK)Q='low';
+else if(!GPUINFO)Q='mid';
+else QAUTO=!BENCH;
+var LOWQ=(Q==='low'),QPR={low:1,mid:1.25,high:1.75};
+window.__q=function(){return {q:Q,set:QSET,auto:QAUTO,gpu:GPUINFO,weak:GPUWEAK,pr:renderer.getPixelRatio()};};
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,QPR[Q]));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
 // ---------- barevný prostor a světla (r187: fyzikální jednotky) ----------
 // Konstanty světel na jednom místě. Vynásobí původní (r128) intenzity tak, aby jas sedl na r128 bez postu (tests/compare.py, ladění tests/lightsweep.py).
@@ -809,18 +824,21 @@ function initEnv(){
     UMAT.envMap=pm.fromScene(es).texture;UMAT.needsUpdate=true;pm.dispose();
   }catch(err){if(window.console)console.warn('env off',err);}
 }
+function disposePost(){if(!composer)return;composer.passes.forEach(function(p){if(p.dispose)p.dispose();});composer.dispose();composer=null;gradePass=null;bloomPass=null;}   // EffectComposer.dispose() pasy neuvolní (bloom má vlastní RT)
 function initPost(){
   if(composer)return false;
   var rt=null;
   try{
     var pr=renderer.getPixelRatio(),w=innerWidth,h=innerHeight;
-    rt=new THREE.WebGLRenderTarget(Math.floor(w*pr),Math.floor(h*pr),{type:THREE.HalfFloatType,samples:4});
+    rt=new THREE.WebGLRenderTarget(Math.floor(w*pr),Math.floor(h*pr),{type:THREE.HalfFloatType,samples:Q==='high'?4:0});   // střední: bez MSAA
     composer=new EffectComposer(renderer,rt);composer.setPixelRatio(pr);composer.setSize(w,h);
     composer.addPass(new RenderPass(scene,camera));
-    bloomPass=new UnrealBloomPass(new THREE.Vector2(w,h),.78,.7,.9);composer.addPass(bloomPass);
+    bloomPass=new UnrealBloomPass(new THREE.Vector2(w,h),.78,.7,.9);
+    if(Q!=='high'){var bsz=bloomPass.setSize;bloomPass.setSize=function(bw,bh){bsz.call(this,Math.max(2,bw>>1),Math.max(2,bh>>1));};bloomPass.setSize(w*pr,h*pr);}   // střední: bloom v polovičním rozlišení (čtvrtina obrazovky)
+    composer.addPass(bloomPass);
     gradePass=new ShaderPass(GRADE);composer.addPass(gradePass);
     return true;
-  }catch(err){if(composer)composer.dispose();else if(rt)rt.dispose();composer=null;gradePass=null;bloomPass=null;postOn=false;if(window.console)console.warn('postprocessing off',err);return false;}
+  }catch(err){if(composer)disposePost();else if(rt)rt.dispose();composer=null;gradePass=null;bloomPass=null;postOn=false;if(window.console)console.warn('postprocessing off',err);return false;}
 }
 function renderFrame(){
   if(postOn&&composer){gradePass.uniforms.uT.value=anim%10;composer.render();}
@@ -1206,7 +1224,7 @@ function buildTerrainMasks(){
   TERU.tMask.value=mtex(soft(A,LOWQ?1:1.6));TERU.tMask2.value=mtex(soft(B,LOWQ?.6:1));
 }
 function loadTerrainTextures(){
-  var t0=performance.now(),N=512,nor=!LOWQ;
+  var t0=performance.now(),N=512,nor=(Q==='high');
   function url(s,k){return '../assets/textures/'+s+'_'+k+(s==='concrete_floor_worn_001'?'.webp':'.jpg');}
   function img(u){return new Promise(function(ok,no){var im=new Image();im.onload=function(){ok(im);};im.onerror=function(){no(new Error(u));};im.src=u;});}
   var lut=new Float32Array(256);for(var i=0;i<256;i++){lut[i]=Math.pow(i/255,2.2);}   // stejné dekódování jako ve shaderu (pow 2,2), nespoléháme na hardwarové sRGB pole textur
@@ -1253,16 +1271,16 @@ function terrainDetail(mat){
   mat.onBeforeCompile=function(sh){
     prev(sh);sh.uniforms.detTex={value:DET};sh.uniforms.terSat=TERSAT;for(var k in TERU)sh.uniforms[k]=TERU[k];
     sh.vertexShader=chunkIns(chunkIns('varying float vDd;varying float vSl;\n'+sh.vertexShader,'begin_vertex','vSl=1.0-normal.y;'),'project_vertex','vDd=-mvPosition.z;');
-    var pre=[LOWQ?'#define TER_LOW':'','uniform sampler2D detTex;uniform vec2 terSat;varying float vDd;varying float vSl;',
+    var pre=[(LOWQ?'#define TER_LOW\n':'')+(Q!=='high'?'#define TER_NONOR':''),'uniform sampler2D detTex;uniform vec2 terSat;varying float vDd;varying float vSl;',
       'uniform sampler2D tMask;uniform sampler2D tMask2;uniform sampler2DArray tDiff;uniform vec3 tMean[6];uniform float uTexOn;',
-      '#ifndef TER_LOW','uniform sampler2DArray tNor;','#endif',
+      '#ifndef TER_NONOR','uniform sampler2DArray tNor;','#endif',
       'const mat2 TR0=mat2(0.8678,0.4969,-0.4969,0.8678);const mat2 TR1=mat2(0.6216,-0.7833,0.7833,0.6216);',   // natočení UV (~29° a ~-52°), proti viditelné mřížce dlaždic
       // poměr barvy textury k jejímu průměru (průměr vrstvy = 1), kontrast 1,6; textureGrad kvůli větvení podle vah (mipmapy)
       'vec3 terR(int L,vec2 pa,vec2 pb,vec4 da,vec4 db,float mx){',
       ' vec3 c=mx>0.999?vec3(0.0):textureGrad(tDiff,vec3(pa,float(L)),da.xy,da.zw).rgb*(1.0-mx);',
       ' if(mx>0.001)c+=textureGrad(tDiff,vec3(pb,float(L)),db.xy,db.zw).rgb*mx;',
       ' c=pow(c,vec3(2.2));float rl=dot(c,vec3(0.2126,0.7152,0.0722))/dot(tMean[L],vec3(0.2126,0.7152,0.0722));return vec3(max(1.0+(rl-1.0)*1.6,0.12));}',   // jen poměr svítivosti k průměru vrstvy: textura nebere sytost ani odstín paletě
-      '#ifndef TER_LOW',
+      '#ifndef TER_NONOR',
       // normála OpenGL: obrázek je nahrán bez převrácení (v roste dolů), takže světové z = -G; zpět do světa otočením (g*R = R^T g)
       'vec2 terN(int L,vec2 pa,vec2 pb,vec4 da,vec4 db,float mx){',
       ' vec3 a=textureGrad(tNor,vec3(pa,float(L)),da.xy,da.zw).xyz*2.0-1.0;vec2 g=vec2(a.x,-a.y)*TR0*0.9*(1.0-mx);',
@@ -1287,14 +1305,14 @@ function terrainDetail(mat){
       ' vec4 da=vec4(dFdx(pa),dFdy(pa)),db=vec4(dFdx(pb),dFdy(pb));',
       ' vec3 acc=vec3(0.0);float ws=0.0;vec2 tg=vec2(0.0);',
       ' for(int L=0;L<6;L++){float w=tw[L];if(w>0.03){acc+=w*terR(L,pa,pb,da,db,mx);ws+=w;',
-      '#ifndef TER_LOW','  tg+=w*terN(L,pa,pb,da,db,mx);','#endif',' }}',
+      '#ifndef TER_NONOR','  tg+=w*terN(L,pa,pb,da,db,mx);','#endif',' }}',
       ' if(ws>0.0){diffuseColor.rgb*=mix(vec3(1.0),acc/ws*1.12,uTexOn);tgW=tg/ws*(1.0-smoothstep(150.0,700.0,dd))*uTexOn;}',
       '}',
       'float ldf=dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722));diffuseColor.rgb=max(mix(vec3(ldf),diffuseColor.rgb,1.0+(fogPost>0.5?terSat.x:0.0)*(1.0-smoothstep(0.10,terSat.y,ldf))),vec3(0.0));',   // s postem: tmavá půda (les) je v r128 sytější (ACES na surových hodnotách), r187 ji po sRGB kódování odbarvuje do bílomodra
       'float rk=smoothstep(0.09,0.30,vSl);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.6121,0.5156,0.4281),rk*0.65);'].join('\n');
     var bump='{vec3 nw=inverseTransformDirection(normal,viewMatrix);nw=normalize(nw+vec3(tgW.x,0.0,tgW.y));normal=normalize(transformDirection(nw,viewMatrix));}';
     sh.fragmentShader=chunkIns(pre,'map_fragment',det);
-    if(!LOWQ)sh.fragmentShader=chunkIns(sh.fragmentShader,'normal_fragment_maps',bump);
+    if(Q==='high')sh.fragmentShader=chunkIns(sh.fragmentShader,'normal_fragment_maps',bump);
   };
   return mat;
 }
@@ -3747,9 +3765,13 @@ $('mb').addEventListener('click',function(ev){var b=ev.target.closest('button');
 // ---------- nastavení: hlasitost a přepínače ----------
 var VOLS=[['m','Celkem'],['s','Efekty'],['mu','Hudba'],['v','Hlas velitele']];
 function volHTML(){return VOLS.map(function(q){var v=Math.round(AU.vol[q[0]]*100);return '<label class="vrow"><span>'+q[1]+'</span><input type="range" min="0" max="100" step="5" value="'+v+'" data-vol="'+q[0]+'"><b>'+v+'</b></label>';}).join('');}
+var QNAMES=[['auto','Automaticky'],['low','Nízká'],['mid','Střední'],['high','Vysoká']];
+function qualHTML(){
+  return '<h3 class="sth">Kvalita grafiky</h3><div class="stog">'+QNAMES.map(function(q){return '<button class="tb'+(q[0]===QSET?' on':'')+'" data-q="'+q[0]+'">'+esc(q[1])+'</button>';}).join('')+'</div><p class="note" id="qnote">Teď běží: '+esc((QNAMES.filter(function(q){return q[0]===Q;})[0]||QNAMES[0])[1].toLowerCase())+'. Změna se projeví po novém načtení stránky.</p>';
+}
 function setHTML(){
   var T=[['sndbtn','Zvukové efekty'],['musbtn','Hudba'],['voicebtn','Hlas velitele'],['shbtn','Stíny'],['fxbtn','Vizuální efekty'],['edgebtn','Posun myší u okraje']];
-  return '<h3 class="sth">Zvuk</h3><div class="vols">'+volHTML()+'</div><h3 class="sth">Přepínače</h3><div class="stog">'+T.map(function(q){var b=$(q[0]);return '<button class="tb'+(b&&/\bon\b/.test(b.className)?' on':'')+'" data-tog="'+q[0]+'">'+q[1]+'</button>';}).join('')+'</div><p class="note">Hlas velitele používá české hlasy prohlížeče. Když chybí mužský hlas, velitel mluví přes vysílačku. Mužský hlas Antonín má například prohlížeč Microsoft Edge.</p>';
+  return '<h3 class="sth">Zvuk</h3><div class="vols">'+volHTML()+'</div><h3 class="sth">Přepínače</h3><div class="stog">'+T.map(function(q){var b=$(q[0]);return '<button class="tb'+(b&&/\bon\b/.test(b.className)?' on':'')+'" data-tog="'+q[0]+'">'+q[1]+'</button>';}).join('')+'</div>'+qualHTML()+'<p class="note">Hlas velitele používá české hlasy prohlížeče. Když chybí mužský hlas, velitel mluví přes vysílačku. Mužský hlas Antonín má například prohlížeč Microsoft Edge.</p>';
 }
 document.addEventListener('input',function(ev){var r=ev.target;if(!r.dataset||!r.dataset.vol)return;var v=+r.value/100;auSetVol(r.dataset.vol,v);document.querySelectorAll('input[data-vol="'+r.dataset.vol+'"]').forEach(function(q){if(q!==r)q.value=r.value;var b=q.parentNode.querySelector('b');if(b)b.textContent=r.value;});});
 document.addEventListener('change',function(ev){var r=ev.target;if(r.dataset&&r.dataset.vol){auInit();if(r.dataset.vol==='s'||r.dataset.vol==='m')auChime('ready');}});
@@ -3809,6 +3831,8 @@ $('mb').addEventListener('click',function(ev){var b=ev.target.closest('button');
   if(b.dataset.act==='save'){$('sv').click();return;}
   if(b.dataset.act==='again'){$('go').click();return;}
   if(b.id==='keys'){toggleHelp();return;}
+  if(b.dataset.q){var qv=b.dataset.q;if(!/^(auto|low|mid|high)$/.test(qv))return;try{localStorage.setItem('pp_q',qv);}catch(_){}QSET=qv;
+    b.parentNode.querySelectorAll('[data-q]').forEach(function(q){q.classList.toggle('on',q===b);});var qn=$('qnote');if(qn)qn.textContent='Uloženo. Projeví se po novém načtení stránky (F5), rozehraná bitva se tím ukončí.';return;}
   if(b.dataset.tog){var o=$(b.dataset.tog);if(o){o.click();b.classList.toggle('on',/\bon\b/.test(o.className));}return;}
 });
 $('sv').addEventListener('click',function(){var ok=saveGame('pp_save');$('ms').textContent=ok?'Hra uložena.':'Uložení se nepodařilo (úložiště prohlížeče je plné nebo zakázané).';menuBtns();});
@@ -3831,10 +3855,23 @@ function resize(){
 }
 window.addEventListener('resize',resize);resize();
 
+// Automatická kvalita: po ~20 snímcích hry se změří 30 snímků a při mediánu > 25 ms se jednou sníží vysoká na střední (to, co jde za běhu: pixelRatio, MSAA, bloom).
+var QF={n:0,d:[]};
+function qAutoFrame(rdt){
+  if(!QAUTO||state!=='play'||paused||document.hidden)return;
+  if(++QF.n<=20)return;
+  QF.d.push(rdt*1000);if(QF.d.length<30)return;
+  QAUTO=false;var s=QF.d.slice().sort(function(a,b){return a-b;});
+  if(s[15]>25){
+    Q='mid';renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,QPR.mid));
+    if(composer){disposePost();initPost();setPost(postOn);}
+    resize();msg('Pomalé snímky: grafika snížena na střední',4000);
+  }
+}
 var last=performance.now(),uiT=0,miniT=0,fps=0,fpsN=0,fpsT=0;
 function frame(now){
   requestAnimationFrame(frame);
-  var rdt=Math.min(.1,(now-last)/1000);last=now;anim+=rdt;
+  var rdt=Math.min(.1,(now-last)/1000);last=now;anim+=rdt;if(QAUTO)qAutoFrame(rdt);
   fpsN++;fpsT+=rdt;if(fpsT>1){fps=fpsN/fpsT;fpsN=0;fpsT=0;}
   if(state==='play'&&!paused){
     var tot=rdt*speed;
