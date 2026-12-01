@@ -41,6 +41,9 @@ def main():
         ok &= step('lint ' + p, ['tests/lint.py', '--page', p])
     for p in PAGES:
         ok &= step('smoke ' + p + (' (rychlý)' if FAST else ''), ['tests/smoke.py', '--page', p] + (['--quick'] if FAST else []))
+    for p in PAGES:
+        if p.replace(os.sep, '/').startswith('beta/'):
+            ok &= step('modely glTF ' + p, ['tests/models_beta.py', '--page', p])
     print('CELKEM:', 'OK' if ok else 'SELHALO')
     sys.exit(0 if ok else 1)
 

@@ -91,3 +91,9 @@
 Úkol 0 → 1 → 2 → 3 → 4.
 - Do `beta/index.html` píše vždy jen jeden worker.
 - Část úkolu 0 (vendor a `fetch_models.py`) může běžet souběžně s jinou prací v betě.
+
+## Poznámky z revizí
+- **Textury v GLB (truck `Atlas`, drone `ColourPalette`):** GLTFLoader je načítá přes `blob:` URL a `connect-src` to nepovoluje. Řešení: vypéct texturu do vertex colors při `ugPrep` (preferované, zachová 2 draw cally), nebo přidat `blob:` do `connect-src`.
+- **Tris na jednotku:** tank 6 k a htank 11 k. `ugGeo` zatím ukládá geometrii bez indexů, je potřeba indexovaná. Pokud bench ukáže pokles, přidat decimaci nebo LOD.
+- **Pivot věže:** dnes střed bboxu `Tank_Turret`. Ověřit za pohybu. Pokud se věž „houpe“, vzít x/z z osy těla.
+- **Smoke:** před měřením výkonu počkat na `__unitGlb` ≠ `loading` (stabilní počet tris).
