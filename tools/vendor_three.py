@@ -25,6 +25,9 @@ START = [
     for n in ("EffectComposer", "Pass", "RenderPass", "ShaderPass", "MaskPass", "UnrealBloomPass", "OutputPass")
 ] + [
     JSM + "shaders/" + n + ".js" for n in ("CopyShader", "LuminosityHighPassShader", "OutputShader")
+] + [
+    JSM + "loaders/GLTFLoader.js",
+    JSM + "utils/SkeletonUtils.js",
 ]
 IMP = re.compile(r"""(?:from|import)\s*['"](\.{1,2}/[^'"]+)['"]""")
 
