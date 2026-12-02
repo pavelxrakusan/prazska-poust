@@ -28,6 +28,6 @@
 
 ## Úkol B: hra (`beta/index.html`, až po fázi 6)
 1. Budovy použijí výšku z `heights.json`, pokud je > 0. Jinak zůstane dnešní odhad. Pozor na fasády podle typu, střechy (OBB) a počet pater u paneláků (`FACADE_GLSL`).
-2. Ortofoto jako nízkofrekvenční barevný podklad terénu: násobí se s CC0 detailem. Na `low` se použije 2048², jinak 4096², s plynulým náběhem jako `__terTex`. Barvy se ladí přes `tests/compare.py` (les ±8 %).
+2. Ortofoto jako nízkofrekvenční barevný podklad terénu: násobí se s CC0 detailem. Na `high` se použije 4096², jinak 2048² (rozhodnutí po revizi: GPU paměť), s plynulým náběhem jako `__terTex`. Barvy se ladí přes `tests/compare.py` (les ±8 %).
 3. Atribuce v menu.
 4. Test: výšky v mezích, žádné NaN, smoke a výkon v toleranci, snímky sídliště a Modřan.
