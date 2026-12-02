@@ -1679,7 +1679,7 @@ function crushTrees(u){
   for(var i=i0;i<=i1;i++)for(var j=j0;j<=j1;j++){var a=TGRID[i+'_'+j];if(!a)continue;
     for(var k=0;k<a.length;k++){var t=a[k];if(t.down||Math.hypot(t.x-u.x,t.z-u.z)>R)continue;t.down=1;
       var im=TREES[t.kind],m=new THREE.Matrix4(),q=new THREE.Quaternion().setFromEuler(new THREE.Euler(1.45,u.face+(Math.random()-.5)*.6,0,'YXZ'));
-      m.compose(new THREE.Vector3(t.x,H(t.x,t.z)+.4,t.z),q,new THREE.Vector3(t.s,t.s,t.s));im.setMatrixAt(t.i,m);markRange(tDirty[t.kind],t.i*16,t.i*16+16);
+      m.compose(new THREE.Vector3(t.x,H(t.x,t.z)+.4,t.z),q,new THREE.Vector3(t.s,t.s,t.s));im.setMatrixAt(t.i,m);markRange(tDirty[t.kind],t.i*16,t.i*16+16);if(t.hid)NATDIRTY=true;
       if(u.team===0||visNow(t.x,t.z))puff(t.x,H(t.x,t.z)+2,t.z,0x8a8a5a,1.2,1,2);
     }}
 }
@@ -1756,6 +1756,106 @@ function buildTrees(){
   });
   return total;
 }
+
+// ---------- stromy z glTF (Kenney Nature Kit, CC0): LOD kolem kamery (fáze 4, úkol 3) ----------
+// Dnešní instancované primitivní stromy zůstávají (daleko, na low a jako fallback). Blízké stromy kind 0/1 (do NATR m od středu pohledu, nejvýš NATCAP kusů, nejbližší první)
+// se v primitivním InstancedMesh skryjí (matice s nulovým měřítkem) a nakreslí je InstancedMesh s modelem (jedna varianta = jeden mesh, matice a instanceColor převzaté z primitiva).
+// Přepočet jen při posunu kamery o NATHYS m, při zničení stromu a po resetu světa. Bez Math.random (varianta podle hashe indexu). Barvy: koruna šedobílá × instanceColor, kmen hnědý.
+var NATV=[{f:'conifer_tall',kind:0,w:60,h:14,r:2.7},{f:'conifer_round',kind:0,w:40,h:13,r:3.2},{f:'leaf_default',kind:1,w:45,h:11,r:3.4},{f:'leaf_oak',kind:1,w:35,h:11,r:3.8},{f:'leaf_fat',kind:1,w:20,h:10,r:3.6}];
+var NATR=Q==='mid'?200:300,NATCAP=Q==='mid'?1500:2500,NATHYS=25,NATG={},NATM=[],NATSET=[],NATLX=1e9,NATLZ=1e9,NATDIRTY=true,NATOFF=null;
+window.__natGlb={};NATV.forEach(function(v){window.__natGlb[v.f]=LOWQ?'skip':'loading';});
+function natPrep(gltf,cfg){
+  var root=gltf.scene,P=[],N=[],T=[],I=[],v=new THREE.Vector3(),nm3=new THREE.Matrix3(),mnY=1e9,mxY=-1e9,mxR=0,base=0;
+  root.updateMatrixWorld(true);
+  root.traverse(function(o){
+    if(!o.isMesh||!o.geometry.attributes.position)return;
+    var g=o.geometry,pos=g.attributes.position,nor=g.attributes.normal,m0=Array.isArray(o.material)?o.material[0]:o.material,trunk=/wood|bark|trunk/i.test(m0.name||'');
+    nm3.getNormalMatrix(o.matrixWorld);
+    for(var i=0;i<pos.count;i++){
+      v.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);P.push(v.x,v.y,v.z);T.push(trunk?1:0);
+      if(v.y<mnY)mnY=v.y;if(v.y>mxY)mxY=v.y;mxR=Math.max(mxR,Math.hypot(v.x,v.z));
+      if(nor){v.fromBufferAttribute(nor,i).applyMatrix3(nm3).normalize();N.push(v.x,v.y,v.z);}else N.push(0,1,0);
+    }
+    if(g.index)for(i=0;i<g.index.count;i++)I.push(g.index.getX(i)+base);else for(i=0;i<pos.count;i++)I.push(i+base);
+    base+=pos.count;
+  });
+  if(!P.length||mxY-mnY<1e-4||mxR<1e-4)throw new Error('prázdný model');
+  var sy=cfg.h/(mxY-mnY),sx=cfg.r/mxR,n=P.length/3,C=new Float32Array(n*3),tc=new THREE.Color(0x5a4330);
+  for(var k=0;k<n;k++){
+    var y=(P[k*3+1]-mnY)*sy;P[k*3]*=sx;P[k*3+1]=y;P[k*3+2]*=sx;
+    var nx=N[k*3]/sx,ny=N[k*3+1]/sy,nz=N[k*3+2]/sx,nl=Math.hypot(nx,ny,nz)||1;N[k*3]=nx/nl;N[k*3+1]=ny/nl;N[k*3+2]=nz/nl;
+    if(T[k]){C[k*3]=tc.r;C[k*3+1]=tc.g;C[k*3+2]=tc.b;}
+    else{var sh=.74+.26*Math.min(1,y/cfg.h);C[k*3]=C[k*3+1]=C[k*3+2]=sh;}
+  }
+  var g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g2.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g2.setAttribute('color',new THREE.BufferAttribute(C,3));g2.setIndex(I);
+  return g2;
+}
+async function natLoad(){
+  if(LOWQ)return;   // na low zůstávají primitivní stromy a soubory se ani nestahují
+  var mod;
+  try{mod=await import('three/addons/loaders/GLTFLoader.js');}catch(err){console.warn('GLTFLoader se nenačetl, zůstávají primitivní stromy:',err&&err.message);NATV.forEach(function(v){window.__natGlb[v.f]='fail';});return;}
+  var loader=new mod.GLTFLoader();
+  for(var i=0;i<NATV.length;i++){
+    var cfg=NATV[i];
+    try{
+      var res=await fetch(new URL('../assets/models/nature/'+cfg.f+'.glb',location.href).href);if(!res.ok)throw new Error('HTTP '+res.status);
+      NATG[cfg.f]=natPrep(await loader.parseAsync(await res.arrayBuffer(),''),cfg);window.__natGlb[cfg.f]='ok';
+    }catch(err2){window.__natGlb[cfg.f]='fail';console.warn('glTF strom '+cfg.f+' se nenačetl, zůstávají primitivní stromy:',err2&&err2.message);}
+  }
+  treeLodInit();
+}
+function treeLodInit(){
+  if(NATM.length||!TREES[0]||!TREES[1])return;   // modely i buildTrees musí být hotové, volá se z obou míst
+  if(!NATV.every(function(v){return window.__natGlb[v.f]==='ok'||window.__natGlb[v.f]==='fail';}))return;
+  var mat=null;
+  NATV.forEach(function(cfg,vi){
+    if(!NATG[cfg.f])return;
+    if(!mat)mat=fogPatch(new THREE.MeshLambertMaterial({vertexColors:true}));
+    var im=new THREE.InstancedMesh(NATG[cfg.f],mat,NATCAP);im.count=0;im.visible=false;im.frustumCulled=false;im.castShadow=true;im.receiveShadow=false;
+    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.setColorAt(0,new THREE.Color(1,1,1));im.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    scene.add(im);NATM.push({cfg:cfg,vi:vi,im:im,n:0});
+  });
+  if(!NATM.length)return;
+  var rc=Math.ceil(NATR/TG),o=[];for(var di=-rc;di<=rc;di++)for(var dj=-rc;dj<=rc;dj++){var d=Math.hypot(di,dj);if(d<=rc+.5)o.push([di,dj,d]);}
+  o.sort(function(a,b){return a[2]-b[2];});NATOFF=o;NATDIRTY=true;
+}
+function natPick(t,kind){   // deterministická varianta podle indexu stromu
+  var h=(Math.imul(t.i+1,2654435761)>>>16)%100,list=NATM.filter(function(m){return m.cfg.kind===kind;});if(!list.length)return null;
+  var tot=0;list.forEach(function(m){tot+=m.cfg.w;});var x=h/100*tot,acc=0;
+  for(var i=0;i<list.length;i++){acc+=list[i].cfg.w;if(x<acc)return list[i];}
+  return list[list.length-1];
+}
+function treeLodRefresh(){
+  var i,t,k;
+  for(i=0;i<NATSET.length;i++){t=NATSET[i];t.hid=0;if(t.down)continue;   // padlý strom má v primitivu matici pádu, tu nepřepisovat
+    TREES[t.kind].instanceMatrix.array.set(TREE0[t.kind].subarray(t.i*16,t.i*16+16),t.i*16);markRange(tDirty[t.kind],t.i*16,t.i*16+16);}
+  NATSET=[];NATM.forEach(function(m){m.n=0;});
+  var ci=Math.floor((cam.x+HALF)/TG),cj=Math.floor((cam.z+HALF)/TG),tot=0;
+  outer:for(var oi=0;oi<NATOFF.length;oi++){
+    var a=TGRID[(ci+NATOFF[oi][0])+'_'+(cj+NATOFF[oi][1])];if(!a)continue;
+    for(k=0;k<a.length;k++){
+      t=a[k];if(t.kind>1||t.down)continue;
+      if(tot>=NATCAP)break outer;
+      var m=natPick(t,t.kind);if(!m)continue;
+      var src=TREE0[t.kind],so=t.i*16,ca=TREES[t.kind].instanceColor.array,e=m.im.instanceMatrix.array,col=m.im.instanceColor.array,q;
+      for(q=0;q<16;q++)e[m.n*16+q]=src[so+q];
+      col[m.n*3]=ca[t.i*3];col[m.n*3+1]=ca[t.i*3+1];col[m.n*3+2]=ca[t.i*3+2];
+      m.n++;tot++;
+      var pa=TREES[t.kind].instanceMatrix.array;for(q=0;q<16;q++)pa[so+q]=0;pa[so+12]=src[so+12];pa[so+13]=src[so+13];pa[so+14]=src[so+14];pa[so+15]=1;   // skryto: nulové měřítko
+      markRange(tDirty[t.kind],so,so+16);t.hid=1;NATSET.push(t);
+    }
+  }
+  NATM.forEach(function(m){m.im.count=m.n;m.im.visible=m.n>0;m.im.instanceMatrix.clearUpdateRanges();m.im.instanceMatrix.needsUpdate=true;m.im.instanceColor.clearUpdateRanges();m.im.instanceColor.needsUpdate=true;});
+  NATLX=cam.x;NATLZ=cam.z;NATDIRTY=false;
+}
+function treeLodFrame(){
+  if(!NATM.length||!NATOFF)return;
+  if(NATDIRTY||Math.hypot(cam.x-NATLX,cam.z-NATLZ)>NATHYS)treeLodRefresh();
+}
+function treeLodReset(){NATSET=[];NATLX=1e9;NATDIRTY=true;NATM.forEach(function(m){m.n=0;m.im.count=0;m.im.visible=false;});}
+window.__treeLod=function(){var per={};NATM.forEach(function(m){per[m.cfg.f]=m.n;});var s=null;for(var key in TGRID){var a=TGRID[key];for(var i=0;i<a.length;i++)if(a[i].kind===0&&!a[i].down){s=a[i];break;}if(s)break;}
+  return {meshes:NATM.length,total:NATSET.length,per:per,cap:NATCAP,sample:s&&{x:s.x,z:s.z,i:s.i},
+    refresh:function(){treeLodRefresh();},crush:function(x,z){crushTrees({x:x,z:z,r:1,team:0,face:0});}};};
 
 // ================= navigační mřížka (4 m) =================
 var CS=4,NC=1000,NAV,NAVF,DYN;
@@ -2669,7 +2769,7 @@ function corpsesUpdate(dt){
   }
 }
 function corpsesClear(){CORPSES.forEach(function(c){scene.remove(c.m);ugFree(c.m);});CORPSES=[];}
-setTimeout(ugLoad,0);
+setTimeout(ugLoad,0);setTimeout(natLoad,0);
 
 // ================= stav =================
 var ents=[],fields=[],fx=[],selection=[],nextId=1;
@@ -3919,7 +4019,7 @@ function resetWorld(){
   collapsing=[];DMGB=[];
   NAV.set(NAV0);NAVF.set(NAVF0);calcNAVV(0,0,NC-1,NC-1);
   for(var k=0;k<3;k++)if(TREES[k]){var im=TREES[k].instanceMatrix;im.array.set(TREE0[k]);im.clearUpdateRanges();im.needsUpdate=true;}
-  tDirty=[[1e9,-1],[1e9,-1],[1e9,-1]];trackReset();for(var key in TGRID)TGRID[key].forEach(function(t){t.down=0;});
+  tDirty=[[1e9,-1],[1e9,-1],[1e9,-1]];trackReset();for(var key in TGRID)TGRID[key].forEach(function(t){t.down=0;t.hid=0;});treeLodReset();
 }
 function pickBases(){
   var M2=HALF-380,need=NEN>1?3:2;
@@ -4392,7 +4492,7 @@ function frame(now){
       placing.ghost.material.color.setHex(placing.ok?0x3de6d3:0xff5a4a);
     }
   }
-  visFrame(rdt);landmarksFrame(rdt);game6Frame(rdt);flushBuildings();flushTrees();fxFrame();auFrame(rdt);
+  visFrame(rdt);landmarksFrame(rdt);game6Frame(rdt);flushBuildings();treeLodFrame();flushTrees();fxFrame();auFrame(rdt);
   renderFrame();
   drawOverlay();
   miniT+=rdt;if(miniT>.15){miniT=0;drawMini();}
@@ -5682,7 +5782,7 @@ function init(data){
   decodeHeights();carveWater();fogInit();decalInit();
   buildGroundCanvas();buildTerrainMesh();buildWater();carsInit();
   buildNav();NAV0=NAV.slice();NAVF0=NAVF.slice();
-  var nb=buildBuildings(),nt=buildTrees();
+  var nb=buildBuildings(),nt=buildTrees();treeLodInit();
   sectorInit();lampsInit();landmarksInit();TRK.mesh.material.uniforms.fogTex.value=fogTex;TRK.mesh.material.uniforms.fogHalf.value=HALF;
   buildMiniBg();
   if(BOOT.camp!=null&&CAMP){CAMPI=+BOOT.camp;menuFac=CAMP.fac;}
