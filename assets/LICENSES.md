@@ -26,3 +26,11 @@ Stáhl `tools/fetch_models.py` dne 2026-12-01 z poly.pizza (GLB, beze změn). Zd
   - `soldier`: https://poly.pizza/m/Btfn3G5Xv4 (SWAT, animace)
 - **kazuma**, `heli`: CC0 (Public Domain), https://poly.pizza/m/EQJ2MECUbx
 - **NateGazzard**, `drone`: **CC BY 3.0, nutné uvést autora** (poly.pizza: „Creative Commons Attribution“), https://poly.pizza/m/DNbUoMtG3H. Uvést ve hře v menu u zdrojů dat.
+
+## Stromy a keře (`assets/models/nature/`)
+
+Stáhl `tools/fetch_nature.py` dne 2026-12-02 z oficiálního zipu **Kenney Nature Kit 2.1** (29. 4. 2020), https://kenney.nl/assets/nature-kit.
+
+- Autor: **Kenney** (https://www.kenney.nl), licence **CC0 1.0** (Public Domain), https://creativecommons.org/publicdomain/zero/1.0/. Uvedení autora není povinné, ve hře ho stejně uvádíme.
+- Vybráno 8 modelů (formát GLB z kitu, `Models/GLTF format/`): `leaf_oak` (tree_oak), `leaf_default` (tree_default), `leaf_fat` (tree_fat), `conifer_tall` (tree_pineTallC), `conifer_round` (tree_pineRoundD), `bush_large` (plant_bushLarge), `bush_small` (plant_bush), `dead_thin` (tree_thin).
+- Úpravy: beze změn kromě `dead_thin`, kde jsou odebrány listy (materiál `leafsGreen`) a GLB přebalen jen s použitými daty. Zdroj, sha256 originálu i výsledku, trojúhelníky a materiály každého modelu jsou v `assets/models/nature/MANIFEST.json`.
