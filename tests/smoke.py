@@ -31,7 +31,7 @@ EXTRA = ("window.__game={get HERO(){return HERO;},heroXP:function(t,v){heroXP(t,
          "treeLearn:treeLearn,heroGear:heroGear,get HMOD(){return HMOD;},damage:damage,"
          "toggleTree:toggleTree,heroCast:heroCast,get time(){return time;},heroAISpend:heroAISpend,"
          "get CAMP(){return CAMP;},get CAMPI(){return CAMPI;},endGame:endGame,campStart:campStart,"
-         "get AU(){return AU;},get paused(){return paused},set paused(v){paused=v},")
+         "fire:fire,corpsesUpdate:typeof corpsesUpdate==='function'?corpsesUpdate:null,get CORPSES(){return typeof CORPSES!=='undefined'?CORPSES:null;},get AU(){return AU;},get paused(){return paused},set paused(v){paused=v},")
 
 def build_test_copy():
     s = open(os.path.join(ROOT, PAGE), encoding='utf-8').read()

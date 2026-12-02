@@ -9,6 +9,7 @@ Kontroly:
   2. jednotka vzniklá před dokončením načítání (soubor je zdržený) se po načtení přepne na glTF model se zachovanou pozicí a rotací;
   3. fallback: soubory vrací 404, hra běží dál s procedurálním modelem, v konzoli je jen console.warn (žádné console.error kromě
      samotného 404 prohlížeče).
+  4. pěchota (soldier, rocket, hero): 1 skinned mesh, vlastní AnimationMixer na jednotku, sdílené klipy, Idle_Gun/Walk/Run/střelba/Death podle chování, mrtvola zmizí, fallback na procedurální nohy.
 Snímek tanku: tests/out/beta/model_tank.png.
 """
 import os, sys, time
@@ -21,6 +22,7 @@ from playwright.sync_api import sync_playwright
 
 errs = []
 TYPES = ['tank', 'htank', 'scout', 'raider', 'harv', 'arty', 'aav', 'heli', 'drone']
+INF = ['soldier', 'rocket', 'hero']   # pěchota: skinned mesh + AnimationMixer (úkol 3)
 AIR = ('heli', 'drone')   # letecké: rotory (spin; heli i spin2, dron spinMore = 3 další), bez věže, bez vraku
 
 
@@ -59,7 +61,7 @@ def run():
         # 1) normální načtení
         pg = new_page(ctx, serve)
         start_battle(pg)
-        wait_js(pg, "Object.values(window.__unitGlb).length===%d&&Object.values(window.__unitGlb).every(v=>v==='ok')" % len(TYPES), 120)
+        wait_js(pg, "Object.values(window.__unitGlb).length===%d&&Object.values(window.__unitGlb).every(v=>v==='ok')" % (len(TYPES) + len(INF)), 120)
         r = pg.evaluate("""(types)=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq');
           const a=g.spawn('tank',0,hq.x+40,hq.z+40),en=g.spawn('tank',1,hq.x+75,hq.z+50),h=g.spawn('htank',0,hq.x+60,hq.z+40);
           g.cam.x=a.x;g.cam.z=a.z+10;g.cam.dist=70;
@@ -101,6 +103,47 @@ def run():
         wr = pg.evaluate("""([ids])=>{const g=window.__game;const res=[];ids.forEach(i=>{const a=g.ents.find(e=>e.id===i);if(!a){res.push(false);return;}g.damage(a,1e6,null);});g.step(0.1,5);
           ids.forEach(i=>{const a=g.ents.find(e=>e.id===i);res.push(!a||a.dead)});return res;}""", [[r['id']] + [d['id'] for d in r['per'].values()] + [d['id1'] for d in r['per'].values()]])
         print('vraky glTF vozidel, zničeno:', all(wr), len(wr)); ok &= all(wr)
+        # pěchota (skinned, mixer): načtení, 1 skinned mesh, barva týmu, sdílené klipy, Walk/Run podle rychlosti, střelba po fire, Death po kill
+        inf = pg.evaluate("""(types)=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq'),res={};
+          types.forEach((t,i)=>{
+            const a=g.spawn(t,0,hq.x-90+i*8,hq.z-90),b=g.spawn(t,1,hq.x-90+i*8,hq.z-400);
+            const sk=[];a.mesh.traverse(o=>{if(o.isSkinnedMesh)sk.push(o)});
+            const col=m=>{let s=0;m.traverse(o=>{if(o.isMesh&&o.geometry.attributes.color)s+=o.geometry.attributes.color.array.reduce((x,y)=>x+y,0)});return s};
+            const an=a.mesh.userData.anim,bn=b.mesh.userData.anim;
+            res[t]={glb:!!a.mesh.userData.glb&&!!b.mesh.userData.glb,mixer:!!an&&!!bn&&an.mixer!==bn.mixer,skinned:sk.length,indexed:sk.every(o=>!!o.geometry.index),team:Math.abs(col(a.mesh)-col(b.mesh))>1e-3,
+              shared:!!an&&an.clips===bn.clips&&an.clips.Run===bn.clips.Run&&an.act!==bn.act,cur0:an&&an.cur,tris:window.__ugInfo(t).tris,legL:!!a.mesh.userData.legL,id:a.id,idb:b.id};
+            g.damage(b,1e9,null);});
+          return res;}""", INF)
+        print('pěchota:', inf)
+        for t, d in inf.items():
+            good = d['glb'] and d['mixer'] and d['skinned'] == 1 and d['indexed'] and d['team'] and d['shared'] and d['cur0'] == 'Idle_Gun' and d['tris'] <= 8200 and not d['legL']
+            print('  %-8s glb=%s mixer=%s skinned=%s indexed=%s tým=%s sdílené klipy=%s start=%s tris=%d %s' % (t, d['glb'], d['mixer'], d['skinned'], d['indexed'], d['team'], d['shared'], d['cur0'], d['tris'], 'OK' if good else 'SELHALO'))
+            ok &= good
+        # animace podle chování: stání -> Walk (pomalu) -> Run (rychle) -> střelba po fire -> stání -> Death po kill (mrtvola leží a po čase zmizí)
+        an = pg.evaluate("""(ids)=>{const g=window.__game,res={};
+          Object.keys(ids).forEach(t=>{
+            const a=g.ents.find(e=>e.id===ids[t]);
+            const r={};g.cam.x=a.x;g.cam.z=a.z;g.cam.dist=60;a.wantFace=null;
+            const cur=()=>a.mesh.userData.anim.cur,mv=d=>{for(let k=0;k<6;k++){a.x+=d;g.step(0.1,1);}};
+            g.step(0.1,3);r.idle=cur();
+            mv(0.2);r.walk=cur();mv(0.7);r.run=cur();
+            g.step(0.1,5);r.stop=cur();
+            const en=g.spawn('harv',1,a.x+25,a.z);en.hp=en.maxhp=1e9;en.mesh.visible=true;a.target=null;
+            g.fire(a,en);g.step(0.1,1);r.shoot=cur();
+            g.damage(en,1e9,null);g.step(0.1,8);r.after=cur();
+            g.damage(a,1e9,null);
+            r.death=a.mesh.userData.anim.cur;r.corpse=g.CORPSES.some(c=>c.m===a.mesh);r.inScene=!!a.mesh.parent;
+            g.corpsesUpdate(0.3);g.corpsesUpdate(0.3);r.clipTime=a.mesh.userData.anim.cp.time;
+            for(let k=0;k<8;k++)g.corpsesUpdate(2);
+            r.gone=!a.mesh.parent&&!g.CORPSES.some(c=>c.m===a.mesh);
+            res[t]=r;});
+          return res;}""", {t: d['id'] for t, d in inf.items()})
+        print('animace pěchoty:', an)
+        for t, q in an.items():
+            good = (q['idle'] == 'Idle_Gun' and q['walk'] == 'Walk' and q['run'] == 'Run' and q['stop'] == 'Idle_Gun' and q['shoot'] in ('Idle_Gun_Shoot', 'Gun_Shoot', 'Run_Shoot')
+                    and q['after'] == 'Idle_Gun' and q['death'] == 'Death' and q['corpse'] and q['inScene'] and q['clipTime'] > .3 and q['gone'])
+            print('  %-8s %s' % (t, 'OK' if good else 'SELHALO'))
+            ok &= good
         pg.close()
 
         # 2) přepnutí jednotky vzniklé před načtením: požadavky na .glb se podrží, dokud test nespawnuje tank
@@ -138,6 +181,9 @@ def run():
           return {glb:!!a.mesh.userData.glb,head:!!a.mesh.userData.head,state:window.__unitGlb};}""")
         print('fallback 404:', r, 'varování:', [w[:90] for w in warns if 'glTF' in w])
         ok &= (not r['glb']) and r['head'] and r['state']['tank'] == 'fail' and any('glTF' in w for w in warns)
+        r = pg.evaluate("()=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq');const a=g.spawn('soldier',0,hq.x+30,hq.z+30);const h=g.spawn('hero',0,hq.x+34,hq.z+30);g.step(0.1,10);return {leg:!!a.mesh.userData.legL,anim:!!a.mesh.userData.anim,hleg:!!h.mesh.userData.legL,st:window.__unitGlb.soldier+'/'+window.__unitGlb.hero}}")
+        print('fallback pěchoty:', r)
+        ok &= r['leg'] and not r['anim'] and r['hleg'] and r['st'] == 'fail/fail'
         pg.close()
         b.close()
     print('chyby v konzoli:', errs[:5]); ok &= not errs

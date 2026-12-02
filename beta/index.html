@@ -2267,11 +2267,23 @@ var UNITGLB={
     p.C('head',.05,.05,1.0,0,1.5,-.6,C_.dark,{},4);p.C('head',.9,.1,.12,0,2.05,-.6,0x8a8c8d,{rx:-1.1},10);
     p.node('rack',0,.95,.3,'head',[-.55,0,0]);
     [-1,1].forEach(function(s){p.B('rack',.55,.55,2.2,s*.9,0,0,k);p.C('rack',.15,.15,.06,s*.9,0,1.13,C_.dark,{rx:Math.PI/2},6);p.K('rack',.13,.3,s*.9,0,1.3,C_.white,{rx:Math.PI/2},6);});
+  }},
+  // pěchota: skinned (skeletální animace), jeden soubor soldier.glb. skinned=true: ugPrepSkin/ugSkinModel, h = výška v metrech, rotY = otočení tak, aby předek mířil na +z,
+  // team = materiály, které se přebarví na TC[team], uni = barvy uniformy (Swat, Swat_Black) podle varianty (frakce velitele), extra(p,k,varianta) = doplňky z primitiv
+  // v metrech hotového modelu a v pozici Idle_Gun; uzel 'root' = kost rootBone, ostatní uzly se jmenují podle kosti ('Head', 'Hips'…) a drží se jí pevně.
+  soldier:{file:'soldier.glb',skinned:true,h:1.78,rotY:0,rootBone:'Chest',team:['Swat'],extra:function(p){p.B('root',.05,.09,.7,-.1,1.26,.42,C_.dark);p.B('root',.045,.16,.06,-.1,1.16,.48,C_.dark,{rx:.2});p.B('root',.05,.11,.22,-.1,1.26,.02,0x4a3a28);p.C('root',.016,.016,.28,-.1,1.28,.88,C_.dark,{rx:Math.PI/2},6);p.B('root',.03,.05,.12,-.1,1.33,.4,C_.dark);}},   // puška u pravé ruky (SWAT drží ruce dole, v Idle_Gun zbraň není), x < 0 = pravá strana
+  rocket:{file:'soldier.glb',skinned:true,h:1.78,rotY:0,rootBone:'Chest',team:['Swat'],extra:function(p){p.C('root',.065,.065,1.15,-.2,1.5,.12,0x55603e,{rx:Math.PI/2},10);p.K('root',.1,.32,-.2,1.5,.86,0x3c4430,{rx:Math.PI/2},10);p.C('root',.07,.07,.12,-.2,1.5,-.46,C_.dark,{rx:Math.PI/2},10);p.B('root',.04,.14,.05,-.2,1.38,.25,C_.dark);p.B('root',.08,.06,.1,-.2,1.6,0,C_.dark);p.B('root',.3,.4,.18,0,1.32,-.24,0x5a4a36);}},   // raketomet na pravém rameni + batoh
+  hero:{file:'soldier.glb',skinned:true,h:1.86,rotY:0,rootBone:'Chest',team:[],variants:['pra','poust','syn'],uni:{pra:[0x5a6244,0x2a2116],poust:[0xb08a52,0x6b5a40],syn:[0x23232a,0x111114]},extra:function(p,k,vr){
+    p.node('Head',0,0,0);p.node('Hips',0,0,0);
+    p.B('root',.2,.3,.1,.08,1.3,-.2,0x2a2f26);p.C('root',.012,.012,1.1,.14,1.75,-.22,C_.dark,{},4);p.B('root',.22,.14,.02,.25,2.05,-.22,k);   // vysílačka na zádech s anténou a týmovým praporkem (všechny frakce)
+    if(vr==='pra'){p.B('root',.14,.05,.16,-.19,1.42,.08,0xd9b44a,{rz:-.3});p.B('root',.14,.05,.16,.19,1.42,.08,0xd9b44a,{rz:.3});p.B('Hips',.46,.07,.3,0,1.0,0,0x2a2116);p.B('Hips',.1,.07,.04,0,1.0,.17,0xd9b44a);p.S('Head',.17,0,1.79,-.02,0x7a1d1d,{sy:.35});}   // poručík: zlaté nárameníky, opasek, rudý baret
+    else if(vr==='poust'){p.B('root',.5,.95,.06,0,1.1,-.27,0xc9a46a);p.B('root',.5,.1,.3,0,1.55,0,k);p.S('Head',.17,0,1.76,-.07,0xc9a46a,{sy:1,sz:1.1});p.B('Head',.2,.05,.03,0,1.72,.12,0x2a2a2a);p.B('Head',.05,.04,.03,-.045,1.72,.13,0x3de6d3,{glow:1});p.B('Head',.05,.04,.03,.045,1.72,.13,0x3de6d3,{glow:1});}   // vůdkyně klanu: plášť, šátek v barvě týmu, kapuce, brýle
+    else{p.B('root',.05,.34,.02,0,1.3,.15,k);p.B('Head',.2,.05,.03,0,1.72,.12,0x050505);p.B('Hips',.46,.07,.3,0,1.0,0,0x050505);}   // šéf syndikátu: kravata v barvě týmu, tmavé brýle
   }}
 };
-var UGT={},UGC={},UGF={};
+var UGT={},UGC={},UGF={},UGSU=null,CORPSES=[],UGSEQ=7;   // UGSU = SkeletonUtils (dynamický import), CORPSES = padlí vojáci, kteří dohrávají Death
 window.__unitGlb={};for(var _ut in UNITGLB)window.__unitGlb[_ut]='loading';   // všechny typy hned na „loading“: smoke čeká, až žádný nezbude
-window.__ugInfo=function(t){var T=UGT[t];if(!T)return null;var tr=0;T.parts.forEach(function(q){tr+=(q.idx?q.idx.length:q.n)/3;});return {dims:T.dims,piv:T.piv,scale:T.scale,parts:T.parts.length,tris:Math.round(tr)};};   // ladění/testy
+window.__ugInfo=function(t){var T=UGT[t];if(!T)return null;if(T.skin)return {dims:T.dims,piv:[0,0,0],scale:T.s,parts:1,tris:T.tris};var tr=0;T.parts.forEach(function(q){tr+=(q.idx?q.idx.length:q.n)/3;});return {dims:T.dims,piv:T.piv,scale:T.scale,parts:T.parts.length,tris:Math.round(tr)};};   // ladění/testy
 // GLB -> {buf: GLB bez textur, tex: {jméno materiálu: {w,h,d}}}; textury dekóduje sám (createImageBitmap), aby GLTFLoader nesahal na blob: URL
 async function ugFetch(url){
   var res=await fetch(url);if(!res.ok)throw new Error('HTTP '+res.status);
@@ -2389,6 +2401,7 @@ function ugGeo(parts,grp,team,piv){
   g.computeBoundingSphere();return g;
 }
 function ugModel(type,team){
+  if(UGT[type].skin)return ugSkinModel(type,team);
   var key=type+'_'+team,c=UGC[key],T=UGT[type];
   if(!c){c=UGC[key]={};T.groups.forEach(function(g){c[g]=ugGeo(T.parts,g,team,T.pivs[g]||[0,0,0]);});}   // geometrie jsou sdílené mezi všemi jednotkami typu a týmu
   var root=new THREE.Group(),m;
@@ -2412,6 +2425,7 @@ function ugSwap(type){   // jednotky vzniklé před načtením přepnout na glTF
     var o=e.mesh,g=ugModel(type,e.team);
     g.position.copy(o.position);g.rotation.copy(o.rotation);g.scale.copy(o.scale);g.visible=o.visible;
     if(o.userData.head&&g.userData.head)g.userData.head.rotation.y=o.userData.head.rotation.y;
+    if(e.hero)o.children.slice().forEach(function(ch){if(ch.isSprite||(ch.isMesh&&ch.geometry.type==='RingGeometry'))g.add(ch);});   // hvězda a prstenec velitele (heroDeco) patří k jednotce, ne k modelu
     scene.remove(o);scene.add(g);e.mesh=g;
   }
 }
@@ -2420,12 +2434,15 @@ async function ugLoad(){
   try{mod=await import('three/addons/loaders/GLTFLoader.js');}catch(err){console.warn('GLTFLoader se nenačetl, zůstávají procedurální modely:',err&&err.message);for(var t in UNITGLB)window.__unitGlb[t]='fail';return;}
   try{
   var loader=new mod.GLTFLoader();
+  try{UGSU=await import('three/addons/utils/SkeletonUtils.js');}catch(err2){console.warn('SkeletonUtils se nenačetl, pěchota zůstává procedurální:',err2&&err2.message);}
   for(var type in UNITGLB){
     var cfg=UNITGLB[type];
     try{
+      if(cfg.skinned&&!UGSU)throw new Error('SkeletonUtils chybí');
       if(!UGF[cfg.file])UGF[cfg.file]=(async function(f){var d=await ugFetch(new URL('../assets/models/'+f,location.href).href);return {gltf:await loader.parseAsync(d.buf,''),tex:d.tex};})(cfg.file);   // jeden soubor = jedno načtení (scout/raider, truck/harv/arty/aav)
       var gf=await UGF[cfg.file];
-      ugPrep(type,cfg,gf.gltf,gf.tex);window.__unitGlb[type]='ok';ugSwap(type);
+      if(cfg.skinned)ugPrepSkin(type,cfg,gf.gltf);else ugPrep(type,cfg,gf.gltf,gf.tex);
+      window.__unitGlb[type]='ok';ugSwap(type);
     }catch(err){window.__unitGlb[type]='fail';console.warn('glTF model '+type+' se nenačetl, zůstává procedurální:',err&&err.message);}
   }
   }finally{
@@ -2433,6 +2450,139 @@ async function ugLoad(){
     for(var t2 in UNITGLB)if(window.__unitGlb[t2]==='loading')window.__unitGlb[t2]='fail';
   }
 }
+
+// ---------- glTF pěchota se skeletální animací (fáze 3, úkol 3) ----------
+// soldier.glb má 4 skinned meshe (nohy, boty, tělo, hlava) po 2–3 materiálech a 62 kostí. ugPrepSkin je slije do JEDNÉ indexované geometrie (barvy materiálů do vrcholů,
+// UMAT jako u ostatních jednotek, tedy 1 draw call na postavu a 1 ve stínu), doplňky z primitiv (puška, raketomet, plášť, anténa) se do ní přidají s váhou 1 na kost (drží se jí
+// pevně) a jejich pozice je zadaná v pozici Idle_Gun. Klipy (AnimationClip) a šablona skeletu jsou jednou na typ, každá jednotka má SkeletonUtils.clone šablony a vlastní AnimationMixer.
+// Mixer se neaktualizuje ve mlze války ani daleko od kamery a vzdálené jednotky jedou s nižší frekvencí (ugAnimTick). Při smrti hraje Death a mrtvola chvíli leží (CORPSES).
+function ugPrepSkin(type,cfg,gltf){
+  var src=gltf.scene,sm=[],i,k;
+  src.updateMatrixWorld(true);
+  src.traverse(function(o){if(o.isSkinnedMesh&&o.geometry.attributes.skinIndex)sm.push(o);});
+  if(!sm.length)throw new Error('model bez skinned meshe');
+  var sig=sm[0].skeleton.bones.map(function(b){return b.name;}).join();
+  sm.forEach(function(o){if(o.skeleton.bones.map(function(b){return b.name;}).join()!==sig)throw new Error('meshe mají různé skelety');});
+  var tpl=UGSU.clone(src),host=null,drop=[];
+  tpl.traverse(function(o){if(o.isSkinnedMesh){if(!host)host=o;else drop.push(o);}});
+  drop.forEach(function(o){o.parent.remove(o);});
+  var n=0;sm.forEach(function(o){n+=o.geometry.attributes.position.count;});
+  var P=new Float32Array(n*3),N=new Float32Array(n*3),SI=new Uint16Array(n*4),SW=new Float32Array(n*4),KD=new Uint8Array(n),LT=new Float32Array(n*3),IX=[],vo=0;
+  sm.forEach(function(o){
+    var g=o.geometry,pa=g.attributes.position,na=g.attributes.normal,ia=g.attributes.skinIndex,wa=g.attributes.skinWeight,mt=Array.isArray(o.material)?o.material[0]:o.material,col=mt.color.clone();
+    if(cfg.remap&&cfg.remap[mt.name]!==undefined)col.setHex(cfg.remap[mt.name]);
+    var kd=cfg.team.indexOf(mt.name)>=0?4:(mt.name==='Swat'?2:(mt.name==='Swat_Black'?3:0));   // 4 = uniforma v barvě týmu (ztlumená), 2/3 = uniforma velitele podle frakce, 1 = týmový doplněk
+    for(i=0;i<pa.count;i++){
+      var o3=(vo+i)*3,o4=(vo+i)*4;
+      P[o3]=pa.getX(i);P[o3+1]=pa.getY(i);P[o3+2]=pa.getZ(i);N[o3]=na.getX(i);N[o3+1]=na.getY(i);N[o3+2]=na.getZ(i);
+      SI[o4]=ia.getX(i);SI[o4+1]=ia.getY(i);SI[o4+2]=ia.getZ(i);SI[o4+3]=ia.getW(i);SW[o4]=wa.getX(i);SW[o4+1]=wa.getY(i);SW[o4+2]=wa.getZ(i);SW[o4+3]=wa.getW(i);
+      KD[vo+i]=kd;LT[o3]=col.r;LT[o3+1]=col.g;LT[o3+2]=col.b;
+    }
+    if(g.index){for(i=0;i<g.index.count;i++)IX.push(vo+g.index.getX(i));}else for(i=0;i<pa.count;i++)IX.push(vo+i);
+    vo+=pa.count;
+  });
+  // výška v bind póze -> měřítko a posun nohou na y = 0
+  var v=new THREE.Vector3(),mnY=1e9,mxY=-1e9,mnX=1e9,mxX=-1e9,mnZ=1e9,mxZ=-1e9;
+  for(i=0;i<n;i++){v.set(P[i*3],P[i*3+1],P[i*3+2]).applyMatrix4(host.matrixWorld);if(v.y<mnY)mnY=v.y;if(v.y>mxY)mxY=v.y;if(v.x<mnX)mnX=v.x;if(v.x>mxX)mxX=v.x;if(v.z<mnZ)mnZ=v.z;if(v.z>mxZ)mxZ=v.z;}
+  var s=cfg.h/(mxY-mnY),y0=-mnY*s;
+  var clips={};gltf.animations.forEach(function(c){var nm=c.name.replace(/^.*\|/,'');if(UGANIM.indexOf(nm)>=0){   // odlehčené klipy: stopy škálování, které se od 1 nijak neliší, se zahodí (míň stop = levnější mixer); pozice kostí zůstávají (nohy je potřebují)
+    clips[nm]=new THREE.AnimationClip(nm,c.duration,c.tracks.filter(function(tr){if(!/\.scale$/.test(tr.name))return true;for(var q=0;q<tr.values.length;q++)if(Math.abs(tr.values[q]-1)>.02)return true;return false;}));}});
+  UGANIM.forEach(function(nm){if(!clips[nm])throw new Error('chybí klip '+nm);});
+  tpl.scale.setScalar(s);tpl.rotation.y=cfg.rotY;tpl.position.y=y0;tpl.updateMatrixWorld(true);
+  // pozice Idle_Gun: z ní se počítají doplňky
+  var mx=new THREE.AnimationMixer(tpl);mx.clipAction(clips.Idle_Gun).play();mx.update(0);tpl.updateMatrixWorld(true);
+  var vars={},V=cfg.variants||[''],bones=host.skeleton.bones;
+  V.forEach(function(vr){
+    var p=new PB(),xP=[],xN=[],xS=[],xW=[],xK=[],xL=[],tri=0;
+    if(cfg.extra)cfg.extra(p,UGTEAM,vr);
+    for(var nd in p.n){
+      var bn=nd==='root'?cfg.rootBone:nd,bi=-1;
+      for(i=0;i<bones.length;i++)if(bones[i].name===bn){bi=i;break;}
+      if(bi<0){console.error('ugPrepSkin: kost '+bn+' neexistuje');continue;}
+      var B=bones[bi].matrixWorld,Mx=host.bindMatrix.clone().invert().multiply(host.skeleton.boneInverses[bi].clone().invert()).multiply(B.clone().invert()),nm=new THREE.Matrix3().getNormalMatrix(Mx);   // authorované (m, póza) -> souřadnice geometrie v bind póze
+      p.n[nd].s.concat(p.n[nd].g).forEach(function(it){
+        var g=it.g,pa=g.attributes.position,na=g.attributes.normal,c=new THREE.Color(it.c),tm=it.c===UGTEAM;
+        for(var q=0;q<pa.count;q++){
+          v.set(pa.getX(q),pa.getY(q),pa.getZ(q)).applyMatrix4(Mx);xP.push(v.x,v.y,v.z);v.set(na.getX(q),na.getY(q),na.getZ(q)).applyMatrix3(nm).normalize();xN.push(v.x,v.y,v.z);
+          xS.push(bi,0,0,0);xW.push(1,0,0,0);xK.push(tm?1:0);xL.push(c.r,c.g,c.b);
+        }
+      });
+    }
+    var nx=xK.length,nt=n+nx,pp=new Float32Array(nt*3),nn=new Float32Array(nt*3),ss=new Uint16Array(nt*4),ww=new Float32Array(nt*4),kk=new Uint8Array(nt),ll=new Float32Array(nt*3),ix=nt>65535?new Uint32Array(IX.length+nx):new Uint16Array(IX.length+nx);
+    pp.set(P);nn.set(N);ss.set(SI);ww.set(SW);kk.set(KD);ll.set(LT);ix.set(IX);
+    pp.set(xP,n*3);nn.set(xN,n*3);ss.set(xS,n*4);ww.set(xW,n*4);kk.set(xK,n);ll.set(xL,n*3);
+    for(i=0;i<nx;i++)ix[IX.length+i]=n+i;
+    vars[vr]={P:pp,N:nn,SI:ss,SW:ww,KD:kk,LT:ll,IX:ix,n:nt,A:null};
+    tri=ix.length/3;vars[vr].tris=tri;
+  });
+  // obalka pro frustum culling (jednou na šablonu, klony ji zdědí)
+  var vr0=V[0];host.geometry=ugSkinGeo({vars:vars,uni:cfg.uni},0,vr0);host.computeBoundingBox();host.computeBoundingSphere();host.boundingSphere.radius*=1.3;host.boundingBox.expandByScalar(.12/s);
+  mx.stopAllAction();mx.uncacheRoot(tpl);
+  UGT[type]={skin:true,tpl:tpl,clips:clips,s:s,y0:y0,rotY:cfg.rotY,vars:vars,uni:cfg.uni,parts:[],groups:[],pivs:{},piv:[0,0,0],dims:[(mxX-mnX)*s,cfg.h,(mxZ-mnZ)*s],tris:vars[vr0].tris};
+}
+var UGANIM=['Idle_Gun','Walk','Run','Run_Shoot','Idle_Gun_Shoot','Death'];
+function ugSkinGeo(T,team,vr){   // sdílené atributy (poloha, normály, skin) + barvy podle týmu a varianty (uniforma velitele podle frakce)
+  var V=T.vars[vr];
+  if(!V.A)V.A={position:new THREE.BufferAttribute(V.P,3),normal:new THREE.BufferAttribute(V.N,3),skinIndex:new THREE.BufferAttribute(V.SI,4),skinWeight:new THREE.BufferAttribute(V.SW,4),index:new THREE.BufferAttribute(V.IX,1)};
+  var C=new Float32Array(V.n*3),col=new THREE.Color(),u=T.uni&&T.uni[vr];
+  for(var i=0;i<V.n;i++){
+    var kd=V.KD[i];
+    if(kd===1)col.setHex(TC[team]);else if(kd===4)col.setHex(TC[team]).multiplyScalar(.8);else if(kd===2)col.setHex(u?u[0]:TC[team]);else if(kd===3&&u)col.setHex(u[1]);else col.setRGB(V.LT[i*3],V.LT[i*3+1],V.LT[i*3+2]);
+    C[i*3]=col.r;C[i*3+1]=col.g;C[i*3+2]=col.b;
+  }
+  var g=new THREE.BufferGeometry();g.setAttribute('position',V.A.position);g.setAttribute('normal',V.A.normal);g.setAttribute('skinIndex',V.A.skinIndex);g.setAttribute('skinWeight',V.A.skinWeight);g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setIndex(V.A.index);
+  return g;
+}
+function ugSkinModel(type,team){
+  var T=UGT[type],vr=type==='hero'?FACT[team]:'';if(!T.vars[vr])vr=Object.keys(T.vars)[0];
+  var key=type+'_'+team+'_'+vr,geo=UGC[key]||(UGC[key]=ugSkinGeo(T,team,vr));
+  var sc=UGSU.clone(T.tpl),host=null;sc.traverse(function(o){if(o.isSkinnedMesh)host=o;});
+  host.geometry=geo;host.material=UMAT;host.castShadow=true;host.receiveShadow=true;
+  var root=new THREE.Group(),mixer=new THREE.AnimationMixer(sc);root.add(sc);
+  var an={mixer:mixer,root:sc,clips:T.clips,act:{},cp:null,cur:'',skel:host.skeleton,acc:0};
+  root.userData.anim=an;root.userData.glb=true;
+  ugAnimSet(an,'Idle_Gun',1);an.cp.time=((UGSEQ=(Math.imul(UGSEQ,1103515245)+12345)>>>0)/4294967296)*an.cp.getClip().duration;mixer.update(0);   // jednotky neběží synchronně
+  return root;
+}
+function ugAnimSet(an,name,ts){
+  if(an.cur!==name){
+    var a=an.act[name];if(!a){var cl=an.clips[name];if(!cl)return;a=an.act[name]=an.mixer.clipAction(cl);if(name==='Death'){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;}}
+    a.reset();a.setEffectiveWeight(1);a.play();
+    if(an.cp)an.cp.crossFadeTo(a,name==='Death'?.08:.18,false);
+    an.cp=a;an.cur=name;
+  }
+  if(ts&&an.cp.timeScale!==ts)an.cp.timeScale=ts;
+}
+// stav animace podle pohybu a střelby; mixer jen u viditelných jednotek poblíž kamery (jinak by 80 vojáků stálo CPU), vzdálené s nižší frekvencí
+function ugAnimTick(a,an,mv,dt){
+  if(!a.mesh.visible)return;
+  var dx=a.x-cam.x,dz=a.z-cam.z,d2=dx*dx+dz*dz,R=cam.dist*1.7+150;
+  if(d2>R*R)return;
+  var spd=dt>0?mv/dt:0,shooting=time-(a.shootT===undefined?-9:a.shootT)<.45,nm,ts=1;
+  if(spd>.8){if(shooting)nm='Run_Shoot';else if(spd<3.2){nm='Walk';ts=Math.min(1.8,Math.max(.6,spd/1.5));}else{nm='Run';ts=Math.min(1.8,Math.max(.7,spd/5));}}
+  else nm=shooting?'Idle_Gun_Shoot':'Idle_Gun';
+  ugAnimSet(an,nm,ts);
+  var nr=cam.dist*.7+60,iv=d2<nr*nr?.03:(d2<(nr*1.6)*(nr*1.6)?.06:.12);   // blízko ~30 Hz, dál 16 Hz, daleko 8 Hz (soldáti jsou malí)
+  if(LOWQ)iv*=2;
+  an.acc+=dt;if(an.acc>=iv){an.mixer.update(Math.min(an.acc,.25));an.acc=0;}
+}
+function ugFree(m){var an=m&&m.userData&&m.userData.anim;if(an){an.mixer.stopAllAction();an.mixer.uncacheRoot(an.root);an.skel.dispose();}}   // kostní textura skeletu a mixer padlé/odstraněné jednotky
+function corpseAdd(e){   // padlý voják: dohraje Death, chvíli leží, zapadne do země a zmizí
+  var m=e.mesh,an=m.userData.anim;
+  m.children.forEach(function(c){if(c!==an.root)c.visible=false;});   // hvězda a prstenec velitele
+  ugAnimSet(an,'Death',1);an.mixer.update(0);
+  CORPSES.push({m:m,an:an,t:0,y:m.position.y,life:9+((UGSEQ=(Math.imul(UGSEQ,1103515245)+12345)>>>0)/4294967296)*3});   // vlastní PRNG: vizuální náhoda nesmí posouvat Math.random (semínko simulace)
+  if(CORPSES.length>30){var o=CORPSES.shift();scene.remove(o.m);ugFree(o.m);}
+}
+function corpsesUpdate(dt){
+  for(var i=CORPSES.length-1;i>=0;i--){
+    var c=CORPSES[i];c.t+=dt;
+    if(c.t>c.life){scene.remove(c.m);ugFree(c.m);CORPSES.splice(i,1);continue;}
+    if(c.t<2.5)c.an.mixer.update(dt);   // Death je ~1 s, poslední snímek zůstává (clampWhenFinished)
+    if(c.t>c.life-2)c.m.position.y=c.y-(c.t-(c.life-2))*.5*c.m.scale.y;
+  }
+}
+function corpsesClear(){CORPSES.forEach(function(c){scene.remove(c.m);ugFree(c.m);});CORPSES=[];}
 setTimeout(ugLoad,0);
 
 // ================= stav =================
@@ -2532,7 +2682,8 @@ function damage(e,amt,src){
 }
 function kill(e){
   if(e.dead)return;
-  e.dead=true;scene.remove(e.mesh);
+  e.dead=true;
+  if(e.mesh.userData.anim&&!e.b&&(e.team===0||visNow(e.x,e.z)))corpseAdd(e);else{scene.remove(e.mesh);ugFree(e.mesh);}   // glTF pěchota zůstane ležet (Death), ostatní zmizí hned
   if(e.b)markDyn(e,-1);
   var i=selection.indexOf(e);if(i>=0){selection.splice(i,1);refreshPanel();}
   if(e.b){for(var k=0;k<7;k++)boom(e.x+(Math.random()-.5)*e.r*1.4,e.z+(Math.random()-.5)*e.r*1.4,3+Math.random()*8,e.r*.6,0xff7a2a);}
@@ -2568,7 +2719,7 @@ function updateShots(dt){
   }
 }
 function fire(u,t){
-  flash(u,t);auShot(u,u.def.wpn);
+  u.shootT=time;flash(u,t);auShot(u,u.def.wpn);
   var w=u.def.wpn,y=u.b?(u.type==='mg'?4.4:6):(u.def.veh?2.7:1.3);
   if(w==='rocket'||w==='aa'){launch(u,t,w);return;}
   if(w==='hrocket'){launch(u,t,w);launch(u,t,w,.12);return;}
@@ -2954,6 +3105,7 @@ function update(dt){
     if(a.def.veh&&!a.def.air&&mv>0){a.trk=(a.trk||0)+mv;if(a.trk>1.7){a.trk=0;if(a.team===0||visNow(a.x,a.z))trackMark(a);}}
     if(a.def.veh&&!a.def.air&&mv>dt*1.3&&(a.team===0||visNow(a.x,a.z))){a.dust=(a.dust||0)-dt;if(a.dust<=0){a.dust=.07+Math.random()*.05;dustPuff(a.x-Math.sin(a.face)*a.r*.9,H(a.x,a.z)+.6,a.z-Math.cos(a.face)*a.r*.9,Math.min(2.2,a.r*.5+.5));}}
     if(ud.legL){if(mv>.002){a.walk=(a.walk||0)+mv*3.4;a.sw=Math.sin(a.walk)*.65;}else a.sw=(a.sw||0)*.8;ud.legL.rotation.x=a.sw;ud.legR.rotation.x=-a.sw;}
+    else if(ud.anim)ugAnimTick(a,ud.anim,mv,dt);
     if(ud.head&&a.def.veh){if(!a.aiming)ud.head.rotation.y*=Math.max(0,1-dt*2);a.aiming=0;}
     if(a.def.air)a.alt=Math.min(a.def.alt,(a.alt||0)+dt*8);
     var gy=H(a.x,a.z)+(a.def.air?a.alt+Math.sin(anim*1.5+a.id)*.6:0);a.mesh.position.set(a.x,gy,a.z);
@@ -3712,9 +3864,9 @@ function placeFields(P,E,X){
 function newGame(){
   if(gamesN++>0)resetWorld();
   FACT=[menuFac,menuFac==='pra'?'poust':'pra','syn'];if(CAMPI>=0&&CAMPD[CAMPI]){mission=CAMPD[CAMPI].mode;NEN=CAMPD[CAMPI].nen;}else{mission=+$('mis').value||0;NEN=(mission===0&&+($('nen')||{value:1}).value===2)?2:1;}DEAD=[false,false,false];missionT=0;airHold=0;wormK=mission===3?.45:1;GRP={};weatherReset();time=0;if(typeof g6Reset==='function')g6Reset();
-  ents.forEach(function(e){scene.remove(e.mesh);if(e.b)markDyn(e,-1);});
+  ents.forEach(function(e){scene.remove(e.mesh);ugFree(e.mesh);if(e.b)markDyn(e,-1);});
   fields.forEach(disposeField);
-  fx.forEach(function(f){scene.remove(f.o);});FIR.clear();SMK.clear();clearDecals();wrecksClear();
+  fx.forEach(function(f){scene.remove(f.o);});FIR.clear();SMK.clear();clearDecals();wrecksClear();corpsesClear();
   shots.forEach(function(s){scene.remove(s.m);});shots=[];
   ents=[];fields=[];fx=[];selection=[];pathQ=[];cancelPlace();
   worm.on=false;worm.warn=0;worm.grp.visible=false;worm.ring.visible=false;
@@ -3948,7 +4100,7 @@ function loadGame(key){
   if(o.win&&!sameWin(o.win)){rebootTo(o.win,{load:key||'pp_save',ws:'vlastni'});return false;}
   diff=o.diff||diff;menuFac=o.fac[0];newGame();
   FACT=o.fac;mission=o.mission||0;CAMPI=(o.camp!=null&&o.camp>=0&&CAMP)?o.camp:-1;missionT=o.missionT||0;airHold=o.airHold||0;wormK=mission===3?.45:1;
-  ents.forEach(function(e){scene.remove(e.mesh);if(e.b)markDyn(e,-1);});ents=[];selection=[];
+  ents.forEach(function(e){scene.remove(e.mesh);ugFree(e.mesh);if(e.b)markDyn(e,-1);});corpsesClear();ents=[];selection=[];
   fields.forEach(disposeField);fields=[];
   o.f.forEach(function(f){makeField(f[0],f[1],f[2]);fields[fields.length-1].amt=f[3];});
   credits=o.credits;time=o.time;nextWorm=o.nextWorm;aiT=o.aiT;aiWave=o.aiWave;NEN=o.nen||1;DEAD=Array.isArray(o.tdead)?o.tdead:[false,false,false];if(o.hero)o.hero.forEach(function(q,i){var hc=heroClean(q);if(HERO[i]&&hc){Object.assign(HERO[i],hc);HERO[i].ent=null;if(!Array.isArray(HERO[i].tree)){HERO[i].tree=[];HERO[i].pts=Math.min(10,HERO[i].lvl);}heroRecalc(i);}});AIWV=o.aiw||[0,o.aiWave,o.aiWave];BASEP[0]=o.base[0];BASEP[1]=o.base[1];if(o.base[2])BASEP[2]=o.base[2];enemyRally=o.rally;ENR=o.enr||[null,o.rally,{x:0,z:0}];while(credits.length<3)credits.push(0);holdT=o.holdT||[0,0,0];
@@ -4540,7 +4692,7 @@ function landmarksFrame(rdt){
   // sugar krystaly: pulz + jiskřičky
   CRYM.emissiveIntensity=.95+.4*Math.sin(anim*1.8);CRYM2.emissiveIntensity=.7+.3*Math.sin(anim*2.3+1);GLOWM.opacity=.75+.2*Math.sin(anim*1.5);
   for(k=0;k<fields.length;k++){var f=fields[k];if(f.amt<=0||!f.mesh.visible)continue;f.sp-=rdt;if(f.sp<=0&&Math.hypot(f.x-cam.x,f.z-cam.z)<cam.dist*1.6+120){f.sp=.25+Math.random()*.4;var a=Math.random()*6.28,rr=Math.random()*18;FIR.add(f.x+Math.cos(a)*rr,H(f.x,f.z)+2+Math.random()*4,f.z+Math.sin(a)*rr,rnd(.5),1.2+Math.random()*1.5,rnd(.5),1.4,.7,.1,.8,.5,1.6,2.2,.3,.9,1.6,0,1);}}
-  wrecksUpdate(rdt);if(state==='play'&&!paused)damageSmoke(rdt);
+  wrecksUpdate(rdt);corpsesUpdate(rdt);if(state==='play'&&!paused)damageSmoke(rdt);
 }
 
 // ================= v6: energie, populace, silo, drony, počasí, ovládání =================
