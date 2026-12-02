@@ -34,3 +34,13 @@ Stáhl `tools/fetch_nature.py` dne 2026-12-02 z oficiálního zipu **Kenney Natu
 - Autor: **Kenney** (https://www.kenney.nl), licence **CC0 1.0** (Public Domain), https://creativecommons.org/publicdomain/zero/1.0/. Uvedení autora není povinné, ve hře ho stejně uvádíme.
 - Vybráno 8 modelů (formát GLB z kitu, `Models/GLTF format/`): `leaf_oak` (tree_oak), `leaf_default` (tree_default), `leaf_fat` (tree_fat), `conifer_tall` (tree_pineTallC), `conifer_round` (tree_pineRoundD), `bush_large` (plant_bushLarge), `bush_small` (plant_bush), `dead_thin` (tree_thin).
 - Úpravy: beze změn kromě `dead_thin`, kde jsou odebrány listy (materiál `leafsGreen`) a GLB přebalen jen s použitými daty. Zdroj, sha256 originálu i výsledku, trojúhelníky a materiály každého modelu jsou v `assets/models/nature/MANIFEST.json`.
+
+## Drobné prvky: auta, lampa, plot (`assets/models/props/`)
+
+Stáhl `tools/fetch_props.py` dne 2026-12-02 z oficiálních zipů Kenney, autor **Kenney** (https://www.kenney.nl), licence **CC0 1.0** (Public Domain), https://creativecommons.org/publicdomain/zero/1.0/. Uvedení autora není povinné, ve hře ho stejně uvádíme.
+
+- **Kenney Car Kit** (3.1), https://kenney.nl/assets/car-kit: `car_sedan` (sedan), `car_hatch` (hatchback-sports), `car_suv` (suv).
+- **Kenney City Kit (Roads)**, https://kenney.nl/assets/city-kit-roads: `lamp` (light-square).
+- **Kenney City Kit (Suburban)**, https://kenney.nl/assets/city-kit-suburban: `fence` (fence).
+- Úpravy: paleta `colormap.png` vypečena do barev vrcholů (lineární COLOR_0), bez textur. Karoserie aut decimována (quadric edge collapse z ~700-1150 na ~210-230 trojúhelníků), kola zjednodušena na 16 trojúhelníků, lak je bílý (hra ho obarví barvou instance). Hlava lampy má hodnotu barvy > 1 jako značku pro noční svit. Zdroj, sha256 originálu i výsledku, trojúhelníky a materiály každého modelu jsou v `assets/models/props/MANIFEST.json`.
+- Lavičky v kitech nejsou, ve hře zatím nejsou.

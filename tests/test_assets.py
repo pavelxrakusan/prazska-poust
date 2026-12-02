@@ -129,6 +129,53 @@ if os.path.isdir(ND):
     if 'Kenney' not in lic2 or 'nature-kit' not in lic2:
         errs.append('LICENSES.md neobsahuje Kenney Nature Kit')
     print('assets/models/nature: %d souborů, %.1f kB' % (len(nlisted), ntotal / 1024))
+# ---- assets/models/props (Kenney Car Kit + City Kit, CC0; volitelné, dokud složka neexistuje) ----
+PD = os.path.join(MD, 'props')
+if os.path.isdir(PD):
+    pm = json.load(open(os.path.join(PD, 'MANIFEST.json'), encoding='utf-8'))
+    plisted = {f['file'] for f in pm['files']}
+    ppresent = {f for f in os.listdir(PD) if f.endswith('.glb')}
+    for x in sorted(plisted - ppresent):
+        errs.append('props: model chybí: ' + x)
+    for x in sorted(ppresent - plisted):
+        errs.append('props: model navíc: ' + x)
+    ptotal = 0
+    for f in pm['files']:
+        p = os.path.join(PD, f['file'])
+        if not os.path.exists(p):
+            continue
+        b = open(p, 'rb').read()
+        ptotal += len(b)
+        n = 'props/' + f['file']
+        if b[:4] != b'glTF':
+            errs.append('není GLB: ' + n)
+        if hashlib.sha256(b).hexdigest() != f['sha256']:
+            errs.append('sha256 nesedí: ' + n)
+        if len(b) != f['size']:
+            errs.append('velikost nesedí: ' + n)
+        if len(b) > 48 * 1024:
+            errs.append('model nad 48 kB: ' + n)
+        if not f.get('license', '').startswith('CC0'):
+            errs.append('licence není CC0: ' + n)
+        if f.get('author') != 'Kenney':
+            errs.append('autor není Kenney: ' + n)
+        if f.get('kind') not in ('car', 'lamp', 'fence', 'bench'):
+            errs.append('neznámé kind: ' + n)
+        if not (0 < f.get('triangles', 0) <= 320):
+            errs.append('trojúhelníky mimo 1-320: ' + n)
+        for k in ('source_url', 'source_page'):
+            if not f.get(k, '').startswith('https://'):
+                errs.append('%s: chybí %s' % (n, k))
+    kinds = {f['kind'] for f in pm['files']}
+    for k in ('car', 'lamp', 'fence'):
+        if k not in kinds:
+            errs.append('props: chybí druh ' + k)
+    if ptotal > 512 * 1024:
+        errs.append('props celkem nad 0,5 MB: %d' % ptotal)
+    for k in ('car-kit', 'city-kit-roads', 'city-kit-suburban'):
+        if k not in lic2:
+            errs.append('LICENSES.md neobsahuje Kenney ' + k)
+    print('assets/models/props: %d souborů, %.1f kB' % (len(plisted), ptotal / 1024))
 if errs:
     print('\n'.join('CHYBA: ' + e for e in errs))
     sys.exit(1)

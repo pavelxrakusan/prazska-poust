@@ -221,6 +221,33 @@ def run():
         r = pg.evaluate("()=>({st:Object.values(window.__natGlb),m:window.__treeLod().meshes})")
         print('stromy low:', r); ok &= all(v == 'skip' for v in r['st']) and r['m'] == 0
         pg.close()
+        # 6) drobné prvky z glTF (Kenney Car Kit + City Kit, fáze 4 úkol 4): auta (3 typy), lampy a ploty kolem kamery; na low jen auta, při 404 zůstane carGeo()
+        pg = high_page(serve)
+        start_battle(pg)
+        wait_js(pg, "Object.values(window.__propsGlb).length===5&&Object.values(window.__propsGlb).every(v=>v==='ok')", 120)
+        r = pg.evaluate("""()=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq'),P=window.__props(),n=P.near(hq.x,hq.z);
+          if(!n.lamp||!n.fence)return {err:'bez lampy/plotu',n:n};
+          g.cam.x=n.fence[0];g.cam.z=n.fence[1];P.refresh();const A=window.__props();
+          g.cam.x=n.lamp[0];g.cam.z=n.lamp[1];P.refresh();const B=window.__props();
+          return {glb:A.glb,park:A.park,park2:A.park2,carsTri:A.carsTri,parkTri:A.parkTri,park2Tri:A.park2Tri,procedural:A.procedural,fences:A.fences,lamps:B.lamps,lampSpots:B.lampSpots,houses:A.fenceHouses};}""")
+        print('prvky glTF:', r)
+        ok &= 'err' not in r and r['park'] > 0 and r['park2'] > 0 and not r['procedural']
+        ok &= all(100 < r[k] <= 320 for k in ('carsTri', 'parkTri', 'park2Tri')) and r['parkTri'] != r['park2Tri']
+        ok &= r['fences'] > 0 and r['fences'] <= 1400 and r['lamps'] > 0 and r['lamps'] <= 400 and r['lampSpots'] > 0 and r['houses'] > 0
+        pg.screenshot(path=os.path.join(OUT, 'model_props.png'))
+        pg.close()
+        pg = high_page(notfound_nat)
+        start_battle(pg)
+        wait_js(pg, "Object.values(window.__propsGlb).every(v=>v==='fail')", 60)
+        r = pg.evaluate("()=>{const P=window.__props();return {procedural:P.procedural,lampSpots:P.lampSpots,fences:P.fences,lamps:P.lamps,park2:P.park2,parkTri:P.parkTri}}")
+        print('prvky fallback 404:', r); ok &= r['procedural'] and r['lampSpots'] == 0 and r['fences'] == 0 and r['lamps'] == 0 and r['park2'] == 0 and r['parkTri'] > 50
+        pg.close()
+        pg = new_page(ctx, serve)   # low: auta z glTF, lampy a ploty se nestahují
+        start_battle(pg)
+        wait_js(pg, "window.__propsGlb.car_sedan==='ok'&&window.__propsGlb.car_hatch==='ok'&&window.__propsGlb.car_suv==='ok'", 120)
+        r = pg.evaluate("()=>{const P=window.__props();return {glb:P.glb,procedural:P.procedural,lampSpots:P.lampSpots,fences:P.fences,lamps:P.lamps}}")
+        print('prvky low:', r); ok &= r['glb']['lamp'] == 'skip' and r['glb']['fence'] == 'skip' and not r['procedural'] and r['lampSpots'] == 0 and r['fences'] == 0 and r['lamps'] == 0
+        pg.close()
         b.close()
     print('chyby v konzoli:', errs[:5]); ok &= not errs
     print('VÝSLEDEK:', 'OK' if ok else 'SELHALO')
