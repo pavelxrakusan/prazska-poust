@@ -519,6 +519,7 @@ setTimeout(window.__ppLoadFail,30000);
 </script>
 <script type="module" onerror="window.__ppLoadFail&&window.__ppLoadFail()">
 import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
@@ -3957,12 +3958,35 @@ function envFrame(rdt){
 }
 // ---- provoz ve městě ----
 var CARS=null,CARR=[];
+var CARGEO=null;
+// jedna sdílená low-poly geometrie auta (~120 trojúhelníků): karoserie (vertex color bílá = barva instance), kabina se skosenými okny, 4 kola dole zapuštěná o 5 cm; y=0 je terén, přední strana +z
+function carGeo(){
+  if(CARGEO)return CARGEO;
+  var parts=[];
+  function add(g,fn){g=g.index?g.toNonIndexed():g;g.computeVertexNormals();var n=g.attributes.position.count,c=new Float32Array(n*3);
+    for(var i=0;i<n;i+=3){var ny=(g.attributes.normal.getY(i)+g.attributes.normal.getY(i+1)+g.attributes.normal.getY(i+2))/3,col=fn(ny);for(var k=0;k<3;k++){c[(i+k)*3]=col[0];c[(i+k)*3+1]=col[1];c[(i+k)*3+2]=col[2];}}
+    g.setAttribute('color',new THREE.BufferAttribute(c,3));g.deleteAttribute('uv');parts.push(g);}
+  var body=new THREE.BoxGeometry(1.8,.65,4.1);body.translate(0,.675,0);add(body,function(){return [1,1,1];});
+  var cab=new THREE.BoxGeometry(1.5,.55,2.3),cp=cab.attributes.position;
+  for(var i=0;i<cp.count;i++)if(cp.getY(i)>0){cp.setZ(i,cp.getZ(i)*(cp.getZ(i)>0?.62:.78));cp.setX(i,cp.getX(i)*.9);}
+  cab.translate(0,1.275,-.15);add(cab,function(ny){return Math.abs(ny)>.7?[1,1,1]:[.03,.045,.06];});
+  for(var sx=-1;sx<=1;sx+=2)for(var sz=-1;sz<=1;sz+=2){var w=new THREE.CylinderGeometry(.32,.32,.26,6);w.rotateZ(Math.PI/2);w.translate(sx*.8,.27,sz*1.3);add(w,function(){return [.02,.02,.02];});}
+  CARGEO=mergeGeometries(parts,false);CARGEO.computeBoundingSphere();
+  return CARGEO;
+}
+var CAR_HX=.9,CAR_HZ=2.05;
+// kotva auta: nejnižší výška terénu v rozích a středech stran půdorysu (terén je trojúhelníková síť, H je bilineární; na svahu by kola visela)
+function carBaseY(x,z,ang){
+  var c=Math.cos(ang),sn=Math.sin(ang),y=1e9;
+  for(var a=-1;a<=1;a+=2)for(var b=-1;b<=1;b++){var lx=a*CAR_HX,lz=b*CAR_HZ,hh=H(x+lx*c+lz*sn,z-lx*sn+lz*c);if(hh<y)y=hh;}   // 4 rohy + středy dlouhých stran
+  return y;
+}
 function carsInit(){
   var rs=[];
   MAPD.r.forEach(function(r){if(r[1]===2||r[0]>3)return;var p=pts(r[2],1);if(p.length<2)return;var L=[0];for(var i=1;i<p.length;i++)L.push(L[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));if(L[L.length-1]>160)rs.push({p:p,L:L});});
   if(!rs.length)return;
-  var N=LOWQ?30:70,geo=new THREE.BoxGeometry(1.9,1.35,4.3);geo.translate(0,.95,0);
-  CARS=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial({color:0xffffff}),N);
+  var N=LOWQ?30:70,geo=carGeo();
+  CARS=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial({vertexColors:true}),N);
   var cols=[0xc9c9c9,0x2d2f33,0x8c2b24,0x2c4a78,0xd6d0c0,0x4d5b45,0xb08a2e];
   for(var i=0;i<N;i++){var r=rs[(Math.random()*rs.length)|0];CARR.push({r:r,s:Math.random()*r.L[r.L.length-1],d:Math.random()<.5?1:-1,v:8+Math.random()*7,off:(Math.random()<.5?1:-1)*2.2});CARS.setColorAt(i,new THREE.Color(cols[i%cols.length]));}
   CARS.frustumCulled=false;CARS.castShadow=false;scene.add(CARS);
@@ -3978,8 +4002,8 @@ function carsFrame(dt){
     var j=1;while(j<r.L.length-1&&r.L[j]<c.s)j++;
     var t=(c.s-r.L[j-1])/Math.max(.01,r.L[j]-r.L[j-1]),a=r.p[j-1],b=r.p[j],dx=b[0]-a[0],dz=b[1]-a[1],dl=Math.hypot(dx,dz)||1;
     var x=a[0]+dx*t-dz/dl*c.off,z=a[1]+dz*t+dx/dl*c.off,k=fogIdx(x,z),show=k>=0&&EXPL[k]&&Math.hypot(x-cam.x,z-cam.z)<cam.dist*3+400;
-    _cq.setFromAxisAngle(_cy,Math.atan2(dx*c.d,dz*c.d));
-    _cp.set(x,H(x,z),z);_cs.setScalar(show?1:0.0001);
+    var yaw=Math.atan2(dx*c.d,dz*c.d);_cq.setFromAxisAngle(_cy,yaw);
+    _cp.set(x,carBaseY(x,z,yaw),z);_cs.setScalar(show?1:0.0001);
     _cm.compose(_cp,_cq,_cs);CARS.setMatrixAt(i,_cm);
   }
   CARS.instanceMatrix.needsUpdate=true;
@@ -4665,7 +4689,8 @@ function landmarksInit(){
   // --- pouliční prvky: zaparkovaná auta a zastávky ---
   parkedInit();
 }
-var PARK=null;
+var PARK=null,_pnear=false;
+function pnearCb(){_pnear=true;}
 function parkedInit(){
   var spots=[],MAX=LOWQ?200:700;
   MAPD.r.forEach(function(r){if(r[1]===2||r[0]<2||r[0]>4||spots.length>=MAX*3)return;var p=pts(r[2],1),acc=Math.random()*30;
@@ -4676,11 +4701,16 @@ function parkedInit(){
       acc-=L;}
   });
   var n=Math.min(MAX,spots.length/4|0);if(!n)return;
-  var geo=new THREE.BoxGeometry(1.8,1.2,4.1);geo.translate(0,.85,0);
-  PARK=new THREE.InstancedMesh(geo,fogPatch(new THREE.MeshLambertMaterial({color:0xffffff})),n);
+  var geo=carGeo();
+  PARK=new THREE.InstancedMesh(geo,fogPatch(new THREE.MeshLambertMaterial({vertexColors:true})),n);
   var cols=[0xc9c9c9,0x2d2f33,0x8c2b24,0x2c4a78,0xd6d0c0,0x4d5b45,0xb08a2e,0x7a7e82],m4=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),s=new THREE.Vector3(1,1,1),ay=new THREE.Vector3(0,1,0),col=new THREE.Color();
   var pick=[];for(var i=0;i<spots.length/4;i++)pick.push(i);for(i=pick.length-1;i>0;i--){var j=(Math.random()*(i+1))|0,t=pick[i];pick[i]=pick[j];pick[j]=t;}
-  for(i=0;i<n;i++){var k=pick[i]*4;q.setFromAxisAngle(ay,spots[k+2]+(Math.random()<.5?0:Math.PI)+(Math.random()-.5)*.08);v.set(spots[k],H(spots[k],spots[k+1]),spots[k+1]);m4.compose(v,q,s);PARK.setMatrixAt(i,m4);col.setHex(cols[(Math.random()*cols.length)|0]);PARK.setColorAt(i,col);}
+  // parkuje se jen u zástavby (budova do 60 m od okraje); volání Math.random zůstávají pro všech n míst, filtr se aplikuje až po nich
+  var kept=0;
+  for(i=0;i<n;i++){var k=pick[i]*4,yw=spots[k+2]+(Math.random()<.5?0:Math.PI)+(Math.random()-.5)*.08,hx=cols[(Math.random()*cols.length)|0];
+    _pnear=false;bldNear(spots[k],spots[k+1],60,pnearCb);if(!_pnear)continue;
+    q.setFromAxisAngle(ay,yw);v.set(spots[k],carBaseY(spots[k],spots[k+1],yw),spots[k+1]);m4.compose(v,q,s);PARK.setMatrixAt(kept,m4);col.setHex(hx);PARK.setColorAt(kept,col);kept++;}
+  PARK.count=kept;
   PARK.castShadow=true;PARK.frustumCulled=false;scene.add(PARK);
 }
 var LMT=0,CHT=0;

@@ -1,0 +1,431 @@
+{
+  "generated": "2026-12-02",
+  "source_page": "https://kenney.nl/assets/nature-kit",
+  "kit": "Kenney Nature Kit 2.1 (29. 4. 2020)",
+  "zip_sha256": "fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d",
+  "files": [
+    {
+      "file": "leaf_oak.glb",
+      "kind": "leaf",
+      "source_url": "https://kenney.nl/assets/nature-kit",
+      "source_page": "https://kenney.nl/assets/nature-kit",
+      "source_file": "Models/GLTF format/tree_oak.glb",
+      "source_sha256": "d7fd8773674928c50c11b66d12c636d49bdcc15a8b1c7fbb98e6f63a3439a3f3",
+      "modified": false,
+      "title": "tree_oak",
+      "author": "Kenney",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-02",
+      "sha256": "d7fd8773674928c50c11b66d12c636d49bdcc15a8b1c7fbb98e6f63a3439a3f3",
+      "size": 14644,
+      "triangles": 196,
+      "bbox_min": [
+        -0.32,
+        0.0,
+        -0.37
+      ],
+      "bbox_max": [
+        0.32,
+        1.226,
+        0.37
+      ],
+      "node_names": [
+        "tmpParent",
+        "tree_oak"
+      ],
+      "material_names": [
+        "leafsGreen",
+        "woodBark"
+      ],
+      "materials": [
+        {
+          "name": "leafsGreen",
+          "color": [
+            0.160784319,
+            0.7882353,
+            0.670588255,
+            1
+          ],
+          "doubleSided": false
+        },
+        {
+          "name": "woodBark",
+          "color": [
+            0.8862745,
+            0.5137255,
+            0.34117648,
+            1
+          ],
+          "doubleSided": false
+        }
+      ],
+      "note": "dub: široká koruna s kořenovými náběhy"
+    },
+    {
+      "file": "leaf_default.glb",
+      "kind": "leaf",
+      "source_url": "https://kenney.nl/assets/nature-kit",
+      "source_page": "https://kenney.nl/assets/nature-kit",
+      "source_file": "Models/GLTF format/tree_default.glb",
+      "source_sha256": "562d29638c902de3c7bee465d3a53bb77117efbc392ae04ed894faf6b5dc691d",
+      "modified": false,
+      "title": "tree_default",
+      "author": "Kenney",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-02",
+      "sha256": "562d29638c902de3c7bee465d3a53bb77117efbc392ae04ed894faf6b5dc691d",
+      "size": 9428,
+      "triangles": 114,
+      "bbox_min": [
+        -0.378,
+        0,
+        -0.327
+      ],
+      "bbox_max": [
+        0.378,
+        1.708,
+        0.327
+      ],
+      "node_names": [
+        "tmpParent",
+        "tree_default"
+      ],
+      "material_names": [
+        "woodBark",
+        "leafsGreen"
+      ],
+      "materials": [
+        {
+          "name": "woodBark",
+          "color": [
+            0.8862745,
+            0.5137255,
+            0.34117648,
+            1
+          ],
+          "doubleSided": false
+        },
+        {
+          "name": "leafsGreen",
+          "color": [
+            0.160784319,
+            0.7882353,
+            0.670588255,
+            1
+          ],
+          "doubleSided": false
+        }
+      ],
+      "note": "klasický strom: oválná koruna na štíhlém kmeni"
+    },
+    {
+      "file": "leaf_fat.glb",
+      "kind": "leaf",
+      "source_url": "https://kenney.nl/assets/nature-kit",
+      "source_page": "https://kenney.nl/assets/nature-kit",
+      "source_file": "Models/GLTF format/tree_fat.glb",
+      "source_sha256": "84b262c5dda3a91ac6c95f9d8b23a0ebbb1951d678c0e1375d3e32623cc43ee2",
+      "modified": false,
+      "title": "tree_fat",
+      "author": "Kenney",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-02",
+      "sha256": "84b262c5dda3a91ac6c95f9d8b23a0ebbb1951d678c0e1375d3e32623cc43ee2",
+      "size": 5576,
+      "triangles": 50,
+      "bbox_min": [
+        -0.378,
+        0,
+        -0.327
+      ],
+      "bbox_max": [
+        0.378,
+        1.15,
+        0.327
+      ],
+      "node_names": [
+        "tmpParent",
+        "tree_fat"
+      ],
+      "material_names": [
+        "leafsGreen",
+        "woodBark"
+      ],
+      "materials": [
+        {
+          "name": "leafsGreen",
+          "color": [
+            0.160784319,
+            0.7882353,
+            0.670588255,
+            1
+          ],
+          "doubleSided": false
+        },
+        {
+          "name": "woodBark",
+          "color": [
+            0.8862745,
+            0.5137255,
+            0.34117648,
+            1
+          ],
+          "doubleSided": false
+        }
+      ],
+      "note": "kompaktní kuželovitá koruna, nejlevnější (50 tri)"
+    },
+    {
+      "file": "conifer_tall.glb",
+      "kind": "conifer",
+      "source_url": "https://kenney.nl/assets/nature-kit",
+      "source_page": "https://kenney.nl/assets/nature-kit",
+      "source_file": "Models/GLTF format/tree_pineTallC.glb",
+      "source_sha256": "e8b97fa086e1ac9b2a2c84eeb02382df371703c23cfa414571d06e42d4dfea3d",
+      "modified": false,
+      "title": "tree_pineTallC",
+      "author": "Kenney",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-02",
+      "sha256": "e8b97fa086e1ac9b2a2c84eeb02382df371703c23cfa414571d06e42d4dfea3d",
+      "size": 8080,
+      "triangles": 98,
+      "bbox_min": [
+        -0.24,
+        0,
+        -0.277
+      ],
+      "bbox_max": [
+        0.24,
+        1.67,
+        0.277
+      ],
+      "node_names": [
+        "tmpParent",
+        "tree_pineTallC"
+      ],
+      "material_names": [
+        "leafsDark",
+        "woodBarkDark"
+      ],
+      "materials": [
+        {
+          "name": "leafsDark",
+          "color": [
+            0.168627456,
+            0.6509804,
+            0.6666667,
+            1
+          ],
+          "doubleSided": false
+        },
+        {
+          "name": "woodBarkDark",
+          "color": [
+            0.8,
+            0.4627451,
+            0.368627459,
+            1
+          ],
+          "doubleSided": false
+        }
+      ],
+      "note": "vysoká štíhlá borovice/smrk"
+    },
+    {
+      "file": "conifer_round.glb",
+      "kind": "conifer",
+      "source_url": "https://kenney.nl/assets/nature-kit",
+      "source_page": "https://kenney.nl/assets/nature-kit",
+      "source_file": "Models/GLTF format/tree_pineRoundD.glb",
+      "source_sha256": "a5051944fbfae7900cef8314c4a5d977b6b29bcd4e4ae5dea9d80980e65a411a",
+      "modified": false,
+      "title": "tree_pineRoundD",
+      "author": "Kenney",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-02",
+      "sha256": "a5051944fbfae7900cef8314c4a5d977b6b29bcd4e4ae5dea9d80980e65a411a",
+      "size": 13748,
+      "triangles": 170,
+      "bbox_min": [
+        -0.24,
+        0,
+        -0.277
+      ],
+      "bbox_max": [
+        0.24,
+        1.082,
+        0.277
+      ],
+      "node_names": [
+        "tmpParent",
+        "tree_pineRoundD"
+      ],
+      "material_names": [
+        "leafsDark",
+        "woodBarkDark"
+      ],
+      "materials": [
+        {
+          "name": "leafsDark",
+          "color": [
+            0.168627456,
+            0.6509804,
+            0.6666667,
+            1
+          ],
+          "doubleSided": false
+        },
+        {
+          "name": "woodBarkDark",
+          "color": [
+            0.8,
+            0.4627451,
+            0.368627459,
+            1
+          ],
+          "doubleSided": false
+        }
+      ],
+      "note": "plnější smrk s patrovitými větvemi"
+    },
+    {
+      "file": "bush_large.glb",
+      "kind": "bush",
+      "source_url": "https://kenney.nl/assets/nature-kit",
+      "source_page": "https://kenney.nl/assets/nature-kit",
+      "source_file": "Models/GLTF format/plant_bushLarge.glb",
+      "source_sha256": "10e1d9fbf29d96d1d1a56fb2ce25ae66537505101759229afe01ae22c6c45e02",
+      "modified": false,
+      "title": "plant_bushLarge",
+      "author": "Kenney",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-02",
+      "sha256": "10e1d9fbf29d96d1d1a56fb2ce25ae66537505101759229afe01ae22c6c45e02",
+      "size": 6436,
+      "triangles": 60,
+      "bbox_min": [
+        -0.187,
+        -0.0,
+        -0.168
+      ],
+      "bbox_max": [
+        0.187,
+        0.243,
+        0.168
+      ],
+      "node_names": [
+        "tmpParent",
+        "plant_bushLarge"
+      ],
+      "material_names": [
+        "grass"
+      ],
+      "materials": [
+        {
+          "name": "grass",
+          "color": [
+            0.172549024,
+            0.847058833,
+            0.721568644,
+            1
+          ],
+          "doubleSided": false
+        }
+      ],
+      "note": "keř z listových plátů (60 tri), dvojitá strana nutná"
+    },
+    {
+      "file": "bush_small.glb",
+      "kind": "bush",
+      "source_url": "https://kenney.nl/assets/nature-kit",
+      "source_page": "https://kenney.nl/assets/nature-kit",
+      "source_file": "Models/GLTF format/plant_bush.glb",
+      "source_sha256": "ae7b1beb39e242b13f5f29e3ec23ef21034b814f82297b8aa00a9bf4e1b09590",
+      "modified": false,
+      "title": "plant_bush",
+      "author": "Kenney",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-02",
+      "sha256": "ae7b1beb39e242b13f5f29e3ec23ef21034b814f82297b8aa00a9bf4e1b09590",
+      "size": 4396,
+      "triangles": 32,
+      "bbox_min": [
+        -0.198,
+        0,
+        -0.198
+      ],
+      "bbox_max": [
+        0.198,
+        0.244,
+        0.198
+      ],
+      "node_names": [
+        "tmpParent",
+        "plant_bush"
+      ],
+      "material_names": [
+        "grass"
+      ],
+      "materials": [
+        {
+          "name": "grass",
+          "color": [
+            0.172549024,
+            0.847058833,
+            0.721568644,
+            1
+          ],
+          "doubleSided": false
+        }
+      ],
+      "note": "menší keř (32 tri), dvojitá strana nutná"
+    },
+    {
+      "file": "dead_thin.glb",
+      "kind": "dead",
+      "source_url": "https://kenney.nl/assets/nature-kit",
+      "source_page": "https://kenney.nl/assets/nature-kit",
+      "source_file": "Models/GLTF format/tree_thin.glb",
+      "source_sha256": "f0f1f6861fe0446963d3be216cc628324f538bb0841bc9a8e14140313f64e2f3",
+      "modified": true,
+      "title": "tree_thin",
+      "author": "Kenney",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-02",
+      "sha256": "4c49e7a7d6f6a968e6037b05e2244e56cd4efbd7100eef20a60a79e661ec5802",
+      "size": 14816,
+      "triangles": 66,
+      "bbox_min": [
+        -0.257,
+        0,
+        -0.251
+      ],
+      "bbox_max": [
+        0.423,
+        1.49,
+        0.365
+      ],
+      "node_names": [
+        "tmpParent",
+        "tree_thin"
+      ],
+      "material_names": [
+        "woodBark"
+      ],
+      "materials": [
+        {
+          "name": "woodBark",
+          "color": [
+            0.8862745,
+            0.5137255,
+            0.34117648,
+            1
+          ],
+          "doubleSided": false
+        }
+      ],
+      "note": "suchý strom: kmen s větvemi z tree_thin bez listů"
+    }
+  ]
+}

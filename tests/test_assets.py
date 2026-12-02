@@ -82,6 +82,53 @@ if os.path.isdir(MD):
         if a not in lic2:
             errs.append('LICENSES.md neobsahuje autora modelu ' + a)
     print('assets/models: %d souborů, %.2f MB' % (len(mlisted), mtotal / 1048576))
+
+# ---- assets/models/nature (Kenney Nature Kit, CC0; volitelné, dokud složka neexistuje) ----
+ND = os.path.join(MD, 'nature')
+if os.path.isdir(ND):
+    nm = json.load(open(os.path.join(ND, 'MANIFEST.json'), encoding='utf-8'))
+    nlisted = {f['file'] for f in nm['files']}
+    npresent = {f for f in os.listdir(ND) if f.endswith('.glb')}
+    for x in sorted(nlisted - npresent):
+        errs.append('nature: model chybí: ' + x)
+    for x in sorted(npresent - nlisted):
+        errs.append('nature: model navíc: ' + x)
+    ntotal = 0
+    for f in nm['files']:
+        p = os.path.join(ND, f['file'])
+        if not os.path.exists(p):
+            continue
+        b = open(p, 'rb').read()
+        ntotal += len(b)
+        n = 'nature/' + f['file']
+        if b[:4] != b'glTF':
+            errs.append('není GLB: ' + n)
+        if hashlib.sha256(b).hexdigest() != f['sha256']:
+            errs.append('sha256 nesedí: ' + n)
+        if len(b) != f['size']:
+            errs.append('velikost nesedí: ' + n)
+        if len(b) > 64 * 1024:
+            errs.append('model nad 64 kB: ' + n)
+        if not f.get('license', '').startswith('CC0'):
+            errs.append('licence není CC0: ' + n)
+        if f.get('author') != 'Kenney':
+            errs.append('autor není Kenney: ' + n)
+        if f.get('kind') not in ('leaf', 'conifer', 'bush', 'dead'):
+            errs.append('neznámé kind: ' + n)
+        if not (0 < f.get('triangles', 0) <= 400):
+            errs.append('trojúhelníky mimo 1-400: ' + n)
+        for k in ('source_url', 'source_page'):
+            if not f.get(k, '').startswith('https://'):
+                errs.append('%s: chybí %s' % (n, k))
+    kinds = {f['kind'] for f in nm['files']}
+    for k in ('leaf', 'conifer', 'bush'):
+        if k not in kinds:
+            errs.append('nature: chybí druh ' + k)
+    if ntotal > 1024 * 1024:
+        errs.append('nature celkem nad 1 MB: %d' % ntotal)
+    if 'Kenney' not in lic2 or 'nature-kit' not in lic2:
+        errs.append('LICENSES.md neobsahuje Kenney Nature Kit')
+    print('assets/models/nature: %d souborů, %.1f kB' % (len(nlisted), ntotal / 1024))
 if errs:
     print('\n'.join('CHYBA: ' + e for e in errs))
     sys.exit(1)
