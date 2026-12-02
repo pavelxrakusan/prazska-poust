@@ -1364,16 +1364,69 @@ var BCOL={
   5:[[0xf2eee4]],6:[[0xead592]]
 };
 var ROOFC=[0xa5482f,0x8c3c28,0x6b5f58,0x96543a,0x50504e,0xb05a36];
+// palety fasád podle třídy: [barvy, síla přimíchání do původní barvy]
+var FPAL={1:[[0xe9dfc2,0xd9e3d0,0xe6d3c4,0xd3dde6,0xefe4b8,0xdcd6e2],.6],2:[[0xeadcc0,0xe8c9a0,0xd9b8a0,0xf0e4cc,0xd8c8a8,0xe2d0b4],.5],3:[[0x9aa3a8,0x8d99a3,0xa8adb0,0x7f8c97],.7],4:[[0xd8d0c0,0xc9ccc8,0xdcd3b8],.4]};
+// procedurální fasáda (jen mimo low): okna, spáry, lodžie, vrata, výlohy. uv = (buňky podél stěny, patra), td = vzdálenost od římsy (m), vab = výška nad terénem (m)
+var FACADE_GLSL=[
+'vec2 fUv=vec2(0.0);float fLit=1.0;',
+'float fHs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
+'float fBx(vec2 f,vec4 r,vec2 aa){vec2 s=smoothstep(r.xy-aa,r.xy+aa,f)*(1.0-smoothstep(r.zw-aa,r.zw+aa,f));return s.x*s.y;}',
+'vec3 fFacade(vec3 wall,vec2 uv,float td,float vab,int fc,float sd,out float lit){',
+' vec2 f=fract(uv),fl=floor(uv),aa=fwidth(uv)+vec2(1e-4);',
+' float far=smoothstep(0.18,0.55,max(aa.x,aa.y));',
+' vec3 gD=vec3(0.07,0.10,0.13),gL=vec3(0.29,0.39,0.46);',
+' float hc=fHs(fl+sd*91.0),hd=fHs(fl.yx+sd*37.0);',
+' vec3 col=wall;float wm=0.0,avg=0.85;vec4 r=vec4(0.2,0.34,0.8,0.82);',
+' if(fc==1){',
+'  bool lg=mod(fl.x+floor(sd*2.0),2.0)<1.0&&fl.y>0.5;',
+'  float jx=1.0-smoothstep(0.010,0.010+aa.x*1.2,f.x),jy=1.0-smoothstep(0.012,0.012+aa.y*1.2,f.y);',
+'  col=wall*(1.0-0.12*max(jx,jy));',
+'  if(lg){col=mix(col,wall*0.78,fBx(f,vec4(0.08,0.34,0.92,0.94),aa));col=mix(col,wall*0.45,fBx(f,vec4(0.08,0.06,0.92,0.34),aa));}',
+'  if(td<0.45)col=wall*1.1;',
+'  r=vec4(0.2,0.36,0.8,0.84);avg=0.78;',
+' }else if(fc==2){',
+'  r=vec4(0.36,0.34,0.64,0.78);avg=0.9;',
+'  bool door=fl.y<0.5&&hc<0.22;',
+'  if(door){col=mix(col,vec3(0.10,0.05,0.035),fBx(f,vec4(0.38,0.0,0.62,0.72),aa));r=vec4(2.0);}',
+'  else{if(hd>0.7){vec3 sc=mix(vec3(0.16,0.26,0.19),vec3(0.35,0.17,0.12),hc);col=mix(col,sc,fBx(f,vec4(0.24,0.34,0.34,0.78),aa)+fBx(f,vec4(0.66,0.34,0.76,0.78),aa));}',
+'   col=mix(col,wall*1.12,fBx(f,vec4(0.32,0.30,0.68,0.34),aa));}',
+' }else if(fc==3){',
+'  float m=uv.x*6.0,amp=0.07*(1.0-smoothstep(0.1,0.3,aa.x*6.0));',
+'  col=wall*(1.0+amp*sin(m*12.566));',
+'  if(td<0.35)col=wall*1.12;',
+'  float yy=fl.y+f.y;',
+'  if(sd>0.35){float band=smoothstep(0.8,0.8+aa.y*4.5,td)*(1.0-smoothstep(2.0,2.0+aa.y*4.5,td));wm=band*smoothstep(0.05,0.05+aa.x*6.0,fract(m*0.5));avg=0.8;}',
+'  if(fl.y<0.5&&hc<0.12){float gt=fBx(f,vec4(0.2,0.0,0.8,0.8),aa);vec3 gc=vec3(0.10,0.12,0.14)*(0.85+0.15*step(0.5,fract(f.y*14.0)));col=mix(col,gc,gt);}',
+'  r=vec4(0.0);',
+' }else{',
+'  if(fl.y<0.5){float sf=fBx(f,vec4(0.05,0.10,0.95,0.78),aa);float mu=smoothstep(0.012,0.012+aa.x,abs(f.x-0.5));wm=sf*mu;r=vec4(0.0);',
+'   vec3 sg=mix(vec3(0.45,0.10,0.06),vec3(0.06,0.20,0.40),hc);col=mix(col,sg,fBx(f,vec4(0.0,0.80,1.0,0.97),aa)*0.75);avg=0.7;}',
+'  else{r=vec4(0.0,0.30,1.0,0.76);wm=fBx(f,r,aa)*smoothstep(0.02,0.02+aa.x,f.x)*(1.0-smoothstep(0.98-aa.x,0.98,f.x));avg=0.72;}',
+'  if(td<0.4)col=wall*1.12;',
+' }',
+' vec3 glass=mix(gD,gL,smoothstep(0.0,1.0,(f.y-0.3)/0.5))*(0.8+0.35*hc);',
+' if(hc>0.8)glass=mix(glass,vec3(0.5,0.42,0.32)*(0.6+0.4*hd),0.7);',
+' if(fc==1||fc==2){wm=fBx(f,r,aa);col=mix(col,wall*1.15,fBx(f,r+vec4(-0.03,-0.035,0.03,0.035),aa));}',
+' if(fc==4&&fl.y<0.5)glass=mix(gL,gD,smoothstep(0.1,0.78,f.y))*0.9;',
+' float sok=1.0-smoothstep(0.45,0.7,vab);',
+' wm*=1.0-sok;',
+' col=mix(col,glass,wm);',
+' col*=mix(1.0,0.55,sok);',
+' col=mix(col,wall*avg,far);lit=wm*(1.0-0.6*far);',
+' return col;}'
+].join('\n')+'\n';
 function buildBuildings(){
   var P=[],N=[],C=[],U=[],NOAO=[],col=new THREE.Color(),rc=new THREE.Color(),noao=0;
   var SANDB=new THREE.Color(0xd9b67c),aoc=new THREE.Color(),snd=new THREE.Color(),WDX=.8,WDZ=.6;
   var mute=false,RST={gable:0,hip:0,flat:0,stan:0};window.__roofStats=RST;
+  var FAC=[],fcl=0,fsd=0,ftop=0,FST={1:0,2:0,3:0,4:0,0:0};window.__facStats=FST; // fasády: třída (0 = textura, 1 panelák, 2 dům, 3 hala, 4 občanská), semínko stěny, výška římsy
   function tri(a,b,c,nx,ny,nz,cc,ua,ub,uc){
     if(mute)return;
     P.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);
     var cs=cc.length?cc:[cc,cc,cc];
     for(var k=0;k<3;k++){N.push(nx,ny,nz);C.push(cs[k].r,cs[k].g,cs[k].b);}
     U.push(ua[0],ua[1],ub[0],ub[1],uc[0],uc[1]);
+    if(DET)FAC.push(ftop-a[1],fcl,fsd,ftop-b[1],fcl,fsd,ftop-c[1],fcl,fsd);
     if(noao)NOAO.push(P.length/3-3);
   }
   var ZU=[.04,.04];
@@ -1453,18 +1506,28 @@ function buildBuildings(){
     var pal=BCOL[typ][0];col.setHex(pal[(Math.random()*pal.length)|0]);
     if(typ===1&&Math.random()<.6)col.setHex(PASTEL[(Math.random()*PASTEL.length)|0]);
     var sh=.92+Math.random()*.12;col.multiplyScalar(sh);
+    // třída fasády (jen mimo LOWQ) a paleta podle ní; bez Math.random, variace přes hash prvního bodu
+    var bcl=0,bh0=bhash(p[0][0],p[0][1]);
+    if(DET){
+      bcl=typ===1?(h>=9?1:2):(typ===0?2:(typ===2?3:(typ===4?4:0)));
+      if(bcl){var FP=FPAL[bcl];col.lerp(RTCOL.setHex(FP[0][(bh0>>>3)%FP[0].length]),FP[1]);}
+      FST[bcl]++;
+    }
     var accC=new THREE.Color(ACC[(Math.random()*ACC.length)|0]),plC=new THREE.Color(col).multiplyScalar(.5).lerp(new THREE.Color(0x6a5a48),.4),coC=new THREE.Color(col).lerp(new THREE.Color(0xffffff),.55),drC=new THREE.Color(0x3a2e24);
     var win=typ!==3,wsp=typ===2?6:(typ===0?3.4:3.0),fh=typ===2?4.5:2.9;
+    if(bcl){wsp=[0,3.0,4.2,6,3.2][bcl];fh=[0,2.8,3.0,4.5,3.4][bcl];}
     var cx=0,cz=0;for(i=0;i<n;i++){cx+=p[i][0];cz+=p[i][1];}cx/=n;cz/=n;
     // stěny
     for(i=0;i<n;i++){
       var a=p[i],c=p[(i+1)%n],dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<.05)continue;
       var nx=dz/L,nz=-dx/L;
       var u1=win?L/wsp:0,v0=win?(base-gr)/fh:0,v1=win?(top-gr)/fh:0;
+      if(bcl&&win){var nfl0=Math.max(1,Math.round((top-gr)/fh));u1=Math.max(1,Math.round(L/wsp));v1=nfl0;v0=-(gr-base)*nfl0/(top-gr);fcl=bcl;fsd=(bhash(a[0],a[1])&1023)/1024;ftop=top;} // celé okenní buňky, bez ořezu na rozích
       var A=[a[0],base,a[1]],B=[c[0],base,c[1]],Ct=[c[0],top,c[1]],D=[a[0],top,a[1]];
       aoc.copy(col).multiplyScalar(.8).lerp(SANDB,.12); // zbytek ztmavení u paty dělá kontaktní AO ve shaderu (aBase)
       if(win){tri(A,B,Ct,nx,0,nz,[aoc,aoc,col],[0,v0],[u1,v0],[u1,v1]);tri(A,Ct,D,nx,0,nz,[aoc,col,col],[0,v0],[u1,v1],[0,v1]);}
       else{tri(A,B,Ct,nx,0,nz,[aoc,aoc,col],ZU,ZU,ZU);tri(A,Ct,D,nx,0,nz,[aoc,col,col],ZU,ZU,ZU);}
+      fcl=0;
       if(DET&&typ===1&&L>9&&h>7&&((i+((cx*7)|0))&1)){
         var bmx=(a[0]+c[0])/2,bmz=(a[1]+c[1])/2,bo=nx,bz=nz;if((bmx-cx)*bo+(bmz-cz)*bz<0){bo=-bo;bz=-bz;}
         var bry=Math.atan2(-dz,dx),nfl=Math.min(9,Math.floor((top-gr)/fh));
@@ -1580,6 +1643,7 @@ function buildBuildings(){
   var aoT0=performance.now(),AB=new Float32Array(P.length/3),ak;
   for(ak=0;ak<AB.length;ak++)AB[ak]=Math.max(-3,Math.min(9,P[ak*3+1]-H(P[ak*3],P[ak*3+2])));
   for(ak=0;ak<NOAO.length;ak++){AB[NOAO[ak]]=AB[NOAO[ak]+1]=AB[NOAO[ak]+2]=9;}
+  if(DET)g.setAttribute('aFac',new THREE.Float32BufferAttribute(FAC,3));
   g.setAttribute('aBase',new THREE.Float32BufferAttribute(AB,1));window.__aoMs=performance.now()-aoT0;
   // textura oken
   var wc=document.createElement('canvas');wc.width=wc.height=64;var w=wc.getContext('2d');
@@ -1589,9 +1653,15 @@ function buildBuildings(){
   var bmat=nightWindows(fogPatch(new THREE.MeshLambertMaterial({vertexColors:true,map:wt,side:THREE.DoubleSide})));
   var bprev=bmat.onBeforeCompile;
   bmat.onBeforeCompile=function(sh){bprev(sh);
-    sh.vertexShader=chunkIns('attribute float aBase;varying float vAB;\n'+sh.vertexShader,'begin_vertex','vAB=aBase;');
-    sh.fragmentShader=chunkIns('varying float vAB;\n'+sh.fragmentShader,'color_fragment','diffuseColor.rgb*=mix(0.4,1.0,smoothstep(0.0,4.0,vAB));');};
-  bmat.customProgramCacheKey=function(){return 'nightwin_bao';};
+    sh.vertexShader=chunkIns('attribute float aBase;varying float vAB;\n'+(DET?'attribute vec3 aFac;varying vec3 vFac;\n':'')+sh.vertexShader,'begin_vertex','vAB=aBase;'+(DET?'vFac=aFac;':''));
+    sh.fragmentShader=chunkIns('varying float vAB;\n'+(DET?FACADE_GLSL+'varying vec3 vFac;\n':'')+sh.fragmentShader,'color_fragment',
+      (DET?'fUv=vMapUv;fLit=1.0;int fcI=int(vFac.y+0.5);if(fcI>0){float ltF=0.0;diffuseColor.rgb=fFacade(vColor.rgb,vMapUv,vFac.x,vAB,fcI,vFac.z,ltF);fUv=floor(vMapUv)+vec2(0.5,0.52);fLit=ltF;}\n':'')+'diffuseColor.rgb*=mix(0.4,1.0,smoothstep(0.0,4.0,vAB));');
+    if(DET){ // noční svícení: světlo jen v oknech vzoru fasády (fUv/fLit z fFacade)
+      var litSrc='texture2D(litTex,vMapUv*0.125).rgb',fs=sh.fragmentShader;
+      if(fs.indexOf(litSrc)<0)console.error('fasády: výraz nočních oken nenalezen, svícení se nepřepsalo');
+      else sh.fragmentShader=fs.replace(litSrc,'texture2D(litTex,fUv*0.125).rgb*fLit');
+    }};
+  bmat.customProgramCacheKey=function(){return 'nightwin_bao'+(DET?'_fac':'');};
   var m=new THREE.Mesh(g,bmat);
   m.castShadow=true;m.receiveShadow=true;scene.add(m);BMESH=m;initBuildingData();
   return P.length/9;
