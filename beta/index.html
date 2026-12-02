@@ -487,7 +487,7 @@ body:not(.touch) button.b::after{bottom:3px}
    <button class="mn" data-tab="set">Nastavení<small>zvuk, grafika, ovládání</small></button>
   </nav>
   <div id="mstat"></div>
-  <div class="src"><a class="fc4" href="https://www.airepublic.cz/" target="_blank" rel="noopener">© 2026 Pavel X. Rakušan</a><br>Mapa © přispěvatelé OpenStreetMap (ODbL)<br>Výškopis DMR 5G © ČÚZK (CC BY 4.0)<br>3D modely: Quaternius, kazuma (CC0); <a href="https://poly.pizza/m/DNbUoMtG3H" target="_blank" rel="noopener">Drone</a> © NateGazzard (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>) · <a href="https://github.com/pavelxrakusan/prazska-poust/blob/main/assets/LICENSES.md" target="_blank" rel="noopener">licence</a></div>
+  <div class="src"><a class="fc4" href="https://www.airepublic.cz/" target="_blank" rel="noopener">© 2026 Pavel X. Rakušan</a><br>Mapa © přispěvatelé OpenStreetMap (ODbL)<br>Výškopis DMR 5G a ortofoto © ČÚZK (CC BY 4.0)<br>Výšky budov © IPR Praha (CC BY 4.0)<br>3D modely: Quaternius, kazuma (CC0); <a href="https://poly.pizza/m/DNbUoMtG3H" target="_blank" rel="noopener">Drone</a> © NateGazzard (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>) · <a href="https://github.com/pavelxrakusan/prazska-poust/blob/main/assets/LICENSES.md" target="_blank" rel="noopener">licence</a></div>
  </aside>
  <section id="mpane">
   <header id="mhd"><h2 id="mt">Pražská poušť · BETA</h2><p id="ms"></p></header>
@@ -1206,7 +1206,7 @@ function buildGroundCanvas(){
 // Vážená maska povrchů: tMask (R hlína/pole, G tráva, B asfalt; základ je písek) a tMask2 (R beton), obě rozmazané.
 // Vzhled hry zůstává v barvě groundCanvas, textura dodává jen poměr k vlastnímu průměru (tMean, počítá se po načtení).
 var TERSETS=['sand_01','gravelly_sand','grass_ground','dry_mud_field_001','asphalt_02','concrete_floor_worn_001'];   // vrstvy 0..5
-var TERU={tMask:{value:null},tMask2:{value:null},tDiff:{value:null},tNor:{value:null},tMean:{value:[0,1,2,3,4,5].map(function(){return new THREE.Vector3(1,1,1);})},uTexOn:{value:0}};
+var TERU={tMask:{value:null},tMask2:{value:null},tDiff:{value:null},tNor:{value:null},tMean:{value:[0,1,2,3,4,5].map(function(){return new THREE.Vector3(1,1,1);})},uTexOn:{value:0},tOrtho:{value:null},uOrtho:{value:new THREE.Vector3(4000,4000,1/8000)},uOrthoOn:{value:0},uOrthoK:{value:.75},uOrthoD:{value:.25}};
 function buildTerrainMasks(){
   var S1=LOWQ?1024:2048,S2=S1/2;
   function mk(sz){var c=document.createElement('canvas');c.width=c.height=sz;var g=c.getContext('2d',{alpha:false});g.fillStyle='#000';g.fillRect(0,0,sz,sz);var s=sz/(2*HALF);g.setTransform(s,0,0,s,HALF*s,HALF*s);g.lineCap='round';g.lineJoin='round';return {c:c,g:g};}
@@ -1251,6 +1251,20 @@ function loadTerrainTextures(){
     window.__terTex={ok:true,ms:Math.round(performance.now()-t0)};
   }).catch(function(e){window.__terTex={ok:false};console.warn('Textury terénu se nenačetly, zůstává základní vzhled:',e&&e.message);});
 }
+// Ortofoto ČÚZK (assets/map): high 4096², jinak 2048² (tint čte jen hrubé mipy, 4096 = ~85 MB GPU). Souřadnice: řádek 0 = sever (z = -4000), sloupec 0 = západ (x = -4000) v lokálních osách mapy; výsek mapy se posouvá o WOX/WOZ.
+function loadOrtho(){
+  var t0=performance.now(),N=Q==='high'?4096:2048;
+  var im=new Image();
+  im.onload=function(){
+    var t=new THREE.Texture(im);t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;
+    t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.anisotropy=2;t.needsUpdate=true;
+    TERU.tOrtho.value=t;TERU.uOrtho.value.set(WOX+4000,WOZ+4000,1/8000);
+    var tf0=performance.now(),f=function(){TERU.uOrthoOn.value=Math.min(1,(performance.now()-tf0)/900);if(TERU.uOrthoOn.value<1)requestAnimationFrame(f);};f();   // plynulý náběh podle času
+    window.__ortho={ok:true,size:N,ms:Math.round(performance.now()-t0)};
+  };
+  im.onerror=function(){window.__ortho={ok:false,why:'load',size:N};console.warn('Ortofoto se nenačetlo, zůstává základní vzhled terénu.');};
+  im.src='../assets/map/ortho_'+N+'.jpg';
+}
 var DET=null;
 function makeDetailTex(){
   var N=256,data=new Uint8Array(N*N*4);
@@ -1280,6 +1294,7 @@ function terrainDetail(mat){
     sh.vertexShader=chunkIns(chunkIns('varying float vDd;varying float vSl;\n'+sh.vertexShader,'begin_vertex','vSl=1.0-normal.y;'),'project_vertex','vDd=-mvPosition.z;');
     var pre=[(LOWQ?'#define TER_LOW\n':'')+(Q!=='high'?'#define TER_NONOR':''),'uniform sampler2D detTex;uniform vec2 terSat;varying float vDd;varying float vSl;',
       'uniform sampler2D tMask;uniform sampler2D tMask2;uniform sampler2DArray tDiff;uniform vec3 tMean[6];uniform float uTexOn;',
+      'uniform sampler2D tOrtho;uniform vec3 uOrtho;uniform float uOrthoOn;uniform float uOrthoK;uniform float uOrthoD;',
       '#ifndef TER_NONOR','uniform sampler2DArray tNor;','#endif',
       'const mat2 TR0=mat2(0.8678,0.4969,-0.4969,0.8678);const mat2 TR1=mat2(0.6216,-0.7833,0.7833,0.6216);',   // natočení UV (~29° a ~-52°), proti viditelné mřížce dlaždic
       // poměr barvy textury k jejímu průměru (průměr vrstvy = 1), kontrast 1,6; textureGrad kvůli větvení podle vah (mipmapy)
@@ -1315,6 +1330,12 @@ function terrainDetail(mat){
       '#ifndef TER_NONOR','  tg+=w*terN(L,pa,pb,da,db,mx);','#endif',' }}',
       ' if(ws>0.0){diffuseColor.rgb*=mix(vec3(1.0),acc/ws*1.12,uTexOn);tgW=tg/ws*(1.0-smoothstep(150.0,700.0,dd))*uTexOn;}',
       '}',
+      // ortofoto jako nízkofrekvenční tint (jen odstín a sytost, jas zůstává): rozmazané mipmapou (bias), tlumené k písku, násobí barvu podkladu
+      'if(uOrthoOn>0.001){',
+      ' vec3 oc=max(texture2D(tOrtho,(vFogW+uOrtho.xy)*uOrtho.z,3.0).rgb,vec3(0.004));float ol=dot(oc,vec3(0.2126,0.7152,0.0722));',
+      ' vec3 ch=clamp(oc/ol,vec3(0.45),vec3(1.7));ch=mix(ch,vec3(1.18,1.0,0.78),uOrthoD);ch=mix(vec3(1.0),ch,uOrthoK);',
+      ' vec3 tt0=diffuseColor.rgb*ch;tt0*=dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722))/max(dot(tt0,vec3(0.2126,0.7152,0.0722)),1e-4);',
+      ' diffuseColor.rgb=mix(diffuseColor.rgb,tt0,uOrthoOn);}',
       'float ldf=dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722));diffuseColor.rgb=max(mix(vec3(ldf),diffuseColor.rgb,1.0+(fogPost>0.5?terSat.x:0.0)*(1.0-smoothstep(0.10,terSat.y,ldf))),vec3(0.0));',   // s postem: tmavá půda (les) je v r128 sytější (ACES na surových hodnotách), r187 ji po sRGB kódování odbarvuje do bílomodra
       'float rk=smoothstep(0.09,0.30,vSl);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.6121,0.5156,0.4281),rk*0.65);'].join('\n');
     var bump='{vec3 nw=inverseTransformDirection(normal,viewMatrix);nw=normalize(nw+vec3(tgW.x,0.0,tgW.y));normal=normalize(transformDirection(nw,viewMatrix));}';
@@ -1329,7 +1350,7 @@ function buildTerrainMesh(){
   for(var i=0;i<pos.count;i++)pos.setY(i,HT[i]);
   gg.computeVertexNormals();
   var nrm=gg.attributes.normal;for(i=0;i<nrm.count;i++){var nx=nrm.getX(i)*1.7,ny=nrm.getY(i),nz=nrm.getZ(i)*1.7,nl=Math.hypot(nx,ny,nz);nrm.setXYZ(i,nx/nl,ny/nl,nz/nl);}
-  buildTerrainMasks();loadTerrainTextures();
+  buildTerrainMasks();loadTerrainTextures();loadOrtho();
   var tex=sTex(new THREE.CanvasTexture(groundCanvas));
   tex.anisotropy=renderer.capabilities.getMaxAnisotropy();tex.minFilter=THREE.LinearMipmapLinearFilter;
   var m=new THREE.Mesh(gg,terrainDetail(LOWQ?new THREE.MeshLambertMaterial({map:tex}):new THREE.MeshStandardMaterial({map:tex,roughness:1,metalness:0})));
@@ -1503,6 +1524,10 @@ function buildBuildings(){
   }
   MAPD.b.forEach(function(b){
     var typ=b[0],h=b[1],p=pts(b[2],.5),n=p.length;if(n<3)return;
+    if(b[3]&&(typ===0||typ===5||typ===6)&&n<=8){ // výška IPR u šikmé střechy je blízko hřebene: okap je níž o ~85 % převýšení, které střecha níže přidá
+      var ar0=0,k0;for(k0=0;k0<n;k0++){var qa=p[k0],ra=p[(k0+1)%n];ar0+=qa[0]*ra[1]-ra[0]*qa[1];}ar0=Math.abs(ar0/2);
+      if(ar0<420)h=Math.max(2.5,h-.85*Math.min(4.5,Math.sqrt(ar0)*.3));
+    }
     var mn=1e9,mx=-1e9,i;
     for(i=0;i<n;i++){var hh=H(p[i][0],p[i][1]);mn=Math.min(mn,hh);mx=Math.max(mx,hh);}
     var base=mn-1.5,gr=mn,top=Math.max(mx,mn+.3)+h,vS=P.length/3;
@@ -4602,7 +4627,7 @@ function homeHTML(){
   if(CAMP){var nx=campNext();h+=nx<CAMPD.length?'<button class="cta pri" data-cm="'+nx+'">Pokračovat v kampani<small>Mise '+(nx+1)+' – '+CAMPD[nx].n+'</small></button>':'<button class="cta pri" data-t="camp">Kampaň dokončena<small>zahraj si mise znovu</small></button>';}
   else h+='<button class="cta pri" data-t="camp">Začít kampaň<small>doporučeno pro začátek</small></button>';
   h+='<button class="cta" data-t="skirm">Rychlá bitva<small>vlastní nastavení</small></button></div>';
-  h+='<p class="mcopy">© 2026 <a href="https://www.airepublic.cz/" target="_blank" rel="noopener">Pavel X. Rakušan</a> · mapa © OpenStreetMap, výškopis © ČÚZK · modely: Quaternius, kazuma (CC0); <a href="https://poly.pizza/m/DNbUoMtG3H" target="_blank" rel="noopener">Drone</a> © NateGazzard (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>) · <a href="https://github.com/pavelxrakusan/prazska-poust/blob/main/assets/LICENSES.md" target="_blank" rel="noopener">licence</a></p>';
+  h+='<p class="mcopy">© 2026 <a href="https://www.airepublic.cz/" target="_blank" rel="noopener">Pavel X. Rakušan</a> · mapa © OpenStreetMap, výškopis a ortofoto © ČÚZK, výšky budov © IPR Praha (CC BY 4.0) · modely: Quaternius, kazuma (CC0); <a href="https://poly.pizza/m/DNbUoMtG3H" target="_blank" rel="noopener">Drone</a> © NateGazzard (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>) · <a href="https://github.com/pavelxrakusan/prazska-poust/blob/main/assets/LICENSES.md" target="_blank" rel="noopener">licence</a></p>';
   return h;
 }
 function helpHTML(){
@@ -5611,7 +5636,7 @@ function cropMap(d,cx,cz,HW){
   function sh(a,res,mg){var dx=Math.round(WOX/res),dz=Math.round(WOZ/res),o=new Array(a.length),L=(HW+mg)/res,x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
     for(var k=0;k<a.length;k+=2){var x=a[k]-dx,z=a[k+1]-dz;o[k]=x;o[k+1]=z;if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z;}return (x1>-L&&x0<L&&z1>-L&&z0<L)?o:null;}
   var out={half:HW,grid:G,n:n,hF:hU,b:[],r:[],a:[],w:[],rl:[],l:[]};
-  d.b.forEach(function(b){var p=sh(b[2],.5,30);if(p)out.b.push([b[0],b[1],p]);});
+  d.b.forEach(function(b){var p=sh(b[2],.5,30);if(p)out.b.push([b[0],b[1],p,b[3]]);});
   d.r.forEach(function(r){var p=sh(r[2],1,80);if(p)out.r.push([r[0],r[1],p]);});
   d.a.forEach(function(a){var rs=[],ok=false;for(var k=1;k<a.length;k++){var p=sh(a[k],1,300);if(p)ok=true;rs.push(p||a[k].map(function(v,ii){return v-(ii%2?WOZ:WOX);}));}if(ok)out.a.push([a[0]].concat(rs));});
   d.w.forEach(function(w){var p=sh(w[1],1,80);if(p)out.w.push([w[0],p]);});
@@ -6166,7 +6191,35 @@ function init(data){
   initPost();setPost(postOn);
   requestAnimationFrame(frame);
 }
-fetch('../map.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(init).catch(function(err){$('go').textContent='Mapu se nepodařilo načíst ('+err.message+')';menuBtns();});
+// ---------- výšky budov z IPR (fáze 5) ----------
+// assets/map/heights.json (CC BY 4.0, IPR Praha) je vázaný na pořadí budov v map.json (hlavička: počet a sha256). Načítá se souběžně s mapou, čeká se na něj nejvýš HGT_WAIT ms.
+// Chybí-li, má jiný počet budov nebo se nestihne, zůstává dnešní odhad výšky. U odlehlých hodnot se výška IPR nepoužije (viz hgtApply).
+var HGT_WAIT=3000;
+function hgtLoad(){   // vrací Promise, která se vždy splní: JSON, nebo null
+  var t0=performance.now();
+  return fetch('../assets/map/heights.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(v){v.__ms=Math.round(performance.now()-t0);return v;})
+    .catch(function(e){window.__heights={ok:false,why:String(e&&e.message)};console.warn('Výšky budov se nenačetly, zůstává odhad:',e&&e.message);return null;});
+}
+function hgtWait(hp){   // po dokončení mapy se na výšky čeká nejvýš HGT_WAIT ms
+  var tmo=new Promise(function(ok){setTimeout(function(){ok('timeout');},HGT_WAIT);});
+  return Promise.race([hp,tmo]).then(function(v){if(v==='timeout'){window.__heights={ok:false,why:'timeout'};console.warn('Výšky budov se nestihly načíst, zůstává odhad.');return null;}return v;});
+}
+// Přepíše b[1] (výška) tam, kde IPR dává výšku > 0 a rozumnou hodnotu; b[3]=1 značí výšku z IPR (šikmé střechy mají v IPR výšku blízko hřebene).
+function hgtApply(d,hd){
+  if(!hd)return;
+  if(hd.v!==1||!Array.isArray(hd.h)||hd.count!==d.b.length||hd.h.length!==d.b.length||!(hd.unit_m>0)){window.__heights={ok:false,why:'nesedí hlavička'};console.warn('heights.json neodpovídá map.json, zůstává odhad.');return;}
+  var st={ok:true,n:d.b.length,used:0,none:0,outl:0,min:1e9,max:0,ms:hd.__ms};
+  for(var i=0;i<d.b.length;i++){
+    var b=d.b[i],v=hd.h[i]*hd.unit_m,est=b[1];
+    if(!(v>0)||!isFinite(v)){st.none++;continue;}
+    if(Math.abs(v-est)>20&&(v>3*est||est>3*v)){st.outl++;continue;}   // IPR se liší > 3x a > 20 m (komín, jeřáb, most nad budovou): ber odhad
+    v=Math.max(2.5,Math.min(100,v));
+    b[1]=Math.round(v*10)/10;b[3]=1;st.used++;if(v<st.min)st.min=v;if(v>st.max)st.max=v;
+  }
+  window.__heights=st;
+}
+var hgtP=hgtLoad();
+fetch('../map.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(d){return hgtWait(hgtP).then(function(hd){hgtApply(d,hd);return d;});}).then(init).catch(function(err){$('go').textContent='Mapu se nepodařilo načíst ('+err.message+')';menuBtns();});
 
 window.__dbg={get post(){return !!(postOn&&composer);},get renderer(){return renderer;},get scene(){return scene;},get camera(){return camera;},toS:function(e){return toScreen(e.x,eH(e)+1,e.z);},dbgRay:function(sx,sy){ray.setFromCamera({x:sx/innerWidth*2-1,y:-(sy/innerHeight)*2+1},camera);var h=ray.intersectObject(BMESH,false);return [h.length,h[0]&&h[0].faceIndex,h[0]&&TRI2B[h[0].faceIndex],TRI2B.length,BMESH.geometry.attributes.position.count];},get BINFO(){return BINFO;},osmDamage:function(b,a){osmDamage(b,a);},pickBuilding:function(x,y){return pickBuilding(x,y);},walkableV:function(x,z){return walkableV(x,z);}};window.__rinfo=function(){return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles};};window.__fogdbg=function(){var v=0,x=0;for(var k=0;k<VIS.length;k++){v+=VIS[k];x+=EXPL[k];}return {vis:v,expl:x,NF:NF,fogT:fogT,state:state};};window.__game={NAVINFO:function(x,z){var i=Math.floor((x+HALF)/CS),j=Math.floor((z+HALF)/CS);return [walkC(i,j)?1:0,walkV(i,j)?1:0];},get HALF(){return HALF;},get WX(){return WX;},fireSilo:function(k,e,x,z){return fireSilo(k,e,x,z)},g6:function(d){missilesUpdate(d);cloudsUpdate(d);radsUpdate(d);},get PW(){return PW;},popCap:popCap,get MIS(){return MIS;},get RADS(){return RADS;},get CARR(){return CARR;},saveGame:saveGame,loadGame:loadGame,get FACT(){return FACT;},get mission(){return mission;},gainXP:gainXP,get GRP(){return GRP;},step:function(dt,n){for(var i=0;i<n;i++){time+=dt;update(dt);updateFx(dt);}},get ents(){return ents;},get credits(){return credits;},get fields(){return fields;},get state(){return state;},get fps(){return fps;},cam:cam,worm:worm,setWorm:function(t){nextWorm=t;},spawn:spawn,sel:function(){return selection;},setSel:setSel,command:command,train:train,findPath:findPath,walkable:walkable,H:H,BASEP:BASEP,formation:formation,get SECTORS(){return SECTORS;},newGame:newGame,setDiff:function(d){diff=d;},get holdT(){return holdT;},get pathQ(){return pathQ;}};
 })();
