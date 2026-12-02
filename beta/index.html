@@ -1367,7 +1367,9 @@ var ROOFC=[0xa5482f,0x8c3c28,0x6b5f58,0x96543a,0x50504e,0xb05a36];
 function buildBuildings(){
   var P=[],N=[],C=[],U=[],NOAO=[],col=new THREE.Color(),rc=new THREE.Color(),noao=0;
   var SANDB=new THREE.Color(0xd9b67c),aoc=new THREE.Color(),snd=new THREE.Color(),WDX=.8,WDZ=.6;
+  var mute=false,RST={gable:0,hip:0,flat:0,stan:0};window.__roofStats=RST;
   function tri(a,b,c,nx,ny,nz,cc,ua,ub,uc){
+    if(mute)return;
     P.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);
     var cs=cc.length?cc:[cc,cc,cc];
     for(var k=0;k<3;k++){N.push(nx,ny,nz);C.push(cs[k].r,cs[k].g,cs[k].b);}
@@ -1394,6 +1396,55 @@ function buildBuildings(){
     tri(p0,p1,p2,ox,0,oz,cc,ZU,ZU,ZU);tri(p0,p2,p3,ox,0,oz,cc,ZU,ZU,ZU);
   }
   var PASTEL=[0xf0dfa8,0xe8c9a0,0xd3e2cb,0xd6e0ea,0xf0d2c8,0xf3ecd2],ACC=[0xd9a441,0xc4553b,0x4f8f7a,0x4e7fa8,0xd98f93,0xa9b94f,0x7a5a9a];
+  // nejmenší otočený obdélník (OBB) půdorysu: osa A = delší strana (hřeben), B = kolmá; cx,cz střed, hu/hv poloviční rozměry
+  function obbOf(p){
+    var n=p.length,best=null,i,j;
+    for(i=0;i<n;i++){
+      var a=p[i],c=p[(i+1)%n],dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<.3)continue;
+      var ux=dx/L,uz=dz/L,u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
+      for(j=0;j<n;j++){var u=p[j][0]*ux+p[j][1]*uz,v=-p[j][0]*uz+p[j][1]*ux;if(u<u0)u0=u;if(u>u1)u1=u;if(v<v0)v0=v;if(v>v1)v1=v;}
+      var ar=(u1-u0)*(v1-v0);
+      if(!best||ar<best.ar)best={ar:ar,ux:ux,uz:uz,u0:u0,u1:u1,v0:v0,v1:v1};
+    }
+    if(!best)return null;
+    var eu=best.u1-best.u0,ev=best.v1-best.v0,cu=(best.u0+best.u1)/2,cv=(best.v0+best.v1)/2;
+    var Ax=best.ux,Az=best.uz,Bx=-best.uz,Bz=best.ux;
+    if(eu<ev){var t=Ax;Ax=Bx;Bx=-t;t=Az;Az=Bz;Bz=-t;var te=eu;eu=ev;ev=te;}
+    return {Ax:Ax,Az:Az,Bx:Bx,Bz:Bz,cx:cu*best.ux-cv*best.uz,cz:cu*best.uz+cv*best.ux,hu:eu/2,hv:ev/2,ar:best.ar};
+  }
+  function bhash(x,z){var h=(Math.imul(Math.round(x*10)|0,73856093)^Math.imul(Math.round(z*10)|0,19349663))>>>0;h^=h>>>13;h=Math.imul(h,0x5bd1e995)>>>0;h^=h>>>15;return h>>>0;}
+  var RTCOL=new THREE.Color();
+  function roofColor(hh,out){
+    var r0=((hh&255)/255),r1=(((hh>>>8)&255)/255),r2=(((hh>>>16)&255)/255);
+    if(r1<.05)out.setHex(0x6f9a86); // měděná zelená, vzácně
+    else if(r0<.34)out.setHex([0xa5482f,0x8c3c28,0xb05a36][((hh>>>24)&255)%3]);
+    else if(r0<.62)out.setHex([0x50504e,0x5a5a58][r2<.5?0:1]);
+    else out.setHex([0x6b4a3a,0x7a5a44,0x96543a][((hh>>>24)&255)%3]);
+    return out.lerp(SANDB,.08+.22*r2);
+  }
+  // sedlová/valbová střecha na OBB. hip=true valba. Okap je níž o převis*tan, takže střecha na obvodu fasády leží přesně ve výšce top.
+  function gableRoof(o,top,hip,tn,rcc,fcol){
+    var OV=.3,hu=o.hu,hv=o.hv,rh=Math.min(4.5,hv*tn),tt=rh/hv,ye=top-OV*tt,yr=top+rh,Lr=hip?Math.max(0,hu-hv):hu+OV;
+    function W(a,b,y){return [o.cx+o.Ax*a+o.Bx*b,y,o.cz+o.Az*a+o.Bz*b];}
+    function rt(p1,p2,p3,cc,mode){
+      var e1=[p2[0]-p1[0],p2[1]-p1[1],p2[2]-p1[2]],e2=[p3[0]-p1[0],p3[1]-p1[1],p3[2]-p1[2]];
+      var nx=e1[1]*e2[2]-e1[2]*e2[1],ny=e1[2]*e2[0]-e1[0]*e2[2],nz=e1[0]*e2[1]-e1[1]*e2[0],nl=Math.hypot(nx,ny,nz);if(nl<1e-4)return;
+      nx/=nl;ny/=nl;nz/=nl;
+      if(mode===0){if(ny<0){nx=-nx;ny=-ny;nz=-nz;}}
+      else if((p1[0]-o.cx)*nx+(p1[2]-o.cz)*nz<0){nx=-nx;ny=-ny;nz=-nz;}
+      tri(p1,p2,p3,nx,ny,nz,cc,ZU,ZU,ZU);
+    }
+    var b1=hv+OV,a1=hu+OV;
+    [1,-1].forEach(function(sg){ // dvě šikmé plochy
+      var E1=W(-a1,sg*b1,ye),E2=W(a1,sg*b1,ye),R2=W(Lr,0,yr),R1=W(-Lr,0,yr);
+      rt(E1,E2,R2,rcc,0);rt(E1,R2,R1,rcc,0);
+    });
+    [1,-1].forEach(function(sg){ // čela
+      if(hip){rt(W(sg*a1,-b1,ye),W(sg*a1,b1,ye),W(sg*Lr,0,yr),rcc,0);}
+      else rt(W(sg*hu,-hv,top),W(sg*hu,hv,top),W(sg*hu,0,yr),fcol,1);
+    });
+    return W;
+  }
   MAPD.b.forEach(function(b){
     var typ=b[0],h=b[1],p=pts(b[2],.5),n=p.length;if(n<3)return;
     var mn=1e9,mx=-1e9,i;
@@ -1457,9 +1508,14 @@ function buildBuildings(){
     }
     // střecha
     var area=0;for(i=0;i<n;i++){var q=p[i],r=p[(i+1)%n];area+=q[0]*r[1]-r[0]*q[1];}area=Math.abs(area/2);
+    // sedlo/valba jen mimo LOWQ: skoro obdélníkový půdorys (>= 85 % OBB), <= 400 m², nízká budova
+    var gab=null,rhh=bhash(cx,cz);
+    if(DET&&(typ===0||typ===1||typ===5||typ===6)&&n<=10&&area<=400&&h<=12){var ob=obbOf(p);if(ob&&ob.hv>=1.8&&ob.hu<=40&&area>=.85*(ob.hu*ob.hv*4))gab=ob;}
+    var chimOK=false;
     if((typ===0||typ===5||typ===6)&&n<=8&&area<420){
       rc.setHex(typ===6?0xa0462e:ROOFC[(Math.random()*ROOFC.length)|0]);if(Math.random()<.35)rc.lerp(SANDB,.2+Math.random()*.3);
       var rh=Math.min(5.5,Math.sqrt(area)*.38),T=[cx,top+rh,cz];
+      mute=!!gab;
       for(i=0;i<n;i++){
         var a2=p[i],c2=p[(i+1)%n];
         var e1=[c2[0]-a2[0],0,c2[1]-a2[1]],e2=[cx-a2[0],rh,cz-a2[1]];
@@ -1467,9 +1523,12 @@ function buildBuildings(){
         if(nny<0){nnx=-nnx;nny=-nny;nnz=-nnz;}
         tri([a2[0],top,a2[1]],T,[c2[0],top,c2[1]],nnx/nl,nny/nl,nnz/nl,rc,ZU,ZU,ZU);
       }
-      if(DET&&Math.random()<.55){var kx=cx+(p[0][0]-cx)*.42,kz=cz+(p[0][1]-cz)*.42;bxs(kx,top+rh*.58+.5,kz,.7,1.8,.7,0,0x8a6a58);bxs(kx,top+rh*.58+1.5,kz,.9,.18,.9,0,0x4a4440);}
+      if(DET&&Math.random()<.55){chimOK=true;if(!gab){var kx=cx+(p[0][0]-cx)*.42,kz=cz+(p[0][1]-cz)*.42;bxs(kx,top+rh*.58+.5,kz,.7,1.8,.7,0,0x8a6a58);bxs(kx,top+rh*.58+1.5,kz,.9,.18,.9,0,0x4a4440);}}
+      mute=false;
+      if(!gab)RST.stan++;
     }else{
       rc.setHex(typ===1?0x6f6b66:(typ===2?0x7e7d78:(typ===3?0x6e6a64:0x8a857c)));rc.multiplyScalar(.9+Math.random()*.15);rc.lerp(SANDB,Math.random()*.55);
+      mute=!!gab;
       var v=p.map(function(q){return new THREE.Vector2(q[0],q[1]);});
       var tris;try{tris=THREE.ShapeUtils.triangulateShape(v,[]);}catch(e){tris=[];}
       tris.forEach(function(t){
@@ -1488,10 +1547,28 @@ function buildBuildings(){
           else{bxs(rx,top+.4,rz,.15,.8,.15,0,0x555);var dg=Math.random()*6;bxs(rx,top+1.1,rz,1.1,.08,1.1,dg,0xe8e8e8);}}
         if(typ===1&&rk>0){bxs(cx,top+1.4,cz,4,2.8,4,0,0xcfc8b6);bxs(cx,top+2.9,cz,4.4,.3,4.4,0,0x6a6560);}
       }
-      if(typ===1||typ===2){ // atika
-        for(i=0;i<n;i++){var a4=p[i],c4=p[(i+1)%n],dx4=c4[0]-a4[0],dz4=c4[1]-a4[1],L4=Math.hypot(dx4,dz4);if(L4<.05)continue;
-          tri([a4[0],top,a4[1]],[c4[0],top,c4[1]],[c4[0],top+.8,c4[1]],dz4/L4,0,-dx4/L4,col,ZU,ZU,ZU);tri([a4[0],top,a4[1]],[c4[0],top+.8,c4[1]],[a4[0],top+.8,a4[1]],dz4/L4,0,-dx4/L4,col,ZU,ZU,ZU);}
+      // technika na střeše bez Math.random (hash budovy): velké domy a veřejné budovy
+      if(DET&&(typ===4||(typ===0&&area>=150))&&area>=150&&(rhh&3)!==0){
+        var nt2=1+((rhh>>>4)&1),sq2=Math.sqrt(area)*.3;
+        for(var tk=0;tk<nt2;tk++){var tx=cx+(((rhh>>>(8+tk*8))&255)/127.5-1)*sq2,tz=cz+(((rhh>>>(12+tk*8))&255)/127.5-1)*sq2;if(!pip(tx,tz,p))continue;
+          if(((rhh>>>(5+tk))&1))bxs(tx,top+.7,tz,2.2,1.4,2.2,tk*1.3,0xb4b8bb);else bxs(tx,top+1.1,tz,3,2.2,2.4,tk*.9,0xd2cdbf);}
       }
+      if(typ===1||typ===2||(DET&&(typ===4||typ===5||typ===6||(typ===0&&area>=150)))){ // atika
+        var ah=(typ===1||typ===2)?.8:.5;
+        for(i=0;i<n;i++){var a4=p[i],c4=p[(i+1)%n],dx4=c4[0]-a4[0],dz4=c4[1]-a4[1],L4=Math.hypot(dx4,dz4);if(L4<.05)continue;
+          tri([a4[0],top,a4[1]],[c4[0],top,c4[1]],[c4[0],top+ah,c4[1]],dz4/L4,0,-dx4/L4,col,ZU,ZU,ZU);tri([a4[0],top,a4[1]],[c4[0],top+ah,c4[1]],[a4[0],top+ah,a4[1]],dz4/L4,0,-dx4/L4,col,ZU,ZU,ZU);}
+      }
+      mute=false;
+      if(!gab)RST.flat++;
+    }
+    if(gab){
+      var hip=((rhh>>>12)&3)<2||gab.hu<gab.hv*1.25; // valba ~50 %, u skoro čtverce vždy
+      var tnr=.58+.26*(((rhh>>>20)&255)/255); // sklon 30-40 st.
+      roofColor(rhh,rc);
+      var W=gableRoof(gab,top,hip,tnr,rc,col);
+      if(hip)RST.hip++;else RST.gable++;
+      if(chimOK||(typ===1&&(rhh&7)===0)){var cu2=(((rhh>>>6)&255)/255-.5)*gab.hu*.9;var ch=W(cu2,gab.hv*.25,top+Math.min(4.5,gab.hv*tnr)*.78+.4);
+        bxs(ch[0],ch[1],ch[2],.7,1.8,.7,0,0x8a6a58);bxs(ch[0],ch[1]+1,ch[2],.9,.18,.9,0,0x4a4440);}
     }
     var hp=Math.round(cl(Math.sqrt(area*h)*12,typ===3?80:150,2600));
     BINFO.push({osm:true,type:'osm',b:true,team:-1,v0:vS,v1:P.length/3,x:cx,z:cz,r:Math.sqrt(area)/2+1,p:p,typ:typ,h:h,base:base,top:top,area:area,maxhp:hp,hp:hp,dead:false,def:{name:BTNAMES[typ]},prog:1});
