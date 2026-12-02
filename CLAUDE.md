@@ -59,6 +59,7 @@ Kód je rozdělený komentářovými hlavičkami `// ===== … =====` a `// ----
   - Kontrakt s herní logikou: `buildModel` vrací `Group`, `userData.head` (věž), `spin`/`spin2`/`spinMore` (rotory), `anim` (pěchota), `legL`/`legR` jen u procedurálního fallbacku.
   - Když se GLB nenačte, zůstane procedurální `MODELS`.
 - **Determinismus:** vizuální náhoda (animace, efekty) nesmí používat `Math.random`. Testy i `#bench` jedou na semínku a každé volání posune simulaci. Pro vizuální věci je v betě `UGSEQ` (vlastní LCG).
+- **Uložení vody a paliva (beta):** beta ukládá `water`, `fuel` a budovy `pump`/`depot` do volitelných polí `wat`, `fuel`, `eb` (budovy musí mimo `e`, ostrá `loadGame` by na neznámý typ spadla). Ostrá verze je ignoruje, takže když save přepíše, tyto údaje se ztratí. Beta při jejich chybění doplní 150 / 150.
 - **Háčky v `tests/smoke.py` (`EXTRA`)** se vkládají do obou stránek. Na funkci, která je jen v betě, odkazuj s `typeof … === 'function'`, jinak test ostré verze spadne na ReferenceError.
 
 ## Testování

@@ -1,0 +1,44 @@
+{
+ "ortho": {
+  "source": "ČÚZK, Ortofoto ČR (ArcGIS MapServer ORTOFOTO)",
+  "source_url": "https://ags.cuzk.gov.cz/arcgis1/rest/services/ORTOFOTO/MapServer",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "Ortofoto © ČÚZK",
+  "modification": "Exportováno ve 1 m/px v S-JTSK, převzorkováno (bilineárně, nadvzorkování 2x) na lokální osy mapy (x východ, z jih, 8000 m), uloženo jako JPEG q80.",
+  "downloaded": "2026-12-02",
+  "orientation": "Pixel (i řádek, j sloupec): x = -4000 + (j+0.5)*8000/N, z = -4000 + (i+0.5)*8000/N metrů v lokálních osách map.json (řádek 0 = sever, z roste k jihu).",
+  "files": [
+   {
+    "file": "ortho_2048.jpg",
+    "size": 1015733,
+    "sha256": "83a06bf472cf8999e46de493ac5dd46a4a22439d75635568dd054cc4683dacf1",
+    "width": 2048,
+    "height": 2048,
+    "m_per_px": 3.90625
+   },
+   {
+    "file": "ortho_4096.jpg",
+    "size": 3687216,
+    "sha256": "e19b417da37e8e9c9e2a516cd25c94f8d83b7bee9236190d70ea454a8623bf1d",
+    "width": 4096,
+    "height": 4096,
+    "m_per_px": 1.953125
+   }
+  ]
+ },
+ "heights": {
+  "file": "heights.json",
+  "size": 58282,
+  "sha256": "05f1cf6a0f05be9b8c145e17c154795e73ee3c24373c8339d6c96470593ed389",
+  "source": "IPR Praha, Relativní výšky budov (ImageServer d3m/relativni_vysky_budov)",
+  "source_url": "https://gs-pub.praha.eu/imgs/rest/services/d3m/relativni_vysky_budov/ImageServer",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "Výšky budov © IPR Praha (CC BY 4.0)",
+  "modification": "zonální statistika (medián / 85. percentil při šikmé střeše) nad polygony budov z map.json zmenšenými o 1 px; pokrytí < 30 % = 0 (bez dat)",
+  "downloaded": "2026-12-02",
+  "count": 19489,
+  "map_sha256": "0dba8e747a5697af7e5ab2ddcf069f98489da183fed222a13af0a5e8e93ab9cf"
+ }
+}

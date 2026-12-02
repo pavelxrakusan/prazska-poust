@@ -34,6 +34,21 @@ def on_console(m):
         errs.append('console.warning: ' + t)
 
 
+NORMALS_JS = """()=>{const sc=window.__dbg.scene,seen=new Set(),o={meshes:0,inst:0,badN:0,badI:0,verts:0};
+  sc.traverse(m=>{if(!m.isMesh||!m.geometry)return;o.meshes++;
+    if(m.isInstancedMesh){o.inst++;const a=m.instanceMatrix.array,c=m.count*16;for(let i=0;i<c;i++)if(!isFinite(a[i])){o.badI++;break;}}
+    const g=m.geometry;if(seen.has(g.uuid))return;seen.add(g.uuid);const na=g.attributes.normal;if(!na)return;
+    const a=na.array;o.verts+=na.count;let nb=0;for(let i=0;i<a.length;i+=3){const l=a[i]*a[i]+a[i+1]*a[i+1]+a[i+2]*a[i+2];if(!(l>=1e-8)||!isFinite(l))nb++;}if(nb){o.badN+=nb;(o.bad=o.bad||[]).push({n:nb,verts:na.count,inst:!!m.isInstancedMesh,name:m.name||m.type,mat:m.material&&m.material.type,idx:!!g.index,par:m.parent&&(m.parent.name||m.parent.type)});}});
+  return o;}"""
+
+
+def normals_ok(pg, label):
+    """Nulová nebo NaN normála dává ve shaderu NaN a bloom z ní udělá černé blikání; instanceMatrix bez NaN."""
+    r = pg.evaluate(NORMALS_JS)
+    print('normály ' + label + ':', r)
+    return r['badN'] == 0 and r['badI'] == 0 and r['meshes'] > 0
+
+
 def new_page(ctx, route):
     pg = ctx.new_page()
     pg.set_default_timeout(120000)
@@ -78,6 +93,7 @@ def run():
         pg.evaluate("""([i,j])=>{const g=window.__game,a=g.ents.find(e=>e.id===i),e=g.ents.find(x=>x.id===j);a.face=0;a.mesh.rotation.y=0;e.hp=e.maxhp=1e9;for(let k=0;k<15;k++){e.x=a.x+50;e.z=a.z+30;a.target=e;g.step(0.1,1);}}   // cíl pevně na azimutu ~1,03 rad (AI by ho jinak posouvala)""", [r['id'], r['idE']])
         hr = pg.evaluate("([i])=>{const a=window.__game.ents.find(e=>e.id===i);return Math.abs(a.mesh.userData.head.rotation.y)}", [r['id']])
         print('natočení věže při míření (rad):', round(hr, 3))
+        ok &= normals_ok(pg, 'jednotky')
         ok &= hr > 0.05
         pg.wait_for_timeout(1200)
         pg.screenshot(path=os.path.join(OUT, 'model_tank.png'))
@@ -209,6 +225,7 @@ def run():
         print('po zničení stromu:', r2)
         ok &= 1 <= r2['before'] - r2['after'] <= 4   # lámání bere všechny stromy v dosahu vozidla
         pg.screenshot(path=os.path.join(OUT, 'model_trees.png'))
+        ok &= normals_ok(pg, 'stromy')
         pg.close()
         pg = high_page(notfound_nat)
         start_battle(pg)
@@ -235,6 +252,7 @@ def run():
         ok &= all(100 < r[k] <= 320 for k in ('carsTri', 'parkTri', 'park2Tri')) and r['parkTri'] != r['park2Tri']
         ok &= r['fences'] > 0 and r['fences'] <= 1400 and r['lamps'] > 0 and r['lamps'] <= 400 and r['lampSpots'] > 0 and r['houses'] > 0
         pg.screenshot(path=os.path.join(OUT, 'model_props.png'))
+        ok &= normals_ok(pg, 'prvky (auta, lampy, ploty)')
         pg.close()
         pg = high_page(notfound_nat)
         start_battle(pg)
