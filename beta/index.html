@@ -2219,6 +2219,14 @@ function modelOf(type,t){return buildModel(type,t);}
 // extra = function(p,k) doplňky z primitiv.
 var UGTEAM=0xfe01fe;   // zástupná barva týmu v doplňcích (v ugGeo se nahradí TC[team])
 function ugTeamBox(p,k){p.B('root',.1,.9,3.8,1.68,2.2,-1.1,k);p.B('root',.1,.9,3.8,-1.68,2.2,-1.1,k);p.B('root',2.6,.08,3.9,0,3.43,-1.2,k);}   // týmové pruhy po bocích a panel na střeše skříňového vozu (shora je vidět, čí je)
+var UGPALM=[-.205,.945,.075];   // střed pravé dlaně v pozici Idle_Gun (m, souřadnice hotového modelu)
+function ugHold(p,phi,L){   // zbraň v pravé ruce (kost WristR, váha 1): osa hlavně míří dopředu a o phi dolů v Idle_Gun; q = ['B',š,v,délka,a,v,barva] | ['C',r,délka,a,v,barva] | ['K',r,v,a,v,barva] (a = podél hlavně od dlaně, v = nahoru kolmo na hlaveň)
+  var s=Math.sin(phi),c=Math.cos(phi);p.node('WristR',0,0,0);
+  L.forEach(function(q){var a=q[q[0]==='B'?4:(q[0]==='C'?3:3)],v=q[q[0]==='B'?5:4],col=q[q[0]==='B'?6:5],x=UGPALM[0],y=UGPALM[1]-s*a+c*v,z=UGPALM[2]+c*a+s*v;
+    if(q[0]==='B')p.B('WristR',q[1],q[2],q[3],x,y,z,col,{rx:phi});
+    else if(q[0]==='C')p.C('WristR',q[1],q[1],q[2],x,y,z,col,{rx:Math.PI/2+phi},8);
+    else p.K('WristR',q[1],q[2],x,y,z,col,{rx:Math.PI/2+phi},8);});
+}
 var UNITGLB={
   tank:{file:'tank.glb',len:10,rotY:Math.PI/2,head:['Tank_Turret','Tank_Gun'],team:['Main']},   // procedurální tank má i s hlavní 10,4 m; glTF je v ose x, proto rotY
   htank:{file:'htank.glb',len:10,rotY:Math.PI/2,head:['Tank_Turret','Tank_Gun'],team:['Main']},   // spawn ho dál zvětšuje ×1,22 jako procedurální
@@ -2253,7 +2261,7 @@ var UNITGLB={
   heli:{file:'heli.glb',len:12,rotY:0,head:[],team:['Material.003'],drop:['Material.002'],remap:{'Material.001':0x4f5a3c,'Material.004':0x2e4654},extra:function(p,k,T){   // rotor z glb se zahodí a nahradí vlastním (spin, spin2)
     var h=T(0,1.4,-.495),t=T(0,.95,-3.0);
     p.node('spin',h[0],h[1],h[2]);p.C('spin',.4,.4,.5,0,0,0,C_.dark,{},10);
-    for(var a=0;a<4;a++){var an=a*Math.PI/2;p.B('spin',.45,.06,4.6,Math.sin(an)*2.3,.2,Math.cos(an)*2.3,0x2a2a2a,{ry:an});}
+    for(var a=0;a<4;a++){var an=a*Math.PI/2;p.B('spin',.45,.06,4.6,Math.sin(an)*2.3,.2,Math.cos(an)*2.3,0x2a2a2a,{ry:an});p.B('spin',.5,.075,1.1,Math.sin(an)*4.05,.2,Math.cos(an)*4.05,k,{ry:an});}   // konce listů v barvě týmu: točící se rotor z výšky dá barevný kruh
     p.node('spin2',t[0]+.3,t[1],t[2]);p.B('spin2',.05,2.0,.26,0,0,0,C_.dark);p.B('spin2',.05,.26,2.0,0,0,0,C_.dark);
   }},
   drone:{file:'drone.glb',len:7,rotY:0,head:[],team:[],spinNodes:['Rotor_FL','Rotor_BR','Rotor_FR','Rotor_BL'],extra:function(p,k,T){   // tým = pásek na hřbetě a kotouče pod rotory (shora i z dálky je vidět barva)
@@ -2271,8 +2279,8 @@ var UNITGLB={
   // pěchota: skinned (skeletální animace), jeden soubor soldier.glb. skinned=true: ugPrepSkin/ugSkinModel, h = výška v metrech, rotY = otočení tak, aby předek mířil na +z,
   // team = materiály, které se přebarví na TC[team], uni = barvy uniformy (Swat, Swat_Black) podle varianty (frakce velitele), extra(p,k,varianta) = doplňky z primitiv
   // v metrech hotového modelu a v pozici Idle_Gun; uzel 'root' = kost rootBone, ostatní uzly se jmenují podle kosti ('Head', 'Hips'…) a drží se jí pevně.
-  soldier:{file:'soldier.glb',skinned:true,h:1.78,rotY:0,rootBone:'Chest',team:['Swat'],extra:function(p){p.B('root',.05,.09,.7,-.1,1.26,.42,C_.dark);p.B('root',.045,.16,.06,-.1,1.16,.48,C_.dark,{rx:.2});p.B('root',.05,.11,.22,-.1,1.26,.02,0x4a3a28);p.C('root',.016,.016,.28,-.1,1.28,.88,C_.dark,{rx:Math.PI/2},6);p.B('root',.03,.05,.12,-.1,1.33,.4,C_.dark);}},   // puška u pravé ruky (SWAT drží ruce dole, v Idle_Gun zbraň není), x < 0 = pravá strana
-  rocket:{file:'soldier.glb',skinned:true,h:1.78,rotY:0,rootBone:'Chest',team:['Swat'],extra:function(p){p.C('root',.065,.065,1.15,-.2,1.5,.12,0x55603e,{rx:Math.PI/2},10);p.K('root',.1,.32,-.2,1.5,.86,0x3c4430,{rx:Math.PI/2},10);p.C('root',.07,.07,.12,-.2,1.5,-.46,C_.dark,{rx:Math.PI/2},10);p.B('root',.04,.14,.05,-.2,1.38,.25,C_.dark);p.B('root',.08,.06,.1,-.2,1.6,0,C_.dark);p.B('root',.3,.4,.18,0,1.32,-.24,0x5a4a36);}},   // raketomet na pravém rameni + batoh
+  soldier:{file:'soldier.glb',skinned:true,h:1.78,rotY:0,rootBone:'Chest',team:['Swat'],extra:function(p){ugHold(p,.7,[['B',.05,.09,.62,.12,.03,0x44484e],['B',.045,.1,.2,-.28,.0,0x4a3a28],['B',.04,.16,.06,.1,-.1,0x44484e],['B',.03,.05,.14,.1,.09,0x44484e],['C',.016,.3,.56,.03,0x44484e]]);}},   // puška v pravé ruce (kost WristR, v Idle_Gun míří šikmo dolů, při střelbě šikmo nahoru)
+  rocket:{file:'soldier.glb',skinned:true,h:1.78,rotY:0,rootBone:'Chest',team:['Swat'],extra:function(p){ugHold(p,.5,[['C',.065,1.0,.1,.07,0x55603e],['K',.1,.3,.72,.07,0x3c4430],['C',.07,.12,-.42,.07,C_.dark],['B',.04,.14,.05,.0,-.03,C_.dark],['B',.08,.06,.1,.12,.16,C_.dark]]);p.B('root',.3,.4,.18,0,1.32,-.24,0x5a4a36);}},   // raketomet v pravé ruce + batoh na zádech
   hero:{file:'soldier.glb',skinned:true,h:1.86,rotY:0,rootBone:'Chest',team:[],variants:['pra','poust','syn'],uni:{pra:[0x5a6244,0x2a2116],poust:[0xb08a52,0x6b5a40],syn:[0x23232a,0x111114]},extra:function(p,k,vr){
     p.node('Head',0,0,0);p.node('Hips',0,0,0);
     p.B('root',.2,.3,.1,.08,1.3,-.2,0x2a2f26);p.C('root',.012,.012,1.1,.14,1.75,-.22,C_.dark,{},4);p.B('root',.22,.14,.02,.25,2.05,-.22,k);   // vysílačka na zádech s anténou a týmovým praporkem (všechny frakce)
