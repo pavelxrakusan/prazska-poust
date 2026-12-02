@@ -54,6 +54,11 @@ Kód je rozdělený komentářovými hlavičkami `// ===== … =====` a `// ----
 - **CSP** je v `<meta http-equiv="Content-Security-Policy">` na začátku `index.html`, bez `unsafe-eval`. Nová externí doména (CDN, API) se musí přidat do CSP, jinak se nenačte. V testech nepoužívat `wait_for_function` (je to eval), ale `wait_js`.
 - **SRI**: Three.js z CDN má `integrity`. Při změně verze nebo souboru se hash musí přepočítat (spočítat v `pp-dev` a ověřit proti `api.cdnjs.com`).
 - Uživatelský text do HTML jen přes `esc()`. Data z localStorage a cloudu před použitím ověřit (`campValid`, `heroClean`, kontrola tvaru v `loadGame`).
+- **Modely jednotek v betě (glTF):** registr `UNITGLB`, načítání `ugLoad`, příprava `ugPrep`/`ugGeo` (model se upeče do několika sloučených geometrií podle skupin `b`/`h`/`spin`/`spin2`/`spinMore`/`k`, s vertex colors a sdíleným `UMAT`, textury se vypečou do barev vrcholů kvůli CSP), klon `ugModel`, výměna za běhu `ugSwap`, pěchota `ugSkinModel` + mixer `ugAnimTick`.
+  - Kontrakt s herní logikou: `buildModel` vrací `Group`, `userData.head` (věž), `spin`/`spin2`/`spinMore` (rotory), `anim` (pěchota), `legL`/`legR` jen u procedurálního fallbacku.
+  - Když se GLB nenačte, zůstane procedurální `MODELS`.
+- **Determinismus:** vizuální náhoda (animace, efekty) nesmí používat `Math.random`. Testy i `#bench` jedou na semínku a každé volání posune simulaci. Pro vizuální věci je v betě `UGSEQ` (vlastní LCG).
+- **Háčky v `tests/smoke.py` (`EXTRA`)** se vkládají do obou stránek. Na funkci, která je jen v betě, odkazuj s `typeof … === 'function'`, jinak test ostré verze spadne na ReferenceError.
 
 ## Testování
 
