@@ -45,6 +45,12 @@ def new_page(ctx, route):
     return pg
 
 
+def notfound_nat(route):
+    if route.request.url.endswith('.glb'):
+        return route.fulfill(status=404, body='not found')
+    return serve(route)
+
+
 def start_battle(pg):
     pg.goto(BASE + TEST.replace(os.sep, '/'))
     wait_js(pg, "document.getElementById('go').disabled===false", 180)
@@ -184,6 +190,36 @@ def run():
         r = pg.evaluate("()=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq');const a=g.spawn('soldier',0,hq.x+30,hq.z+30);const h=g.spawn('hero',0,hq.x+34,hq.z+30);g.step(0.1,10);return {leg:!!a.mesh.userData.legL,anim:!!a.mesh.userData.anim,hleg:!!h.mesh.userData.legL,st:window.__unitGlb.soldier+'/'+window.__unitGlb.hero}}")
         print('fallback pěchoty:', r)
         ok &= r['leg'] and not r['anim'] and r['hleg'] and r['st'] == 'fail/fail'
+        pg.close()
+        # 5) stromy z glTF (Kenney Nature Kit, fáze 4 úkol 3): na high se načtou, blízké stromy dostanou model (LOD), po zničení stromu žádná chyba, na low zůstanou primitivní
+        def high_page(route_fn):
+            q = new_page(ctx, route_fn)
+            q.add_init_script("try{localStorage.setItem('pp_q','high')}catch(e){}")
+            return q
+        pg = high_page(serve)
+        start_battle(pg)
+        wait_js(pg, "Object.values(window.__natGlb).length===5&&Object.values(window.__natGlb).every(v=>v==='ok')", 120)
+        r = pg.evaluate("""()=>{const L=window.__treeLod(),g=window.__game;if(!L.sample)return {err:'bez stromu'};
+          g.cam.x=L.sample.x;g.cam.z=L.sample.z;L.refresh();const M=window.__treeLod();
+          const meshes=window.__dbg.scene.children.filter(o=>o.isInstancedMesh);
+          return {state:window.__natGlb,meshes:M.meshes,total:M.total,per:M.per,cap:M.cap,s:L.sample,nIM:meshes.length};}""")
+        print('stromy glTF:', r)
+        ok &= 'err' not in r and r['meshes'] == 5 and 0 < r['total'] <= r['cap'] and sum(r['per'].values()) == r['total'] and r['per']['conifer_tall'] + r['per']['conifer_round'] > 0
+        r2 = pg.evaluate("""([x,z])=>{const L=window.__treeLod(),t0=L.total;L.crush(x,z);L.refresh();const M=window.__treeLod();window.__game.step(0.1,5);return {before:t0,after:M.total};}""", [r['s']['x'], r['s']['z']])
+        print('po zničení stromu:', r2)
+        ok &= 1 <= r2['before'] - r2['after'] <= 4   # lámání bere všechny stromy v dosahu vozidla
+        pg.screenshot(path=os.path.join(OUT, 'model_trees.png'))
+        pg.close()
+        pg = high_page(notfound_nat)
+        start_battle(pg)
+        wait_js(pg, "Object.values(window.__natGlb).every(v=>v==='fail')", 60)
+        r = pg.evaluate("()=>{const L=window.__treeLod();return {meshes:L.meshes,total:L.total}}")
+        print('stromy fallback 404:', r); ok &= r['meshes'] == 0 and r['total'] == 0
+        pg.close()
+        pg = new_page(ctx, serve)   # low: soubory se nestahují, primitivní stromy
+        start_battle(pg)
+        r = pg.evaluate("()=>({st:Object.values(window.__natGlb),m:window.__treeLod().meshes})")
+        print('stromy low:', r); ok &= all(v == 'skip' for v in r['st']) and r['m'] == 0
         pg.close()
         b.close()
     print('chyby v konzoli:', errs[:5]); ok &= not errs
