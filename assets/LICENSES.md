@@ -44,3 +44,10 @@ Stáhl `tools/fetch_props.py` dne 2026-12-02 z oficiálních zipů Kenney, autor
 - **Kenney City Kit (Suburban)**, https://kenney.nl/assets/city-kit-suburban: `fence` (fence).
 - Úpravy: paleta `colormap.png` vypečena do barev vrcholů (lineární COLOR_0), bez textur. Karoserie aut decimována (quadric edge collapse z ~700-1150 na ~210-230 trojúhelníků), kola zjednodušena na 16 trojúhelníků, lak je bílý (hra ho obarví barvou instance). Hlava lampy má hodnotu barvy > 1 jako značku pro noční svit. Zdroj, sha256 originálu i výsledku, trojúhelníky a materiály každého modelu jsou v `assets/models/props/MANIFEST.json`.
 - Lavičky v kitech nejsou, ve hře zatím nejsou.
+
+## Věrnější mapa: výšky budov a ortofoto (`assets/map/`)
+
+Obě sady jsou **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/), uvedení zdroje je povinné (ve hře v menu u zdrojů dat). Soubory jsou záměrně oddělené od `map.json` (OSM, ODbL), aby se licence nemíchaly. Zdroj, sha256, úpravy a datum stažení jsou v `assets/map/MANIFEST.json`, postup `tools/fetch_heights.py` a `tools/fetch_ortho.py`.
+
+- **Výšky budov** (`heights.json`): data base © **IPR Praha**, služba Relativní výšky budov (https://gs-pub.praha.eu/imgs/rest/services/d3m/relativni_vysky_budov/ImageServer), licence CC BY 4.0. Úprava: zonální statistika (medián, u šikmých střech 85. percentil) nad půdorysy budov z `map.json`, výška po 0,1 m, budovy bez dostatečného pokrytí mají 0. Uvést: „Výšky budov © IPR Praha (CC BY 4.0)“.
+- **Ortofoto** (`ortho_2048.jpg`, `ortho_4096.jpg`): **ČÚZK**, Ortofoto ČR (https://ags.cuzk.gov.cz/arcgis1/rest/services/ORTOFOTO/MapServer), licence CC BY 4.0. Úprava: export 1 m/px v S-JTSK, převzorkováno na lokální osy mapy, zmenšeno, JPEG. Uvést: „Ortofoto © ČÚZK“ (s poznámkou o úpravě).

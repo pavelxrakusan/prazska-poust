@@ -176,6 +176,63 @@ if os.path.isdir(PD):
         if k not in lic2:
             errs.append('LICENSES.md neobsahuje Kenney ' + k)
     print('assets/models/props: %d souborů, %.1f kB' % (len(plisted), ptotal / 1024))
+# ---- assets/map (výšky budov IPR + ortofoto ČÚZK, CC BY 4.0; volitelné, dokud složka neexistuje) ----
+MPD = os.path.join(ROOT, 'assets', 'map')
+if os.path.isdir(MPD):
+    mman = json.load(open(os.path.join(MPD, 'MANIFEST.json'), encoding='utf-8'))
+    lic3 = open(os.path.join(ROOT, 'assets', 'LICENSES.md'), encoding='utf-8').read()
+    mfiles = [(mman['heights'], 'heights')] + [(dict(mman['ortho'], **f), 'ortho') for f in mman['ortho']['files']]
+    mnames = {f['file'] for f, _ in mfiles}
+    mpresent = {f for f in os.listdir(MPD) if f != 'MANIFEST.json' and not f.startswith('.')}
+    for x in sorted(mnames - mpresent):
+        errs.append('map: chybí soubor: ' + x)
+    for x in sorted(mpresent - mnames):
+        errs.append('map: soubor navíc: ' + x)
+    mtot = 0
+    for f, kind in mfiles:
+        p = os.path.join(MPD, f['file'])
+        if not os.path.exists(p):
+            continue
+        b = open(p, 'rb').read()
+        mtot += len(b)
+        n = 'map/' + f['file']
+        if hashlib.sha256(b).hexdigest() != f['sha256']:
+            errs.append('sha256 nesedí: ' + n)
+        if len(b) != f['size']:
+            errs.append('velikost nesedí: ' + n)
+        if len(b) > 5 * 1024 * 1024:
+            errs.append('soubor nad 5 MB: ' + n)
+        if f.get('license') != 'CC BY 4.0':
+            errs.append('licence není CC BY 4.0: ' + n)
+        if not f.get('source_url', '').startswith('https://'):
+            errs.append('chybí zdroj: ' + n)
+        if not f.get('attribution') or not f.get('downloaded') or not f.get('modification'):
+            errs.append('chybí atribuce/datum/úprava: ' + n)
+        if kind == 'ortho':
+            if b[:2] != b'\xff\xd8':
+                errs.append('není JPEG: ' + n)
+            if f.get('width') != f.get('height'):
+                errs.append('ortofoto není čtvercové: ' + n)
+    if mtot > 8 * 1024 * 1024:
+        errs.append('assets/map celkem nad 8 MB: %d' % mtot)
+    for k in ('IPR Praha', 'ČÚZK', 'CC BY 4.0', 'assets/map'):
+        if k not in lic3:
+            errs.append('LICENSES.md (assets/map) neobsahuje: ' + k)
+    # heights.json: hlavička sedí na map.json, počet a rozsah výšek
+    hj = json.load(open(os.path.join(MPD, 'heights.json'), encoding='utf-8'))
+    mraw = open(os.path.join(ROOT, 'map.json'), 'rb').read()
+    mj = json.loads(mraw)
+    if hj.get('map_sha256') != hashlib.sha256(mraw).hexdigest():
+        errs.append('heights.json: sha256 map.json nesedí (map.json se změnil, spusť tools/fetch_heights.py)')
+    if hj.get('count') != len(mj['b']) or len(hj.get('h', [])) != len(mj['b']):
+        errs.append('heights.json: počet budov nesedí s map.json')
+    hv = hj.get('h', [])
+    if any((not isinstance(v, int)) or v < 0 or v > 2500 for v in hv):
+        errs.append('heights.json: výška mimo 0 až 250 m nebo není celé číslo')
+    nz = sum(1 for v in hv if v > 0)
+    if hv and nz < 0.6 * len(hv):
+        errs.append('heights.json: podezřele málo budov s výškou (%d z %d)' % (nz, len(hv)))
+    print('assets/map: %d souborů, %.2f MB, výšky %d/%d budov' % (len(mnames), mtot / 1048576, nz, len(hv)))
 if errs:
     print('\n'.join('CHYBA: ' + e for e in errs))
     sys.exit(1)
