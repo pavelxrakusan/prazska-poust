@@ -3,6 +3,7 @@ a deterministická Math. Jen beta/index.html.
 
     docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/mp_beta.py
     ... --secs 100      # herní čas bitvy (výchozí 100 s)
+    ... --lobby         # jen scénář lobby (krok 9)
 
 Postup:
   1. Deterministická Math (beta/mp-math.js): porovnání s nativní Math na náhodných vstupech (rozsahy podle funkce)
@@ -21,6 +22,10 @@ Postup:
   Navíc: od 62 s simulovaný relay (bc se chová jako Supabase): ≤ 5 odeslaných zpráv/s na hráče, otisky se dál shodují.
   8. Negativní scénáře: cfg a deny od cizího id před startem se ignorují (a hra pak normálně začne), tah s n mimo okno
      a tah s 1000 ids ukončí hru („Spojení ukončeno“), kód místnosti kratší než 8 znaků → hláška.
+  9. Lobby (úkol 6): Hra pro dva v menu → Založit hru (kód ≥ 12 znaků v odkazu) → druhá stránka otevře odkaz → přezdívky s HTML jako text →
+     Zrušit hosta → znovu → hostitel klikne Spustit (do té doby hra nezačne) → shodné otisky → konec → Odveta (nová místnost -r2, shodné otisky);
+     snímky tests/out/beta/mp_lobby*.png (1280 px a 360 px, panel se musí vejít).
+  Starší scénáře startují hostitele s &as=1 (hra začne hned po připojení, bez kliknutí).
 Návratový kód 0 = OK, 1 = chyba.
 """
 import os, sys, json, time as _time
@@ -147,6 +152,143 @@ def st(pg):
     return pg.evaluate("()=>Object.assign(window.__game.mp(),{time:window.__game.time,state:window.__game.state,desync:window.__mpDesync||null,n:window.__mpd?window.__mpd.n:0})")
 
 
+def lobby_test(ctx):
+    """Lobby (úkol 6): menu → Založit hru → odkaz → druhá stránka → přezdívky jako text → Zrušit hosta → znovu → Spustit → hra → konec → Odveta."""
+    import re
+    ok = True
+    outd = os.path.join(ROOT, 'tests', 'out', 'beta'); os.makedirs(outd, exist_ok=True)
+    NA, NB = '<b>x</b>', '<i>y</i>&amp;'
+    a = ctx.new_page(); setup(a, 'LA', 'high')
+    a.goto(BASE + TEST.replace(os.sep, '/') + '#tr=bc')
+    wait_pages([a], "document.getElementById('go')&&document.getElementById('go').disabled===false", 240)
+    smoke.click(a, '#mnav [data-tab=mp]')
+    smoke.click(a, '[data-mpfc=poust]')
+    a.eval_on_selector('#mpwin', "e=>{e.value='zbraslav';e.dispatchEvent(new Event('change',{bubbles:true}))}")
+    a.eval_on_selector('#mpnick0', "(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}", NA)
+    smoke.click(a, '[data-act=mpcreate]')
+    wait_pages([a], "window.__game&&window.__game.mp&&window.__game.mp().phase==='host'", 240)
+    link = ev(a, "document.getElementById('mplink').value", '')
+    m = re.search(r'#mp=([A-Za-z0-9]+)&tr=bc$', link)
+    good = bool(m) and len(m.group(1)) >= 12 and 'host=1' not in link and ev(a, 'window.__game.mp().code', '') == (m.group(1) if m else None)
+    print('  lobby: odkaz pro soupeře %s: %s' % ('OK' if good else 'CHYBA', link)); ok &= good
+    win = ev(a, '[window.__game.HALF]')
+    print('  lobby: stav hostitele: %s' % ev(a, 'document.getElementById("mpsttx").textContent'))
+
+    def join(name):
+        pg = ctx.new_page(); setup(pg, name, 'low')
+        pg.add_init_script("try{localStorage.setItem('pp_mpnick',%s)}catch(e){}" % json.dumps(NB))
+        pg.goto(link)
+        return pg
+    b = join('LB')
+    ready = "(function(m){return m.ready||m.phase==='ready'})(window.__game.mp())"
+    wait_pages([a, b], "window.__game&&window.__game.mp&&" + ready, 300)
+    for pg in (a, b):
+        pump(pg, 60)
+    ma, mb = ev(a, 'window.__game.mp()'), ev(b, 'window.__game.mp()')
+    if ma['play'] or mb['play']:
+        print('CHYBA: hra začala bez kliknutí hostitele'); ok = False
+    fa = ev(a, "[document.getElementById('mpfoe').textContent,document.querySelectorAll('#mpst #mpfoe *').length,document.getElementById('mpgo').disabled]")
+    fb = ev(b, "[document.getElementById('mpfoe').textContent,document.querySelectorAll('#mpst #mpfoe *').length,document.getElementById('mpgo').style.display]")
+    print('  lobby: hostitel vidí soupeře %r, host vidí %r, tlačítko Spustit %s' % (fa, fb, 'aktivní' if fa and not fa[2] else 'zablokované'))
+    if not fa or fa[0] != NB or fa[1] != 0 or fa[2] or not fb or fb[0] != NA or fb[1] != 0 or fb[2] != 'none':
+        print('CHYBA: přezdívky nebo tlačítko Spustit'); ok = False
+    if 'Spojení:' not in (ev(a, 'document.getElementById("mpsttx").textContent', '') or ''):
+        print('CHYBA: lobby neukazuje stav spojení'); ok = False
+    # snímky a vejde se na 360 px
+    for pg, nm in ((a, 'mp_lobby'), (b, 'mp_lobby_host')):
+        pg.set_viewport_size({'width': 1280, 'height': 720}); pump(pg, 5)
+        pg.screenshot(path=os.path.join(outd, nm + '.png'))
+        pg.set_viewport_size({'width': 360, 'height': 640}); pump(pg, 5)
+        pg.screenshot(path=os.path.join(outd, nm + '_360.png'))
+        r = ev(pg, "(function(){var e=document.getElementById('mpst').getBoundingClientRect(),l=document.getElementById('mplb').getBoundingClientRect();return [e.left,e.right,e.top,e.bottom,innerWidth,innerHeight,document.documentElement.scrollWidth]})()")
+        fit = r and r[0] >= 0 and r[1] <= r[4] and r[2] >= 0 and r[3] <= r[5] and r[6] <= r[4]
+        print('  lobby 360 px (%s): panel %s %s' % (nm, [round(x) for x in r], 'se vejde' if fit else 'NEVEJDE SE')); ok &= bool(fit)
+        pg.set_viewport_size({'width': 480, 'height': 300})
+    # host zruší: hostitel se vrátí do čekání
+    smoke.click(b, '#mpstx')
+    for i in range(20):
+        pump(a, 5); _time.sleep(0.1)
+    ra = ev(a, "[window.__game.mp().ready,window.__game.mp().cand,document.getElementById('mpfoe').textContent]")
+    print('  lobby: po zrušení hosta hostitel %s' % ra)
+    if ra != [False, False, '–']:
+        print('CHYBA: hostitel po odchodu hosta nečeká znovu'); ok = False
+    b.close()
+    b = join('LB2')
+    wait_pages([a, b], "window.__game&&window.__game.mp&&" + ready, 300)
+    for pg in (a, b):
+        pump(pg, 30)
+    # falešný timeout: hostitel zahodí hosta (lastRx hluboko v minulosti), host dostane deny 'gone' a musí se připojit znovu
+    a.evaluate('()=>window.__game.mpTestRx(70000)')
+    dropped = False
+    for i in range(30):
+        pump(a, 5); _time.sleep(0.1)
+        if ev(a, 'window.__game.mp().ready') is False:
+            dropped = True; break
+    print('  lobby: falešný timeout, hostitel hosta zahodil: %s' % dropped)
+    if not dropped:
+        print('CHYBA: hostitel host nezahodil'); ok = False
+    rej = False
+    for i in range(120):
+        pump(a, 5); pump(b, 5); _time.sleep(0.1)
+        if ev(a, 'window.__game.mp().ready') and ev(b, "window.__game.mp().phase")=='ready':
+            rej = True; break
+    print('  lobby: host se po zahození připojil znovu: %s' % rej)
+    if not rej:
+        print('CHYBA: slepá ulička po falešném timeoutu'); ok = False
+    # třetí příchozí dostane odpověď 'Hra je plná'
+    c3 = join('LC')
+    full = False
+    wait_pages([c3], "window.__game&&window.__game.mp&&window.__game.mp().phase==='hello'", 300)
+    for i in range(80):
+        pump(a, 5); pump(c3, 5); _time.sleep(0.1)
+        if 'plná' in (ev(c3, "document.getElementById('mpsttx').textContent", '') or ''):
+            full = True; break
+    print('  lobby: třetí příchozí vidí „Hra je plná“: %s' % full)
+    if not full:
+        print('CHYBA: třetí příchozí nedostal odpověď'); ok = False
+    c3.close()
+    smoke.click(a, '#mpgo')
+    wait_pages([a, b], "window.__game.mp().play&&window.__game.mp().hashN>=2", 400, frames=8)
+    sa, sb = st(a), st(b)
+    print('  lobby: hra běží, tick %d / %d, shodných otisků %d / %d, ME %s / %s' % (sa['tick'], sb['tick'], sa['hashN'], sb['hashN'], sa['me'], sb['me']))
+    if sa['desync'] or sb['desync'] or sa['me'] != 0 or sb['me'] != 1 or sa['hashOk'] < 0 or sb['hashOk'] < 0:
+        print('CHYBA: hra z lobby se rozjela'); ok = False
+    cfg = [ev(x, '[window.__game.HALF,window.__game.mp().code]') for x in (a, b)]
+    code1 = cfg[0][1]
+    # konec hry, odveta
+    for pg in (a, b):
+        pg.evaluate('()=>window.__game.mpTestEnd(1)')
+    wait_pages([a, b], "window.__game.state==='over'&&document.getElementById('mprm')", 60)
+    smoke.click(a, '#mprm')
+    for pg in (a, b):
+        pump(pg, 20)
+    ta, tb = ev(a, "document.querySelector('#mprm small').textContent"), ev(b, "document.querySelector('#mprm small').textContent")
+    print('  odveta: po kliknutí hostitele: hostitel „%s“, host „%s“' % (ta, tb))
+    if ta != 'čekám na soupeře' or tb != 'soupeř chce odvetu':
+        print('CHYBA: stav tlačítka Odveta'); ok = False
+    smoke.click(b, '#mprm')
+    wait_pages([a, b], "window.__game&&window.__game.mp&&window.__game.mp().play&&window.__game.mp().hashN>=2&&window.__game.mp().code.slice(-3)==='-r2'", 500, frames=8)
+    sa, sb = st(a), st(b)
+    c2 = ev(a, 'window.__game.mp().code')
+    print('  odveta: nová hra v místnosti %s, tick %d / %d, shodných otisků %d / %d, výsek %s' % (c2, sa['tick'], sb['tick'], sa['hashN'], sb['hashN'], [ev(x, 'window.__game.HALF') for x in (a, b)]))
+    if sa['desync'] or sb['desync'] or sa['hashOk'] < 0 or sb['hashOk'] < 0 or c2 != code1 + '-r2' or ev(b, 'window.__game.mp().code') != c2:
+        print('CHYBA: odveta'); ok = False
+    a.close(); b.close()
+    return ok
+
+
+def run_lobby():
+    with sync_playwright() as p:
+        b = p.chromium.launch(headless=True, executable_path=os.environ.get('CHROME') or None, args=os.environ.get('CHROME_ARGS', '').split() or None)
+        ctx = b.new_context(viewport={'width': 480, 'height': 300}, device_scale_factor=1)
+        ok = lobby_test(ctx)
+        ctx.close(); b.close()
+    print('chyby v konzoli:', errs[:8])
+    ok = ok and not errs
+    print('VÝSLEDEK (jen lobby):', 'OK' if ok else 'SELHALO')
+    sys.exit(0 if ok else 1)
+
+
 def run():
     ok = True
     with sync_playwright() as p:
@@ -165,7 +307,7 @@ def run():
         win = json.dumps({'win': [-1100, 900, 2000]}, separators=(',', ':'))
         from urllib.parse import quote
         host = ctx.new_page(); setup(host, 'HOST', 'high')
-        host.goto(BASE + TEST.replace(os.sep, '/') + '#boot=' + quote(win) + '&mp=' + CODE + '&host=1&tr=bc')
+        host.goto(BASE + TEST.replace(os.sep, '/') + '#boot=' + quote(win) + '&mp=' + CODE + '&host=1&as=1&tr=bc')
         wait_pages([host], "window.__game&&window.__game.mp&&window.__game.mp().phase==='host'", 240)
         print('hostitel čeká po %.0f s: %s' % (_time.time() - t0, ev(host, 'window.__game.mp().info')))
         print('Math na stránce hostitele:'); ok &= math_test(host, True)
@@ -262,7 +404,7 @@ def run():
         guest.close()
         # --- 7. kontrola shody musí odhalit rozjetou simulaci: host změní HP jedné jednotky ---
         h2 = ctx.new_page(); setup(h2, 'H2', 'low')
-        h2.goto(BASE + TEST.replace(os.sep, '/') + '#mp=' + CODE + 'd&host=1&tr=bc')
+        h2.goto(BASE + TEST.replace(os.sep, '/') + '#mp=' + CODE + 'd&host=1&as=1&tr=bc')
         wait_pages([h2], "window.__game&&window.__game.mp&&window.__game.mp().phase==='host'", 240)
         g2 = ctx.new_page(); setup(g2, 'G2', 'low')
         g2.goto(BASE + TEST.replace(os.sep, '/') + '#mp=' + CODE + 'd&tr=bc')
@@ -304,7 +446,7 @@ def run():
         print('  podvržené cfg a deny od cizího id: %s (%s)' % ('ignorováno' if ign else 'NEIGNOROVÁNO', r))
         ok &= ign
         h3 = ctx.new_page(); setup(h3, 'H3', 'low')
-        h3.goto(BASE + TEST.replace(os.sep, '/') + '#mp=' + C3 + '&host=1&tr=bc')
+        h3.goto(BASE + TEST.replace(os.sep, '/') + '#mp=' + C3 + '&host=1&as=1&tr=bc')
         wait_pages([h3, g3], "window.__game&&window.__game.mp&&window.__game.mp().play&&window.__game.tickNo>30", 300)
         m3 = g3.evaluate('()=>window.__game.mp()')
         inject(g3, C3, {'f': m3['peer'], 'to': None, 'd': {'t': 'turn', 'n': m3['entered'] + 60, 'c': []}})
@@ -312,7 +454,7 @@ def run():
         h3.close(); g3.close()
         C4 = CODE + 'ids'
         h4 = ctx.new_page(); setup(h4, 'H4', 'low')
-        h4.goto(BASE + TEST.replace(os.sep, '/') + '#mp=' + C4 + '&host=1&tr=bc')
+        h4.goto(BASE + TEST.replace(os.sep, '/') + '#mp=' + C4 + '&host=1&as=1&tr=bc')
         wait_pages([h4], "window.__game&&window.__game.mp&&window.__game.mp().phase==='host'", 240)
         g4 = ctx.new_page(); setup(g4, 'G4', 'low')
         g4.goto(BASE + TEST.replace(os.sep, '/') + '#mp=' + C4 + '&tr=bc')
@@ -330,6 +472,8 @@ def run():
         print('  krátký kód místnosti: %s' % (inf if sk else 'CHYBA: ' + str(inf)))
         ok &= sk
         g5.close()
+        print('Lobby (kliknutí v menu, přezdívky, Spustit, Odveta):')
+        ok &= lobby_test(ctx)
         ctx.close(); b.close()
     print('chyby v konzoli:', errs[:8])
     if errs:
@@ -341,7 +485,7 @@ def run():
 if __name__ == '__main__':
     smoke.build_test_copy()
     try:
-        run()
+        run_lobby() if '--lobby' in sys.argv else run()
     finally:
         t = os.path.join(ROOT, TEST)
         if os.path.exists(t):

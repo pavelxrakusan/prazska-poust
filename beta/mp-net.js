@@ -30,8 +30,9 @@
     t._rx = function (env) {
       if (!env || typeof env !== 'object' || typeof env.f !== 'string' || env.f.length > 40 || env.f === t.id) return false;
       if (env.to != null && env.to !== t.id) return false;
-      if (t.peerId && env.f !== t.peerId) return false;
       if (!env.d || typeof env.d !== 'object' || Array.isArray(env.d)) return false;
+      // cizí odesílatel: propustit jen hello (hra mu odpoví deny 'full'), vše ostatní zahodit
+      if (t.peerId && env.f !== t.peerId && !(env.d.t === 'hello' && env.to == null)) return false;
       if (t.onmsg) { try { t.onmsg(env.d, env.f); } catch (e) { console.warn('mp onmsg', e); } }
       return true;
     };
