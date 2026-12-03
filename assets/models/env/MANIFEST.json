@@ -1,0 +1,683 @@
+{
+  "generated": "2026-12-03",
+  "kit": "Quaternius Stylized Nature MegaKit (Standard, 68 z 116 modelů)",
+  "source_page": "https://quaternius.com/packs/stylizednaturemegakit.html",
+  "download_page": "https://quaternius.itch.io/stylized-nature-megakit",
+  "download_file": "Stylized Nature MegaKit[Standard].zip",
+  "zip_sha256": "298f6732b872e4cf7b30e6e7abf9641c7f6dc6b326df37ac089533ed7e3d58c9",
+  "license_check": "quaternius.com a itch.io stránka balíku uvádějí CC0, License_Standard.txt v zipu: CC0 1.0 Universal; ověřeno 2026-12-03",
+  "files": [
+    {
+      "file": "tree_round_a.glb",
+      "kind": "tree_round",
+      "title": "CommonTree_1",
+      "source_url": "https://quaternius.itch.io/stylized-nature-megakit",
+      "source_page": "https://quaternius.com/packs/stylizednaturemegakit.html",
+      "source_file": "glTF/CommonTree_1.gltf",
+      "source_sha256": "60ef6097d625a70b2f5e30c3f3ca1c3e334bb58c4b930415103566269f88a3d1",
+      "author": "Quaternius",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-03",
+      "modified": true,
+      "sha256": "9733683b5ae0072f501f7ec583b2863529c6e6f69906fcf27cdfd03dee72d90e",
+      "size": 167768,
+      "triangles": 2319,
+      "height": 11.0,
+      "bbox_min": [
+        -3.069,
+        -0.39,
+        -3.074
+      ],
+      "bbox_max": [
+        2.906,
+        11.0,
+        3.336
+      ],
+      "note": "dub: široká koruna, kmen s kořenovými náběhy"
+    },
+    {
+      "file": "tree_round_b.glb",
+      "kind": "tree_round",
+      "title": "CommonTree_5",
+      "source_url": "https://quaternius.itch.io/stylized-nature-megakit",
+      "source_page": "https://quaternius.com/packs/stylizednaturemegakit.html",
+      "source_file": "glTF/CommonTree_5.gltf",
+      "source_sha256": "96c278a52e8cc8ba963ee49efb9afceeb70d68e0409fae88feb5ec7fd30f48a0",
+      "author": "Quaternius",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-03",
+      "modified": true,
+      "sha256": "c3a78153c7e9f76be1e32366b6c61b5018f587d47bf46e2fed561f5a5ef89ee1",
+      "size": 138892,
+      "triangles": 1918,
+      "height": 9.5,
+      "bbox_min": [
+        -2.455,
+        -0.36,
+        -2.89
+      ],
+      "bbox_max": [
+        2.274,
+        9.5,
+        2.291
+      ],
+      "note": "lípa: nižší, hustá koruna"
+    },
+    {
+      "file": "tree_round_c.glb",
+      "kind": "tree_round",
+      "title": "CommonTree_2",
+      "source_url": "https://quaternius.itch.io/stylized-nature-megakit",
+      "source_page": "https://quaternius.com/packs/stylizednaturemegakit.html",
+      "source_file": "glTF/CommonTree_2.gltf",
+      "source_sha256": "3816c7e03cbf48b448f4a7895e2b477411916ec4339af371e5090384df43dab7",
+      "author": "Quaternius",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-03",
+      "modified": true,
+      "sha256": "b63ad69de7530d37a8848b9f0db43bb0d92c30306c795ee7912f3da9e5c2e12a",
+      "size": 153368,
+      "triangles": 2119,
+      "height": 12.0,
+      "bbox_min": [
+        -3.395,
+        -0.412,
+        -2.791
+      ],
+      "bbox_max": [
+        3.351,
+        12.0,
+        3.579
+      ],
+      "note": "listnáč s vyšším kmenem, rozložitá koruna"
+    },
+    {
+      "file": "tree_birch_a.glb",
+      "kind": "tree_birch",
+      "title": "CommonTree_3",
+      "source_url": "https://quaternius.itch.io/stylized-nature-megakit",
+      "source_page": "https://quaternius.com/packs/stylizednaturemegakit.html",
+      "source_file": "glTF/CommonTree_3.gltf",
+      "source_sha256": "706307b8a1c63847a488e19865b2dfd259d97f4511a66666f11968d7279c6c74",
+      "author": "Quaternius",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-03",
+      "modified": true,
+      "sha256": "31341ab59153ca543660b8e223c69f2cf4faed305ab570a152f6d41696b77144",
+      "size": 78416,
+      "triangles": 1078,
+      "height": 13.0,
+      "bbox_min": [
+        -2.001,
+        -0.349,
+        -2.189
+      ],
+      "bbox_max": [
+        1.959,
+        13.0,
+        2.321
+      ],
+      "note": "bříza: kmen z CommonTree_3 přebarvený na bílý"
+    },
+    {
+      "file": "tree_birch_b.glb",
+      "kind": "tree_birch",
+      "title": "CommonTree_4",
+      "source_url": "https://quaternius.itch.io/stylized-nature-megakit",
+      "source_page": "https://quaternius.com/packs/stylizednaturemegakit.html",
+      "source_file": "glTF/CommonTree_4.gltf",
+      "source_sha256": "d46e5f5c57fba5b3db7e9a84ade4a408726f9df893b2a3a08dddf9bc2b9044ab",
+      "author": "Quaternius",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-03",
+      "modified": true,
+      "sha256": "ba9c29d06d0658e0c25b001cc43ded9d4d595771c269e296d20ca1ab80c607ec",
+      "size": 63944,
+      "triangles": 877,
+      "height": 11.5,
+      "bbox_min": [
+        -1.498,
+        -0.311,
+        -1.878
+      ],
+      "bbox_max": [
+        1.961,
+        11.5,
+        1.587
+      ],
+      "note": "bříza: kmen z CommonTree_4, koruna jen nahoře"
+    },
+    {
+      "file": "tree_pine_a.glb",
+      "kind": "tree_pine",
+      "title": "Pine_3",
+      "source_url": "https://quaternius.itch.io/stylized-nature-megakit",
+      "source_page": "https://quaternius.com/packs/stylizednaturemegakit.html",
+      "source_file": "glTF/Pine_3.gltf",
+      "source_sha256": "5d0305369482c728808a294fa3d56653ef5a9dac7d5e48b64aa1ac889ee85298",
+      "author": "Quaternius",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-03",
+      "modified": true,
+      "sha256": "1dead7adfddaaf4b0c238319d73953d9badddae9bf20cc8165486e375346f9fc",
+      "size": 77836,
+      "triangles": 1070,
+      "height": 16.0,
+      "bbox_min": [
+        -4.536,
+        -0.528,
+        -4.951
+      ],
+      "bbox_max": [
+        3.212,
+        16.0,
+        3.628
+      ],
+      "note": "borovice: dlouhý holý kmen, užší koruna"
+    },
+    {
+      "file": "tree_pine_b.glb",
+      "kind": "tree_pine",
+      "title": "Pine_1",
+      "source_url": "https://quaternius.itch.io/stylized-nature-megakit",
+      "source_page": "https://quaternius.com/packs/stylizednaturemegakit.html",
+      "source_file": "glTF/Pine_1.gltf",
+      "source_sha256": "678f4d3c033970741f95273d9a648cc39ca9a643986a000583d946eaaaf34ceb",
+      "author": "Quaternius",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-03",
+      "modified": true,
+      "sha256": "8b51d7ceb003460be358b433538e7310c494e482c597dd3f1c8aa6664544b0d0",
+      "size": 104480,
+      "triangles": 1440,
+      "height": 13.0,
+      "bbox_min": [
+        -4.318,
+        -0.434,
+        -4.407
+      ],
+      "bbox_max": [
+        4.393,
+        13.0,
+        3.584
+      ],
+      "note": "borovice: širší koruna od 2 m"
+    },
+    {
+      "file": "tree_spruce_a.glb",
+      "kind": "tree_spruce",
+      "title": "Pine_4",
+      "source_url": "https://quaternius.itch.io/stylized-nature-megakit",
+      "source_page": "https://quaternius.com/packs/stylizednaturemegakit.html",
+      "source_file": "glTF/Pine_4.gltf",
+      "source_sha256": "c426988037d0bb1b06c3f520d9ac4646e773e66f14302b5b3d6065d343ec3fc8",
+      "author": "Quaternius",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-03",
+      "modified": true,
+      "sha256": "67b250ef683602473b8795278a9fb158f8f5d984e54fdce6b91d7a2fd750cfd4",
+      "size": 116148,
+      "triangles": 1602,
+      "height": 17.0,
+      "bbox_min": [
+        -4.641,
+        -0.401,
+        -4.818
+      ],
+      "bbox_max": [
+        4.715,
+        17.0,
+        3.841
+      ],
+      "note": "smrk: vysoký, hustý"
+    },
+    {
+      "file": "tree_spruce_b.glb",
+      "kind": "tree_spruce",
+      "title": "Pine_5",
+      "source_url": "https://quaternius.itch.io/stylized-nature-megakit",
+      "source_page": "https://quaternius.com/packs/stylizednaturemegakit.html",
+      "source_file": "glTF/Pine_5.gltf",
+      "source_sha256": "d2bf97dba55f743f2a2b662f620a6c006ca7fee076b7417388d7c1fce13c0c28",
+      "author": "Quaternius",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-03",
+      "modified": true,
+      "sha256": "b353930a688aab57a70de77c1f38c2abe39db086852e8d382f2988516d4187ba",
+      "size": 108660,
+      "triangles": 1498,
+      "height": 13.0,
+      "bbox_min": [
+        -4.325,
+        -0.363,
+        -5.553
+      ],
+      "bbox_max": [
+        4.999,
+        13.0,
+        3.462
+      ],
+      "note": "smrk: nižší, široký"
+    },
+    {
+      "file": "tree_dead_a.glb",
+      "kind": "tree_dead",
+      "title": "DeadTree_1",
+      "source_url": "https://quaternius.itch.io/stylized-nature-megakit",
+      "source_page": "https://quaternius.com/packs/stylizednaturemegakit.html",
+      "source_file": "glTF/DeadTree_1.gltf",
+      "source_sha256": "efeb3ecd2547f3fc44c463ec4f3e6367e2366aefca0c272d86f0f42d95e336da",
+      "author": "Quaternius",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-03",
+      "modified": true,
+      "sha256": "adcd3977069e91788df1788d143aaefae3e88e4c399179e2a3977721f7aa48f5",
+      "size": 79996,
+      "triangles": 1100,
+      "height": 8.0,
+      "bbox_min": [
+        -2.229,
+        -0.293,
+        -2.474
+      ],
+      "bbox_max": [
+        3.074,
+        8.0,
+        2.458
+      ],
+      "note": "suchý strom s rozvětvenou korunou"
+    },
+    {
+      "file": "tree_dead_b.glb",
+      "kind": "tree_dead",
+      "title": "DeadTree_3",
+      "source_url": "https://quaternius.itch.io/stylized-nature-megakit",
+      "source_page": "https://quaternius.com/packs/stylizednaturemegakit.html",
+      "source_file": "glTF/DeadTree_3.gltf",
+      "source_sha256": "e0ca62f3a7f8e69645595eafc849ce01c606abc1c19f55b236c53f2e4de94f85",
+      "author": "Quaternius",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-03",
+      "modified": true,
+      "sha256": "7ccc8236378655f3462acbf78938921e779af7d453ac50bf4889ae0fa19da3ac",
+      "size": 79924,
+      "triangles": 1099,
+      "height": 10.0,
+      "bbox_min": [
+        -2.945,
+        -0.261,
+        -2.6
+      ],
+      "bbox_max": [
+        1.944,
+        10.0,
+        2.329
+      ],
+      "note": "suchý strom, užší a vyšší"
+    },
+    {
+      "file": "bush_a.glb",
+      "kind": "bush",
+      "title": "Bush_Common_Flowers",
+      "source_url": "https://quaternius.itch.io/stylized-nature-megakit",
+      "source_page": "https://quaternius.com/packs/stylizednaturemegakit.html",
+      "source_file": "glTF/Bush_Common_Flowers.gltf",
+      "source_sha256": "caf8a00aaa22ac116e12e9c0e2af9bdad7b631cc320248fcf70dbc0cc8cff533",
+      "author": "Quaternius",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-03",
+      "modified": true,
+      "sha256": "3fa65c7c14540fad2c1f9253b3ba59c6adfc83f6fb410fcbd3288df7aa95be98",
+      "size": 31024,
+      "triangles": 420,
+      "height": 1.69,
+      "bbox_min": [
+        -0.957,
+        0.0,
+        -1.043
+      ],
+      "bbox_max": [
+        0.957,
+        1.693,
+        1.043
+      ],
+      "note": "keř bez květů, zelený"
+    },
+    {
+      "file": "bush_b.glb",
+      "kind": "bush",
+      "title": "Bush_Common",
+      "source_url": "https://quaternius.itch.io/stylized-nature-megakit",
+      "source_page": "https://quaternius.com/packs/stylizednaturemegakit.html",
+      "source_file": "glTF/Bush_Common.gltf",
+      "source_sha256": "bd329f62952b603b9928510a59edda6c6ef163e10c0825bd36c132c452c0b044",
+      "author": "Quaternius",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-03",
+      "modified": true,
+      "sha256": "80262677190d95ac6944e860a882f0ed440b5b26cd819b5c20cfae841150e616",
+      "size": 28144,
+      "triangles": 380,
+      "height": 1.29,
+      "bbox_min": [
+        -1.0,
+        -0.0,
+        -1.061
+      ],
+      "bbox_max": [
+        1.0,
+        1.288,
+        1.061
+      ],
+      "note": "nižší, širší tmavší keř"
+    },
+    {
+      "file": "bush_c.glb",
+      "kind": "bush",
+      "title": "Bush_Common_Flowers",
+      "source_url": "https://quaternius.itch.io/stylized-nature-megakit",
+      "source_page": "https://quaternius.com/packs/stylizednaturemegakit.html",
+      "source_file": "glTF/Bush_Common_Flowers.gltf",
+      "source_sha256": "caf8a00aaa22ac116e12e9c0e2af9bdad7b631cc320248fcf70dbc0cc8cff533",
+      "author": "Quaternius",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-03",
+      "modified": true,
+      "sha256": "ff0094d2464a2def09b4abae0e05b4354b71edad4a8ca9a90c94aaf85049a2b6",
+      "size": 25192,
+      "triangles": 339,
+      "height": 1.13,
+      "bbox_min": [
+        -0.921,
+        0.0,
+        -0.974
+      ],
+      "bbox_max": [
+        0.921,
+        1.131,
+        0.973
+      ],
+      "note": "plochý světlejší keř"
+    },
+    {
+      "file": "grass_a.glb",
+      "kind": "grass",
+      "title": "Grass_Common_Short",
+      "source_url": "https://quaternius.itch.io/stylized-nature-megakit",
+      "source_page": "https://quaternius.com/packs/stylizednaturemegakit.html",
+      "source_file": "glTF/Grass_Common_Short.gltf",
+      "source_sha256": "ef074f8c4c59c58d254c4ce3f5151be6931d72a80ebdcf071ae5717a5c209f57",
+      "author": "Quaternius",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-03",
+      "modified": true,
+      "sha256": "436523dd025e7f61324c6364ea45a0e5ef653b6f495a28804e0c8ef9ffc9557c",
+      "size": 5820,
+      "triangles": 70,
+      "height": 0.51,
+      "bbox_min": [
+        -0.122,
+        0.0,
+        -0.138
+      ],
+      "bbox_max": [
+        0.122,
+        0.509,
+        0.138
+      ],
+      "note": "nízký trs trávy"
+    },
+    {
+      "file": "grass_b.glb",
+      "kind": "grass",
+      "title": "Grass_Common_Tall",
+      "source_url": "https://quaternius.itch.io/stylized-nature-megakit",
+      "source_page": "https://quaternius.com/packs/stylizednaturemegakit.html",
+      "source_file": "glTF/Grass_Common_Tall.gltf",
+      "source_sha256": "50664af38031ff0ec2958ae3cb1fc66f24007ded091236235be1f0bee36afec8",
+      "author": "Quaternius",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-03",
+      "modified": true,
+      "sha256": "e3aab0b0f6ebf8dfa1d32158b6174c60a41690fc4528933b53ced9d4f703017b",
+      "size": 7264,
+      "triangles": 90,
+      "height": 0.86,
+      "bbox_min": [
+        -0.203,
+        -0.0,
+        -0.225
+      ],
+      "bbox_max": [
+        0.203,
+        0.864,
+        0.225
+      ],
+      "note": "vyšší trs trávy"
+    },
+    {
+      "file": "rock_big_a.glb",
+      "kind": "rock_big",
+      "title": "Rock_Medium_1",
+      "source_url": "https://quaternius.itch.io/stylized-nature-megakit",
+      "source_page": "https://quaternius.com/packs/stylizednaturemegakit.html",
+      "source_file": "glTF/Rock_Medium_1.gltf",
+      "source_sha256": "82ec228082fa486699206db4fe75c6a52302a3e1ba8ee58ba3faf7657ed51afd",
+      "author": "Quaternius",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-03",
+      "modified": true,
+      "sha256": "1e9bdb19ec3b99626c63971cb1a795eea6cc4c692c5c97ed25ba0b9aef1738cf",
+      "size": 25276,
+      "triangles": 340,
+      "height": 3.85,
+      "bbox_min": [
+        -3.211,
+        -0.245,
+        -2.976
+      ],
+      "bbox_max": [
+        3.211,
+        3.846,
+        2.976
+      ],
+      "note": "velký balvan"
+    },
+    {
+      "file": "rock_big_b.glb",
+      "kind": "rock_big",
+      "title": "Rock_Medium_3",
+      "source_url": "https://quaternius.itch.io/stylized-nature-megakit",
+      "source_page": "https://quaternius.com/packs/stylizednaturemegakit.html",
+      "source_file": "glTF/Rock_Medium_3.gltf",
+      "source_sha256": "ce896ce4837c4ac4978287bd3a87343da3e8bae6330f5ffca01d94d67e1ab5ab",
+      "author": "Quaternius",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-03",
+      "modified": true,
+      "sha256": "9add6629ff125cbeeef675e102e537dfcde8bdc3d973ecaa625e67613c025451",
+      "size": 33916,
+      "triangles": 460,
+      "height": 4.79,
+      "bbox_min": [
+        -3.761,
+        -0.306,
+        -3.823
+      ],
+      "bbox_max": [
+        3.761,
+        4.788,
+        3.823
+      ],
+      "note": "vysoký skalní blok se stupni"
+    },
+    {
+      "file": "rock_big_c.glb",
+      "kind": "rock_big",
+      "title": "Rock_Medium_2",
+      "source_url": "https://quaternius.itch.io/stylized-nature-megakit",
+      "source_page": "https://quaternius.com/packs/stylizednaturemegakit.html",
+      "source_file": "glTF/Rock_Medium_2.gltf",
+      "source_sha256": "922de40abafaf76e7047631e163db489d6257c161597cbf178c7ce49d3c0533d",
+      "author": "Quaternius",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-03",
+      "modified": true,
+      "sha256": "3a472362391ce9e6f35c61aab9bc23a4d6da9210cd9e86d13430c8fe0c2d0d66",
+      "size": 18360,
+      "triangles": 244,
+      "height": 2.51,
+      "bbox_min": [
+        -2.441,
+        -0.16,
+        -3.002
+      ],
+      "bbox_max": [
+        2.441,
+        2.512,
+        3.003
+      ],
+      "note": "široký plochý balvan"
+    },
+    {
+      "file": "rock_big_d.glb",
+      "kind": "rock_big",
+      "title": "Rock_Medium_3",
+      "source_url": "https://quaternius.itch.io/stylized-nature-megakit",
+      "source_page": "https://quaternius.com/packs/stylizednaturemegakit.html",
+      "source_file": "glTF/Rock_Medium_3.gltf",
+      "source_sha256": "ce896ce4837c4ac4978287bd3a87343da3e8bae6330f5ffca01d94d67e1ab5ab",
+      "author": "Quaternius",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-03",
+      "modified": true,
+      "sha256": "5a3fe22a119ce019e99258471337d538ec2065ad0e41d73046d17c40b91d36f2",
+      "size": 31036,
+      "triangles": 420,
+      "height": 3.05,
+      "bbox_min": [
+        -2.449,
+        -0.194,
+        -2.883
+      ],
+      "bbox_max": [
+        2.45,
+        3.047,
+        2.883
+      ],
+      "note": "střední hranatý balvan"
+    },
+    {
+      "file": "rock_small_a.glb",
+      "kind": "rock_small",
+      "title": "Rock_Medium_2",
+      "source_url": "https://quaternius.itch.io/stylized-nature-megakit",
+      "source_page": "https://quaternius.com/packs/stylizednaturemegakit.html",
+      "source_file": "glTF/Rock_Medium_2.gltf",
+      "source_sha256": "922de40abafaf76e7047631e163db489d6257c161597cbf178c7ce49d3c0533d",
+      "author": "Quaternius",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-03",
+      "modified": true,
+      "sha256": "8c5e85bef7b98ccc10c22472b6840701e389158250fd50515b6036803534482d",
+      "size": 11596,
+      "triangles": 150,
+      "height": 0.77,
+      "bbox_min": [
+        -0.704,
+        -0.049,
+        -0.578
+      ],
+      "bbox_max": [
+        0.704,
+        0.77,
+        0.578
+      ],
+      "note": "menší kámen"
+    },
+    {
+      "file": "rock_small_b.glb",
+      "kind": "rock_small",
+      "title": "Rock_Medium_1",
+      "source_url": "https://quaternius.itch.io/stylized-nature-megakit",
+      "source_page": "https://quaternius.com/packs/stylizednaturemegakit.html",
+      "source_file": "glTF/Rock_Medium_1.gltf",
+      "source_sha256": "82ec228082fa486699206db4fe75c6a52302a3e1ba8ee58ba3faf7657ed51afd",
+      "author": "Quaternius",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-03",
+      "modified": true,
+      "sha256": "a5145e15d93449948bcda558df7c7bb0d1c40d23e263ba63422ce0b484a78c15",
+      "size": 10156,
+      "triangles": 130,
+      "height": 0.59,
+      "bbox_min": [
+        -0.497,
+        -0.037,
+        -0.526
+      ],
+      "bbox_max": [
+        0.497,
+        0.588,
+        0.526
+      ],
+      "note": "kámen"
+    },
+    {
+      "file": "rock_small_c.glb",
+      "kind": "rock_small",
+      "title": "Pebble_Round_1",
+      "source_url": "https://quaternius.itch.io/stylized-nature-megakit",
+      "source_page": "https://quaternius.com/packs/stylizednaturemegakit.html",
+      "source_file": "glTF/Pebble_Round_1.gltf",
+      "source_sha256": "b1358135c10f781e31b24264ed665fdbfeb1c4d866286b54de76679e16c5757c",
+      "author": "Quaternius",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-03",
+      "modified": true,
+      "sha256": "d6e6d235fc49cd3960c929d5bffa95a2c06292826ca622741e047c6327e8b303",
+      "size": 10584,
+      "triangles": 136,
+      "height": 0.31,
+      "bbox_min": [
+        -0.922,
+        -0.019,
+        -0.67
+      ],
+      "bbox_max": [
+        0.922,
+        0.307,
+        0.67
+      ],
+      "note": "oblázek"
+    },
+    {
+      "file": "rock_small_d.glb",
+      "kind": "rock_small",
+      "title": "Pebble_Square_1",
+      "source_url": "https://quaternius.itch.io/stylized-nature-megakit",
+      "source_page": "https://quaternius.com/packs/stylizednaturemegakit.html",
+      "source_file": "glTF/Pebble_Square_1.gltf",
+      "source_sha256": "bd12f86c2e10ea59065233a5e50180766243c0566dc272653f9b600e9a514273",
+      "author": "Quaternius",
+      "license": "CC0 1.0 (Public Domain)",
+      "downloaded": "2026-12-03",
+      "modified": true,
+      "sha256": "2ac29e9d3d8456b9bb49ed98991e10b6d3126904164aa6398e725923a7233ad4",
+      "size": 8284,
+      "triangles": 104,
+      "height": 0.31,
+      "bbox_min": [
+        -0.731,
+        -0.019,
+        -0.738
+      ],
+      "bbox_max": [
+        0.731,
+        0.306,
+        0.738
+      ],
+      "note": "hranatý oblázek"
+    }
+  ]
+}
