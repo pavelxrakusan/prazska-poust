@@ -2,7 +2,7 @@
 <html lang="cs">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' https://ryfhbzotchnirkbtslzf.supabase.co; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' https://ryfhbzotchnirkbtslzf.supabase.co wss://ryfhbzotchnirkbtslzf.supabase.co; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>BETA – Three.js r187 · Pražská poušť</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <style>
@@ -50,6 +50,11 @@ html,body{touch-action:none;overscroll-behavior:none}
 .row{touch-action:pan-x}
 #opts{flex-basis:100%;font-size:14px;color:#ffe8c4}#opts .tb{font-size:13px;padding:5px 10px}#opts select{font:inherit;background:#4a3320;color:#fff3dc;border:1px solid #c9a165;border-radius:5px;padding:4px}
 #obj{position:fixed;top:8px;left:50%;transform:translateX(-50%);background:rgba(30,18,8,.78);color:#ffe8c4;border:1px solid #c9a165;border-radius:6px;padding:5px 12px;font:600 13px system-ui;z-index:5;pointer-events:none;display:none}
+#mpst{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;display:none;max-width:min(560px,92vw);padding:16px 20px;background:rgba(22,14,8,.94);border:1px solid #c9a165;border-radius:10px;color:#f6e6c8;font:15px/1.5 system-ui,sans-serif;white-space:pre-line;overflow-wrap:anywhere;text-align:center}
+#mpst #mpstx{display:block;margin:12px auto 0}
+body.mp #mpst{display:block}
+body.mpplay #mpst{left:10px;top:96px;transform:none;max-width:260px;padding:4px 10px;font-size:12px;text-align:left;pointer-events:none;background:rgba(22,14,8,.7)}
+body.mpplay #mpst #mpstx,body.mp .sp{display:none}
 #diff{margin:0 0 0 auto;font-size:14px;align-self:center;white-space:nowrap}
 #diff .tb{font-size:13px;padding:5px 10px}
 #mbtns{display:flex;gap:10px;flex-wrap:wrap;position:sticky;bottom:-24px;background:#2a1a0e;padding:10px 0 4px;margin-bottom:-4px}
@@ -498,6 +503,7 @@ body:not(.touch) button.b::after{bottom:3px}
 </div></div>
 
 <div id="obj"></div>
+<div id="mpst"><span id="mpsttx"></span><button class="tb" id="mpstx">Zrušit</button></div>
 <script>
 (function(){
 function nogl2Msg(txt){
@@ -517,6 +523,8 @@ window.__ppLoadFail=function(){if(!window.__ppBoot)nogl2Msg(failTxt);};   // jen
 setTimeout(window.__ppLoadFail,30000);
 })();
 </script>
+<script src="mp-math.js"></script>
+<script src="mp-net.js"></script>
 <script type="importmap">
 {"imports":{"three":"../vendor/three-0.187.0/three.module.js","three/addons/":"../vendor/three-0.187.0/addons/"}}
 </script>
@@ -534,6 +542,16 @@ if(window.top!==window.self){try{window.top.location=window.self.location}catch(
 if(window.__noGL2)return;
 var $=function(id){return document.getElementById(id);};
 var cl=function(v,a,b){return Math.max(a,Math.min(b,v));};
+// Multiplayer z adresy: #mp=<kód>[&host=1][&tr=bc|rt|p2p] (po přenačtení výseku navíc boot=… a rb=1). Deterministická Math (beta/mp-math.js)
+// se zapne hned při startu stránky, aby i příprava mapy (navigace, budovy) počítala stejně ve všech prohlížečích. Ve hře jednoho hráče se nic nemění.
+var MPP=(function(){var h=location.hash,m=/[#&]mp=([^&]*)/.exec(h);if(!m)return null;var t=/[#&]tr=(bc|rt|p2p)(?:&|$)/.exec(h);
+  var ok=/^[A-Za-z0-9_-]{8,40}$/.test(m[1]);   // kód místnosti 8–40 znaků (kratší by šel uhodnout), jinak jen chybová hláška
+  return {code:ok?m[1]:'',bad:!ok,host:/[#&]host=1(?:&|$)/.test(h),tr:t?t[1]:'p2p',trx:!!t,rb:/[#&]rb=1(?:&|$)/.test(h)};})();
+if(MPP&&!MPP.bad&&window.PPMATH)window.PPMATH.install();
+// verze bety a stav multiplayeru (logika v sekci „multiplayer 1v1“; tady kvůli pořadí inicializace, menu je čte už při startu)
+var BUILD='v11.5-beta.3',MPPROTO=1,MPTURN=3,MPDELAY=2,MPHASHN=30,MPMAXC=32,MPMAXCH=48000,MPPAUSES=3,MPPAUSEMS=60000,MPDROP=20000;
+var MP={on:!!MPP,play:false,phase:'',code:MPP?MPP.code:'',host:!!(MPP&&MPP.host),tr:MPP?MPP.tr:'',net:null,peer:null,cand:null,cfg:null,
+  lastRx:0,lastTx:0,lastHello:0,lastPing:0,ping:-1,path:'',info:'',menu:false,hidT:0,L:null,over:false,hostId:null,candT:0,helloT:{},txN:0,relaySim:false};
 // ---------- benchmark #bench ----------
 // Náhoda simulace: SRND() je seedovaný generátor (mulberry32, čistě celočíselný), smí ho volat jen simulace (stav entit, suroviny, počasí, AI). Vizuál a zvuk dál používají Math.random, nikdy SRND.
 var SR={s:1},SIMSEED=null;
@@ -3753,10 +3771,14 @@ function flushCmds(){var t=tickNo;tickNo=1e9;cmdRun();tickNo=t;}   // jen testy:
 function cmdXZ(c){return typeof c.x==='number'&&typeof c.z==='number'&&isFinite(c.x)&&isFinite(c.z)&&Math.abs(c.x)<=HALF&&Math.abs(c.z)<=HALF;}
 function entById(id){for(var i=0;i<ents.length;i++)if(ents[i].id===id)return ents[i];return null;}
 // jednotky / budovy týmu podle id (cizí, mrtvé, neexistující a duplicitní se tiše vynechají); wantB: true = jen budovy, false = jen jednotky
+// index id → entita se staví jednou na povel (O(N + ids), ne O(N × ids) jako entById pro každé id); ENTIX/ENTSEEN se znovu používají
+var ENTIX=new Map(),ENTSEEN=new Set();
 function cmdEnts(team,ids,wantB){
-  var out=[];if(!Array.isArray(ids))return out;
-  for(var i=0;i<ids.length&&i<400;i++){var id=ids[i];if(typeof id!=='number')continue;var e=entById(id);
-    if(!e||e.dead||e.team!==team||out.indexOf(e)>=0)continue;if(wantB!==undefined&&!!e.b!==wantB)continue;out.push(e);}
+  var out=[];if(!Array.isArray(ids)||!ids.length)return out;
+  ENTIX.clear();ENTSEEN.clear();for(var k=0;k<ents.length;k++)ENTIX.set(ents[k].id,ents[k]);
+  for(var i=0;i<ids.length&&i<400;i++){var id=ids[i];if(typeof id!=='number'||ENTSEEN.has(id))continue;var e=ENTIX.get(id);
+    if(!e||e.dead||e.team!==team)continue;if(wantB!==undefined&&!!e.b!==wantB)continue;ENTSEEN.add(id);out.push(e);}
+  ENTIX.clear();
   return out;
 }
 function execCmd(team,c){
@@ -3853,8 +3875,8 @@ window.addEventListener('keydown',function(e){
   var c=e.code;
   if(c==='F1'||(c==='Slash'&&e.shiftKey&&state==='play')){e.preventDefault();toggleHelp();return;}
   if(c==='KeyF'){toggleFS();return;}
-  if(state==='pause'&&(c==='Escape'||c==='KeyM')&&!helpOn&&!treeOn){resumeGame();return;}
-  if(state!=='play')return;
+  if((state==='pause'||MP.menu)&&(c==='Escape'||c==='KeyM')&&!helpOn&&!treeOn){resumeGame();return;}
+  if(state!=='play'||MP.menu)return;
   if(treeOn&&(c==='Escape'||c==='KeyK')){toggleTree(false);return;}
   if(c==='Escape'){if(helpOn){toggleHelp();return;}if(hAim){cancelHAim();return;}if(aim){cancelAim();return;}if(cmdMode){setCmd(null);return;}if(pendingBuild){clearPending();refreshPanel();return;}if(placing)cancelPlace();else setSel([]);return;}
   if(c==='Space'){togglePause();return;}
@@ -3888,8 +3910,8 @@ window.addEventListener('keydown',function(e){
 });
 window.addEventListener('keyup',function(e){keys[e.code]=false;});
 window.addEventListener('blur',function(){keys={};});
-function togglePause(){paused=!paused;if(paused)msg('Pauza (mezerník pokračuje)',600000);else $('banner').className='';}
-function setSpeed(s){speed=s;document.querySelectorAll('[data-sp]').forEach(function(b){b.className='tb'+(+b.dataset.sp===s?' on':'');});}
+function togglePause(){if(MP.on){if(MP.play)mpPauseReq();return;}paused=!paused;if(paused)msg('Pauza (mezerník pokračuje)',600000);else $('banner').className='';}
+function setSpeed(s){if(MP.on)s=1;speed=s;document.querySelectorAll('[data-sp]').forEach(function(b){b.className='tb'+(+b.dataset.sp===s?' on':'');});}
 document.querySelectorAll('[data-sp]').forEach(function(b){b.addEventListener('click',function(){setSpeed(+b.dataset.sp);});});
 $('sndbtn').addEventListener('click',function(){auToggle('snd');});$('musbtn').addEventListener('click',function(){auToggle('mus');});auButtons();
 var SUN_DIRECT=4.4,HEMI_DIRECT=1.2,HEMI_POST=LIGHT_K.hemi; // přímý režim (bez postu): silnější světla, jinak ACES v rendereru zešedne den
@@ -4434,13 +4456,14 @@ function hqDown(t){
 }
 function endGame(win,reason){
   if(state==='over')return;
-  state='over';auChime(win?'win':'lose');
+  state='over';if(MP.on){MP.over=true;MP.phase='over';MP.menu=false;paused=false;}auChime(win?'win':'lose');
   EXPL.fill(1);ents.forEach(function(e){if(e.b)e.seen=true;});
   showMenu('res');
   $('mt').textContent=win?'Vítězství!':'Porážka';
-  $('ms').textContent=reason==='mission'?'Mise splněna – '+(CAMPI>=0?CAMPD[CAMPI].n:MISN[mission])+'.':reason==='sectors'?(win?'Ovládl jsi většinu čtvrtí jižní Prahy.':'Nepřítel ovládl většinu čtvrtí.'):(win?'Nepřátelské velitelství leží v troskách.':'Naše velitelství padlo.');
+  $('ms').textContent=reason==='mission'?'Mise splněna – '+(CAMPI>=0?CAMPD[CAMPI].n:MISN[mission])+'.':reason==='sectors'?(win?'Ovládl jsi většinu čtvrtí jižní Prahy.':'Nepřítel ovládl většinu čtvrtí.'):reason==='disc'?'Soupeř se odpojil.':(win?'Nepřátelské velitelství leží v troskách.':'Naše velitelství padlo.');
   var st='<div class="pst"><div><span>Čas</span><b>'+$('clock').textContent+'</b></div><div><span>Sektory</span><b>'+ownedCount(ME)+' / '+SECTORS.length+'</b></div>'+(HERO[ME].rec?'<div><span>'+esc(hkit(ME).name)+'</span><b>úroveň '+HERO[ME].lvl+'</b></div>':'')+'</div>',h;
   if(CAMPI>=0){var ce=campEnd(win),nx=campNext();h=ce+st+'<div class="ctas">'+(win&&nx<CAMPD.length?'<button class="cta pri" data-cm="'+nx+'">Další mise<small>'+CAMPD[nx].n+'</small></button>':'')+'<button class="cta'+(win?'':' pri')+'" data-cm="'+CAMPI+'">Hrát misi znovu</button><button class="cta" data-t="camp">Přehled kampaně</button></div>';}
+  else if(MP.on)h='<p>'+(reason==='disc'?'Soupeř opustil hru nebo ztratil spojení, vítězství je tvoje.':win?'Porazil jsi soupeře. Jižní Praha je tvoje.':'Soupeř tě porazil. Příště zabírej sektory včas a chraň sběrače.')+'</p>'+st+'<div class="ctas"><button class="cta pri" data-act="mpquit">Zpět do menu<small>nová hra</small></button></div>';
   else h='<p>'+(win?'Jižní Praha je tvoje. Červ zalezl zpět pod Komořany.':'Zkus to znovu: zabírej sektory včas, chraň sběrače a postav PVO, pokud má nepřítel letiště.')+'</p>'+st+'<div class="ctas"><button class="cta pri" data-act="again">Hrát znovu<small>stejné nastavení</small></button><button class="cta" data-t="skirm">Změnit nastavení</button><button class="cta" data-t="home">Hlavní menu</button></div>';
   $('mb').innerHTML=h;
 }
@@ -4659,7 +4682,7 @@ function snapshot(){
 }
 function resLoad(a){var r=[150,150,150];if(Array.isArray(a))for(var i=0;i<3;i++)if(isNum(a[i])&&a[i]>=0)r[i]=a[i];return r;}
 function saveGame(key){
-  if(window.__benchOn)return false;
+  if(window.__benchOn||MP.on)return false;   // v multiplayeru se neukládá
   try{localStorage.setItem(key||'pp_save',JSON.stringify(snapshot()));return true;}catch(e){return false;}
 }
 function loadGame(key){
@@ -4767,7 +4790,8 @@ function helpHTML(){
 function pauseHTML(){
   var o=$('obj'),ob=(o&&o.style.display!=='none'&&o.textContent)?o.textContent:(CAMPI>=0?CAMPD[CAMPI].n:'Boj o Prahu – znič velitelství nebo ovládni '+NEEDS+' sektorů');
   return '<div class="pst"><div><span>Cíl</span><b>'+esc(ob)+'</b></div><div><span>Čas</span><b>'+fmtT(time)+'</b></div><div><span>Sektory</span><b>'+ownedCount(ME)+' / '+SECTORS.length+'</b></div><div><span>Cukr</span><b>'+Math.floor(credits[ME])+'</b></div></div>'+
-   '<div class="ctas"><button class="cta pri" data-act="cont">Pokračovat<small>Esc / M</small></button><button class="cta" data-act="save">Uložit hru<small>přepíše předchozí uložení</small></button></div><p class="note">Nová bitva nebo mise přes nabídku vlevo ukončí tuhle rozehranou hru.</p>';
+   (MP.on?'<div class="ctas"><button class="cta pri" data-act="cont">Pokračovat<small>Esc / M</small></button><button class="cta" data-act="mpquit">Opustit hru<small>soupeř vyhraje</small></button></div><p class="note">Hra pro dva běží dál i s otevřeným menu. Pauzu pro oba dáš mezerníkem (nejvýš 3× za hru, 60 s). Ukládání je v této hře vypnuté.</p>':
+   '<div class="ctas"><button class="cta pri" data-act="cont">Pokračovat<small>Esc / M</small></button><button class="cta" data-act="save">Uložit hru<small>přepíše předchozí uložení</small></button></div><p class="note">Nová bitva nebo mise přes nabídku vlevo ukončí tuhle rozehranou hru.</p>');
 }
 function mtab(t){
   MTAB=t;$('card').dataset.tab=t;campView=t==='camp';
@@ -4779,22 +4803,23 @@ function mtab(t){
   else if(t==='forum'){$('mt').textContent='Vzkazy';$('ms').textContent='Napiš, co tě ve hře baví, štve nebo chybí. Autor hry to čte.';FORUM.rows=null;renderForum();}
   else if(t==='set'){$('mt').textContent='Nastavení';$('ms').textContent='Hlasitost, grafika a ovládání';$('mb').innerHTML=setHTML();}
   else if(t==='skirm'){$('mt').textContent='Rychlá bitva';$('ms').textContent='Vyber frakci, kus mapy a soupeře.';}
-  else if(t==='pause'){$('mt').textContent='Pozastaveno';$('ms').textContent=CAMPI>=0?'Kampaň – mise '+(CAMPI+1)+': '+CAMPD[CAMPI].n:'Rychlá bitva';$('mb').innerHTML=pauseHTML();}
+  else if(t==='pause'){$('mt').textContent=MP.on?'Menu':'Pozastaveno';$('ms').textContent=MP.on?'Hra pro dva hráče':CAMPI>=0?'Kampaň – mise '+(CAMPI+1)+': '+CAMPD[CAMPI].n:'Rychlá bitva';$('mb').innerHTML=pauseHTML();}
   menuBtns();var p=$('mpane');if(p)p.scrollTop=0;
 }
 function showMenu(t){$('modal').className='';document.body.classList.add('inmenu');mtab(t);}
 function hideMenu(){$('modal').className='hide';document.body.classList.remove('inmenu');campView=false;}
 function menuBtns(){
-  var pz=state==='pause';$('bcont').style.display=pz?'':'none';$('sv').style.display=pz?'':'none';$('ld').style.display=hasSave()?'':'none';
+  var pz=state==='pause'||MP.menu;$('bcont').style.display=pz?'':'none';$('sv').style.display=pz&&!MP.on?'':'none';$('ld').style.display=hasSave()?'':'none';
   $('mstat').textContent=MREADY?'':($('go').textContent||'Načítám mapu…');
 }
-function resumeGame(){if(state==='pause'){state='play';hideMenu();}}
+function resumeGame(){if(MP.menu){MP.menu=false;hideMenu();return;}if(state==='pause'){state='play';hideMenu();}}
 document.querySelector('#mside .brand').addEventListener('click',function(){if(state!=='play')mtab(state==='pause'?'pause':(state==='over'?'res':'home'));});
 $('mnav').addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b)return;if(b.dataset.tab){mtab(b.dataset.tab);return;}if(b.id==='bcont')resumeGame();});
 $('mb').addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b)return;
   if(b.dataset.t){mtab(b.dataset.t);return;}
   if(b.dataset.act==='cont'){resumeGame();return;}
-  if(b.dataset.act==='save'){$('sv').click();return;}
+  if(b.dataset.act==='save'){if(!MP.on)$('sv').click();return;}
+  if(b.dataset.act==='mpquit'){mpQuit();return;}
   if(b.dataset.act==='again'){$('go').click();return;}
   if(b.id==='keys'){toggleHelp();return;}
   if(b.dataset.q){var qv=b.dataset.q;if(!/^(auto|low|mid|high)$/.test(qv))return;try{localStorage.setItem('pp_q',qv);}catch(_){}QSET=qv;
@@ -4802,15 +4827,15 @@ $('mb').addEventListener('click',function(ev){var b=ev.target.closest('button');
   if(b.dataset.tog){var o=$(b.dataset.tog);if(o){o.click();b.classList.toggle('on',/\bon\b/.test(o.className));}return;}
 });
 $('sv').addEventListener('click',function(){var ok=saveGame('pp_save');$('ms').textContent=ok?'Hra uložena.':'Uložení se nepodařilo (úložiště prohlížeče je plné nebo zakázané).';menuBtns();});
-$('ld').addEventListener('click',function(){if(!MREADY)return;if(loadGame('pp_save')){state='play';hideMenu();paused=false;msg('Hra načtena',1800);}else $('ms').textContent='Žádná uložená hra.';});
+$('ld').addEventListener('click',function(){if(!MREADY||MP.on)return;if(loadGame('pp_save')){state='play';hideMenu();paused=false;msg('Hra načtena',1800);}else $('ms').textContent='Žádná uložená hra.';});
 document.querySelectorAll('[data-fc]').forEach(function(b){b.addEventListener('click',function(){menuFac=b.dataset.fc;document.querySelectorAll('[data-fc]').forEach(function(q){q.className='fc'+(q===b?' on':'');});});});
 setInterval(function(){if(state==='play'&&!LOADING&&time>20)saveGame('pp_auto');},90000);
 menuBtns();
 
-function openMenu(){if(state!=='play')return;state='pause';showMenu('pause');}
+function openMenu(){if(state!=='play')return;if(MP.on){MP.menu=true;showMenu('pause');return;}state='pause';showMenu('pause');}   // MP: menu hru nezastaví (simulace běží dál u obou)
 $('menuBtn').addEventListener('click',openMenu);
 $('go').addEventListener('click',function(){
-  if(!MREADY)return;CAMPI=-1;var ww=wantWin();if(!sameWin(ww)){rebootTo(ww,{auto:1});return;}newGame();state='play';hideMenu();
+  if(!MREADY||MP.on)return;CAMPI=-1;var ww=wantWin();if(!sameWin(ww)){rebootTo(ww,{auto:1});return;}newGame();state='play';hideMenu();
 });
 document.querySelectorAll('[data-df]').forEach(function(b){b.addEventListener('click',function(){diff=b.dataset.df;document.querySelectorAll('[data-df]').forEach(function(q){q.className='tb'+(q===b?' on':'');});});});
 
@@ -4836,6 +4861,301 @@ function qAutoFrame(rdt){
   }
 }
 var last=performance.now(),uiT=0,miniT=0,fps=0,fpsN=0,fpsT=0;
+// ---------- multiplayer 1v1: síť, handshake, lockstep (fáze 8, úkol 5) ----------
+// Transport (BroadcastChannel / Supabase Realtime / WebRTC) je v beta/mp-net.js (window.PPNET), deterministická Math v beta/mp-math.js (window.PPMATH).
+// Lockstep: tah = MPTURN ticků (100 ms), povely z tahu E se provedou v prvním ticku tahu E (posílají se MPDELAY tahů předem).
+// Simulace nevstoupí do tahu, dokud nemá tahové zprávy obou hráčů. Simulace z tohoto bloku nic nečte: povely jdou přes cmdPush,
+// pauza platí od hranice tahu podle tahových zpráv (stejně u obou). Vše ostatní (čas, síť, ping) je jen UI.
+// Zprávy (pole t): hello, deny, cfg, ready, start, turn {n,c,p?}, rq {n}, hash {n,h}, up {n}, ping/pong {k}, leave. Tým odesílatele určuje role, nikdy tělo zprávy.
+function mpSend(o,to){if(!MP.net)return;MP.lastTx=performance.now();MP.txN++;try{MP.net.send(o,to);}catch(e){console.warn('mp send',e);}}
+// zpráva navíc i přes server (p2p transport: obě cesty; duplicity příjemce zahodí). Jen když se čeká na soupeře.
+function mpSendRelay(o){if(!MP.net||!MP.net.sendRelay||MP.path!=='p2p')return;MP.txN++;try{MP.net.sendRelay(o);}catch(e){console.warn('mp relay',e);}}
+// relay = zprávy jdou přes Supabase (kvóta): méně zpráv (dávky prázdných tahů, ping 5 s, otisk po 60 tazích). relaySim = test (bc se chová jako relay).
+function mpRelay(){return MP.relaySim||MP.path==='rt';}
+function mpLink(){return location.origin+location.pathname+'#mp='+MP.code+(MPP&&MPP.trx?'&tr='+MP.tr:'');}
+function mpPathName(){return MP.path==='p2p'?'přímé spojení (P2P)':MP.path==='rt'?'přes server':MP.path==='bc'?'v tomto prohlížeči':'…';}
+function mpPanel(){
+  var t=$('mpsttx');if(!t)return;var L=MP.L,s;
+  if(MP.play&&L){
+    s='Hra pro dva · '+(MP.host?'hostitel':'host')+' · '+mpPathName()+(MP.ping>=0?' · ping '+MP.ping+' ms':'');
+    if(paused)s+='\nPauza ('+(L.pauseBy===ME?'ty':'soupeř')+'), zbývá '+Math.max(0,Math.ceil((MPPAUSEMS-(performance.now()-L.pauseAt))/1000))+' s';
+    else if(L.waitSince&&performance.now()-L.waitSince>1000)s+='\nČekám na soupeře…';
+  }else if(MP.phase==='over')s='Hra pro dva skončila.';
+  else s='Hra pro dva hráče · místnost '+MP.code+'\n'+(MP.info||'');
+  if(t.textContent!==s)t.textContent=s;
+}
+function mpInfo(s){MP.info=s;mpPanel();}
+function mpFail(s){MP.phase='fail';mpInfo(s);}
+function mpHello(){var hg=window.__heights||{};return {t:'hello',v:MPPROTO,b:BUILD,m:hg.sha||'',h:!!hg.ok,host:MP.host};}
+// kontrola soupeřova hello: '' = v pořádku, jinak důvod (ver|map|hgt|role)
+function mpCompat(d){var hg=window.__heights||{};
+  if(d.v!==MPPROTO||d.b!==BUILD)return 'ver';
+  if(d.h!==true)return 'hgt';
+  if(typeof d.m!=='string'||d.m!==hg.sha)return 'map';
+  if(!!d.host===MP.host)return 'role';
+  return '';}
+var MPWHY={ver:'Soupeř má jinou verzi hry. Obnovte oba stránku (Ctrl+F5), ať máte stejnou verzi.',map:'Soupeř má jiná mapová data. Obnovte oba stránku (Ctrl+F5).',
+  hgt:'Soupeři se nenačetly výšky budov, hru pro dva nelze spustit. Ať obnoví stránku.',role:MPP&&MPP.host?'V místnosti už je jiný hostitel. Založ novou hru s jiným kódem.':'Druhý hráč není hostitel. Jeden z vás musí hru založit (odkaz s &host=1).',
+  full:'Místnost je obsazená, hra už běží.',win:'Výsek mapy se nepodařilo nastavit stejně jako u hostitele.'};
+function mpBoot(){
+  document.body.classList.add('mp');hideMenu();
+  var xb=$('mpstx');if(xb)xb.onclick=mpQuit;
+  if(MPP.bad){mpFail('Neplatný kód místnosti v odkazu. Kód musí mít 8 až 40 znaků (písmena, číslice, - nebo _). Požádej hostitele o nový odkaz.');return;}
+  if(!window.PPNET||!window.PPMATH||!window.PPMATH.on){mpFail('Chybí součást hry pro více hráčů (mp-net.js / mp-math.js). Obnov stránku.');return;}
+  var hg=window.__heights;
+  if(!hg||!hg.ok||!hg.sha){mpFail('Výšky budov se nenačetly ('+String(hg&&hg.why||'neznámá chyba').slice(0,60)+'), hru pro dva nelze spustit. Zkus obnovit stránku.');return;}
+  if(MP.tr!=='bc'&&!(typeof WebSocket!=='undefined')){mpFail('Prohlížeč nepodporuje WebSocket.');return;}
+  if(MP.tr==='bc'&&typeof BroadcastChannel==='undefined'){mpFail('Prohlížeč nepodporuje BroadcastChannel.');return;}
+  MP.phase=MP.host?'host':'hello';
+  mpInfo(MP.host?'Připojuji…':'Připojuji se k hostiteli…');
+  try{MP.net=window.PPNET.open(MP.tr,MP.code,{url:SB.url,key:SB.key});}catch(e){mpFail('Spojení se nepodařilo otevřít ('+String(e&&e.message).slice(0,60)+').');return;}
+  MP.path=MP.net.path;
+  MP.net.onstate=function(st,inf){MP.path=MP.net.path;
+    if(st==='open'&&!MP.play&&(MP.phase==='host'||MP.phase==='hello'))mpInfo(MP.host?'Čekám na soupeře. Pošli mu odkaz:\n'+mpLink():'Hledám hostitele…');
+    if(st==='connecting'&&inf&&inf.reconnect&&!MP.play)mpInfo('Spojení se serverem spadlo, připojuji znovu…');
+    if(st==='error'&&!MP.play)mpInfo('Server odmítl připojení ('+String(inf&&inf.reason||inf&&inf.why||'chyba').slice(0,60)+'), zkouším znovu…');
+    mpPanel();};
+  MP.net.onmsg=mpOnMsg;
+  window.addEventListener('pagehide',mpLeave);window.addEventListener('beforeunload',mpLeave);
+  setInterval(mpTimer,250);
+  if(!MP.host)mpSend(mpHello());
+}
+function mpLeave(){if(MP.net&&!MP.left){MP.left=true;mpSend({t:'leave'});}}
+function mpQuit(){mpLeave();try{if(MP.net)MP.net.close();}catch(e){}MP.net=null;try{history.replaceState(null,'',location.pathname+location.search);}catch(_){}location.reload();}
+// časovač v reálném čase: když je karta skrytá, rAF stojí – simulace a ping běží odsud (prohlížeč ho zpomalí nejvýš na 1×/s)
+function mpTimer(){
+  if(!MP.on)return;
+  if(MP.play&&document.hidden&&state==='play'&&!paused){var n=performance.now(),d=Math.max(0,(n-(MP.hidT||n))/1000);MP.hidT=n;simAdvance(Math.min(.1,d),d,40);}
+  mpPoll();
+}
+function mpPoll(){
+  if(!MP.on||!MP.net)return;var now=performance.now(),L=MP.L;
+  if(now-MP.lastPing>(mpRelay()?5000:2000)){MP.lastPing=now;mpSend({t:'ping',k:Math.round(now)});}
+  if(MP.phase==='hello'&&now-MP.lastHello>1000){MP.lastHello=now;mpSend(mpHello());}
+  if(MP.phase==='ready'&&!MP.play&&now-MP.lastHello>1000){MP.lastHello=now;mpSend({t:'ready'});}   // ready se mohl ztratit (výpadek serveru)
+  if(MP.play&&L&&!MP.over){
+    if(now-MP.lastRx>MPDROP){mpEnd('disc');return;}
+    if(paused&&now-L.pauseAt>MPPAUSEMS)mpUnpause(true);
+    if(L.waitSince&&now-L.waitSince>1000&&now-L.lastRq>1000){
+      // čekám na soupeře: žádost o chybějící tahy a moje poslední tahy znovu, při P2P i přes server (DataChannel mohl spadnout jen na jedné straně)
+      L.lastRq=now;var rq={t:'rq',n:L.rNext};mpSend(rq);mpSendRelay(rq);
+      var last=null;for(var k=Math.max(MPDELAY,L.entered+1);k<=L.sent;k++){var hm=L.hist[k];if(hm&&hm!==last){last=hm;mpSendRelay(hm);}}
+      if(!paused)msg('Čekám na soupeře…',1300);
+    }
+  }
+  mpPanel();
+}
+function mpInt(v){return typeof v==='number'&&v===Math.floor(v)&&isFinite(v);}
+// tolerance výseku z cfg: stejná podmínka jako výběr výseku (randWin/wantWin): okénko v mapě 8 × 8 km a letiště Točná uvnitř (+ zaokrouhlení cropMap)
+function mpWinOk(w){
+  if(!Array.isArray(w)||w.length!==3||!w.every(function(v){return typeof v==='number'&&isFinite(v);}))return false;
+  var hw=w[2];if(hw!==2000&&hw!==3000)return false;
+  if(Math.abs(w[0])>4000-hw||Math.abs(w[1])>4000-hw)return false;
+  return Math.abs(w[0]-268)<=hw-500+20&&Math.abs(w[1]-173)<=hw-500+20;
+}
+function mpOnMsg(d,from){
+  if(typeof d.t!=='string')return;
+  var now=performance.now(),L=MP.L;
+  if(MP.peer&&from!==MP.peer)return;
+  if(MP.peer||(MP.hostId&&from===MP.hostId))MP.lastRx=now;
+  if(MP.host&&from===MP.cand)MP.candT=now;
+  switch(d.t){
+  case 'ping':if(mpInt(d.k))mpSend({t:'pong',k:d.k});return;
+  case 'pong':if(mpInt(d.k)&&d.k<=now&&now-d.k<60000)MP.ping=Math.round(now-d.k);return;
+  case 'hello':{
+    if(!MP.host){   // host: odpověď hostitele; od té chvíle přijímá cfg a deny jen od něj (MP.hostId)
+      if(d.host!==true||MP.phase!=='hello'||(MP.hostId&&from!==MP.hostId))return;
+      var wg=mpCompat(d);if(wg){mpSend({t:'deny',why:wg},from);mpInfo(MPWHY[wg]+'\nČekám dál…');return;}   // ne mpFail: cizí hello nesmí hru shodit
+      MP.hostId=from;MP.lastRx=now;return;}
+    if((MP.helloT[from]||-1e9)>now-1000)return;   // nejvýš jedna odpověď za sekundu na odesílatele
+    MP.helloT[from]=now;
+    if(MP.play||MP.phase!=='host'){if(from!==MP.peer)mpSend({t:'deny',why:'full'},from);return;}
+    if(MP.cand&&from!==MP.cand&&now-MP.candT<10000){mpSend({t:'deny',why:'full'},from);return;}   // už se připojuje jiný hráč (po 10 s ticha se uvolní)
+    var why=mpCompat(d);
+    if(why){mpSend({t:'deny',why:why},from);mpInfo(MPWHY[why]+'\nČekám dál na soupeře, odkaz:\n'+mpLink());return;}
+    MP.cand=from;MP.candT=now;mpSend(mpHello(),from);
+    if(!MP.cfg)MP.cfg={win:[WOX,WOZ,HALF],fac:menuFac,seed:(typeof window.__simSeed==='number'?window.__simSeed:crypto.getRandomValues(new Uint32Array(1))[0])>>>0,diff:diff};
+    mpSend({t:'cfg',win:MP.cfg.win,fac:MP.cfg.fac,seed:MP.cfg.seed,diff:MP.cfg.diff},from);
+    mpInfo('Soupeř se připojuje…');return;}
+  case 'deny':
+    if(MP.play||typeof d.why!=='string'||!Object.prototype.hasOwnProperty.call(MPWHY,d.why))return;
+    if(MP.host){if(from===MP.cand&&MP.phase==='host')mpInfo(MPWHY[d.why]+'\nČekám dál na soupeře, odkaz:\n'+mpLink());return;}
+    if(from!==MP.hostId)return;   // deny jen od hostitele
+    if(MP.phase==='hello'||MP.phase==='ready')mpFail(MPWHY[d.why]);
+    return;
+  case 'cfg':{
+    if(MP.host||MP.play||(MP.phase!=='hello'&&MP.phase!=='ready')||!MP.hostId||from!==MP.hostId)return;   // cfg jen od hostitele, který prošel kontrolou hello
+    var w=d.win;
+    if((d.fac!=='pra'&&d.fac!=='poust')||!mpInt(d.seed)||d.seed<0||d.seed>4294967295||!Object.prototype.hasOwnProperty.call(DIFF,d.diff))return;
+    if(!mpWinOk(w)){mpFail('Hostitel poslal neplatný výsek mapy, hru nelze spustit.');return;}
+    MP.cfg={win:w.slice(),fac:d.fac,seed:d.seed>>>0,diff:d.diff};
+    if(!sameWin(w)){
+      if(MPP.rb){mpFail(MPWHY.win);return;}
+      mpInfo('Nastavuji výsek mapy podle hostitele…');mpLeave();
+      MREADY=false;location.hash='boot='+encodeURIComponent(JSON.stringify({win:w,fac:d.fac,mis:'0',nen:'1',diff:d.diff}))+'&mp='+MP.code+(MPP.trx?'&tr='+MP.tr:'')+'&rb=1';location.reload();return;}
+    MP.peer=from;MP.net.peer(from,false);MP.phase='ready';MP.lastRx=now;
+    mpSend({t:'ready'});mpInfo('Hostitel nalezen, začínáme…');return;}
+  case 'ready':
+    if(!MP.host||MP.play||from!==MP.cand||!MP.cfg)return;
+    MP.peer=from;MP.net.peer(from,true);MP.lastRx=now;
+    mpSend({t:'start',seed:MP.cfg.seed});mpBegin();return;
+  case 'start':
+    if(MP.host||MP.play||MP.phase!=='ready')return;
+    mpBegin();return;
+  case 'turn':
+    if(!MP.host&&!MP.play&&MP.phase==='ready')mpBegin();   // start se mohl ztratit, tah od hostitele ho nahradí
+    if(MP.play)mpRecvTurn(d);return;
+  case 'rq':
+    if(MP.play&&L&&mpInt(d.n)){   // opakované odeslání; dávka prázdných tahů je v hist pod více čísly, pošle se jednou
+      var last=null;for(var k=Math.max(d.n,MPDELAY),m=0;k<=L.sent&&m<30;k++){var hm=L.hist[k];if(hm&&hm!==last){last=hm;m++;mpSend(hm);mpSendRelay(hm);}}}
+    return;
+  case 'hash':
+    if(MP.play&&L&&mpInt(d.n)&&d.n>0&&d.n%MPHASHN===0&&d.n>=L.entered-60&&d.n<=L.entered+60&&typeof d.h==='string'&&d.h.length<=16){L.theirs[d.n]=d.h;mpHashCmp(d.n);}
+    return;
+  case 'up':
+    if(MP.play&&L&&mpInt(d.n)&&d.n<=L.entered+MPDELAY+8){L.upTo=Math.max(L.upTo,d.n);if(paused&&L.pauseT<=d.n)mpUnpause(false);}
+    return;
+  case 'leave':
+    if(MP.play){if(!MP.over)mpEnd('disc');return;}
+    if(MP.host&&from===MP.cand){MP.cand=null;MP.candT=0;mpInfo('Soupeř odešel. Čekám na dalšího, odkaz:\n'+mpLink());}
+    else if(!MP.host&&MP.hostId&&from===MP.hostId){MP.hostId=null;if(MP.peer)mpFail('Hostitel hru zavřel.');}
+    return;
+  }
+}
+function mpBegin(){
+  if(MP.play||!MP.cfg)return;var c=MP.cfg;
+  MP.play=true;MP.phase='play';MP.over=false;MP.lastRx=performance.now();
+  MP.L={entered:-1,sent:MPDELAY-1,rT:{},rNext:MPDELAY,buf:[],bufN:0,hist:{},wantP:0,pauses:[0,0],pauseBy:-1,pauseAt:0,pauseT:-1,upTo:-1,waitSince:0,lastRq:0,hashes:{},theirs:{},hashN:0,hashOk:-1};
+  CAMPI=-1;diff=c.diff;menuFac=c.fac;$('mis').value='0';if($('nen'))$('nen').value='1';
+  HUMAN[0]=true;HUMAN[1]=true;HUMAN[2]=false;setME(MP.host?0:1);
+  SIMSEED=c.seed;NETHOOK=mpHook;
+  newGame();state='play';hideMenu();simAcc=0;
+  document.body.classList.add('mpplay');
+  msg(MP.host?'Hra začíná – hraješ za '+TNAME[0]+' (hostitel).':'Hra začíná – hraješ za '+TNAME[1]+'.',4000);
+  mpPanel();
+}
+// NETHOOK: povel z UI se nezahraje hned, ale pošle se v další tahové zprávě (JSON tvar = přesně to, co dostane soupeř, i -0/NaN)
+function mpHook(cmd){
+  if(!MP.play||MP.over||state!=='play')return true;
+  if(cmd.c==='ps'){mpPauseReq();return true;}
+  var s;try{s=JSON.stringify(cmd);}catch(e){return true;}
+  if(!s||s.length>3000||MP.L.buf.length>=MPMAXC*4)return true;   // nesmyslně velký povel nebo zahlcení: zahodit
+  var o=JSON.parse(s);if(!mpOkCmd(o))return true;   // tvar, který by soupeř odmítl jako neplatná data, se ani neposílá
+  MP.L.buf.push({c:o,n:s.length,ids:mpIdsN(o)});return true;
+}
+// tahová zpráva: {t:'turn', n:E, c:[povely], p?:1} nebo dávka prázdných tahů {t:'turn', n:E, e:k, c:[]} = tahy E..E+k-1 (jen relay, šetří kvótu)
+var MPMAXIDS=800;
+function mpIdsN(c){return Array.isArray(c.ids)?c.ids.length:0;}
+function mpSendTurn(E){
+  var L=MP.L,cs=[],tot=0,ids=0,k=1,i;
+  while(L.buf.length&&cs.length<MPMAXC&&tot+L.buf[0].n<=MPMAXCH&&ids+L.buf[0].ids<=MPMAXIDS){var b=L.buf.shift();tot+=b.n;ids+=b.ids;cs.push(b.c);}
+  var m={t:'turn',n:E,c:cs};if(L.wantP){m.p=1;L.wantP=0;}
+  if(!cs.length&&!m.p&&mpRelay()){k=3;m.e=k;}
+  for(i=0;i<k;i++){L.hist[E+i]=m;delete L.hist[E+i-300];}
+  L.sent=E+k-1;
+  for(i=0;i<cs.length;i++)cmdPush(ME,E*MPTURN+1,cs[i]);
+  mpSend(m);
+}
+function mpOkCmd(c){
+  if(!c||typeof c!=='object'||Array.isArray(c)||typeof c.c!=='string'||c.c.length>3||c.c==='ps')return false;
+  if(c.ids!==undefined&&(!Array.isArray(c.ids)||c.ids.length>400))return false;
+  return true;
+}
+// tah jako celek: počet povelů, součet ids a délka (to samé hlídá odesílatel, takže legitimní klient to nikdy nepřekročí)
+function mpOkTurn(cs){
+  if(!Array.isArray(cs)||cs.length>MPMAXC||!cs.every(mpOkCmd))return false;
+  var ids=0;for(var i=0;i<cs.length;i++)ids+=mpIdsN(cs[i]);
+  if(ids>MPMAXIDS)return false;
+  return JSON.stringify(cs).length<=MPMAXCH+MPMAXC*2+2;
+}
+function mpBad(why){console.warn('mp: neplatná zpráva od soupeře:',why);if(!MP.over)mpEnd('bad');}
+function mpRecvTurn(d){
+  var L=MP.L,n=d.n,e=d.e===undefined?1:d.e,i;
+  if(!mpInt(n)||n<MPDELAY){mpBad('číslo tahu');return;}
+  if(!mpInt(e)||e<1||e>4||(e>1&&(!Array.isArray(d.c)||d.c.length||d.p!==undefined))){mpBad('dávka tahů');return;}
+  if(n+e-1<L.rNext)return;   // celé už mám (opakované odeslání)
+  if(n+e-1>Math.max(L.entered,0)+2*MPDELAY+8){mpBad('tah daleko v budoucnosti');return;}
+  if(!mpOkTurn(d.c)||(d.p!==undefined&&d.p!==1)){mpBad('obsah tahu');return;}
+  for(i=0;i<e;i++){var k=n+i;if(k>=L.rNext&&!L.rT[k])L.rT[k]=i?{c:[],p:0}:{c:d.c,p:d.p===1?1:0};}
+  while(L.rT[L.rNext])L.rNext++;
+}
+function mpBehind(){var L=MP.L;return L?(L.rNext-1-MPDELAY)-L.entered:0;}
+// hranice tahu: vrací true, když smí proběhnout další tick. Volá se jen v MP, před každým simTick.
+function mpGate(){
+  var L=MP.L,k=tickNo+1;if(MP.over)return false;
+  if((k-1)%MPTURN)return !paused;
+  var T=(k-1)/MPTURN;
+  while(L.sent<T+MPDELAY)mpSendTurn(L.sent+1);
+  if(L.entered<T){
+    if(T>=MPDELAY&&!L.rT[T]){if(!L.waitSince)L.waitSince=performance.now();return false;}
+    L.waitSince=0;L.entered=T;
+    var r=L.rT[T],opp=1-ME,i;delete L.rT[T];
+    if(r)for(i=0;i<r.c.length;i++)cmdPush(opp,T*MPTURN+1,r.c[i]);
+    if(T>0&&T%MPHASHN===0){var h=stateHash();L.hashes[T]=h;delete L.hashes[T-MPHASHN*20];delete L.theirs[T-MPHASHN*20];if(!mpRelay()||T%(MPHASHN*2)===0)mpSend({t:'hash',n:T,h:h});mpHashCmp(T);if(MP.over)return false;}
+    // pauza od tohoto tahu: rozhodnou tahové zprávy obou hráčů (tým 0 před týmem 1, každý nejvýš MPPAUSES×), stejně u obou klientů
+    var mine=L.hist[T],pz=-1;
+    for(var t=0;t<2;t++){var w=t===ME?mine:r;if(w&&w.p===1&&L.pauses[t]<MPPAUSES){L.pauses[t]++;if(pz<0)pz=t;}}
+    if(pz>=0){L.pauseBy=pz;L.pauseT=T;L.pauseAt=performance.now();
+      if(L.upTo<T){paused=true;msg(pz===ME?'Pauza (mezerník pokračuje, nejvýš 60 s)':'Soupeř pozastavil hru (mezerník pokračuje, nejvýš 60 s)',MPPAUSEMS);}}
+  }
+  return !paused;
+}
+function mpPauseReq(){
+  var L=MP.L;if(!L||!MP.play||MP.over||state!=='play')return;
+  if(paused){mpUnpause(true);return;}
+  if(L.wantP)return;
+  if(L.pauses[ME]>=MPPAUSES){msg('Pauzu už nemůžeš použít (nejvýš '+MPPAUSES+'× za hru).',2500);return;}
+  L.wantP=1;msg('Pozastavuji hru…',1200);
+}
+function mpUnpause(send){
+  var L=MP.L;if(!L||!paused)return;
+  paused=false;$('banner').className='';L.upTo=Math.max(L.upTo,L.pauseT);
+  if(send)mpSend({t:'up',n:L.pauseT});
+}
+// otisk stavu simulace pro kontrolu shody (bity čísel, ne zaokrouhlení): entity podle id (typ, tým, x, z, hp, cíl), suroviny, tickNo, SR.s
+// otisk stavu simulace pro kontrolu shody (bity čísel, ne zaokrouhlení): tickNo, SR.s, suroviny, entity podle id (typ, tým, x, z, hp, cíl, stavba, fronta),
+// budovy mapy (hp, zničené), vlastníci sektorů, velitelé (úroveň, xp, cooldowny) a součet prozkoumaných polí obou týmů. NaN má jednu hodnotu.
+var HSB=new Float64Array(1),HSU=new Uint32Array(HSB.buffer);
+function hsW(h,v){v=Math.imul(v|0,0xcc9e2d51);v=(v<<15)|(v>>>17);v=Math.imul(v,0x1b873593);h^=v;h=(h<<13)|(h>>>19);return (Math.imul(h,5)+0xe6546b64)|0;}
+function hsN(h,x){if(typeof x!=='number')x=x===undefined?-7.25e300:+x;if(x!==x)return hsW(hsW(h,0x7ff80000),0x5a5a5a5a);HSB[0]=x;return hsW(hsW(h,HSU[0]),HSU[1]);}
+function hsS(h,s){s=String(s);for(var i=0;i<s.length;i++)h=hsW(h,s.charCodeAt(i));return hsW(h,s.length);}
+function stateHash(){
+  var h=0x9747b28c|0,a=ents.slice().sort(function(p,q){return p.id-q.id;}),i,j,e,tg,t;
+  h=hsW(h,tickNo);h=hsW(h,SR.s);
+  for(i=0;i<3;i++){h=hsN(h,credits[i]||0);h=hsN(h,water[i]||0);h=hsN(h,fuel[i]||0);}
+  h=hsW(h,a.length);
+  for(i=0;i<a.length;i++){e=a[i];tg=e.target;
+    h=hsW(h,e.id);h=hsS(h,e.type);h=hsW(h,e.team);h=hsW(h,e.dead?1:0);h=hsN(h,e.x);h=hsN(h,e.z);h=hsN(h,e.hp);
+    h=hsW(h,tg?(typeof tg.id==='number'?tg.id:-2):-1);
+    if(e.b){h=hsN(h,e.prog);if(e.queue){h=hsW(h,e.queue.length);for(j=0;j<e.queue.length;j++){h=hsS(h,e.queue[j].type);h=hsN(h,e.queue[j].t);}}}}
+  h=hsW(h,BINFO.length);
+  for(i=0;i<BINFO.length;i++){e=BINFO[i];if(e.dead||e.hp!==e.maxhp){h=hsW(h,i);h=hsW(h,e.dead?1:0);h=hsN(h,e.hp);}}
+  for(i=0;i<SECTORS.length;i++){h=hsW(h,SECTORS[i].owner);h=hsN(h,SECTORS[i].cap);}
+  for(t=0;t<2;t++){var hr=HERO[t];if(hr){h=hsN(h,hr.lvl);h=hsN(h,hr.xp);if(hr.cd)for(j=0;j<hr.cd.length;j++)h=hsN(h,hr.cd[j]);}
+    var ex=EXPS[t],c=0;if(ex)for(j=0;j<ex.length;j++)if(ex[j])c=(Math.imul(c,31)+j)|0;h=hsW(h,c);}
+  return (h>>>0).toString(16);
+}
+function mpHashCmp(n){
+  var L=MP.L,a=L.hashes[n],b=L.theirs[n];if(a===undefined||b===undefined)return;
+  if(a===b){L.hashN++;L.hashOk=n;delete L.hashes[n];delete L.theirs[n];return;}
+  var d={turn:n,tick:n*MPTURN,mine:a,theirs:b,me:ME,build:BUILD,time:time};
+  window.__mpDesync=d;
+  console.error('Hra se rozešla (desync) v tahu '+n+' (tick '+d.tick+'): můj otisk '+a+', soupeřův '+b);
+  mpEnd('desync');
+}
+// konec hry v MP: disc = soupeř se odpojil (výhra), desync / bad = konec bez vítěze
+function mpEnd(kind){
+  if(MP.over)return;
+  MP.over=true;paused=false;MP.menu=false;
+  if(kind==='disc'){if(state==='play')endGame(true,'disc');MP.phase='over';mpPanel();return;}
+  if(state!=='play'){MP.phase='over';mpPanel();return;}
+  state='over';MP.phase='over';auChime('lose');
+  showMenu('res');
+  $('mt').textContent=kind==='desync'?'Hra se rozešla (desync)':'Spojení ukončeno';
+  $('ms').textContent=kind==='desync'?'Simulace u tebe a u soupeře se rozešla, hra končí bez vítěze.':'Soupeř poslal neplatná data, hra končí bez vítěze.';
+  $('mb').innerHTML='<p>Omlouváme se, tohle je chyba hry. '+(kind==='desync'?'Podrobnosti jsou v konzoli prohlížeče (F12).':'')+'</p><div class="ctas"><button class="cta pri" data-act="mpquit">Zpět do menu<small>nová hra</small></button></div>';
+  mpPanel();
+}
 // ---------- pevný krok simulace ----------
 // Simulace běží po krocích TICK (30 Hz herního času) nezávisle na snímcích a kvalitě grafiky. Zobrazení jednotek se interpoluje mezi posledními dvěma kroky.
 var TICK=1/30,simAcc=0,interpDirty=false,fogTk=0;
@@ -4862,17 +5182,23 @@ function interpFrame(al){
     e.mesh.position.set(e.ix0+(e.ix1-e.ix0)*al,e.iy0+(e.iy1-e.iy0)*al,e.iz0+(e.iz1-e.iz0)*al);
     e.mesh.rotation.y=e.ir0+(e.ir1-e.ir0)*al;}
 }
+// simulace v pevném kroku TICK (nezávisí na snímcích), zbytek akumulátoru slouží k interpolaci zobrazení.
+// Multiplayer: rychlost 1×, reálný čas (rdt0, ne oříznutý), zaostávající klient dohání (víc ticků), před každým tahem rozhoduje mpGate (čekání na soupeře, pauza).
+function simAdvance(rdt,rdt0,maxT){
+  if(MP.play){simAcc+=Math.min(maxT*TICK,rdt0);var bh=mpBehind();if(bh>=2)simAcc+=TICK*Math.min(5,bh);}else simAcc+=rdt*speed;
+  var nt=0;
+  while(simAcc>=TICK&&nt<maxT){if(MP.play&&!mpGate()){simAcc=Math.min(simAcc,TICK);break;}simAcc-=TICK;nt++;simTick(TICK);if(state!=='play')break;}
+  if(simAcc>=TICK)simAcc=MP.play?Math.min(simAcc,maxT*TICK):0;   // víc než maxT ticků: v SP se zbytek zahodí, v MP se dožene příště
+}
 function frame(now){
   requestAnimationFrame(frame);
-  var rdt=Math.min(.1,(now-last)/1000);last=now;anim+=rdt;if(QAUTO)qAutoFrame(rdt);
+  var rdt0=Math.max(0,(now-last)/1000),rdt=Math.min(.1,rdt0);last=now;anim+=rdt;if(QAUTO)qAutoFrame(rdt);
   fpsN++;fpsT+=rdt;if(fpsT>1){fps=fpsN/fpsT;fpsN=0;fpsT=0;}
+  if(MP.on){MP.hidT=now;mpPoll();}
   if(state==='play'&&!paused){
-    // simulace v pevném kroku TICK (nezávisí na snímcích), zbytek akumulátoru slouží k interpolaci zobrazení
-    simAcc+=rdt*speed;var nt=0;
-    while(simAcc>=TICK&&nt<8){simAcc-=TICK;nt++;simTick(TICK);if(state!=='play')break;}
-    if(simAcc>=TICK)simAcc=0;   // víc než 8 ticků na snímek: zbytek se zahodí
+    simAdvance(rdt,rdt0,8);
     var fxT=rdt*speed;while(fxT>1e-4){var fdt=Math.min(.05,fxT);fxT-=fdt;updateFx(fdt);}
-    spinFrame(rdt*speed);interpFrame(simAcc/TICK);interpDirty=true;
+    spinFrame(rdt*speed);interpFrame(Math.min(1,simAcc/TICK));interpDirty=true;
   }else{
     simAcc=0;if(interpDirty){interpDirty=false;interpFrame(1);}
   }
@@ -6207,7 +6533,7 @@ function campWin(i){var w=WINS[CAMPD[i].win]||WINS.klasik,hw=CAMPD[i].nen>1?3000
 campLoad();
 // spuštění mise
 function campStart(i){
-  if(!CAMP||!MREADY)return;CAMPI=i;menuFac=CAMP.fac;campView=false;
+  if(!CAMP||!MREADY||MP.on)return;CAMPI=i;menuFac=CAMP.fac;campView=false;
   var w=campWin(i);if(!sameWin(w)){rebootTo(w,{camp:i,fac:CAMP.fac,auto:1});return;}
   newGame();state='play';hideMenu();
 }
@@ -6340,8 +6666,9 @@ function init(data){
   if(BOOT.diff){diff=BOOT.diff;document.querySelectorAll('[data-df]').forEach(function(q){q.className='tb'+(q.dataset.df===diff?' on':'');});}
   if(BOOT.fac){menuFac=BOOT.fac;document.querySelectorAll('[data-fc]').forEach(function(q){q.className='fc'+(q.dataset.fc===menuFac?' on':'');});}
   try{history.replaceState(null,'',location.pathname+location.search);}catch(_){}
-  if(BOOT.load){setTimeout(function(){if(loadGame(BOOT.load)){state='play';hideMenu();}},50);}
-  else if(BOOT.auto){setTimeout(function(){newGame();state='play';hideMenu();},50);}
+  if(BOOT.load&&!MP.on){setTimeout(function(){if(loadGame(BOOT.load)){state='play';hideMenu();}},50);}
+  else if(BOOT.auto&&!MP.on){setTimeout(function(){newGame();state='play';hideMenu();},50);}
+  if(MP.on){hideMenu();setTimeout(mpBoot,0);}
   window.__stats={tris:nb,trees:nt};
   initPost();setPost(postOn);
   requestAnimationFrame(frame);
@@ -6349,7 +6676,7 @@ function init(data){
 // ---------- výšky budov z IPR (fáze 5) ----------
 // assets/map/heights.json (CC BY 4.0, IPR Praha) je vázaný na pořadí budov v map.json (hlavička: počet a sha256). Načítá se souběžně s mapou, čeká se na něj nejvýš HGT_WAIT ms.
 // Chybí-li, má jiný počet budov nebo se nestihne, zůstává dnešní odhad výšky. U odlehlých hodnot se výška IPR nepoužije (viz hgtApply).
-var HGT_WAIT=3000;
+var HGT_WAIT=MPP?30000:3000;   // v multiplayeru jsou výšky povinné (ovlivňují HP budov), čeká se déle
 function hgtLoad(){   // vrací Promise, která se vždy splní: JSON, nebo null
   var t0=performance.now();
   return fetch('../assets/map/heights.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(v){v.__ms=Math.round(performance.now()-t0);return v;})
@@ -6363,7 +6690,7 @@ function hgtWait(hp){   // po dokončení mapy se na výšky čeká nejvýš HGT
 function hgtApply(d,hd){
   if(!hd)return;
   if(hd.v!==1||!Array.isArray(hd.h)||hd.count!==d.b.length||hd.h.length!==d.b.length||!(hd.unit_m>0)){window.__heights={ok:false,why:'nesedí hlavička'};console.warn('heights.json neodpovídá map.json, zůstává odhad.');return;}
-  var st={ok:true,n:d.b.length,used:0,none:0,outl:0,min:1e9,max:0,ms:hd.__ms};
+  var st={ok:true,n:d.b.length,used:0,none:0,outl:0,min:1e9,max:0,ms:hd.__ms,sha:typeof hd.map_sha256==='string'?hd.map_sha256.slice(0,64):''};
   for(var i=0;i<d.b.length;i++){
     var b=d.b[i],v=hd.h[i]*hd.unit_m,est=b[1];
     if(!(v>0)||!isFinite(v)){st.none++;continue;}
@@ -6376,7 +6703,7 @@ function hgtApply(d,hd){
 var hgtP=hgtLoad();
 fetch('../map.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(d){return hgtWait(hgtP).then(function(hd){hgtApply(d,hd);return d;});}).then(init).catch(function(err){$('go').textContent='Mapu se nepodařilo načíst ('+err.message+')';menuBtns();});
 
-window.__dbg={get post(){return !!(postOn&&composer);},get renderer(){return renderer;},get scene(){return scene;},get camera(){return camera;},toS:function(e){return toScreen(e.x,eH(e)+1,e.z);},dbgRay:function(sx,sy){ray.setFromCamera({x:sx/innerWidth*2-1,y:-(sy/innerHeight)*2+1},camera);var h=ray.intersectObject(BMESH,false);return [h.length,h[0]&&h[0].faceIndex,h[0]&&TRI2B[h[0].faceIndex],TRI2B.length,BMESH.geometry.attributes.position.count];},get BINFO(){return BINFO;},osmDamage:function(b,a){osmDamage(b,a);},pickBuilding:function(x,y){return pickBuilding(x,y);},walkableV:function(x,z){return walkableV(x,z);}};window.__rinfo=function(){return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles};};window.__fogdbg=function(){var v=0,x=0;for(var k=0;k<VIS.length;k++){v+=VIS[k];x+=EXPL[k];}return {vis:v,expl:x,NF:NF,fogT:fogT,state:state};};window.__game={NAVINFO:function(x,z){var i=Math.floor((x+HALF)/CS),j=Math.floor((z+HALF)/CS);return [walkC(i,j)?1:0,walkV(i,j)?1:0];},get HALF(){return HALF;},get WX(){return WX;},fireSilo:function(k,e,x,z){return fireSilo(k,e,x,z)},g6:function(d){missilesUpdate(d);cloudsUpdate(d);radsUpdate(d);},get PW(){return PW;},popCap:popCap,get MIS(){return MIS;},get RADS(){return RADS;},get CARR(){return CARR;},saveGame:saveGame,loadGame:loadGame,get FACT(){return FACT;},get mission(){return mission;},gainXP:gainXP,get GRP(){return GRP;},step:function(dt,n){for(var i=0;i<n;i++){simTick(dt);spinFrame(dt);updateFx(dt);}fogSim();},get ents(){return ents;},get credits(){return credits;},get fields(){return fields;},get state(){return state;},get fps(){return fps;},cam:cam,worm:worm,setWorm:function(t){nextWorm=t;},spawn:spawn,sel:function(){return selection;},setSel:setSel,command:command,train:train,findPath:findPath,walkable:walkable,H:H,BASEP:BASEP,formation:formation,get SECTORS(){return SECTORS;},newGame:newGame,setDiff:function(d){diff=d;},get holdT(){return holdT;},get pathQ(){return pathQ;},issueCmd:issueCmd,execCmd:execCmd,flushCmds:flushCmds,setME:setME,get ME(){return ME;},get HUMAN(){return HUMAN;},get tickNo(){return tickNo;},get CMDQ(){return CMDQ;}};
+window.__dbg={get post(){return !!(postOn&&composer);},get renderer(){return renderer;},get scene(){return scene;},get camera(){return camera;},toS:function(e){return toScreen(e.x,eH(e)+1,e.z);},dbgRay:function(sx,sy){ray.setFromCamera({x:sx/innerWidth*2-1,y:-(sy/innerHeight)*2+1},camera);var h=ray.intersectObject(BMESH,false);return [h.length,h[0]&&h[0].faceIndex,h[0]&&TRI2B[h[0].faceIndex],TRI2B.length,BMESH.geometry.attributes.position.count];},get BINFO(){return BINFO;},osmDamage:function(b,a){osmDamage(b,a);},pickBuilding:function(x,y){return pickBuilding(x,y);},walkableV:function(x,z){return walkableV(x,z);}};window.__rinfo=function(){return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles};};window.__fogdbg=function(){var v=0,x=0;for(var k=0;k<VIS.length;k++){v+=VIS[k];x+=EXPL[k];}return {vis:v,expl:x,NF:NF,fogT:fogT,state:state};};window.__game={NAVINFO:function(x,z){var i=Math.floor((x+HALF)/CS),j=Math.floor((z+HALF)/CS);return [walkC(i,j)?1:0,walkV(i,j)?1:0];},get HALF(){return HALF;},get WX(){return WX;},fireSilo:function(k,e,x,z){return fireSilo(k,e,x,z)},g6:function(d){missilesUpdate(d);cloudsUpdate(d);radsUpdate(d);},get PW(){return PW;},popCap:popCap,get MIS(){return MIS;},get RADS(){return RADS;},get CARR(){return CARR;},saveGame:saveGame,loadGame:loadGame,get FACT(){return FACT;},get mission(){return mission;},gainXP:gainXP,get GRP(){return GRP;},step:function(dt,n){for(var i=0;i<n;i++){simTick(dt);spinFrame(dt);updateFx(dt);}fogSim();},get ents(){return ents;},get credits(){return credits;},get fields(){return fields;},get state(){return state;},get fps(){return fps;},cam:cam,worm:worm,setWorm:function(t){nextWorm=t;},spawn:spawn,sel:function(){return selection;},setSel:setSel,command:command,train:train,findPath:findPath,walkable:walkable,H:H,BASEP:BASEP,formation:formation,get SECTORS(){return SECTORS;},newGame:newGame,setDiff:function(d){diff=d;},get holdT(){return holdT;},get pathQ(){return pathQ;},issueCmd:issueCmd,execCmd:execCmd,flushCmds:flushCmds,setME:setME,get ME(){return ME;},get HUMAN(){return HUMAN;},get tickNo(){return tickNo;},get CMDQ(){return CMDQ;},stateHash:stateHash,mp:function(){var L=MP.L;return {peer:MP.peer,hostId:MP.hostId,txN:MP.txN,relay:mpRelay(),on:MP.on,play:MP.play,phase:MP.phase,over:MP.over,host:MP.host,path:MP.path,ping:MP.ping,info:MP.info,me:ME,tick:tickNo,paused:paused,entered:L?L.entered:-1,sent:L?L.sent:-1,rNext:L?L.rNext:-1,hashN:L?L.hashN:0,hashOk:L?L.hashOk:-1,pauses:L?L.pauses.slice():null,waiting:!!(L&&L.waitSince)};},mpPause:function(){mpPauseReq();},mpDrop:function(){MP.left=true;if(MP.net)MP.net.close();},mpRelaySim:function(on){MP.relaySim=!!on;}};
 })();
 </script>
 </body>

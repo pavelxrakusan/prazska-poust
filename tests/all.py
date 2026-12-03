@@ -46,6 +46,7 @@ def main():
             ok &= step('modely glTF ' + p, ['tests/models_beta.py', '--page', p])
             ok &= step('ekonomika (voda, palivo) ' + p, ['tests/economy_beta.py', '--page', p])
             ok &= step('determinismus ' + p, ['tests/determinism_beta.py', '--page', p])
+            ok &= step('multiplayer 1v1 (lockstep) ' + p, ['tests/mp_beta.py', '--page', p])
     print('CELKEM:', 'OK' if ok else 'SELHALO')
     sys.exit(0 if ok else 1)
 
