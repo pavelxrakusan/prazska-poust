@@ -83,17 +83,17 @@ def run():
         print('příjem za 10 s:', r)
         ok &= abs(r['w'] - r['yp'] * 20) < 1 and abs(r['f'] - r['yd'] * 20) < 1 and r['yp'] > 0 and r['yd'] > 0
 
-        # 3) odečet a blokace
+        # 3) odečet a blokace (train jen pošle povel přes issueCmd, flushCmds ho v testu provede hned, jinak až v dalším ticku)
         r = pg.evaluate("""()=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq'),o={};
           const fa=g.spawn('factory',0,hq.x-70,hq.z+10),ba=g.spawn('barracks',0,hq.x-70,hq.z+60);
           g.credits[0]=2000;
-          g.setSel([fa]);g.setRes(500,100);g.train('tank');
+          g.setSel([fa]);g.setRes(500,100);g.train('tank');g.flushCmds();
           o.tank={fuel:g.fuel[0],cr:g.credits[0],q:fa.queue.length};
-          g.setRes(500,10);g.train('tank');
+          g.setRes(500,10);g.train('tank');g.flushCmds();
           o.tankNo={fuel:g.fuel[0],cr:g.credits[0],q:fa.queue.length};
-          g.setSel([ba]);g.setRes(30,500);g.train('soldier');
+          g.setSel([ba]);g.setRes(30,500);g.train('soldier');g.flushCmds();
           o.sol={water:g.water[0],q:ba.queue.length};
-          g.setRes(10,500);g.train('soldier');
+          g.setRes(10,500);g.train('soldier');g.flushCmds();
           o.solNo={water:g.water[0],q:ba.queue.length};
           return o;}""")
         print('odečet:', r)
