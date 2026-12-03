@@ -1,0 +1,442 @@
+{
+  "generated": "2026-12-03",
+  "tool": "tools/fetch_units2.mjs",
+  "note": "COLOR_0 je sRGB; materiál team = odstín k vynásobení barvou týmu, vc = skutečné barvy. Kontrakt v hlavičce tools/fetch_units2.mjs.",
+  "files": [
+    {
+      "file": "aav.glb",
+      "unit": "aav",
+      "role": "PVO vůz (pásový podvozek + radar + 4 rakety)",
+      "source_id": "tracked-infantry-fighting-vehicle",
+      "source_url": "https://tevy.dev/models/tracked-infantry-fighting-vehicle/v1/lod2.glb",
+      "source_sha256": "9ae9b63a42ae0e2fb8ecb86931a5b0d01c0df6fee2d965b880385586bfc467b5",
+      "source_size": 275220,
+      "sha256": "5c7c68f2543a8ce8803b2ae92b67a8f7010a6b95d2f208aa59128ab4f3e44524",
+      "size": 142208,
+      "triangles": 4796,
+      "triangles_source": 4796,
+      "license": "CC0 1.0 (podle README a LICENSE repozitáře iruizsalinas/tevy a asset.copyright v GLB: „CC0 1.0, https://tevy.dev“; autor neuveden)",
+      "author": "neuveden (tevy.dev)",
+      "downloaded": "2026-12-03",
+      "length_m": 7.03,
+      "width_m": 3.79,
+      "height_m": 2.17,
+      "front": "+z",
+      "game_len_m": 6.6,
+      "game_scale": 0.939,
+      "nodes": [
+        "body",
+        "head"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "head": [
+          0,
+          1.936,
+          0.44
+        ]
+      },
+      "modifications": "meshopt/KTX2 rozbaleno, textury zapečené do barev vrcholů (COLOR_0, sRGB), hlavní plochy = materiál team s odstínem, ostatní tmavé; geometrie sloučena do uzlů body/head/spin*; doplňky z primitiv"
+    },
+    {
+      "file": "apc.glb",
+      "unit": "apc",
+      "role": "obrněný transportér (IFV)",
+      "source_id": "tracked-infantry-fighting-vehicle",
+      "source_url": "https://tevy.dev/models/tracked-infantry-fighting-vehicle/v1/lod2.glb",
+      "source_sha256": "9ae9b63a42ae0e2fb8ecb86931a5b0d01c0df6fee2d965b880385586bfc467b5",
+      "source_size": 275220,
+      "sha256": "be6ad7b90b7c5ea37b1e77216eecf251806f5727fe930c4b8cdfa13ca51e8c22",
+      "size": 155972,
+      "triangles": 5191,
+      "triangles_source": 5191,
+      "license": "CC0 1.0 (podle README a LICENSE repozitáře iruizsalinas/tevy a asset.copyright v GLB: „CC0 1.0, https://tevy.dev“; autor neuveden)",
+      "author": "neuveden (tevy.dev)",
+      "downloaded": "2026-12-03",
+      "length_m": 7.7,
+      "width_m": 3.79,
+      "height_m": 2.97,
+      "front": "+z",
+      "game_len_m": 7,
+      "game_scale": 0.909,
+      "nodes": [
+        "body",
+        "head"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "head": [
+          0,
+          1.936,
+          0.105
+        ]
+      },
+      "modifications": "meshopt/KTX2 rozbaleno, textury zapečené do barev vrcholů (COLOR_0, sRGB), hlavní plochy = materiál team s odstínem, ostatní tmavé; geometrie sloučena do uzlů body/head/spin*; doplňky z primitiv"
+    },
+    {
+      "file": "arty.glb",
+      "unit": "arty",
+      "role": "raketomet (tahač + raketový blok)",
+      "source_id": "semi-truck",
+      "source_url": "https://tevy.dev/models/semi-truck/v1/lod2.glb",
+      "source_sha256": "7886effedc2fda3c1477523c54a39d3e19ed9ab32f22ffeb4f82d918648046aa",
+      "source_size": 268288,
+      "sha256": "8ea077f4a362e3125caafb3e69ee8cb0ea1e2b6854c8ffca9cdc4c9f5d4af43e",
+      "size": 169192,
+      "triangles": 6628,
+      "triangles_source": 6628,
+      "license": "CC0 1.0 (podle README a LICENSE repozitáře iruizsalinas/tevy a asset.copyright v GLB: „CC0 1.0, https://tevy.dev“; autor neuveden)",
+      "author": "neuveden (tevy.dev)",
+      "downloaded": "2026-12-03",
+      "length_m": 8.93,
+      "width_m": 3.27,
+      "height_m": 4.19,
+      "front": "+z",
+      "game_len_m": 6.6,
+      "game_scale": 0.739,
+      "nodes": [
+        "body",
+        "head"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "head": [
+          0,
+          1.2,
+          -2.6
+        ]
+      },
+      "modifications": "meshopt/KTX2 rozbaleno, textury zapečené do barev vrcholů (COLOR_0, sRGB), hlavní plochy = materiál team s odstínem, ostatní tmavé; geometrie sloučena do uzlů body/head/spin*; doplňky z primitiv"
+    },
+    {
+      "file": "drone.glb",
+      "unit": "drone",
+      "role": "dron",
+      "source_id": "quad-rotor-recon-drone",
+      "source_url": "https://tevy.dev/models/quad-rotor-recon-drone/v1/lod2.glb",
+      "source_sha256": "e45bbf31cb08864b038805d5075b7aa8bf36202cb8447be53c04219d6b5f9ec9",
+      "source_size": 152236,
+      "sha256": "3d3da1bb51a3b6cb53077505644484a35555cd199a7790c313429ce81510a37d",
+      "size": 74588,
+      "triangles": 2412,
+      "triangles_source": 2412,
+      "license": "CC0 1.0 (podle README a LICENSE repozitáře iruizsalinas/tevy a asset.copyright v GLB: „CC0 1.0, https://tevy.dev“; autor neuveden)",
+      "author": "neuveden (tevy.dev)",
+      "downloaded": "2026-12-03",
+      "length_m": 0.86,
+      "width_m": 1.04,
+      "height_m": 0.4,
+      "front": "+z",
+      "game_len_m": 7,
+      "game_scale": 8.14,
+      "nodes": [
+        "body",
+        "spin",
+        "spinM1",
+        "spinM2",
+        "spinM3"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "spin": [
+          0.3,
+          0.33,
+          0.3
+        ],
+        "spinM1": [
+          -0.3,
+          0.33,
+          0.3
+        ],
+        "spinM2": [
+          0.3,
+          0.33,
+          -0.3
+        ],
+        "spinM3": [
+          -0.3,
+          0.33,
+          -0.3
+        ]
+      },
+      "modifications": "meshopt/KTX2 rozbaleno, textury zapečené do barev vrcholů (COLOR_0, sRGB), hlavní plochy = materiál team s odstínem, ostatní tmavé; geometrie sloučena do uzlů body/head/spin*; doplňky z primitiv"
+    },
+    {
+      "file": "harv.glb",
+      "unit": "harv",
+      "role": "sběrač (důlní vůz)",
+      "source_id": "haul-truck",
+      "source_url": "https://tevy.dev/models/haul-truck/v1/lod2.glb",
+      "source_sha256": "5e86816c855a8954f218384f765cb4732dded555667ae98cbc4847a4c928aa90",
+      "source_size": 371192,
+      "sha256": "71e56a516f8b5fd88cf492e7b92f0e7b724b482f02663db624fc298fe55c96b8",
+      "size": 212948,
+      "triangles": 6607,
+      "triangles_source": 9094,
+      "license": "CC0 1.0 (podle README a LICENSE repozitáře iruizsalinas/tevy a asset.copyright v GLB: „CC0 1.0, https://tevy.dev“; autor neuveden)",
+      "author": "neuveden (tevy.dev)",
+      "downloaded": "2026-12-03",
+      "length_m": 15.73,
+      "width_m": 9.64,
+      "height_m": 7.54,
+      "front": "+z",
+      "game_len_m": 6.6,
+      "game_scale": 0.42,
+      "nodes": [
+        "body"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ]
+      },
+      "modifications": "meshopt/KTX2 rozbaleno, textury zapečené do barev vrcholů (COLOR_0, sRGB), hlavní plochy = materiál team s odstínem, ostatní tmavé; geometrie sloučena do uzlů body/head/spin*; doplňky z primitiv; zjednodušeno na 6500 tri"
+    },
+    {
+      "file": "heli.glb",
+      "unit": "heli",
+      "role": "bitevní vrtulník (lehký vrtulník + křidélka s raketami)",
+      "source_id": "light-helicopter",
+      "source_url": "https://tevy.dev/models/light-helicopter/v1/lod2.glb",
+      "source_sha256": "54fbab28e99c91bb080a0fcb56d16cc1392231ea8296ae863b7984c2f5b4c2f2",
+      "source_size": 438596,
+      "sha256": "36a008120d2954ba6a73180576920de2d57ef78ddd74ddf85cf33d766c399ec8",
+      "size": 93708,
+      "triangles": 4084,
+      "triangles_source": 4084,
+      "license": "CC0 1.0 (podle README a LICENSE repozitáře iruizsalinas/tevy a asset.copyright v GLB: „CC0 1.0, https://tevy.dev“; autor neuveden)",
+      "author": "neuveden (tevy.dev)",
+      "downloaded": "2026-12-03",
+      "length_m": 9.88,
+      "width_m": 9.07,
+      "height_m": 3.16,
+      "front": "+z",
+      "game_len_m": 12,
+      "game_scale": 1.215,
+      "nodes": [
+        "body",
+        "spin",
+        "spin2"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "spin": [
+          0.004,
+          2.943,
+          2.278
+        ],
+        "spin2": [
+          -0.266,
+          2.043,
+          -4.282
+        ]
+      },
+      "modifications": "meshopt/KTX2 rozbaleno, textury zapečené do barev vrcholů (COLOR_0, sRGB), hlavní plochy = materiál team s odstínem, ostatní tmavé; geometrie sloučena do uzlů body/head/spin*; doplňky z primitiv"
+    },
+    {
+      "file": "htank.glb",
+      "unit": "htank",
+      "role": "těžký tank (základ tank + boční sukně, dvojitý pancíř věže, druhá hlaveň)",
+      "source_id": "main-battle-tank",
+      "source_url": "https://tevy.dev/models/main-battle-tank/v1/lod2.glb",
+      "source_sha256": "a62a5f5f507bae7251177dc74bbad845a12b24e4acee1f98bf4e8786b7f87f44",
+      "source_size": 295096,
+      "sha256": "5090f14d44f11b9abb24c0385ff99e1ce99d4481c6282e4d36c5448257dcbc53",
+      "size": 194316,
+      "triangles": 6357,
+      "triangles_source": 6357,
+      "license": "CC0 1.0 (podle README a LICENSE repozitáře iruizsalinas/tevy a asset.copyright v GLB: „CC0 1.0, https://tevy.dev“; autor neuveden)",
+      "author": "neuveden (tevy.dev)",
+      "downloaded": "2026-12-03",
+      "length_m": 9.65,
+      "width_m": 3.76,
+      "height_m": 2.97,
+      "front": "+z",
+      "game_len_m": 12.2,
+      "game_scale": 1.264,
+      "nodes": [
+        "body",
+        "head"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "head": [
+          0,
+          1.584,
+          -1.326
+        ]
+      },
+      "modifications": "meshopt/KTX2 rozbaleno, textury zapečené do barev vrcholů (COLOR_0, sRGB), hlavní plochy = materiál team s odstínem, ostatní tmavé; geometrie sloučena do uzlů body/head/spin*; doplňky z primitiv"
+    },
+    {
+      "file": "mech.glb",
+      "unit": "mech",
+      "role": "opravárenský vůz (tow truck s jeřábem)",
+      "source_id": "tow-truck",
+      "source_url": "https://tevy.dev/models/tow-truck/v1/lod2.glb",
+      "source_sha256": "19094c62dbaedae14ee86a9918267b1f278303dc9c32eea7fb3799a8ffd27f99",
+      "source_size": 272724,
+      "sha256": "7e7f204fd9e0bfefaeb95bd0b0c7c0f8ee710e733d68a821e0993ef05355c2e9",
+      "size": 152000,
+      "triangles": 5487,
+      "triangles_source": 5487,
+      "license": "CC0 1.0 (podle README a LICENSE repozitáře iruizsalinas/tevy a asset.copyright v GLB: „CC0 1.0, https://tevy.dev“; autor neuveden)",
+      "author": "neuveden (tevy.dev)",
+      "downloaded": "2026-12-03",
+      "length_m": 8.85,
+      "width_m": 2.95,
+      "height_m": 2.76,
+      "front": "+z",
+      "game_len_m": 6.6,
+      "game_scale": 0.746,
+      "nodes": [
+        "body"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ]
+      },
+      "modifications": "meshopt/KTX2 rozbaleno, textury zapečené do barev vrcholů (COLOR_0, sRGB), hlavní plochy = materiál team s odstínem, ostatní tmavé; geometrie sloučena do uzlů body/head/spin*; doplňky z primitiv"
+    },
+    {
+      "file": "raider.glb",
+      "unit": "raider",
+      "role": "pouštní stíhač (buggy + raketové kontejnery na zádi)",
+      "source_id": "dune-buggy",
+      "source_url": "https://tevy.dev/models/dune-buggy/v1/lod2.glb",
+      "source_sha256": "f5aa9db2f3efc8121cda504816019acb2c2f29691a1812b23c58d166f41750d7",
+      "source_size": 260148,
+      "sha256": "d70d73a3e1c57d10317a0f37b872dcccb2fb25cb08516c29b3b294f869bf8cd5",
+      "size": 152392,
+      "triangles": 5161,
+      "triangles_source": 5161,
+      "license": "CC0 1.0 (podle README a LICENSE repozitáře iruizsalinas/tevy a asset.copyright v GLB: „CC0 1.0, https://tevy.dev“; autor neuveden)",
+      "author": "neuveden (tevy.dev)",
+      "downloaded": "2026-12-03",
+      "length_m": 3.94,
+      "width_m": 1.97,
+      "height_m": 3.24,
+      "front": "+z",
+      "game_len_m": 4.6,
+      "game_scale": 1.168,
+      "nodes": [
+        "body",
+        "head"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "head": [
+          0,
+          0.95,
+          -1
+        ]
+      },
+      "modifications": "meshopt/KTX2 rozbaleno, textury zapečené do barev vrcholů (COLOR_0, sRGB), hlavní plochy = materiál team s odstínem, ostatní tmavé; geometrie sloučena do uzlů body/head/spin*; doplňky z primitiv"
+    },
+    {
+      "file": "scout.glb",
+      "unit": "scout",
+      "role": "průzkumný vůz 4×4",
+      "source_id": "military-utility-vehicle",
+      "source_url": "https://tevy.dev/models/military-utility-vehicle/v1/lod2.glb",
+      "source_sha256": "5fafc9aba1f1e072fbbc3bde654dea5f743cd5e915e73ad23f3dd804983aaa73",
+      "source_size": 247588,
+      "sha256": "68453fe19464c712f9b8d34d708d8751eaae49e05fc8f84783c5b9572faeb9d7",
+      "size": 176612,
+      "triangles": 5844,
+      "triangles_source": 5844,
+      "license": "CC0 1.0 (podle README a LICENSE repozitáře iruizsalinas/tevy a asset.copyright v GLB: „CC0 1.0, https://tevy.dev“; autor neuveden)",
+      "author": "neuveden (tevy.dev)",
+      "downloaded": "2026-12-03",
+      "length_m": 5.35,
+      "width_m": 2.68,
+      "height_m": 2.51,
+      "front": "+z",
+      "game_len_m": 4.2,
+      "game_scale": 0.785,
+      "nodes": [
+        "body"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ]
+      },
+      "modifications": "meshopt/KTX2 rozbaleno, textury zapečené do barev vrcholů (COLOR_0, sRGB), hlavní plochy = materiál team s odstínem, ostatní tmavé; geometrie sloučena do uzlů body/head/spin*; doplňky z primitiv"
+    },
+    {
+      "file": "tank.glb",
+      "unit": "tank",
+      "role": "tank",
+      "source_id": "main-battle-tank",
+      "source_url": "https://tevy.dev/models/main-battle-tank/v1/lod2.glb",
+      "source_sha256": "a62a5f5f507bae7251177dc74bbad845a12b24e4acee1f98bf4e8786b7f87f44",
+      "source_size": 295096,
+      "sha256": "3dd0acf40282bcfe9940d8808fcc9aeb20c058d3cbebf9c8eb4066f324417166",
+      "size": 190108,
+      "triangles": 6221,
+      "triangles_source": 6221,
+      "license": "CC0 1.0 (podle README a LICENSE repozitáře iruizsalinas/tevy a asset.copyright v GLB: „CC0 1.0, https://tevy.dev“; autor neuveden)",
+      "author": "neuveden (tevy.dev)",
+      "downloaded": "2026-12-03",
+      "length_m": 9.65,
+      "width_m": 3.76,
+      "height_m": 2.97,
+      "front": "+z",
+      "game_len_m": 10,
+      "game_scale": 1.036,
+      "nodes": [
+        "body",
+        "head"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "head": [
+          0,
+          1.584,
+          -1.326
+        ]
+      },
+      "modifications": "meshopt/KTX2 rozbaleno, textury zapečené do barev vrcholů (COLOR_0, sRGB), hlavní plochy = materiál team s odstínem, ostatní tmavé; geometrie sloučena do uzlů body/head/spin*; doplňky z primitiv"
+    }
+  ]
+}

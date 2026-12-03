@@ -176,6 +176,130 @@ if os.path.isdir(PD):
         if k not in lic2:
             errs.append('LICENSES.md neobsahuje Kenney ' + k)
     print('assets/models/props: %d souborů, %.1f kB' % (len(plisted), ptotal / 1024))
+# ---- assets/models/env (Quaternius Stylized Nature MegaKit, CC0; stromy, keře, tráva, skály; volitelné, dokud složka neexistuje) ----
+ED = os.path.join(MD, 'env')
+if os.path.isdir(ED):
+    em = json.load(open(os.path.join(ED, 'MANIFEST.json'), encoding='utf-8'))
+    elisted = {f['file'] for f in em['files']}
+    epresent = {f for f in os.listdir(ED) if f.endswith('.glb')}
+    for x in sorted(elisted - epresent):
+        errs.append('env: model chybí: ' + x)
+    for x in sorted(epresent - elisted):
+        errs.append('env: model navíc: ' + x)
+    ekinds = ('tree_birch', 'tree_round', 'tree_pine', 'tree_spruce', 'tree_dead', 'bush', 'grass', 'rock_big', 'rock_small')
+    etotal = 0
+    for f in em['files']:
+        p = os.path.join(ED, f['file'])
+        if not os.path.exists(p):
+            continue
+        b = open(p, 'rb').read()
+        etotal += len(b)
+        n = 'env/' + f['file']
+        if b[:4] != b'glTF':
+            errs.append('není GLB: ' + n)
+        if hashlib.sha256(b).hexdigest() != f['sha256']:
+            errs.append('sha256 nesedí: ' + n)
+        if len(b) != f['size']:
+            errs.append('velikost nesedí: ' + n)
+        if len(b) > 1536 * 1024:
+            errs.append('model nad 1,5 MB: ' + n)
+        if not f.get('license', '').startswith('CC0'):
+            errs.append('licence není CC0: ' + n)
+        if not f.get('author') or f.get('author') not in lic2:
+            errs.append('autor chybí v LICENSES.md: ' + n)
+        if f.get('kind') not in ekinds:
+            errs.append('neznámé kind: ' + n)
+        if not (0 < f.get('triangles', 0) <= 3000):
+            errs.append('trojúhelníky mimo 1-3000: ' + n)
+        if not (0.05 < f.get('height', 0) < 30):
+            errs.append('výška mimo 0,05-30 m: ' + n)
+        for k in ('source_url', 'source_page'):
+            if not f.get(k, '').startswith('https://'):
+                errs.append('%s: chybí %s' % (n, k))
+        for k in ('downloaded', 'source_file', 'source_sha256', 'note'):
+            if not f.get(k):
+                errs.append('%s: chybí %s' % (n, k))
+    kinds = {f['kind'] for f in em['files']}
+    for k in ekinds:
+        if k not in kinds:
+            errs.append('env: chybí druh ' + k)
+    if etotal > 8 * 1024 * 1024:
+        errs.append('env celkem nad 8 MB: %d' % etotal)
+    if 'Stylized Nature MegaKit' not in lic2 or 'assets/models/env' not in lic2 or 'Quaternius' not in lic2:
+        errs.append('LICENSES.md neobsahuje Quaternius Stylized Nature MegaKit')
+    if len(em.get('zip_sha256', '')) != 64:
+        errs.append('env: v MANIFESTu chybí zip_sha256')
+    print('assets/models/env: %d souborů, %.0f kB' % (len(elisted), etotal / 1024))
+# ---- assets/models/units2 (tevy.dev, CC0; vozidla a letectvo fáze 10; volitelné, dokud složka neexistuje) ----
+UD = os.path.join(MD, 'units2')
+if os.path.isdir(UD):
+    import struct
+    um = json.load(open(os.path.join(UD, 'MANIFEST.json'), encoding='utf-8'))
+    ulisted = {f['file'] for f in um['files']}
+    upresent = {f for f in os.listdir(UD) if f.endswith('.glb')}
+    for x in sorted(ulisted - upresent):
+        errs.append('units2: model chybí: ' + x)
+    for x in sorted(upresent - ulisted):
+        errs.append('units2: model navíc: ' + x)
+    uunits = ('tank', 'htank', 'harv', 'scout', 'raider', 'arty', 'aav', 'heli', 'drone', 'mech', 'apc')
+    for u in uunits:
+        if u not in {f['unit'] for f in um['files']}:
+            errs.append('units2: chybí jednotka ' + u)
+    utotal = 0
+    for f in um['files']:
+        p = os.path.join(UD, f['file'])
+        if not os.path.exists(p):
+            continue
+        b = open(p, 'rb').read()
+        utotal += len(b)
+        n = 'units2/' + f['file']
+        if b[:4] != b'glTF':
+            errs.append('není GLB: ' + n)
+            continue
+        if hashlib.sha256(b).hexdigest() != f['sha256']:
+            errs.append('sha256 nesedí: ' + n)
+        if len(b) != f['size']:
+            errs.append('velikost nesedí: ' + n)
+        if len(b) > 250 * 1024:
+            errs.append('model nad 250 kB: ' + n)
+        if not f.get('license', '').startswith('CC0'):
+            errs.append('licence není CC0: ' + n)
+        if not f.get('source_url', '').startswith('https://tevy.dev/models/'):
+            errs.append('chybí zdroj tevy.dev: ' + n)
+        if len(f.get('source_sha256', '')) != 64 or not f.get('downloaded'):
+            errs.append('chybí sha256 zdroje nebo datum: ' + n)
+        if not (500 <= f.get('triangles', 0) <= 9000):
+            errs.append('trojúhelníky mimo 500-9000: ' + n)
+        for k in ('length_m', 'game_len_m', 'game_scale'):
+            if not f.get(k):
+                errs.append('%s: chybí %s' % (n, k))
+        # obsah GLB: bez textur, jen KHR_mesh_quantization, materiály team/vc, COLOR_0, uzly body (+head/spin), předek +z v extras
+        jl = struct.unpack('<I', b[12:16])[0]
+        js = json.loads(b[20:20 + jl].decode('utf-8'))
+        if js.get('images') or js.get('textures'):
+            errs.append('units2: model má textury: ' + n)
+        if set(js.get('extensionsRequired', [])) - {'KHR_mesh_quantization'}:
+            errs.append('units2: nepovolené rozšíření %s: %s' % (js.get('extensionsRequired'), n))
+        mats = {m.get('name') for m in js.get('materials', [])}
+        if not mats or mats - {'team', 'vc'}:
+            errs.append('units2: materiály mimo team/vc %s: %s' % (sorted(m or '' for m in mats), n))
+        names = [x.get('name') for x in js.get('nodes', [])]
+        if 'body' not in names or set(names) - {'body', 'head', 'spin', 'spin2', 'spinM1', 'spinM2', 'spinM3', 'blink'}:
+            errs.append('units2: uzly mimo kontrakt %s: %s' % (names, n))
+        if f['unit'] in ('tank', 'htank', 'apc', 'aav', 'arty', 'raider') and 'head' not in names:
+            errs.append('units2: chybí uzel head: ' + n)
+        if f['unit'] in ('heli', 'drone') and 'spin' not in names:
+            errs.append('units2: chybí uzel spin: ' + n)
+        if not all('COLOR_0' in pr['attributes'] and 'TEXCOORD_0' not in pr['attributes'] for m in js.get('meshes', []) for pr in m['primitives']):
+            errs.append('units2: chybí COLOR_0 nebo zbylé UV: ' + n)
+        ex = (js.get('scenes') or [{}])[0].get('extras') or {}
+        if ex.get('front') != '+z' or abs(ex.get('length_m', 0) - f.get('length_m', -1)) > 0.01:
+            errs.append('units2: extras scény nesedí s MANIFESTem: ' + n)
+    if utotal > 4 * 1024 * 1024:
+        errs.append('units2 celkem nad 4 MB: %d' % utotal)
+    if 'tevy.dev' not in lic2 or 'assets/models/units2' not in lic2:
+        errs.append('LICENSES.md neobsahuje tevy.dev / assets/models/units2')
+    print('assets/models/units2: %d souborů, %.0f kB' % (len(ulisted), utotal / 1024))
 # ---- assets/map (výšky budov IPR + ortofoto ČÚZK, CC BY 4.0; volitelné, dokud složka neexistuje) ----
 MPD = os.path.join(ROOT, 'assets', 'map')
 if os.path.isdir(MPD):
