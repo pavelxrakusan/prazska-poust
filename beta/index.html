@@ -753,7 +753,7 @@ function boom(x,z,y,size,col){
   if(visNow(x,z)||cam.dist<2000){flashLight(x,gy+3,z,0xff8a3a,Math.min(6,1.5+s*.5),s*9+12,.45);if(s>=2.4)shockwave(x,z,s);if(s>=6&&Math.hypot(x-cam.x,z-cam.z)<cam.dist*1.2)shake=Math.max(shake,Math.min(.1,s/90));}
 }
 function flash(u,t){
-  if(u.team>0&&!visNow(u.x,u.z))return;
+  if(u.team!==ME&&!visNow(u.x,u.z))return;
   var a=Math.atan2(t.x-u.x,t.z-u.z),L=u.b?(u.type==='mg'?3.4:3):(u.type==='tank'?6.8:(u.def.veh?2.6:.95)),y=u.b?(u.type==='mg'?3.4:5.3):(u.type==='tank'?2.35:(u.def.veh?2.4:1.3));
   var px=u.x+Math.sin(a)*L,py=eH(u)+y,pz=u.z+Math.cos(a)*L,s0=u.def.veh||u.b?1.7:.65;
   FIR.add(px,py,pz,Math.sin(a)*4,0,Math.cos(a)*4,.09,s0,s0*1.6,1,3.2,2.6,1.2,1.4,.7,.2,0,0);
@@ -924,7 +924,7 @@ function auHeat(v){AU.inten=Math.min(1,AU.inten+v);}
 
 function auShot(u,w){
   if(w==='hero'||w==='hero2'||w==='hero3')w=w==='hero3'?'rocket':'rifle';
-  if(!auReady()||(u.team>0&&!visNow(u.x,u.z)))return;
+  if(!auReady()||(u.team!==ME&&!visNow(u.x,u.z)))return;
   var s=auSpat(u.x,u.z);if(!s)return;auHeat(w==='arty'||w==='cannon'?.03:.008);
   var c=AU.ctx,t=c.currentTime+.005,o,v=s.v,p=rv(.08),q=rv(.15);
   if(w==='rifle'){if(!auCool('rf',38))return;o=auOut(s,1,.18);
@@ -1071,7 +1071,7 @@ function auFrame(dt){
     for(i=0;i<ents.length;i++){
       e=ents[i];if(e.dead||e.b||!e.def.veh)continue;
       var px=AU.prev[e.id];AU.prev[e.id]=e.x*1e5+e.z;
-      var d=Math.hypot(e.x-cam.x,e.z-cam.z);if(d>700||(e.team>0&&!visNow(e.x,e.z)))continue;
+      var d=Math.hypot(e.x-cam.x,e.z-cam.z);if(d>700||(e.team!==ME&&!visNow(e.x,e.z)))continue;
       if(e.def.air){hv+=1/(1+d/160);continue;}
       if(px!==undefined&&px!==e.x*1e5+e.z)ev+=1/(1+d/160);
     }
@@ -1782,7 +1782,7 @@ function crushTrees(u){
     for(var k=0;k<a.length;k++){var t=a[k];if(t.down||Math.hypot(t.x-u.x,t.z-u.z)>R)continue;t.down=1;
       var im=TREES[t.kind],m=new THREE.Matrix4(),q=new THREE.Quaternion().setFromEuler(new THREE.Euler(1.45,u.face+(Math.random()-.5)*.6,0,'YXZ'));
       m.compose(new THREE.Vector3(t.x,H(t.x,t.z)+.4,t.z),q,new THREE.Vector3(t.s,t.s,t.s));im.setMatrixAt(t.i,m);markRange(tDirty[t.kind],t.i*16,t.i*16+16);if(t.hid)NATDIRTY=true;
-      if(u.team===0||visNow(t.x,t.z))puff(t.x,H(t.x,t.z)+2,t.z,0x8a8a5a,1.2,1,2);
+      if(u.team===ME||visNow(t.x,t.z))puff(t.x,H(t.x,t.z)+2,t.z,0x8a8a5a,1.2,1,2);
     }}
 }
 function flushTrees(){for(var k=0;k<3;k++){if(tDirty[k][1]<0||!TREES[k])continue;var a=TREES[k].instanceMatrix;a.clearUpdateRanges();a.addUpdateRange(tDirty[k][0],tDirty[k][1]-tDirty[k][0]);a.needsUpdate=true;tDirty[k]=[1e9,-1];}}
@@ -2132,7 +2132,7 @@ function canHit(u,e){var w=u.def.wpn;if(!w)return false;if(e.def.hi&&w!=='aa'&&w
 function reqText(type){var d=DEF[type];if(d.reqAir)return 'držet sektor Letiště Točná';return d.req?DEF[d.req].name+(d.req2?' + '+DEF[d.req2].name:''):'';}
 
 
-function nameOf(e){if(e.osm)return e.def.name;if(e.type==='hq'){var sn=SECT?sectorAt(e.x,e.z):-1;return (e.team===0?'Naše velitelství':'Nepřátelské velitelství')+(sn>=0?' ('+SECTORS[sn].name+')':'');}return e.def.name;}
+function nameOf(e){if(e.osm)return e.def.name;if(e.type==='hq'){var sn=SECT?sectorAt(e.x,e.z):-1;return (e.team===ME?'Naše velitelství':'Nepřátelské velitelství')+(sn>=0?' ('+SECTORS[sn].name+')':'');}return e.def.name;}
 var matCache={};
 function M(c){return matCache[c]||(matCache[c]=new THREE.MeshLambertMaterial({color:c}));}
 function put(p,geo,mat,x,y,z){var o=new THREE.Mesh(geo,mat);o.position.set(x||0,y||0,z||0);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;}
@@ -2950,6 +2950,9 @@ var placing=null,mouse={x:0,y:0},drag=null,keys={},rot=null;
 var nextWorm=240,aiT=0,aiWave=6,shake=0;
 var cam={x:0,z:0,dist:420,yaw:0};
 var BASEP=[[0,0],[0,0],[0,0]],enemyRally={x:0,z:0},ENR=[null,{x:0,z:0},{x:0,z:0}],NEN=1,AIT=1,AIWV=[0,6,6];
+// „můj tým“: ME = tým, za který se díváme a hrajeme (jen pohled: HUD, výběr, mlha, hlášky, zvuk, kamera); HUMAN[t] = tým ovládá člověk (simulace: AI, viditelnost, bonusy obtížnosti).
+// Simulace nesmí číst ME (v multiplayeru má každý klient jiné ME, ale stejný stav). Neukládá se (ve hře jednoho hráče ME=0).
+var ME=0,HUMAN=[true,false,false],TNAME=['Modří','Červení','Žlutí'],TNAMEHQ=['Modré','Červené','Žluté'];
 var pathQ=[];
 function dist(a,b){return Math.hypot(a.x-b.x,a.z-b.z);}
 var POPCAP=40;
@@ -2995,7 +2998,7 @@ function makeField(x,z,amt){
 function addFx(o,dur,fn){scene.add(o);fx.push({o:o,t:0,dur:dur,fn:fn});}
 var beamMat=[new THREE.LineBasicMaterial({color:0xa6dcff}),new THREE.LineBasicMaterial({color:0xffa07a})];
 function beam(a,b,y1,y2){
-  if(a.team>0&&!visNow(a.x,a.z)&&!visNow(b.x,b.z))return;
+  if(a.team!==ME&&!visNow(a.x,a.z)&&!visNow(b.x,b.z))return;
   var g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(a.x,eH(a)+y1,a.z),new THREE.Vector3(b.x,eH(b)+y2,b.z)]);
   addFx(new THREE.Line(g,beamMat[a.team]),.12,null);
 }
@@ -3015,7 +3018,7 @@ function findEnemy(u,range){
   var best=null,bd=1e9;
   for(var i=0;i<ents.length;i++){
     var e=ents[i];if(e.dead||e.team===u.team)continue;
-    if(u.team===0&&!visNow(e.x,e.z))continue;
+    if(HUMAN[u.team]&&!visT(u.team,e.x,e.z))continue;   // lidský tým vidí jen ve své mlze (AI podvádí jako dřív)
     if(!canHit(u,e))continue;
     var d=dist(u,e)-e.r;
     if(u.def.minr&&d<u.def.minr)continue;
@@ -3033,20 +3036,20 @@ function damage(e,amt,src){
     if(e.hero&&HM){if(HM.dodge&&SRND()<HM.dodge)return;amt*=HM.dr;
       if(e.shield>0){var ab=Math.min(e.shield,amt);e.shield-=ab;amt-=ab;e.lastHit=time;if(!(amt>0))return;}}}
   if(src&&src.hero&&!src.dead&&HMOD[src.team]&&HMOD[src.team].leech)src.hp=Math.min(src.maxhp,src.hp+amt*HMOD[src.team].leech);
-  e.hp-=amt;if(e.hero)e.lastHit=time;if(e.team===0&&src&&src.team>0)auAlert(e);
-  if(e.hp<=0&&e.hero&&HMOD[e.team]&&HMOD[e.team].cheat&&time>=(e.cheatT||0)){e.hp=e.maxhp*.3;e.cheatT=time+120;boom(e.x,e.z,1.5,4,0xffd65a);if(e.team===0)msg('★ '+hkit(0).name+' odmítl padnout!',2000);return;}
+  e.hp-=amt;if(e.hero)e.lastHit=time;if(e.team===ME&&src&&src.team>=0&&src.team!==ME)auAlert(e);
+  if(e.hp<=0&&e.hero&&HMOD[e.team]&&HMOD[e.team].cheat&&time>=(e.cheatT||0)){e.hp=e.maxhp*.3;e.cheatT=time+120;boom(e.x,e.z,1.5,4,0xffd65a);if(e.team===ME)msg('★ '+hkit(ME).name+' odmítl padnout!',2000);return;}
   if(src&&!e.b&&e.def.wpn&&!e.order&&!e.target&&src.team!==e.team&&!src.dead&&!src.osm&&canHit(e,src))e.target=src;
   if(e.hp<=0){gainXP(src,e);kill(e);}
 }
 function kill(e){
   if(e.dead)return;
   e.dead=true;
-  if(e.mesh.userData.anim&&!e.b&&(e.team===0||visNow(e.x,e.z)))corpseAdd(e);else{scene.remove(e.mesh);ugFree(e.mesh);}   // glTF pěchota zůstane ležet (Death), ostatní zmizí hned
+  if(e.mesh.userData.anim&&!e.b&&(e.team===ME||visNow(e.x,e.z)))corpseAdd(e);else{scene.remove(e.mesh);ugFree(e.mesh);}   // glTF pěchota zůstane ležet (Death), ostatní zmizí hned
   if(e.b)markDyn(e,-1);
   var i=selection.indexOf(e);if(i>=0){selection.splice(i,1);refreshPanel();}
   if(e.b){for(var k=0;k<7;k++)boom(e.x+(Math.random()-.5)*e.r*1.4,e.z+(Math.random()-.5)*e.r*1.4,3+Math.random()*8,e.r*.6,0xff7a2a);}
   else boom(e.x,e.z,1.5,e.def.veh?7:2.5,0xffa040);
-  if(!e.b&&(e.team===0||visNow(e.x,e.z)))makeWreck(e);
+  if(!e.b&&(e.team===ME||visNow(e.x,e.z)))makeWreck(e);
   if(e.hero)heroDied(e);
   if(e.type==='hq')hqDown(e.team);
 }
@@ -3064,11 +3067,11 @@ function updateShots(dt){
     if(s.p<0)continue;
     if(s.kind!=='arty'&&!s.t.dead){s.tx=s.t.x;s.tz=s.t.z;}
     var p=Math.min(1,s.p),x=s.sx+(s.tx-s.sx)*p,z=s.sz+(s.tz-s.sz)*p,ty=H(s.tx,s.tz)+(s.splash?0:(s.t.air?(s.t.alt||0)+1.5:(s.t.b?4:1.2))),y=s.sy+(ty-s.sy)*p+s.arc*4*p*(1-p);
-    s.m.position.set(x,y,z);s.m.visible=s.team===0||visNow(x,z);
+    s.m.position.set(x,y,z);s.m.visible=s.team===ME||visNow(x,z);
     s.puff-=dt;if(s.puff<=0&&s.m.visible){s.puff=.05;puff(x,y,z);}
     if(s.p>=1){
       scene.remove(s.m);s.m.material.dispose();shots.splice(i,1);
-      var vis=s.team===0||visNow(s.tx,s.tz);
+      var vis=s.team===ME||visNow(s.tx,s.tz);
       if(s.splash){if(vis)boom(s.tx,s.tz,2,s.splash*.6,0xffa040);
         for(var k=0;k<ents.length;k++){var e=ents[k];if(e.dead||e.team===s.team||e.def.air)continue;var dd=Math.hypot(e.x-s.tx,e.z-s.tz)-e.r;if(dd<s.splash)damage(e,s.dmg*MULT.arty[armOf(e)]*(1-Math.max(0,dd)/s.splash*.6),s.src);}
         areaDamage(s.tx,s.tz,s.splash,s.dmg*MULT.arty.bld);
@@ -3084,7 +3087,7 @@ function fire(u,t){
   if(w==='arty'){for(var k=0;k<(u.def.salvo||1);k++)launch(u,t,'arty',k*.06,18);return;}
   damage(t,dmgOf(u)*MULT[w][armOf(t)],u);
   beam(u,t,y,t.b?4:1.2);
-  if(w==='cannon'&&(u.team===0||visNow(t.x,t.z)))boom(t.x+(Math.random()-.5)*2,t.z+(Math.random()-.5)*2,1.2,3.5,0xffe08a);
+  if(w==='cannon'&&(u.team===ME||visNow(t.x,t.z)))boom(t.x+(Math.random()-.5)*2,t.z+(Math.random()-.5)*2,1.2,3.5,0xffe08a);
 }
 
 // ---------- pohyb ----------
@@ -3170,10 +3173,10 @@ function nearestDrop(u){
   return best;
 }
 function onBuilt(e){
-  if(e.team===0)auChime('built');
+  if(e.team===ME)auChime('built');
   if(e.type==='refinery')spawnFrom(e,'harv');
-  if(e.team===0)msg(e.def.name+' dokončen'+(e.type==='refinery'||e.type==='radar'||e.type==='depot'?'':(e.type==='silo'?'o':'a')).replace('dokončena','dokončena'),2000);
-  if(e.type==='pump'||e.type==='depot'){e.yld=resYieldAt(e.type,e.x,e.z);if(e.team===0)msg(e.def.name+(e.yld>=1?': plný výkon':': poloviční výkon (daleko od '+(e.type==='pump'?'vody':'průmyslu')+')'),3000);}
+  if(e.team===ME)msg(e.def.name+' dokončen'+(e.type==='refinery'||e.type==='radar'||e.type==='depot'?'':(e.type==='silo'?'o':'a')).replace('dokončena','dokončena'),2000);
+  if(e.type==='pump'||e.type==='depot'){e.yld=resYieldAt(e.type,e.x,e.z);if(e.team===ME)msg(e.def.name+(e.yld>=1?': plný výkon':': poloviční výkon (daleko od '+(e.type==='pump'?'vody':'průmyslu')+')'),3000);}
 }
 function healAround(b,dt){
   for(var i=0;i<ents.length;i++){var u=ents[i];if(u.dead||u.b||u.team!==b.team||u.hp>=u.maxhp)continue;if(dist(u,b)<b.r+20)u.hp=Math.min(u.maxhp,u.hp+(u.def.veh?b.def.heal:b.def.heal*.4)*dt);}
@@ -3219,7 +3222,7 @@ function harvAI(u,dt){
   if(u.carry>=d.carry)u.returning=true;
   if(u.returning){
     var hq=nearestDrop(u);if(!hq)return;
-    if(dist(u,hq)<=hq.r+u.r+9){credits[u.team]+=Math.round(u.carry*(u.team>0?DIFF[diff].inc:1)*(FACT[u.team]==='syn'?1.15:1));u.carry=0;u.returning=false;u.path=null;u.goal=null;u.dropP=null;}
+    if(dist(u,hq)<=hq.r+u.r+9){credits[u.team]+=Math.round(u.carry*(!HUMAN[u.team]?DIFF[diff].inc:1)*(FACT[u.team]==='syn'?1.15:1));u.carry=0;u.returning=false;u.path=null;u.goal=null;u.dropP=null;}
     else{
       if(u.dropB!==hq||!u.dropP){u.dropB=hq;var a0=Math.atan2(u.z-hq.z,u.x-hq.x),RR=hq.r+u.r+5,bp=null;
         for(var k=0;k<16&&!bp;k++){var aa=a0+(k%2?1:-1)*Math.ceil(k/2)*Math.PI/8,px=hq.x+Math.cos(aa)*RR,pz=hq.z+Math.sin(aa)*RR;if(walkableV(px,pz))bp=[px,pz];}
@@ -3236,7 +3239,7 @@ function harvAI(u,dt){
   }else{goTo(u,f.x,f.z);followPath(u,dt,f.r*.6);}
 }
 function spawnFrom(b,type){
-  if(b.team===0&&state==='play'&&time>1)auChime('ready');
+  if(b.team===ME&&state==='play'&&time>1)auChime('ready');
   var fbp=foeBase(b.team),a0=Math.atan2(fbp[1]-b.z,fbp[0]-b.x),x=b.x,z=b.z;
   for(var i=0;i<40;i++){
     var a=a0+(i%2?1:-1)*Math.ceil(i/2)*0.3,rr=b.r+5+(i>20?8:0);
@@ -3244,7 +3247,7 @@ function spawnFrom(b,type){
     if(walkable(x,z))break;
   }
   var u=spawn(type,b.team,x,z);
-  var rl=b.rally||(b.team>0?ENR[b.team]:null);
+  var rl=b.rally||(!HUMAN[b.team]?ENR[b.team]:null);
   if(rl&&type!=='harv')u.order={type:'move',x:rl.x+(SRND()-.5)*20,z:rl.z+(SRND()-.5)*20};
   return u;
 }
@@ -3366,7 +3369,7 @@ function resYieldAt(type,x,z){
   if(type==='depot')return nearList(x,z,RESC.indus,RES_NEAR,true)?1:.5;
   return 0;
 }
-function resRates(team){var w=0,f=0,k=team>0?DIFF[diff].inc:1;for(var i=0;i<ents.length;i++){var e=ents[i];if(e.dead||e.team!==team||e.prog<1||!e.yld)continue;if(e.type==='pump')w+=e.yld*RES_Y*k;else f+=e.yld*RES_Y*k;}return [w,f];}
+function resRates(team){var w=0,f=0,k=!HUMAN[team]?DIFF[diff].inc:1;for(var i=0;i<ents.length;i++){var e=ents[i];if(e.dead||e.team!==team||e.prog<1||!e.yld)continue;if(e.type==='pump')w+=e.yld*RES_Y*k;else f+=e.yld*RES_Y*k;}return [w,f];}
 function hasBuiltN(team,type){var n=0;for(var i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&e.team===team&&e.type===type)n++;}return n;}
 function hasBuilt(team,type){for(var i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&e.team===team&&e.type===type&&e.prog>=1)return true;}return false;}
 function reqOk(team,type){var d=DEF[type];if(type==='hero'){var HS=HERO[team];if(!HS||HS.rec)return false;}if(d.reqAir&&(!SECTORS.length||SECTORS[AIRS].owner!==team))return false;var r=d.req;return (!r||hasBuilt(team,r))&&(!d.req2||hasBuilt(team,d.req2));}
@@ -3376,7 +3379,7 @@ function validSpot(team,type,x,z){
   if(!areaFree(x,z,r+2))return false;
   for(i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&!e.b&&Math.hypot(e.x-x,e.z-z)<e.r+r)return false;}
   for(i=0;i<fields.length;i++){var f=fields[i];if(Math.hypot(f.x-x,f.z-z)<f.r+r+6)return false;}
-  if(team===0&&!EXPL[fogIdx(x,z)])return false;
+  if(HUMAN[team]&&!EXPS[team][fogIdx(x,z)])return false;
   if(type==='heliport')return sectorAt(x,z)===AIRS&&SECTORS[AIRS].owner===team;
   if(sectorOwnerAt(x,z)===team)return true;
   for(i=0;i<ents.length;i++){var q=ents[i];if(!q.dead&&q.b&&q.team===team&&Math.hypot(q.x-x,q.z-z)<350)return true;}
@@ -3462,7 +3465,7 @@ function aiTick(){
   if(intr){army.forEach(function(u){if(!u.order||u.order.type!=='attack'){if(!u.order||u.order.type!=='amove'||Math.hypot(u.order.x-intr.x,u.order.z-intr.z)>60)u.order={type:'amove',x:intr.x,z:intr.z};}});}
   else if(time>280&&army.length>=AIWV[AIT]&&ph){
     army.forEach(function(u){u.order={type:'amove',x:ph.x+(SRND()-.5)*40,z:ph.z+(SRND()-.5)*40};});
-    AIWV[AIT]=Math.min(22,AIWV[AIT]+2);if(ph.team===0)msg('⚔ Nepřítel vyrazil na naše velitelství!',4000);
+    AIWV[AIT]=Math.min(22,AIWV[AIT]+2);if(ph.team===ME)msg('⚔ Nepřítel vyrazil na naše velitelství!',4000);
   }
   // zabírání sektorů nečinnými jednotkami
   army.forEach(function(u){
@@ -3485,7 +3488,7 @@ function update(dt){
     e=list[i];if(e.dead)continue;
     if(e.b){
       if(e.prog<1){e.prog=Math.min(1,e.prog+dt/(e.def.bt||5));e.mesh.scale.y=.12+.88*e.prog;if(e.prog>=1)onBuilt(e);continue;}
-      if(e.type==='pump'||e.type==='depot'){if(e.yld===undefined)e.yld=resYieldAt(e.type,e.x,e.z);var ryw=dt*e.yld*RES_Y*(e.team>0?DIFF[diff].inc:1);if(e.type==='pump')water[e.team]+=ryw;else fuel[e.team]+=ryw;}
+      if(e.type==='pump'||e.type==='depot'){if(e.yld===undefined)e.yld=resYieldAt(e.type,e.x,e.z);var ryw=dt*e.yld*RES_Y*(!HUMAN[e.team]?DIFF[diff].inc:1);if(e.type==='pump')water[e.team]+=ryw;else fuel[e.team]+=ryw;}
       if(e.def.heal)healAround(e,dt);
       if(e.type==='silo')siloTick(e,dt);
       if(e.queue.length){
@@ -3527,8 +3530,8 @@ function update(dt){
       a.mesh.rotation.y=a.face;
     }
     var ud=a.mesh.userData,mv=Math.hypot(a.x-(a.lx===undefined?a.x:a.lx),a.z-(a.lz===undefined?a.z:a.lz));a.lx=a.x;a.lz=a.z;
-    if(a.def.veh&&!a.def.air&&mv>0){a.trk=(a.trk||0)+mv;if(a.trk>1.7){a.trk=0;if(a.team===0||visNow(a.x,a.z))trackMark(a);}}
-    if(a.def.veh&&!a.def.air&&mv>dt*1.3&&(a.team===0||visNow(a.x,a.z))){a.dust=(a.dust||0)-dt;if(a.dust<=0){a.dust=.07+Math.random()*.05;dustPuff(a.x-Math.sin(a.face)*a.r*.9,H(a.x,a.z)+.6,a.z-Math.cos(a.face)*a.r*.9,Math.min(2.2,a.r*.5+.5));}}
+    if(a.def.veh&&!a.def.air&&mv>0){a.trk=(a.trk||0)+mv;if(a.trk>1.7){a.trk=0;if(a.team===ME||visNow(a.x,a.z))trackMark(a);}}
+    if(a.def.veh&&!a.def.air&&mv>dt*1.3&&(a.team===ME||visNow(a.x,a.z))){a.dust=(a.dust||0)-dt;if(a.dust<=0){a.dust=.07+Math.random()*.05;dustPuff(a.x-Math.sin(a.face)*a.r*.9,H(a.x,a.z)+.6,a.z-Math.cos(a.face)*a.r*.9,Math.min(2.2,a.r*.5+.5));}}
     if(ud.legL){if(mv>.002){a.walk=(a.walk||0)+mv*3.4;a.sw=Math.sin(a.walk)*.65;}else a.sw=(a.sw||0)*.8;ud.legL.rotation.x=a.sw;ud.legR.rotation.x=-a.sw;}
     else if(ud.anim)ugAnimTick(a,ud.anim,mv,dt);
     if(ud.head&&a.def.veh){if(!a.aiming)ud.head.rotation.y*=Math.max(0,1-dt*2);a.aiming=0;}
@@ -3545,7 +3548,7 @@ function update(dt){
   for(i=0;i<ents.length;i++){
     e=ents[i];if(e.dead)continue;var ud2=e.mesh.userData;
     if(ud2.blink)ud2.blink.visible=Math.sin(anim*7+e.id)>0;
-    if(!shownP(e)||(e.team>0&&!visNow(e.x,e.z)))continue;
+    if(!shownP(e)||(e.team!==ME&&!visNow(e.x,e.z)))continue;
     if(e.hp<e.maxhp*.5){e.smk=(e.smk||0)-dt;if(e.smk<=0){e.smk=e.b?.16:.28;puff(e.x+(Math.random()-.5)*e.r,eH(e)+(e.b?e.r*.5+3:2),e.z+(Math.random()-.5)*e.r,0x2c2927,e.b?2.8:1.1,e.b?3:1.8,e.b?12:5);}}
     if(e.hp<e.maxhp*.3){e.fir=(e.fir||0)-dt;if(e.fir<=0){e.fir=e.b?.07:.14;fireLick(e.x+(Math.random()-.5)*e.r*.8,eH(e)+(e.b?e.r*.4+2:1.4),e.z+(Math.random()-.5)*e.r*.8,e.b?Math.min(5,e.r*.22+1.2):.9);}}
     if(e.type==='power'&&e.prog>=1){e.smk3=(e.smk3||0)-dt;if(e.smk3<=0){e.smk3=.35;puff(e.x+4,H(e.x,e.z)+14,e.z+3,0xf0f0f0,2.2,3.5,10);}}
@@ -3556,7 +3559,7 @@ function update(dt){
   updateShots(dt);
   updateCollapse(dt);
   sectorUpdate(dt);if(state!=='play')return;
-  aiT+=dt;if(aiT>=1.2){aiT=0;for(AIT=1;AIT<=NEN;AIT++)aiTick();AIT=1;}
+  aiT+=dt;if(aiT>=1.2){aiT=0;for(AIT=0;AIT<=NEN;AIT++)if(!HUMAN[AIT])aiTick();AIT=1;}
   for(i=0;i<fields.length;i++){
     var f=fields[i],r=Math.round(f.amt/f.max*20);
     if(r!==f.last){f.last=r;var s=f.amt<=0?0.01:.3+.7*f.amt/f.max;f.mesh.scale.set(1,s,1);f.mesh.visible=f.amt>0;}
@@ -3635,13 +3638,13 @@ function pickEntity(sx,sy,filter){
   }
   return best;
 }
-function setSel(list){selection=list;if(list&&list.length){var f0=list.find(function(x){return x.team===0;});if(f0)auSel(f0.b?'b':(f0.def.veh||f0.def.air?'v':'i'));}if(list&&list.some(function(x){return x.hero&&x.team===0;}))heroSay(0,'sel');subAll=null;subI=-1;clearPending();refreshPanel();}
+function setSel(list){selection=list;if(list&&list.length){var f0=list.find(function(x){return x.team===ME;});if(f0)auSel(f0.b?'b':(f0.def.veh||f0.def.air?'v':'i'));}if(list&&list.some(function(x){return x.hero&&x.team===ME;}))heroSay(ME,'sel');subAll=null;subI=-1;clearPending();refreshPanel();}
 function finishSelect(d){
   var x0=Math.min(d.x0,d.x1),x1=Math.max(d.x0,d.x1),y0=Math.min(d.y0,d.y1),y1=Math.max(d.y0,d.y1),i;
   if(x1-x0<6&&y1-y0<6){
     var p=pickEntity(d.x1,d.y1,null);
     if(p){
-      if(d.shift&&p.team===0&&selection.length&&selection[0].team===0){
+      if(d.shift&&p.team===ME&&selection.length&&selection[0].team===ME){
         var idx=selection.indexOf(p);var ns=selection.slice();if(idx>=0)ns.splice(idx,1);else ns.push(p);setSel(ns);
       }else setSel([p]);
     }else{var bq=pickBuilding(d.x1,d.y1);if(bq&&!d.shift)setSel([bq]);else if(!d.shift)setSel([]);}
@@ -3649,12 +3652,12 @@ function finishSelect(d){
   }
   var us=[],bs=[];
   for(i=0;i<ents.length;i++){
-    var e=ents[i];if(e.dead||e.team!==0)continue;
+    var e=ents[i];if(e.dead||e.team!==ME)continue;
     var s=toScreen(e.x,eH(e)+1,e.z);
     if(s.z<=1&&s.x>=x0&&s.x<=x1&&s.y>=y0&&s.y<=y1)(e.b?bs:us).push(e);
   }
   var res=us.length?us:bs;
-  if(d.shift){res=selection.filter(function(q){return q.team===0;}).concat(res.filter(function(q){return selection.indexOf(q)<0;}));}
+  if(d.shift){res=selection.filter(function(q){return q.team===ME;}).concat(res.filter(function(q){return selection.indexOf(q)<0;}));}
   setSel(res);
 }
 var FSTAMP=0;
@@ -3669,41 +3672,33 @@ function formation(units,x,z,type){
     requestPath(u,u.order.x,u.order.z);u.pathT=stamp;
   });
 }
+// Vstup hráče se nemění přímo: UI udělá rychlou kontrolu (hlášky pro ME) a pošle povel přes issueCmd, simulace ho provede v dalším ticku (execCmd).
+function idsOf(list){return list.map(function(e){return e.id;});}
 function command(sx,sy,shift,forceMove){
-  var sel=selection.filter(function(e){return e.team===0&&!e.dead;});
+  var sel=selection.filter(function(e){return e.team===ME&&!e.dead;});
   if(!sel.length)return;
   var g=groundAt(sx,sy);if(!g)return;auCmd();
   var units=sel.filter(function(e){return !e.b;});
-  units.forEach(function(u){u.hold=false;});
-  if(units.some(function(u){return u.hero&&u.team===0;}))heroSay(0,(shift&&!forceMove)?'atk':'move');
+  if(units.some(function(u){return u.hero&&u.team===ME;}))heroSay(ME,(shift&&!forceMove)?'atk':'move');
   if(!units.length){
-    sel.forEach(function(b){if(b.def.produces&&b.def.produces.length)b.rally={x:g.x,z:g.z};});
+    issueCmd({c:'rl',ids:idsOf(sel.filter(function(b){return b.def.produces&&b.def.produces.length;})),x:g.x,z:g.z});
     marker(g.x,g.z,0x7dff8a);msg('Shromaždiště nastaveno',1500);return;
   }
-  var en=forceMove?null:pickEntity(sx,sy,function(e){return e.team>0;});
+  var ids=idsOf(units);
+  var en=forceMove?null:pickEntity(sx,sy,function(e){return e.team!==ME;});
   if(!forceMove&&!en&&units.some(function(u){return u.def.wpn;})){var bt=pickBuilding(sx,sy);if(bt){en=bt;msg('Útok na budovu: '+bt.def.name,1500);}}
   if(en){
-    var fighters=units.filter(function(u){return u.def.dmg&&canHit(u,en);});
-    fighters.forEach(function(u){u.order={type:'attack',target:en};u.target=en;u.goal=null;});
-    var rest=units.filter(function(u){return fighters.indexOf(u)<0;});
-    if(rest.length)formation(rest,g.x,g.z,'move');
-    marker(en.x,en.z,0xff5a4a);return;
+    var ca={c:'at',ids:ids,x:g.x,z:g.z};if(en.osm)ca.tb=BINFO.indexOf(en);else ca.tid=en.id;
+    issueCmd(ca);marker(en.x,en.z,0xff5a4a);return;
   }
-  var f=null;
-  for(var i=0;i<fields.length;i++){if(fields[i].amt>0&&Math.hypot(fields[i].x-g.x,fields[i].z-g.z)<fields[i].r+8){f=fields[i];break;}}
-  if(f){
-    var hv=units.filter(function(u){return u.type==='harv';});
-    hv.forEach(function(u){u.field=f;u.order=null;u.returning=false;u.path=null;u.goal=null;});
-    var oth=units.filter(function(u){return u.type!=='harv';});
-    if(oth.length)formation(oth,g.x,g.z,'move');
-    marker(f.x,f.z,0xbfe3ff);return;
-  }
-  formation(units,g.x,g.z,shift?'amove':'move');
-  marker(g.x,g.z,shift?0xff9a3a:0x7dff8a);
+  var f=fieldAt(g.x,g.z);
+  issueCmd({c:shift?'am':'mv',ids:ids,x:g.x,z:g.z});
+  if(f)marker(f.x,f.z,0xbfe3ff);else marker(g.x,g.z,shift?0xff9a3a:0x7dff8a);
 }
+function fieldAt(x,z){for(var i=0;i<fields.length;i++){if(fields[i].amt>0&&Math.hypot(fields[i].x-x,fields[i].z-z)<fields[i].r+8)return fields[i];}return null;}
 function startPlace(type){
-  if(!reqOk(0,type)){msg('Podmínka: '+reqText(type),2000);return;}
-  if(resDeny(0,type))return;
+  if(!reqOk(ME,type)){msg('Podmínka: '+reqText(type),2000);return;}
+  if(resDeny(ME,type))return;
   cancelPlace();
   var ghost=holoGhost(type);scene.add(ghost);
   placing={type:type,ghost:ghost,ok:false,x:0,z:0};
@@ -3713,24 +3708,119 @@ function cancelPlace(){if(placing){scene.remove(placing.ghost);placing=null;}if(
 function tryPlace(sx,sy){
   if(!placing)return;
   var g=groundAt(sx,sy);if(!g)return;
-  if(!validSpot(0,placing.type,g.x,g.z)){msg('Sem stavět nejde (domy, cesty a voda překáží, nebo je to daleko od základny)',2200);return;}
+  if(!validSpot(ME,placing.type,g.x,g.z)){msg('Sem stavět nejde (domy, cesty a voda překáží, nebo je to daleko od základny)',2200);return;}
   var t=placing.type;
-  if(resDeny(0,t)){cancelPlace();return;}
-  resPay(0,t);spawn(t,0,g.x,g.z,true);auChime('place');cancelPlace();
+  if(resDeny(ME,t)){cancelPlace();return;}
+  issueCmd({c:'bd',t:t,x:g.x,z:g.z});auChime('place');cancelPlace();
 }
-function train(type){
-  if(type==='hero'&&heroQueued(0)){msg('Velitel už se verbuje.',1500);auChime('deny');return;}
+function trainBest(cands,type){   // budova s nejkratší frontou (při shodě první v pořadí), společné pro UI i execCmd
   var best=null;
-  selection.forEach(function(b){
-    if(b.team!==0||!b.b||b.dead||b.prog<1||!b.def.produces||b.def.produces.indexOf(type)<0)return;
+  cands.forEach(function(b){
+    if(!b.b||b.dead||b.prog<1||!b.def.produces||b.def.produces.indexOf(type)<0)return;
     if(!best||b.queue.length<best.queue.length)best=b;
   });
+  return best;
+}
+function train(type){
+  if(type==='hero'&&heroQueued(ME)){msg('Velitel už se verbuje.',1500);auChime('deny');return;}
+  var cands=selection.filter(function(b){return b.team===ME&&b.b&&!b.dead&&b.prog>=1&&b.def.produces&&b.def.produces.indexOf(type)>=0;});
+  var best=trainBest(cands,type);
   if(!best)return;
-  if(!reqOk(0,type)){msg('Podmínka: '+reqText(type),2000);return;}
+  if(!reqOk(ME,type)){msg('Podmínka: '+reqText(type),2000);return;}
   if(best.queue.length>=5){msg('Fronta je plná',1200);return;}
-  if(popOf(0)+best.queue.length>=popCap(0)){msg('Dosažen limit jednotek',1500);return;}
-  if(resDeny(0,type))return;
-  resPay(0,type);best.queue.push({type:type,t:0});
+  if(popOf(ME)+best.queue.length>=popCap(ME)){msg('Dosažen limit jednotek',1500);return;}
+  if(resDeny(ME,type))return;
+  issueCmd({c:'tr',t:type,ids:idsOf(cands)});
+}
+
+// ---------- povely (vstup hráče pro simulaci, základ lockstep multiplayeru) ----------
+// issueCmd(cmd) → fronta CMDQ s plánovaným tickem → simTick na začátku provede povely aktuálního ticku přes execCmd(tým, povel) ve stabilním pořadí (tick, tým, pořadí přidání).
+// NETHOOK: úkol 5 (síť) sem dá funkci, která povel převezme a naplánuje sama (vrátí true). Bez ní (hra jednoho hráče) cmdLocal = další tick.
+var CMDQ=[],tickNo=0,cmdSeq=0,NETHOOK=null;
+function issueCmd(cmd){if(!cmd||typeof cmd!=='object')return;if(NETHOOK&&NETHOOK(cmd))return;cmdLocal(cmd);}
+function cmdLocal(cmd){if(paused&&!NETHOOK){try{execCmd(ME,cmd);}catch(er){console.warn('Povel selhal:',er);}return;}cmdPush(ME,tickNo+1,cmd);}   // SP pauza: hned (jinak by se povel provedl až po pauze a UI by počítalo se starými surovinami)
+function cmdPush(team,tk,cmd){CMDQ.push({tk:tk,team:team,seq:cmdSeq++,c:cmd});}
+function cmdRun(){   // volá simTick po zvýšení tickNo
+  if(!CMDQ.length)return;
+  var due=[],rest=[],i;
+  for(i=0;i<CMDQ.length;i++)(CMDQ[i].tk<=tickNo?due:rest).push(CMDQ[i]);
+  if(!due.length)return;
+  CMDQ=rest;
+  due.sort(function(a,b){return a.tk-b.tk||a.team-b.team||a.seq-b.seq;});
+  for(i=0;i<due.length;i++){try{execCmd(due[i].team,due[i].c);}catch(err){console.warn('povel zahozen',due[i].c,err);}}
+}
+function flushCmds(){var t=tickNo;tickNo=1e9;cmdRun();tickNo=t;}   // jen testy: provede všechny čekající povely hned
+function cmdXZ(c){return typeof c.x==='number'&&typeof c.z==='number'&&isFinite(c.x)&&isFinite(c.z)&&Math.abs(c.x)<=HALF&&Math.abs(c.z)<=HALF;}
+function entById(id){for(var i=0;i<ents.length;i++)if(ents[i].id===id)return ents[i];return null;}
+// jednotky / budovy týmu podle id (cizí, mrtvé, neexistující a duplicitní se tiše vynechají); wantB: true = jen budovy, false = jen jednotky
+function cmdEnts(team,ids,wantB){
+  var out=[];if(!Array.isArray(ids))return out;
+  for(var i=0;i<ids.length&&i<400;i++){var id=ids[i];if(typeof id!=='number')continue;var e=entById(id);
+    if(!e||e.dead||e.team!==team||out.indexOf(e)>=0)continue;if(wantB!==undefined&&!!e.b!==wantB)continue;out.push(e);}
+  return out;
+}
+function execCmd(team,c){
+  if(!c||typeof c!=='object'||typeof c.c!=='string'||!(team===0||team===1||team===2))return false;
+  var us,i;
+  switch(c.c){
+  case 'mv':case 'am':case 'at':{
+    if(!cmdXZ(c))return false;us=cmdEnts(team,c.ids,false);if(!us.length)return false;
+    us.forEach(function(u){u.hold=false;});
+    if(c.c==='at'){
+      var en=null;
+      if(typeof c.tid==='number'){en=entById(c.tid);if(en&&(en.dead||en.team===team))en=null;}
+      else if(typeof c.tb==='number'&&c.tb>=0&&c.tb<BINFO.length&&Math.floor(c.tb)===c.tb){en=BINFO[c.tb];var bk=fogIdx(en.x,en.z);if(en.dead||!us.some(function(u){return u.def.wpn;})||(HUMAN[team]&&!(bk>=0&&EXPS[team][bk])))en=null;}
+      if(!en){formation(us,c.x,c.z,'move');return true;}   // cíl mezitím zanikl
+      var fighters=us.filter(function(u){return u.def.dmg&&canHit(u,en);});
+      fighters.forEach(function(u){u.order={type:'attack',target:en};u.target=en;u.goal=null;});
+      var rest=us.filter(function(u){return fighters.indexOf(u)<0;});
+      if(rest.length)formation(rest,c.x,c.z,'move');
+      return true;
+    }
+    var f=fieldAt(c.x,c.z);
+    if(f){
+      us.forEach(function(u){if(u.type==='harv'){u.field=f;u.order=null;u.returning=false;u.path=null;u.goal=null;}});
+      var oth=us.filter(function(u){return u.type!=='harv';});
+      if(oth.length)formation(oth,c.x,c.z,'move');
+      return true;
+    }
+    formation(us,c.x,c.z,c.c==='am'?'amove':'move');return true;}
+  case 'st':
+    cmdEnts(team,c.ids,false).forEach(function(u){u.order=null;u.target=null;u.path=null;u.goal=null;u.hold=false;});return true;
+  case 'hd':
+    cmdEnts(team,c.ids,false).forEach(function(u){u.hold=true;u.order=null;u.path=null;u.goal=null;});return true;
+  case 'rl':
+    if(!cmdXZ(c))return false;
+    cmdEnts(team,c.ids,true).forEach(function(b){if(b.def.produces&&b.def.produces.length)b.rally={x:c.x,z:c.z};});return true;
+  case 'bd':
+    if(typeof c.t!=='string'||BUILDS.indexOf(c.t)<0||!cmdXZ(c))return false;
+    if(!reqOk(team,c.t)||!canPay(team,c.t)||!validSpot(team,c.t,c.x,c.z))return false;
+    resPay(team,c.t);spawn(c.t,team,c.x,c.z,true);return true;
+  case 'tr':{
+    var t=c.t;if(typeof t!=='string'||TRAINS.indexOf(t)<0||!facOk(team,t))return false;
+    if(t==='hero'&&heroQueued(team))return false;
+    var best=trainBest(Array.isArray(c.ids)?cmdEnts(team,c.ids,true):ents.filter(function(b){return b.team===team;}),t);
+    if(!best||!reqOk(team,t)||best.queue.length>=5||popOf(team)+best.queue.length>=popCap(team)||!canPay(team,t))return false;
+    resPay(team,t);best.queue.push({type:t,t:0});return true;}
+  case 'hc':{
+    i=c.i;if(i!==0&&i!==1&&i!==2)return false;
+    var ab=hkit(team).ab[i];
+    if(ab.type==='ground'){if(!cmdXZ(c))return false;return heroCast(team,i,c.x,c.z);}
+    return heroCast(team,i);}
+  case 'sl':{
+    if((c.k!=='nuke'&&c.k!=='salvo')||!cmdXZ(c)||typeof c.id!=='number')return false;
+    var si=entById(c.id);if(!si||si.team!==team||si.type!=='silo')return false;
+    return fireSilo(c.k,si,c.x,c.z);}
+  case 'ht':
+    if(typeof c.n!=='string'||c.n.length>4||!tnode(team,c.n))return false;
+    return treeLearn(team,c.n);
+  case 'hg':
+    if(c.n!==1&&c.n!==2&&c.n!==3&&c.n!==4)return false;
+    return heroGear(team,c.n);
+  case 'ps':   // pauza pro všechny (připraveno pro multiplayer; ve hře jednoho hráče jde pauza dál okamžitě lokálně přes togglePause)
+    paused=!!c.on;if(paused)msg('Pauza',600000);else $('banner').className='';return true;
+  }
+  return false;
 }
 
 cv.addEventListener('pointerdown',function(e){
@@ -3740,8 +3830,8 @@ cv.addEventListener('pointerdown',function(e){
   var right=e.button===2||(e.button===0&&e.ctrlKey);
   if(right){if(hAim){cancelHAim();return;}if(aim){cancelAim();return;}if(cmdMode){setCmd(null);return;}if(placing){cancelPlace();return;}command(e.clientX,e.clientY,e.shiftKey);return;}
   if(e.button!==0)return;
-  if(hAim){var hg=groundAt(e.clientX,e.clientY);if(hg&&heroCast(0,hAim.i,hg.x,hg.z))cancelHAim();return;}
-  if(aim){var ag=groundAt(e.clientX,e.clientY);if(ag&&fireSilo(aim.kind,aim.silo,ag.x,ag.z)){auCmd();cancelAim();}return;}
+  if(hAim){var hg=groundAt(e.clientX,e.clientY);if(hg&&heroAimOk(hg.x,hg.z)){issueCmd({c:'hc',i:hAim.i,x:hg.x,z:hg.z});cancelHAim();}return;}
+  if(aim){var ag=groundAt(e.clientX,e.clientY);if(ag&&siloReady(aim.silo,aim.kind)){issueCmd({c:'sl',id:aim.silo.id,k:aim.kind,x:ag.x,z:ag.z});auCmd();cancelAim();}return;}
   if(cmdMode){var cm=cmdMode;if(!e.shiftKey)setCmd(null);command(e.clientX,e.clientY,cm==='attack',cm==='move');return;}
   if(placing){tryPlace(e.clientX,e.clientY);return;}
   drag={x0:e.clientX,y0:e.clientY,x1:e.clientX,y1:e.clientY,shift:e.shiftKey};
@@ -3768,7 +3858,7 @@ window.addEventListener('keydown',function(e){
   if(treeOn&&(c==='Escape'||c==='KeyK')){toggleTree(false);return;}
   if(c==='Escape'){if(helpOn){toggleHelp();return;}if(hAim){cancelHAim();return;}if(aim){cancelAim();return;}if(cmdMode){setCmd(null);return;}if(pendingBuild){clearPending();refreshPanel();return;}if(placing)cancelPlace();else setSel([]);return;}
   if(c==='Space'){togglePause();return;}
-  if(c==='KeyH'){var hq=ents.find(function(x){return x.team===0&&x.type==='hq';});if(hq){cam.x=hq.x;cam.z=hq.z+40;}return;}
+  if(c==='KeyH'){var hq=ents.find(function(x){return x.team===ME&&x.type==='hq';});if(hq){cam.x=hq.x;cam.z=hq.z+40;}return;}
   if(c==='KeyM'){openMenu();return;}
   if(c==='Tab'){cycleSub();return;}
   if(c==='KeyP'){heroSelect();return;}
@@ -3777,12 +3867,12 @@ window.addEventListener('keydown',function(e){
   if(c==='Equal'||c==='NumpadAdd'){setSpeed(speed<2?2:4);return;}
   var dm=/^Digit([0-9])$/.exec(c);
   if(dm){var gn=dm[1];
-    if(e.shiftKey){GRP[gn]=selection.filter(function(x){return x.team===0&&!x.dead&&!x.osm;}).map(function(x){return x.id;});msg('Skupina '+gn+': '+GRP[gn].length+' obj.',1200);return;}
+    if(e.shiftKey){GRP[gn]=selection.filter(function(x){return x.team===ME&&!x.dead&&!x.osm;}).map(function(x){return x.id;});msg('Skupina '+gn+': '+GRP[gn].length+' obj.',1200);return;}
     var gi=GRP[gn];
     if(gi&&gi.length){var nw=performance.now();recallGroup(gn,lastGrp===gn&&nw-lastGrpT<500);lastGrp=gn;lastGrpT=nw;}
     return;
   }
-  var own=selection.filter(function(x){return x.team===0&&!x.dead;});
+  var own=selection.filter(function(x){return x.team===ME&&!x.dead;});
   var hasU=own.some(function(x){return !x.b;}),silo=!hasU&&own.some(function(x){return x.type==='silo'&&x.prog>=1;});
   if(hasU){
     var hi=['KeyY','KeyU','KeyI'].indexOf(c);var hh=own.some(function(x){return x.hero;});if(hi>=0&&hh){if(e.shiftKey)toggleTree(true);else heroAct(hi);return;}
@@ -3814,15 +3904,15 @@ function tMid(a){return {x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};}
 function panBy(x0,y0,x1,y1){var g1=groundAt(x0,y0),g2=groundAt(x1,y1);if(g1&&g2){cam.x=cl(cam.x+g1.x-g2.x,-HALF,HALF);cam.z=cl(cam.z+g1.z-g2.z,-HALF,HALF);}}
 function tap(x,y){
   if(placing){mouse.x=x;mouse.y=y;tryPlace(x,y);return;}
-  var p=pickEntity(x,y,null),own=selection.filter(function(q){return q.team===0&&!q.dead;});
-  if(p&&p.team===0){setSel([p]);return;}
+  var p=pickEntity(x,y,null),own=selection.filter(function(q){return q.team===ME&&!q.dead;});
+  if(p&&p.team===ME){setSel([p]);return;}
   if(own.length){command(x,y,amoveMode);return;}
   if(p){setSel([p]);return;}
   var bq=pickBuilding(x,y);setSel(bq?[bq]:[]);
 }
 function longPress(){
   if(!single||single.moved)return;single.lp=true;
-  var own=selection.filter(function(q){return q.team===0&&!q.dead&&!q.b;});
+  var own=selection.filter(function(q){return q.team===ME&&!q.dead&&!q.b;});
   if(own.length){command(single.x,single.y,true);msg('Útok na cestě',1200);try{navigator.vibrate&&navigator.vibrate(25);}catch(_){}}
 }
 cv.addEventListener('pointerdown',function(e){
@@ -3866,13 +3956,13 @@ function tbtn(id,fn){$(id).addEventListener('click',function(ev){ev.preventDefau
 tbtn('tbBox',function(b){boxMode=!boxMode;b.classList.toggle('on',boxMode);msg(boxMode?'Tažením prstu vyber více jednotek':'Tažení posouvá mapu',1500);});
 tbtn('tbAtk',function(b){amoveMode=!amoveMode;b.classList.toggle('on',amoveMode);msg(amoveMode?'Příkazy: útok na cestě':'Příkazy: pohyb',1300);});
 tbtn('tbAll',function(){
-  var W=innerWidth,Hh=innerHeight,on=ents.filter(function(e){if(e.dead||e.team!==0||e.b||e.type==='harv')return false;var s=toScreen(e.x,eH(e),e.z);return s.z<=1&&s.x>=0&&s.x<=W&&s.y>=0&&s.y<=Hh;});
-  if(!on.length)on=ents.filter(function(e){return !e.dead&&e.team===0&&!e.b&&e.type!=='harv';});
+  var W=innerWidth,Hh=innerHeight,on=ents.filter(function(e){if(e.dead||e.team!==ME||e.b||e.type==='harv')return false;var s=toScreen(e.x,eH(e),e.z);return s.z<=1&&s.x>=0&&s.x<=W&&s.y>=0&&s.y<=Hh;});
+  if(!on.length)on=ents.filter(function(e){return !e.dead&&e.team===ME&&!e.b&&e.type!=='harv';});
   setSel(on);msg('Vybráno: '+on.length,1000);
 });
 tbtn('tbBuild',function(b){var sh=document.body.classList.toggle('showBuild');b.classList.toggle('on',sh);});
 tbtn('tbNone',function(){setSel([]);cancelPlace();});
-tbtn('tbHome',function(){var hq=ents.find(function(x){return x.team===0&&x.type==='hq';});if(hq){cam.x=hq.x;cam.z=hq.z+40;}});
+tbtn('tbHome',function(){var hq=ents.find(function(x){return x.team===ME&&x.type==='hq';});if(hq){cam.x=hq.x;cam.z=hq.z+40;}});
 
 
 
@@ -3947,7 +4037,7 @@ $('btns').addEventListener('click',function(e){
 function refreshPanel(){
   refreshPanel0();
   if(selection.length===1&&selection[0].hero&&!selection[0].dead){$('portrait').innerHTML=portraitHTML(selection[0].team);$('portrait').classList.add('hero');}else $('portrait').classList.remove('hero');
-  var own=selection.filter(function(e){return e.team===0&&!e.dead;});
+  var own=selection.filter(function(e){return e.team===ME&&!e.dead;});
   var hasU=own.some(function(e){return !e.b;}),silo=!hasU&&own.some(function(e){return e.type==='silo'&&e.prog>=1;});
   $('buildRow').style.display=(hasU||silo)?'none':'';
   $('trainRow').style.display=(hasU||silo)?'none':'';
@@ -3956,36 +4046,38 @@ function refreshPanel(){
   if(pendingBuild)showPending();
 }
 function refreshPanel0(){
-  var bt=document.querySelectorAll('#trainRow button'),own=selection.filter(function(e){return e.team===0;});
+  var bt=document.querySelectorAll('#trainRow button'),own=selection.filter(function(e){return e.team===ME;});
   var prod={};own.forEach(function(b){if(b.b&&b.prog>=1&&b.def.produces)b.def.produces.forEach(function(t){prod[t]=1;});});
   for(var i=0;i<bt.length;i++){
     var b=bt[i];
-    if(b.dataset.act==='train')b.style.display=prod[b.dataset.type]&&facOk(0,b.dataset.type)?'':'none';
+    if(b.dataset.act==='train')b.style.display=prod[b.dataset.type]&&facOk(ME,b.dataset.type)?'':'none';
   }
   var nm=$('selname'),sb=$('selsub');
   if(!selection.length){nm.textContent='Nic nevybráno';sb.textContent='Vyber jednotku nebo budovu';nm.style.color='#f2c777';$('portrait').className='';$('portrait').innerHTML=ico('none');return;}
   var types={};selection.forEach(function(e){types[e.type]=(types[e.type]||0)+1;});
   var keysT=Object.keys(types);
   nm.textContent=keysT.length===1?(selection.length>1?selection.length+'× '+DEF[keysT[0]].name:nameOf(selection[0])):selection.length+' objektů';
-  nm.style.color=selection[0].team===0?'#f2c777':(selection[0].osm?'#e8dcc4':'#ff9a8a');
-  var pt=$('portrait');pt.className=selection[0].team===0?'':(selection[0].osm?'neu':'foe');pt.innerHTML=ico(keysT.length===1&&!selection[0].osm?keysT[0]:(selection[0].osm?'hq':'army'));
+  nm.style.color=selection[0].team===ME?'#f2c777':(selection[0].osm?'#e8dcc4':'#ff9a8a');
+  var pt=$('portrait');pt.className=selection[0].team===ME?'':(selection[0].osm?'neu':'foe');pt.innerHTML=ico(keysT.length===1&&!selection[0].osm?keysT[0]:(selection[0].osm?'hq':'army'));
 }
 function updateUI(){
   var tn=(TOD>.74||TOD<.26)?'moon':'sun';if(tn!==lastTi){lastTi=tn;$('todi').innerHTML=ico(tn);}
   var wxo=$('wxi'),wk=WX.k>.3?'storm':(WX.r>.3?'rain':(WX.dr>.3?'dry':''));if(wk){if(lastWxI!==wk){lastWxI=wk;wxo.innerHTML=ico(wk);}wxo.style.display='inline-flex';}else wxo.style.display='none';
-  $('ore').textContent=Math.floor(credits[0]);
-  var rr=resRates(0),wv=Math.floor(water[0]),fv=Math.floor(fuel[0]);
+  $('ore').textContent=Math.floor(credits[ME]);
+  var rr=resRates(ME),wv=Math.floor(water[ME]),fv=Math.floor(fuel[ME]);
   if(wv!==lastWat){lastWat=wv;$('watv').textContent=wv;}if(fv!==lastFue){lastFue=fv;$('fuev').textContent=fv;}
   $('watbox').title='Voda: +'+rr[0].toFixed(1)+' / s (čerpací stanice)';$('fuebox').title='Palivo: +'+rr[1].toFixed(1)+' / s (palivové sklady)';
-  $('pop').textContent=popOf(0)+' / '+popCap(0);
-  if(SECTORS.length){$('sec').textContent=ownedCount(0)+' / '+SECTORS.length+(ownedCount(1)&&!(TOUCH||innerWidth<640)?' (nepř. '+ownedCount(1)+')':'');
+  $('pop').textContent=popOf(ME)+' / '+popCap(ME);
+  var FT=ME?0:1;   // soupeř v počítadle sektorů (ve hře jednoho hráče tým 1, v 1v1 ten druhý)
+  if(SECTORS.length){$('sec').textContent=ownedCount(ME)+' / '+SECTORS.length+(ownedCount(FT)&&!(TOUCH||innerWidth<640)?' (nepř. '+ownedCount(FT)+')':'');
     var fm=function(t){t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+(t%60<10?'0':'')+t%60;},hs=$('hold');
-    if(holdT[0]>0){hs.textContent='Nadvláda za '+fm(HOLD-holdT[0]);hs.style.color='#7dd0ff';}else if(holdT[1]>0||holdT[2]>0){hs.textContent='⚠ Nepřítel vyhraje za '+fm(HOLD-Math.max(holdT[1],holdT[2]));hs.style.color='#ff8a7a';}else hs.textContent='';}
+    var hF=0;for(var ht=0;ht<3;ht++)if(ht!==ME)hF=Math.max(hF,holdT[ht]||0);
+    if(holdT[ME]>0){hs.textContent='Nadvláda za '+fm(HOLD-holdT[ME]);hs.style.color='#7dd0ff';}else if(hF>0){hs.textContent='⚠ Nepřítel vyhraje za '+fm(HOLD-hF);hs.style.color='#ff8a7a';}else hs.textContent='';}
   var m=Math.floor(time/60),s=Math.floor(time%60);$('clock').textContent=m+':'+(s<10?'0':'')+s;
   var bt=document.querySelectorAll('#btns button');
   for(var i=0;i<bt.length;i++){
-    var b=bt[i];if(b.style.display==='none'||b.dataset.act==='act')continue;var ty=b.dataset.type,ok=reqOk(0,ty);
-    b.disabled=!!resShort(0,ty)||!ok;b.title=DEF[ty].desc+' Cena: '+costText(ty)+'.'+(ok?'':' (Vyžaduje: '+reqText(ty)+')');
+    var b=bt[i];if(b.style.display==='none'||b.dataset.act==='act')continue;var ty=b.dataset.type,ok=reqOk(ME,ty);
+    b.disabled=!!resShort(ME,ty)||!ok;b.title=DEF[ty].desc+' Cena: '+costText(ty)+'.'+(ok?'':' (Vyžaduje: '+reqText(ty)+')');
   }
   if(selection.length){
     var hp=0,mx=0;selection.forEach(function(e){hp+=e.hp;mx+=e.maxhp;});
@@ -4035,13 +4127,13 @@ function drawOverlay(){
     if(e.b&&px<10){octx.strokeStyle=TCS[e.team];octx.lineWidth=2;octx.strokeRect(s.x-7,s.y-7,14,14);}
     if(sel){
       var rr=Math.max(px*1.3,8);
-      holoRing(s.x,s.y,rr,e.team===0?HOLO_T:HOLO_E,anim*.9+e.id);
+      holoRing(s.x,s.y,rr,e.team===ME?HOLO_T:HOLO_E,anim*.9+e.id);
     }
     if(e.vet&&!e.b)chevrons(s.x,s.y-Math.max(px*1.1,9)-12,e.vet);
     var hurt=e.hp<e.maxhp,prod=e.b&&(e.prog<1||e.queue.length);
     if(sel||hurt||prod){
       var w=e.b?Math.max(36,Math.min(110,px*2)):Math.max(18,Math.min(50,px*2.4)),y=s.y-Math.max(px*1.1,8)-(e.b?8:4);
-      if(hurt||sel)segBar(s.x-w/2,y,w,e.hp/e.maxhp,e.team>0?(e.hp/e.maxhp>.25?HOLO_E:'#ff3a2a'):null);
+      if(hurt||sel)segBar(s.x-w/2,y,w,e.hp/e.maxhp,e.team!==ME?(e.hp/e.maxhp>.25?HOLO_E:'#ff3a2a'):null);
       if(prod){var pr=e.prog<1?e.prog:e.queue[0].t/DEF[e.queue[0].type].bt;octx.fillStyle='rgba(28,14,5,.62)';octx.fillRect(s.x-w/2-1,y+5,w+2,3);octx.fillStyle='rgba(255,246,228,.9)';octx.fillRect(s.x-w/2,y+5.5,w*pr,2);}
     }
   }
@@ -4107,8 +4199,8 @@ mini.addEventListener('pointerdown',function(e){
   if(right){
     var r=mini.getBoundingClientRect();
     var x=((e.clientX-r.left)/r.width*2-1)*HALF,z=((e.clientY-r.top)/r.height*2-1)*HALF;
-    var sel=selection.filter(function(q){return q.team===0&&!q.b;});
-    if(sel.length){formation(sel,x,z,e.shiftKey?'amove':'move');marker(x,z,0x7dff8a);}
+    var sel=selection.filter(function(q){return q.team===ME&&!q.b&&!q.dead;});
+    if(sel.length){issueCmd({c:e.shiftKey?'am':'mv',ids:idsOf(sel),x:x,z:z});marker(x,z,0x7dff8a);}
     return;
   }
   miniDown=true;mini.setPointerCapture(e.pointerId);miniGo(e);
@@ -4117,9 +4209,10 @@ mini.addEventListener('pointermove',function(e){if(miniDown)miniGo(e);});
 mini.addEventListener('pointerup',function(){miniDown=false;});
 
 // ---------- mlha války ----------
-var FC=16,NF,VIS,EXPL,FOGD,fogTex,fogCanvas,fogT=0;
+// VISS[t]/EXPS[t]: viditelnost a prozkoumání pro simulaci, počítá se pro lidské týmy (HUMAN[t]); VIS/EXPL = pohled týmu ME (vykreslení mlhy, výběr, zvuk)
+var FC=16,NF,VIS,EXPL,VISS=[],EXPS=[],FOGD,fogTex,fogCanvas,fogT=0;
 function fogInit(){
-  NF=Math.ceil(2*HALF/FC);VIS=new Uint8Array(NF*NF);EXPL=new Uint8Array(NF*NF);FOGD=new Uint8Array(NF*NF);
+  NF=Math.ceil(2*HALF/FC);VISS=[0,1,2].map(function(){return new Uint8Array(NF*NF);});EXPS=[0,1,2].map(function(){return new Uint8Array(NF*NF);});VIS=VISS[ME];EXPL=EXPS[ME];FOGD=new Uint8Array(NF*NF);
   fogTex=new THREE.DataTexture(FOGD,NF,NF,THREE.RedFormat,THREE.UnsignedByteType);
   fogTex.magFilter=THREE.LinearFilter;fogTex.minFilter=THREE.LinearFilter;fogTex.needsUpdate=true;
   fogCanvas=document.createElement('canvas');fogCanvas.width=fogCanvas.height=NF;
@@ -4135,20 +4228,24 @@ function fogPatch(mat,own){
   return mat;
 }
 function fogIdx(x,z){var i=Math.floor((x+HALF)/FC),j=Math.floor((z+HALF)/FC);if(i<0||j<0||i>=NF||j>=NF)return -1;return j*NF+i;}
-function visNow(x,z){var k=fogIdx(x,z);return k>=0&&VIS[k]===1;}
-function shownP(e){return e.osm||e.team===0||(e.b?!!e.seen:visNow(e.x,e.z));}
-function stampVis(x,z,r){
+function visNow(x,z){var k=fogIdx(x,z);return k>=0&&VIS[k]===1;}   // pohled ME (jen vizuál a UI)
+function visT(t,x,z){var k=fogIdx(x,z);return k>=0&&VISS[t][k]===1;}   // simulace: vidí lidský tým t
+function setME(t){ME=t;VIS=VISS[t];EXPL=EXPS[t];ents.forEach(function(e){if(e.b)e.seen=false;if(e.team===t)e.mesh.visible=true;});if(FOGD){FOGD.fill(0);fogVis(true);}}   // přepnutí pohledu (MP, testy); simulaci nemění
+function shownP(e){return e.osm||e.team===ME||(e.b?!!e.seen:visNow(e.x,e.z));}
+function stampVis(V,x,z,r){
   var ci=(x+HALF)/FC,cj=(z+HALF)/FC,rr=r/FC,r2=rr*rr;
   var i0=Math.max(0,Math.floor(ci-rr)),i1=Math.min(NF-1,Math.ceil(ci+rr)),j0=Math.max(0,Math.floor(cj-rr)),j1=Math.min(NF-1,Math.ceil(cj+rr));
-  for(var j=j0;j<=j1;j++){var dz=j+.5-cj;for(var i=i0;i<=i1;i++){var dx=i+.5-ci;if(dx*dx+dz*dz<=r2)VIS[j*NF+i]=1;}}
+  for(var j=j0;j<=j1;j++){var dz=j+.5-cj;for(var i=i0;i<=i1;i++){var dx=i+.5-ci;if(dx*dx+dz*dz<=r2)V[j*NF+i]=1;}}
 }
 function fogUpdate(instant){fogSim();fogVis(instant);}
-function fogSim(){   // viditelnost pro simulaci (VIS, EXPL), volá se z pevného kroku
+function fogSim(){   // viditelnost pro simulaci (VISS, EXPS) pro každý lidský tým, volá se z pevného kroku
   fogTk=0;
-  VIS.fill(0);var vk=1-.35*WX.k;
-  for(var i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&e.team===0)stampVis(e.x,e.z,(e.prog<1?e.def.sight*.5:e.def.sight)*vk*(e.type==='radar'&&PW[0].k<1?Math.max(.25,PW[0].k):1));}
-  SECTORS.forEach(function(S){if(S.owner===0)stampVis(S.x,S.z,200);});
-  for(var k=0;k<VIS.length;k++)if(VIS[k])EXPL[k]=1;
+  var vk=1-.35*WX.k;
+  for(var t=0;t<3;t++){if(!HUMAN[t])continue;var V=VISS[t],X=EXPS[t],pk=PW[t].k;
+    V.fill(0);
+    for(var i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&e.team===t)stampVis(V,e.x,e.z,(e.prog<1?e.def.sight*.5:e.def.sight)*vk*(e.type==='radar'&&pk<1?Math.max(.25,pk):1));}
+    for(var si=0;si<SECTORS.length;si++){var S=SECTORS[si];if(S.owner===t)stampVis(V,S.x,S.z,200);}
+    for(var k=0;k<V.length;k++)if(V[k])X[k]=1;}
 }
 function fogVis(instant){   // vykreslení mlhy a viditelnost modelů po snímku
   var i,e,fc=fogCanvas.getContext('2d'),img=fc.createImageData(NF,NF),d=img.data;
@@ -4160,7 +4257,7 @@ function fogVis(instant){   // vykreslení mlhy a viditelnost modelů po snímku
   fc.putImageData(img,0,0);
   fogTex.needsUpdate=true;
   for(i=0;i<ents.length;i++){
-    e=ents[i];if(e.dead||e.team===0)continue;
+    e=ents[i];if(e.dead||e.team===ME)continue;
     var v2=visNow(e.x,e.z);
     if(e.b){if(v2)e.seen=true;e.mesh.visible=!!e.seen;}else e.mesh.visible=v2;
   }
@@ -4244,16 +4341,16 @@ function sectorUpdate(dt){
     who=S.who||1;
     if(S.cap>=100)S.owner=0;else if(S.cap<=-100)S.owner=who;else if((S.owner===0&&S.cap<=0)||(S.owner>0&&S.cap>=0))S.owner=-1;
     if(S.owner!==old){changed=true;if(S.owner>=0)heroXP(S.owner,60);
-      if(S.owner===0)auChime('capture');else if(old===0)auChime('lost');
-      if(S.owner===0)msg('🚩 Zabrali jsme sektor '+S.name+(S.id===AIRS?' – můžeš postavit Heliport!':''),3000);
-      else if(old===0)msg('⚠ Ztratili jsme sektor '+S.name,3000);
-      else if(S.owner>0&&visNow(S.x,S.z))msg((S.owner===1?'Červení':'Žlutí')+' zabrali sektor '+S.name,2500);
+      if(S.owner===ME)auChime('capture');else if(old===ME)auChime('lost');
+      if(S.owner===ME)msg('🚩 Zabrali jsme sektor '+S.name+(S.id===AIRS?' – můžeš postavit Heliport!':''),3000);
+      else if(old===ME)msg('⚠ Ztratili jsme sektor '+S.name,3000);
+      else if(S.owner>=0&&visNow(S.x,S.z))msg(TNAME[S.owner]+' zabrali sektor '+S.name,2500);
     }
-    if(S.owner>=0)credits[S.owner]+=1.2*step*(S.owner>0?DIFF[diff].inc:1);
+    if(S.owner>=0)credits[S.owner]+=1.2*step*(!HUMAN[S.owner]?DIFF[diff].inc:1);
   });
   if(changed)paintOwn();
   for(var t=0;t<=NEN;t++){
-    if(ownedCount(t)>=NEEDS){if(holdT[t]===0)msg(t===0?'Držíš většinu sektorů! Vydrž '+Math.round(HOLD/60)+' minuty a vyhraješ.':'⚠ Soupeř drží většinu sektorů – za '+Math.round(HOLD/60)+' minuty vyhraje!',4500);holdT[t]+=step;if(holdT[t]>=HOLD){endGame(t===0,'sectors');return;}}
+    if(ownedCount(t)>=NEEDS){if(holdT[t]===0)msg(t===ME?'Držíš většinu sektorů! Vydrž '+Math.round(HOLD/60)+' minuty a vyhraješ.':'⚠ Soupeř drží většinu sektorů – za '+Math.round(HOLD/60)+' minuty vyhraje!',4500);holdT[t]+=step;if(holdT[t]>=HOLD){endGame(t===ME,'sectors');return;}}
     else holdT[t]=0;
   }
 }
@@ -4301,7 +4398,7 @@ function placeFields(P,E,X){
   list.forEach(function(f){makeField(f[0],f[1],Math.round(f[2]));});
 }
 function newGame(){
-  nextId=1;FSTAMP=0;
+  nextId=1;FSTAMP=0;tickNo=0;CMDQ=[];cmdSeq=0;
   srndSeed(SIMSEED!==null?SIMSEED:(typeof window.__simSeed==='number'?window.__simSeed:(Math.random()*4294967296)>>>0));SIMSEED=null;   // MP/testy: window.__simSeed (nebo SIMSEED) před newGame
   if(gamesN++>0)resetWorld();
   FACT=[menuFac,menuFac==='pra'?'poust':'pra','syn'];if(CAMPI>=0&&CAMPD[CAMPI]){mission=CAMPD[CAMPI].mode;NEN=CAMPD[CAMPI].nen;}else{mission=+$('mis').value||0;NEN=(mission===0&&+($('nen')||{value:1}).value===2)?2:1;}DEAD=[false,false,false];missionT=0;airHold=0;wormK=mission===3?.45:1;GRP={};weatherReset();time=0;if(typeof g6Reset==='function')g6Reset();
@@ -4312,7 +4409,7 @@ function newGame(){
   ents=[];fields=[];fx=[];selection=[];pathQ=[];cancelPlace();
   worm.on=false;worm.warn=0;worm.grp.visible=false;worm.ring.visible=false;
   var D=DIFF[diff];
-  credits=[700,D.cred,D.cred];water=[150,150,150];fuel=[150,150,150];AINS={};time=0;nextWorm=240;aiT=0;aiWave=D.wave;AIWV=[0,D.wave,D.wave];paused=false;shake=0;holdT=[0,0,0];secT=0;
+  credits=[0,1,2].map(function(t){return HUMAN[t]?700:D.cred;});water=[150,150,150];fuel=[150,150,150];AINS={};time=0;nextWorm=240;aiT=0;aiWave=D.wave;AIWV=[0,D.wave,D.wave];paused=false;shake=0;holdT=[0,0,0];secT=0;
   var bp=pickBases();BASEP[0]=bp[0];BASEP[1]=bp[1];if(NEN>1)BASEP[2]=bp[2];
   var P=BASEP[0],E=BASEP[1],X=NEN>1?BASEP[2]:null;
   spawn('hq',0,P[0],P[1]);spawn('hq',1,E[0],E[1]);if(X)spawn('hq',2,X[0],X[1]);
@@ -4320,20 +4417,20 @@ function newGame(){
   SECTORS.forEach(function(S){S.owner=-1;S.cap=0;S.contest=0;S.who=1;});
   var s0=sectorAt(P[0],P[1]),s1=sectorAt(E[0],E[1]);if(s0>=0){SECTORS[s0].owner=0;SECTORS[s0].cap=100;}if(s1>=0){SECTORS[s1].owner=1;SECTORS[s1].cap=-100;SECTORS[s1].who=1;}if(X){var s2=sectorAt(X[0],X[1]);if(s2>=0){SECTORS[s2].owner=2;SECTORS[s2].cap=-100;SECTORS[s2].who=2;}}paintOwn();
   function near(e,type,n){for(var k=0;k<n;k++){var a=k*1.3+.5,q=findFree(e[0]+Math.cos(a)*35,e[1]+Math.sin(a)*35,4,80);spawn(type,e===P?0:(e===E?1:2),q[0],q[1]);}}
-  near(P,'harv',2);near(P,'soldier',4);near(P,'scout',1);near(E,'harv',2);near(E,'soldier',3);if(X){near(X,'harv',2);near(X,'soldier',3);}
+  [P,E,X].forEach(function(B,tm){if(!B)return;near(B,'harv',2);near(B,'soldier',HUMAN[tm]?4:3);if(HUMAN[tm])near(B,'scout',1);});   // lidský tým: 4 pěšáci a průzkumník, AI: 3 pěšáci
   enemyRally={x:E[0]-(E[0]-P[0])*.08,z:E[1]-(E[1]-P[1])*.08};ENR[1]=enemyRally;ENR[2]=X?{x:X[0]-(X[0]-P[0])*.08,z:X[1]-(X[1]-P[1])*.08}:{x:0,z:0};
-  VIS.fill(0);EXPL.fill(0);FOGD.fill(0);fogUpdate(true);
-  cam.x=P[0];cam.z=P[1]+30;cam.dist=TOUCH?380:320;cam.yaw=0;
+  VISS.forEach(function(v){v.fill(0);});EXPS.forEach(function(v){v.fill(0);});FOGD.fill(0);fogUpdate(true);
+  cam.x=BASEP[ME][0];cam.z=BASEP[ME][1]+30;cam.dist=TOUCH?380:320;cam.yaw=0;
   boxMode=false;amoveMode=false;['tbBox','tbAtk'].forEach(function(id){$(id).classList.remove('on');});
   setSel([]);$('banner').className='';setSpeed(1);
   applyMission();campApply();
 }
 function hqDown(t){
-  if(t===0){endGame(false);return;}
+  // konec hry: padne-li velitelství lidského týmu, nebo zbude jen jeden tým; výsledek (výhra / prohra) se zobrazí podle ME
   DEAD[t]=true;
-  var alive=false;for(var k=1;k<=NEN;k++)if(!DEAD[k])alive=true;
-  if(alive){msg('💥 '+(t===1?'Červené':'Žluté')+' velitelství padlo! Zbývá ještě jeden soupeř.',5000);}
-  else endGame(true);
+  var left=0;for(var k=0;k<=NEN;k++)if(!DEAD[k])left++;
+  if(HUMAN[t]||left<=1){endGame(!DEAD[ME]);return;}
+  msg('💥 '+TNAMEHQ[t]+' velitelství padlo! Zbývá ještě jeden soupeř.',5000);
 }
 function endGame(win,reason){
   if(state==='over')return;
@@ -4342,7 +4439,7 @@ function endGame(win,reason){
   showMenu('res');
   $('mt').textContent=win?'Vítězství!':'Porážka';
   $('ms').textContent=reason==='mission'?'Mise splněna – '+(CAMPI>=0?CAMPD[CAMPI].n:MISN[mission])+'.':reason==='sectors'?(win?'Ovládl jsi většinu čtvrtí jižní Prahy.':'Nepřítel ovládl většinu čtvrtí.'):(win?'Nepřátelské velitelství leží v troskách.':'Naše velitelství padlo.');
-  var st='<div class="pst"><div><span>Čas</span><b>'+$('clock').textContent+'</b></div><div><span>Sektory</span><b>'+ownedCount(0)+' / '+SECTORS.length+'</b></div>'+(HERO[0].rec?'<div><span>'+esc(hkit(0).name)+'</span><b>úroveň '+HERO[0].lvl+'</b></div>':'')+'</div>',h;
+  var st='<div class="pst"><div><span>Čas</span><b>'+$('clock').textContent+'</b></div><div><span>Sektory</span><b>'+ownedCount(ME)+' / '+SECTORS.length+'</b></div>'+(HERO[ME].rec?'<div><span>'+esc(hkit(ME).name)+'</span><b>úroveň '+HERO[ME].lvl+'</b></div>':'')+'</div>',h;
   if(CAMPI>=0){var ce=campEnd(win),nx=campNext();h=ce+st+'<div class="ctas">'+(win&&nx<CAMPD.length?'<button class="cta pri" data-cm="'+nx+'">Další mise<small>'+CAMPD[nx].n+'</small></button>':'')+'<button class="cta'+(win?'':' pri')+'" data-cm="'+CAMPI+'">Hrát misi znovu</button><button class="cta" data-t="camp">Přehled kampaně</button></div>';}
   else h='<p>'+(win?'Jižní Praha je tvoje. Červ zalezl zpět pod Komořany.':'Zkus to znovu: zabírej sektory včas, chraň sběrače a postav PVO, pokud má nepřítel letiště.')+'</p>'+st+'<div class="ctas"><button class="cta pri" data-act="again">Hrát znovu<small>stejné nastavení</small></button><button class="cta" data-t="skirm">Změnit nastavení</button><button class="cta" data-t="home">Hlavní menu</button></div>';
   $('mb').innerHTML=h;
@@ -4502,14 +4599,14 @@ function aiSmart(army,hq,mine){
 // ================= stage 1: povýšení, skupiny, mise, ukládání =================
 var VETXP=[10,26,50];
 function gainXP(u,v){
-  if(u&&v&&!u.osm&&u.team!==v.team&&u.team>=0){var hv=xpVal(v);if(v.hero){heroXP(u.team,hv*.5);if(u.team===0)heroSay(0,'kill',0,true);}
+  if(u&&v&&!u.osm&&u.team!==v.team&&u.team>=0){var hv=xpVal(v);if(v.hero){heroXP(u.team,hv*.5);if(u.team===ME)heroSay(ME,'kill',0,true);}
     if(u.hero){heroXP(u.team,hv);HERO[u.team].kills++;return;}
     var he=heroOf(u.team);if(he&&Math.hypot(he.x-u.x,he.z-u.z)<160)heroXP(u.team,hv*.35);}
   if(!u||u.b||u.dead||u.osm||!v)return;
   u.xp=(u.xp||0)+(v.b?(v.def.cost||300)/60:(v.def.cost||60)/18)*xpMul(u);
   var nv=u.xp>=VETXP[2]?3:(u.xp>=VETXP[1]?2:(u.xp>=VETXP[0]?1:0));
   if(nv>(u.vet||0)){u.vet=nv;var add=u.maxhp*.12;u.maxhp+=add;u.hp+=add;
-    if(u.team===0&&visNow(u.x,u.z)){msg(u.def.name+' povýšen: '+new Array(nv+1).join('★'),1800);auChime('ready');}}
+    if(u.team===ME&&visNow(u.x,u.z)){msg(u.def.name+' povýšen: '+new Array(nv+1).join('★'),1800);auChime('ready');}}
 }
 function fmtT(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2);}
 var MISN=['Boj o Prahu','Mise 1 – Obrana Modřan','Mise 2 – Dobytí letiště','Mise 3 – Bouřková válka','Ovládni čtvrti'];
@@ -4591,7 +4688,7 @@ function loadGame(key){
     e.queue=s.q.map(function(q){return {type:q[0],t:q[1]};});
     if(s.n!==undefined){e.cdN=s.n;e.cdS=s.s;}
   });
-  VIS.fill(0);FOGD.fill(0);rleDec(o.expl,EXPL);fogUpdate(true);
+  VISS.forEach(function(v){v.fill(0);});EXPS.forEach(function(v){v.fill(0);});FOGD.fill(0);rleDec(o.expl,EXPL);fogUpdate(true);
   cam.x=o.cam[0];cam.z=o.cam[1];cam.dist=o.cam[2];cam.yaw=o.cam[3];
   setSel([]);return true;
 }
@@ -4669,7 +4766,7 @@ function helpHTML(){
 }
 function pauseHTML(){
   var o=$('obj'),ob=(o&&o.style.display!=='none'&&o.textContent)?o.textContent:(CAMPI>=0?CAMPD[CAMPI].n:'Boj o Prahu – znič velitelství nebo ovládni '+NEEDS+' sektorů');
-  return '<div class="pst"><div><span>Cíl</span><b>'+esc(ob)+'</b></div><div><span>Čas</span><b>'+fmtT(time)+'</b></div><div><span>Sektory</span><b>'+ownedCount(0)+' / '+SECTORS.length+'</b></div><div><span>Cukr</span><b>'+Math.floor(credits[0])+'</b></div></div>'+
+  return '<div class="pst"><div><span>Cíl</span><b>'+esc(ob)+'</b></div><div><span>Čas</span><b>'+fmtT(time)+'</b></div><div><span>Sektory</span><b>'+ownedCount(ME)+' / '+SECTORS.length+'</b></div><div><span>Cukr</span><b>'+Math.floor(credits[ME])+'</b></div></div>'+
    '<div class="ctas"><button class="cta pri" data-act="cont">Pokračovat<small>Esc / M</small></button><button class="cta" data-act="save">Uložit hru<small>přepíše předchozí uložení</small></button></div><p class="note">Nová bitva nebo mise přes nabídku vlevo ukončí tuhle rozehranou hru.</p>';
 }
 function mtab(t){
@@ -4746,6 +4843,7 @@ function simTick(dt){
   var i,e;
   for(i=0;i<ents.length;i++){e=ents[i];if(e.b||e.dead||e.ix1===undefined)continue;   // zpět na stav simulace (snímek mohl mesh posunout interpolací)
     e.ix0=e.ix1;e.iy0=e.iy1;e.iz0=e.iz1;e.ir0=e.ir1;e.mesh.position.set(e.ix1,e.iy1,e.iz1);e.mesh.rotation.y=e.ir1;}
+  tickNo++;cmdRun();   // povely hráčů naplánované na tento tick
   time+=dt;update(dt);
   if(state!=='play')return;
   envSim(dt);floodSim(dt);missilesUpdate(dt);cloudsUpdate(dt);radsUpdate(dt);
@@ -4784,7 +4882,7 @@ function frame(now){
   if(placing){
     var g=groundAt(mouse.x,mouse.y);
     if(g){
-      placing.x=g.x;placing.z=g.z;placing.ok=validSpot(0,placing.type,g.x,g.z);
+      placing.x=g.x;placing.z=g.z;placing.ok=validSpot(ME,placing.type,g.x,g.z);
       placing.ghost.position.set(g.x,H(g.x,g.z)+.15,g.z);
       var ptyp=placing.type;
       if(ptyp==='pump'||ptyp==='depot'){
@@ -4849,7 +4947,7 @@ function holoBox(x,y,w,h){
 function drawOrders(){
   octx.save();octx.lineWidth=1.3;octx.setLineDash([5,6]);octx.lineDashOffset=-anim*24;
   for(var i=0;i<selection.length&&i<40;i++){
-    var u=selection[i];if(u.dead||u.b||u.team!==0)continue;
+    var u=selection[i];if(u.dead||u.b||u.team!==ME)continue;
     var s=toScreen(u.x,eH(u)+.6,u.z);if(s.z>1)continue;
     var tg=null,col=HOLO_T;
     if(u.target&&!u.target.dead&&shownP(u.target)){tg=toScreen(u.target.x,eH(u.target)+1,u.target.z);col=HOLO_E;}
@@ -4864,7 +4962,7 @@ function drawSelLabel(){
   if(!selection.length)return;
   var e=selection[0];if(e.dead||!shownP(e))return;
   var y=e.osm?e.top+2:eH(e)+(e.b?4:1.2),s=toScreen(e.x,y,e.z);if(s.z>1||s.x<0||s.y<60||s.x>innerWidth||s.y>innerHeight)return;
-  var col=e.osm?HOLO_N:(e.team===0?HOLO_T:HOLO_E);
+  var col=e.osm?HOLO_N:(e.team===ME?HOLO_T:HOLO_E);
   var title=(selection.length>1?selection.length+' × ':'')+(e.def.name||'').toUpperCase();
   var sub=Math.ceil(e.hp)+' / '+Math.round(e.maxhp)+' HP'+(e.hero?'  ·  ÚROVEŇ '+HERO[e.team].lvl:'')+(e.vet?'  ·  VET '+e.vet:'')+(e.carry?'  ·  '+Math.round(e.carry)+' CUKRU':'');
   leaderLabel(s.x,s.y,title,sub,col);
@@ -5398,12 +5496,12 @@ function fireSilo(kind,e,x,z){
   var n=kind==='nuke'?1:4;
   for(var i=0;i<n;i++)launchMissile(e,kind,x+(n>1?(SRND()-.5)*50:0),z+(n>1?(SRND()-.5)*50:0),i*.5,i===0);
   try{auWorm(false);}catch(_){}
-  var R0=kind==='nuke'?NUKE_R:SALVO_R,mine0=e.team===0||ents.some(function(q){return !q.dead&&q.team===0&&Math.hypot(q.x-x,q.z-z)<R0+60;});
+  var R0=kind==='nuke'?NUKE_R:SALVO_R,mine0=e.team===ME||ents.some(function(q){return !q.dead&&q.team===ME&&Math.hypot(q.x-x,q.z-z)<R0+60;});
   if(!mine0){if(visNow(x,z))msg(kind==='nuke'?'☢ Soupeři po sobě pálí atomovku – drž se dál od kruhu!':'Soupeři si posílají salvu raket.',3000);return true;}
   if(kind==='nuke'){
-    if(e.team>0)msg('☢ NEPŘÍTEL VYPUSTIL ATOMOVOU RAKETU! Dopad za 9 s u červeného kruhu – ujížděj!',6000);
+    if(e.team!==ME)msg('☢ NEPŘÍTEL VYPUSTIL ATOMOVOU RAKETU! Dopad za 9 s u červeného kruhu – ujížděj!',6000);
     else msg('☢ Atomová raketa vypuštěna. Dopad za 9 s.',3500);
-  }else if(e.team>0)msg('⚠ Nepřátelská salva raket letí na červený kruh!',3500);
+  }else if(e.team!==ME)msg('⚠ Nepřátelská salva raket letí na červený kruh!',3500);
   return true;
 }
 function blastDamage(x,z,R,maxD,pw,src,bMul){
@@ -5554,12 +5652,12 @@ function mkAct(id,icon,label,key,grp){
   var b=document.createElement('button');b.className='b act';b.dataset.act='act';b.dataset.id=id;b.dataset.grp=grp;
   b.innerHTML=ico(icon)+'<span class="nm">'+label+'</span><span class="co">'+key+'</span>';return b;
 }
-function stopSel(){selection.forEach(function(u){if(u.team===0&&!u.b){u.order=null;u.target=null;u.path=null;u.goal=null;u.hold=false;}});}
+function stopSel(){var us=selection.filter(function(u){return u.team===ME&&!u.b&&!u.dead;});if(us.length)issueCmd({c:'st',ids:idsOf(us)});}
 function doAct(id){
-  var own=selection.filter(function(e){return e.team===0&&!e.dead;});
+  var own=selection.filter(function(e){return e.team===ME&&!e.dead;});
   if(id==='move'||id==='attack'){setCmd(cmdMode===id?null:id);return;}
   if(id==='stop'){stopSel();msg('Jednotky zastaveny',1000);return;}
-  if(id==='hold'){own.forEach(function(u){if(!u.b){u.hold=true;u.order=null;u.path=null;u.goal=null;}});msg('Jednotky drží pozici – střílejí jen v dostřelu',1800);return;}
+  if(id==='hold'){var hu=own.filter(function(u){return !u.b;});if(hu.length)issueCmd({c:'hd',ids:idsOf(hu)});msg('Jednotky drží pozici – střílejí jen v dostřelu',1800);return;}
   if(id==='ha0'||id==='ha1'||id==='ha2'){heroAct(+id.charAt(2));return;}
   if(id==='htree'){toggleTree();return;}
   if(id==='nuke'||id==='salvo'){
@@ -5572,8 +5670,8 @@ var ACT=[['move','move','Přesunout','C','u'],['attack','atk','Zaútočit','T','
 ACT.forEach(function(a){$('actRow').appendChild(mkAct(a[0],a[1],a[2],a[3],a[4]));});
 $('htree').addEventListener('click',function(ev){
   if(ev.target===$('htree')||ev.target.closest('.tx')){toggleTree(false);return;}
-  var n=ev.target.closest('.tnd');if(n){treeLearn(0,n.dataset.n);return;}
-  var g=ev.target.closest('.tgi');if(g){var p=g.dataset.g.split(':'),k=+p[0];if(k!==gearTier(0)){msg(HERO[0].gear[k]?'Výbavu této úrovně už máš.':'Výbava se odemkne na úrovni '+HGL[k]+'.',1600);auChime('deny');return;}heroGear(0,+p[1]);}
+  var n=ev.target.closest('.tnd');if(n){issueCmd({c:'ht',n:n.dataset.n});return;}
+  var g=ev.target.closest('.tgi');if(g){var p=g.dataset.g.split(':'),k=+p[0];if(k!==gearTier(ME)){msg(HERO[ME].gear[k]?'Výbavu této úrovně už máš.':'Výbava se odemkne na úrovni '+HGL[k]+'.',1600);auChime('deny');return;}issueCmd({c:'hg',n:+p[1]});}
 });
 $('bgo').addEventListener('click',function(){if(pendingBuild){var t=pendingBuild;clearPending();startPlace(t);refreshPanel();}});
 function visRow(id){return Array.prototype.filter.call($(id).querySelectorAll('button.b'),function(b){return b.style.display!=='none';});}
@@ -5623,8 +5721,8 @@ function recallGroup(gn,center){
 }
 cv.addEventListener('dblclick',function(e){
   if(state!=='play')return;
-  var p=pickEntity(e.clientX,e.clientY,function(x){return x.team===0&&!x.b;});if(!p)return;
-  var same=ents.filter(function(x){if(x.dead||x.team!==0||x.b||x.type!==p.type)return false;var s=toScreen(x.x,eH(x)+1,x.z);return s.z<1&&s.x>0&&s.x<innerWidth&&s.y>0&&s.y<innerHeight;});
+  var p=pickEntity(e.clientX,e.clientY,function(x){return x.team===ME&&!x.b;});if(!p)return;
+  var same=ents.filter(function(x){if(x.dead||x.team!==ME||x.b||x.type!==p.type)return false;var s=toScreen(x.x,eH(x)+1,x.z);return s.z<1&&s.x>0&&s.x<innerWidth&&s.y>0&&s.y<innerHeight;});
   setSel(same);
 });
 var EDX=-1,EDY=-1;
@@ -5638,11 +5736,11 @@ $('edgebtn').addEventListener('click',function(){edgeOn=!edgeOn;this.className='
 // ---------- HUD ----------
 var lastPw='',lastWxI='',lastWat=-1,lastFue=-1;
 function hudPW(){
-  var p=PW[0],s=Math.round(p.use)+' / '+Math.round(p.sup);
+  var p=PW[ME],s=Math.round(p.use)+' / '+Math.round(p.sup);
   if(s!==lastPw){lastPw=s;$('pwv').textContent=s;$('pwbox').className='hi pw'+(p.k<1?' low':'');}
 }
 function updateAct(){
-  var own=selection.filter(function(e){return e.team===0&&!e.dead;});
+  var own=selection.filter(function(e){return e.team===ME&&!e.dead;});
   document.querySelectorAll('#actRow button').forEach(function(b){
     var id=b.dataset.id;
     if(id==='nuke'||id==='salvo'){
@@ -5796,13 +5894,13 @@ function czVoice(){if(CZV===null)czPick();return CZV;}
 function czFor(fac){czVoice();var male=fac!=='poust';var v=male?CZM:CZF;return {v:v||CZV,real:!!v,male:male};}
 try{if(window.speechSynthesis)speechSynthesis.onvoiceschanged=function(){CZV=null;CZM=null;CZF=null;};}catch(_){}
 function heroSay(t,kind,i,force){
-  var e=heroOf(t);if(t!==0&&kind!=='die'&&kind!=='kill')return;
+  var e=heroOf(t);if(t!==ME&&kind!=='die'&&kind!=='kill')return;
   var now=performance.now();if(!force&&now-lastLine<3500)return;lastLine=now;
   var L=(HLINES[FACT[t]]||HLINES.pra)[kind];if(!L)return;if(kind==='ab')L=L[i]||L[0];
   var s=L[Math.floor(Math.random()*L.length)];
-  if(e){bubE=e;bubT=now+2800;if(!BUB){BUB=document.createElement('div');BUB.id='hbub';document.body.appendChild(BUB);}BUB.textContent=s;BUB.style.display='block';BUB.className=t===0?'':'foe';}
-  else msg((t===0?hkit(0).name:hkit(t).name)+': „'+s+'“',2500);
-  if(voiceOn&&t===0){var VV=window.speechSynthesis&&czVoice()?czFor(FACT[0]):null;AU.duckT=performance.now()+2600;
+  if(e){bubE=e;bubT=now+2800;if(!BUB){BUB=document.createElement('div');BUB.id='hbub';document.body.appendChild(BUB);}BUB.textContent=s;BUB.style.display='block';BUB.className=t===ME?'':'foe';}
+  else msg(hkit(t).name+': „'+s+'“',2500);
+  if(voiceOn&&t===ME){var VV=window.speechSynthesis&&czVoice()?czFor(FACT[ME]):null;AU.duckT=performance.now()+2600;
     if(VV&&(VV.real||!VV.male)){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(s);u.voice=VV.v;u.lang=VV.v.lang;u.pitch=VV.male?.92:1.05;u.rate=VV.male?1.02:.97;u.volume=AU.on?AU.vol.v*AU.vol.m:0;auRadio(.05);speechSynthesis.speak(u);}catch(_){}}
     else auRadio(.05,Math.min(2.2,s.length*.045));}
 }
@@ -5880,7 +5978,7 @@ function heroDeco(e){
   var ring=new THREE.Mesh(new THREE.RingGeometry(1.5,1.85,32),new THREE.MeshBasicMaterial({color:0xffc94a,transparent:true,opacity:.75,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,forceSinglePass:true}));
   ring.rotation.x=-Math.PI/2;ring.position.y=.12;e.mesh.add(ring);
 }
-function heroBind(e){var HS=HERO[e.team];HS.rec=true;HS.ent=e;heroApply(e);heroDeco(e);if(e.team>0&&!LOADING)heroAISpend(e.team);}
+function heroBind(e){var HS=HERO[e.team];HS.rec=true;HS.ent=e;heroApply(e);heroDeco(e);if(!HUMAN[e.team]&&!LOADING)heroAISpend(e.team);}
 function xpVal(v){return v.hero?150+40*HERO[v.team].lvl:(v.b?(v.def.cost||300)/4:(v.def.cost||60)/4);}
 function heroXP(t,v){
   var HS=HERO[t];if(!HS||!HS.rec||HS.lvl>=10||!(v>0))return;
@@ -5888,14 +5986,14 @@ function heroXP(t,v){
   while(HS.lvl<10&&HS.xp>=HXP[HS.lvl]){
     HS.lvl++;HS.pts++;var e=heroOf(t);
     if(e){heroApply(e);e.hp=Math.min(e.maxhp,e.hp+e.maxhp*.25);ringFx(e.x,e.z,25,0xffd65a);}
-    if(t===0){heroSay(0,'lvl',0,true);msg('★ '+hkit(0).name+' dosáhl úrovně '+HS.lvl+'! Máš bod do stromu dovedností'+(HGL.indexOf(HS.lvl)>=0?' a novou výbavu':'')+' (K).',3500);auChime('ready');}
-    if(t>0)heroAISpend(t);
+    if(t===ME){heroSay(ME,'lvl',0,true);msg('★ '+hkit(ME).name+' dosáhl úrovně '+HS.lvl+'! Máš bod do stromu dovedností'+(HGL.indexOf(HS.lvl)>=0?' a novou výbavu':'')+' (K).',3500);auChime('ready');}
+    if(!HUMAN[t])heroAISpend(t);
   }
 }
 function heroDied(e){
   var HS=HERO[e.team];HS.ent=null;HS.resp=25+6*HS.lvl;
-  if(e.team===0){heroSay(0,'die',0,true);}
-  if(e.team===0)msg('✖ '+hkit(0).name+' padl! Vrátí se u velitelství za '+Math.round(HS.resp)+' s.',4000);
+  if(e.team===ME){heroSay(ME,'die',0,true);}
+  if(e.team===ME)msg('✖ '+hkit(ME).name+' padl! Vrátí se u velitelství za '+Math.round(HS.resp)+' s.',4000);
   else if(visNow(e.x,e.z))msg('Nepřátelský velitel padl!',2500);
 }
 function ringFx(x,z,R,col){
@@ -5909,38 +6007,38 @@ function heroBlast(t,x,z,R,dmg,src){
   for(var i=0;i<ents.length;i++){var en=ents[i];if(en.dead||en.team===t||en.def.air)continue;var d=Math.hypot(en.x-x,en.z-z)-en.r;if(d>R)continue;
     damage(en,dmg*(1-.5*Math.max(0,d)/R)*armK(en),src&&!src.dead?src:null);}
   if(BINFO&&dmg>=60)for(var j=0;j<BINFO.length;j++){var b=BINFO[j];if(b.dead)continue;if(Math.hypot(b.x-x,b.z-z)<R+b.r*.6)osmDamage(b,dmg*.5);}
-  if(t===0||visNow(x,z)){boom(x,z,1.5,Math.min(14,R*.6),0xffa040);shake=Math.max(shake,R>20?.6:.2);}
+  if(t===ME||visNow(x,z)){boom(x,z,1.5,Math.min(14,R*.6),0xffa040);shake=Math.max(shake,R>20?.6:.2);}
 }
 function abR(ab,r,k){var v=ab[k];return Array.isArray(v)?v[r-1]:v;}
 function heroCast(t,i,x,z){
   var HS=HERO[t],e=heroOf(t),ab=hkit(t).ab[i],r=HS.rk[i];
   if(!e||r<1||HS.cd[i]>0)return false;
-  if(ab.type==='ground'){var rg=abR(ab,r,'range');if(Math.hypot(x-e.x,z-e.z)>rg){if(t===0){msg('Cíl je mimo dosah ('+rg+' m)',1500);auChime('deny');}return false;}}
+  if(ab.type==='ground'){var rg=abR(ab,r,'range');if(Math.hypot(x-e.x,z-e.z)>rg){if(t===ME){msg('Cíl je mimo dosah ('+rg+' m)',1500);auChime('deny');}return false;}}
   HS.cd[i]=abR(ab,r,'cd')*(1-gearFx(t).cdr);var R=abR(ab,r,'R'),dm=abR(ab,r,'dmg');
-  if(ab.id==='gren'){HFX.push({t:.6,f:function(){heroBlast(t,x,z,R,dm,heroOf(t));}});if(t===0||visNow(e.x,e.z))puff(e.x,H(e.x,e.z)+3,e.z,0xd0c0a0,1.5,.6,4);}
-  else if(ab.id==='rally'){var k=abR(ab,r,'k'),du=abR(ab,r,'dur');ents.forEach(function(u){if(u.dead||u.team!==t||u.b)return;if(Math.hypot(u.x-e.x,u.z-e.z)<=R){u.buffT=time+du;u.buffK=k;}});ringFx(e.x,e.z,R,0x7cf0ff);if(t===0)msg('Za mnou! Jednotky v okolí jsou posílené na '+du+' s.',1800);}
+  if(ab.id==='gren'){HFX.push({t:.6,f:function(){heroBlast(t,x,z,R,dm,heroOf(t));}});if(t===ME||visNow(e.x,e.z))puff(e.x,H(e.x,e.z)+3,e.z,0xd0c0a0,1.5,.6,4);}
+  else if(ab.id==='rally'){var k=abR(ab,r,'k'),du=abR(ab,r,'dur');ents.forEach(function(u){if(u.dead||u.team!==t||u.b)return;if(Math.hypot(u.x-e.x,u.z-e.z)<=R){u.buffT=time+du;u.buffK=k;}});ringFx(e.x,e.z,R,0x7cf0ff);if(t===ME)msg('Za mnou! Jednotky v okolí jsou posílené na '+du+' s.',1800);}
   else if(ab.id==='barr'){var n=abR(ab,r,'n');ringFx(x,z,R,0xff5a3a);for(var q=0;q<n;q++)(function(q){var a=SRND()*6.28,rr=Math.sqrt(SRND())*R,px=x+Math.cos(a)*rr,pz=z+Math.sin(a)*rr;HFX.push({t:2.5+q*.22,f:function(){heroBlast(t,px,pz,9,dm,heroOf(t));}});})(q);
-    if(t===0)msg('Dělostřelectvo pálí – dopad za 2,5 s.',1800);else if(ents.some(function(u){return !u.dead&&u.team===0&&Math.hypot(u.x-x,u.z-z)<R+20;}))msg('⚠ Nepřátelské dělostřelectvo míří na naše jednotky!',2500);}
+    if(t===ME)msg('Dělostřelectvo pálí – dopad za 2,5 s.',1800);else if(ents.some(function(u){return !u.dead&&u.team===ME&&Math.hypot(u.x-x,u.z-z)<R+20;}))msg('⚠ Nepřátelské dělostřelectvo míří na naše jednotky!',2500);}
   else if(ab.id==='dash'){var f=nearestFree(Math.floor((x+HALF)/CS),Math.floor((z+HALF)/CS),6,walkC);if(f){x=f[0]*CS-HALF+CS/2;z=f[1]*CS-HALF+CS/2;}
     e.jump={sx:e.x,sz:e.z,tx:x,tz:z,p:0};e.path=null;e.goal=null;e.order=null;e.target=null;}
   else if(ab.id==='vortex'){var du2=abR(ab,r,'dur');ents.forEach(function(u){if(u.dead||u.team===t||u.b)return;if(Math.hypot(u.x-e.x,u.z-e.z)<=R){u.slowT=time+du2;u.weakT=time+du2;}});
-    if(t===0||visNow(e.x,e.z))for(var s=0;s<14;s++){var a2=Math.random()*6.28,r2=Math.random()*R;puff(e.x+Math.cos(a2)*r2,H(e.x,e.z)+2,e.z+Math.sin(a2)*r2,0xc9a46a,4,2.5,6);}
-    ringFx(e.x,e.z,R,0xe0b070);if(t===0)msg('Písečný vír oslabil nepřátele v okolí.',1600);}
-  else if(ab.id==='worm'){ringFx(x,z,R,0xe0b070);HFX.push({t:3,f:function(){heroBlast(t,x,z,R,dm,heroOf(t));if(t===0||visNow(x,z)){for(var s=0;s<20;s++){var a3=Math.random()*6.28,r3=Math.random()*R;puff(x+Math.cos(a3)*r3,H(x,z)+3,z+Math.sin(a3)*r3,0xb89060,6,3,14);}shake=Math.max(shake,1);}}});
-    if(t===0)msg('Červ se blíží – vyrazí za 3 s.',1800);else if(ents.some(function(u){return !u.dead&&u.team===0&&Math.hypot(u.x-x,u.z-z)<R+20;}))msg('⚠ Země se chvěje – blíží se přivolaný červ!',2500);}
-  if(t===0){auCmd();heroSay(0,'ab',i,true);}
+    if(t===ME||visNow(e.x,e.z))for(var s=0;s<14;s++){var a2=Math.random()*6.28,r2=Math.random()*R;puff(e.x+Math.cos(a2)*r2,H(e.x,e.z)+2,e.z+Math.sin(a2)*r2,0xc9a46a,4,2.5,6);}
+    ringFx(e.x,e.z,R,0xe0b070);if(t===ME)msg('Písečný vír oslabil nepřátele v okolí.',1600);}
+  else if(ab.id==='worm'){ringFx(x,z,R,0xe0b070);HFX.push({t:3,f:function(){heroBlast(t,x,z,R,dm,heroOf(t));if(t===ME||visNow(x,z)){for(var s=0;s<20;s++){var a3=Math.random()*6.28,r3=Math.random()*R;puff(x+Math.cos(a3)*r3,H(x,z)+3,z+Math.sin(a3)*r3,0xb89060,6,3,14);}shake=Math.max(shake,1);}}});
+    if(t===ME)msg('Červ se blíží – vyrazí za 3 s.',1800);else if(ents.some(function(u){return !u.dead&&u.team===ME&&Math.hypot(u.x-x,u.z-z)<R+20;}))msg('⚠ Země se chvěje – blíží se přivolaný červ!',2500);}
+  if(t===ME){auCmd();heroSay(ME,'ab',i,true);}
   return true;
 }
-function heroLearn(t,i){if(t===0)toggleTree(true);return false;}
+function heroLearn(t,i){if(t===ME)toggleTree(true);return false;}
 function nodeState(t,id){var HS=HERO[t];if(HS.tree.indexOf(id)>=0)return 'own';var T=htree(t);for(var b=0;b<3;b++){var ks=T[b].k;for(var k=0;k<ks.length;k++)if(ks[k].id===id){if(k>0&&HS.tree.indexOf(ks[k-1].id)<0)return 'lock';if(HS.lvl<ks[k].L)return 'lvl';return HS.pts>0?'avail':'nopts';}}return 'lock';}
 function treeLearn(t,id){
   var HS=HERO[t],st=nodeState(t,id),nd=tnode(t,id);if(!nd)return false;
-  if(st!=='avail'){if(t===0){msg(st==='own'?'Už naučeno.':(st==='lock'?'Nejdřív se nauč předchozí dovednost ve větvi.':(st==='lvl'?'Odemkne se na úrovni '+nd.L+'.':'Nemáš volný bod – získáš ho další úrovní.')),1800);auChime('deny');}return false;}
+  if(st!=='avail'){if(t===ME){msg(st==='own'?'Už naučeno.':(st==='lock'?'Nejdřív se nauč předchozí dovednost ve větvi.':(st==='lvl'?'Odemkne se na úrovni '+nd.L+'.':'Nemáš volný bod – získáš ho další úrovní.')),1800);auChime('deny');}return false;}
   HS.pts--;HS.tree.push(id);var e=heroOf(t);if(e)heroApply(e);else heroRecalc(t);
-  if(t===0){msg('★ '+nodeName(t,nd),1500);auChime('ready');}lastHC='';treeSig='';return true;
+  if(t===ME){msg('★ '+nodeName(t,nd),1500);auChime('ready');}lastHC='';treeSig='';return true;
 }
 function gearTier(t){var HS=HERO[t];for(var k=0;k<3;k++)if(!HS.gear[k])return HS.lvl>=HGL[k]?k:-1;return -1;}
-function heroGear(t,c){var k=gearTier(t);if(k<0)return false;var HS=HERO[t];HS.gear[k]=c;var e=heroOf(t);if(e)heroApply(e);else heroRecalc(t);if(t===0){msg('Výbava: '+HGEAR[k][c-1].n,1800);auChime('ready');}lastHC='';treeSig='';return true;}
+function heroGear(t,c){var k=gearTier(t);if(k<0)return false;var HS=HERO[t];HS.gear[k]=c;var e=heroOf(t);if(e)heroApply(e);else heroRecalc(t);if(t===ME){msg('Výbava: '+HGEAR[k][c-1].n,1800);auChime('ready');}lastHC='';treeSig='';return true;}
 var AIPREF=['A1','B1','C1','A2','A3','A4','B2','C2','A5','B3','C3','B4','C4','B5','C5'];
 function heroAISpend(t){
   var HS=HERO[t],guard=16;
@@ -5980,43 +6078,44 @@ function heroFrame(gdt){
     }else if(HS.rec&&HS.resp>0){
       HS.resp-=gdt;
       if(HS.resp<=0){var hq=ents.find(function(b){return !b.dead&&b.team===t&&b.type==='hq';});
-        if(hq){var a=SRND()*6.28,q=findFree(hq.x+Math.cos(a)*(hq.r+8),hq.z+Math.sin(a)*(hq.r+8),3,60);spawn('hero',t,q[0],q[1]);if(t===0){msg('★ '+hkit(0).name+' je zpět u velitelství.',2500);heroSay(0,'back',0,true);}}
+        if(hq){var a=SRND()*6.28,q=findFree(hq.x+Math.cos(a)*(hq.r+8),hq.z+Math.sin(a)*(hq.r+8),3,60);spawn('hero',t,q[0],q[1]);if(t===ME){msg('★ '+hkit(ME).name+' je zpět u velitelství.',2500);heroSay(ME,'back',0,true);}}
         else HS.resp=5;}
     }
   }
-  if(tick&&SRND()<.4)for(var t2=1;t2<=NEN;t2++)heroAI(t2);
+  if(tick&&SRND()<.4)for(var t2=0;t2<=NEN;t2++)if(!HUMAN[t2])heroAI(t2);
 }
 function dmgOf(u){var m=u.def.dmg*(1+.12*(u.vet||0));if(u.buffT>time)m*=u.buffK||1;if(u.weakT>time)m*=.6;if(u.auraK)m*=u.auraK;return m;}
 // ---------- cílení schopností ----------
 function startHAim(i){
-  var HS=HERO[0],ab=hkit(0).ab[i];cancelPlace();setCmd(null);cancelAim();hAim={i:i,R:abR(ab,HS.rk[i],'R'),rng:abR(ab,HS.rk[i],'range')};
+  var HS=HERO[ME],ab=hkit(ME).ab[i];cancelPlace();setCmd(null);cancelAim();hAim={i:i,R:abR(ab,HS.rk[i],'R'),rng:abR(ab,HS.rk[i],'range')};
   msg(ab.name+': klikni na cíl (dosah '+hAim.rng+' m). Esc / pravé tlačítko = zrušit.',3000);
 }
 function cancelHAim(){hAim=null;if(HAIMR)HAIMR.visible=false;}
+function heroAimOk(x,z){var e=heroOf(ME);if(!e)return false;if(Math.hypot(x-e.x,z-e.z)>hAim.rng){msg('Cíl je mimo dosah ('+hAim.rng+' m)',1500);auChime('deny');return false;}return true;}
 function hAimFrame(){
   if(!hAim){if(HAIMR)HAIMR.visible=false;return;}
-  var e=heroOf(0);if(!e||HERO[0].cd[hAim.i]>0){cancelHAim();return;}
+  var e=heroOf(ME);if(!e||HERO[ME].cd[hAim.i]>0){cancelHAim();return;}
   if(!HAIMR){HAIMR=new THREE.Mesh(new THREE.RingGeometry(.92,1,48),new THREE.MeshBasicMaterial({color:0xffd65a,transparent:true,opacity:.9,side:THREE.DoubleSide,forceSinglePass:true,depthTest:false}));HAIMR.rotation.x=-Math.PI/2;HAIMR.renderOrder=6;scene.add(HAIMR);}
   var g=groundAt(mouse.x,mouse.y);HAIMR.visible=!!g;
   if(g){var ok=Math.hypot(g.x-e.x,g.z-e.z)<=hAim.rng;HAIMR.material.color.setHex(ok?0xffd65a:0xff5a3a);HAIMR.scale.set(hAim.R,hAim.R,hAim.R);HAIMR.position.set(g.x,H(g.x,g.z)+1.5,g.z);}
 }
 function heroAct(i){
-  var HS=HERO[0],ab=hkit(0).ab[i];
-  if(!heroOf(0))return;
+  var HS=HERO[ME],ab=hkit(ME).ab[i];
+  if(!heroOf(ME))return;
   if(HS.rk[i]<1){msg(ab.name+' se naučíš ve stromu dovedností (K).',1800);toggleTree(true);return;}
   if(HS.cd[i]>0){msg(ab.name+' se nabíjí ('+Math.ceil(HS.cd[i])+' s)',1200);auChime('deny');return;}
-  if(ab.type==='ground')startHAim(i);else heroCast(0,i);
+  if(ab.type==='ground')startHAim(i);else issueCmd({c:'hc',i:i});
 }
-function heroSelect(){var e=heroOf(0);if(!e){var HS=HERO[0];msg(HS.rec?'Velitel se vrátí za '+Math.ceil(HS.resp)+' s.':'Velitele naverbuješ ve velitelství.',1800);return;}
+function heroSelect(){var e=heroOf(ME);if(!e){var HS=HERO[ME];msg(HS.rec?'Velitel se vrátí za '+Math.ceil(HS.resp)+' s.':'Velitele naverbuješ ve velitelství.',1800);return;}
   if(selection.length===1&&selection[0]===e){cam.x=e.x;cam.z=e.z+30;}setSel([e]);}
 // ---------- UI ----------
 function heroUI(){
-  var HS=HERO[0],e=heroOf(0),card=$('herocard');
+  var HS=HERO[ME],e=heroOf(ME),card=$('herocard');
   if(!HS.rec){if(card.style.display!=='none')card.style.display='none';return;}
   card.style.display='';
-  if(lastPK!==FACT[0]){lastPK=FACT[0];card.querySelector('.hci').innerHTML=portraitHTML(0);}
-  var K=hkit(0),nxt=HS.lvl<10?HXP[HS.lvl]:HS.xp,prv=HXP[HS.lvl-1],xpP=HS.lvl<10?(HS.xp-prv)/(nxt-prv):1;
-  var hpP=e?e.hp/e.maxhp:0,gt=gearTier(0);
+  if(lastPK!==FACT[ME]+ME){lastPK=FACT[ME]+ME;card.querySelector('.hci').innerHTML=portraitHTML(ME);}
+  var K=hkit(ME),nxt=HS.lvl<10?HXP[HS.lvl]:HS.xp,prv=HXP[HS.lvl-1],xpP=HS.lvl<10?(HS.xp-prv)/(nxt-prv):1;
+  var hpP=e?e.hp/e.maxhp:0,gt=gearTier(ME);
   $('hcX').style.width=Math.round(xpP*100)+'%';$('hcH').style.width=Math.round(hpP*100)+'%';
   var sig=K.name+HS.lvl+'|'+HS.pts+'|'+(gt>=0)+'|'+(e?1:Math.ceil(HS.resp));
   if(sig!==lastHC){lastHC=sig;
@@ -6025,7 +6124,7 @@ function heroUI(){
     card.classList.toggle('dead',!e);card.classList.toggle('pts',HS.pts>0||gt>=0);
   }
   // tlačítka schopností
-  var sel=selection.some(function(x){return x.hero&&x.team===0&&!x.dead;});
+  var sel=selection.some(function(x){return x.hero&&x.team===ME&&!x.dead;});
   document.querySelectorAll('#actRow button').forEach(function(b){
     var id=b.dataset.id;if(!id)return;
     if(id.charAt(0)==='h'&&id.charAt(1)==='a'){var i=+id.charAt(2),ab=K.ab[i],r=HS.rk[i];
@@ -6044,14 +6143,14 @@ function heroUI(){
 
 // ---------- okno stromu dovedností ----------
 function toggleTree(on){
-  var HS=HERO[0];if(on===undefined)on=!treeOn;
+  var HS=HERO[ME];if(on===undefined)on=!treeOn;
   if(on&&!HS.rec){msg('Nejdřív naverbuj velitele ve velitelství.',1800);return;}
   treeOn=on;$('htree').className=on?'on':'';treeSig='';if(on)treeRender();
 }
 function treeRender(){
-  var HS=HERO[0],t=0,T=htree(0),gt=gearTier(0);
-  var sig=FACT[0]+HS.lvl+'|'+HS.pts+'|'+HS.tree.join()+'|'+HS.gear.join();if(sig===treeSig)return;treeSig=sig;
-  var h='<button class="tx">×</button><div class="thd"><div class="tpo">'+portraitHTML(0)+'</div><div><b>'+hkit(0).name+'</b><span>Úroveň '+HS.lvl+' · volné body: <em>'+HS.pts+'</em></span><small>Body získáš každou úrovní (max. 10). Všechno se naučit nedá – vyber si styl.</small></div></div><div class="tcols">';
+  var HS=HERO[ME],t=ME,T=htree(ME),gt=gearTier(ME);
+  var sig=ME+FACT[ME]+HS.lvl+'|'+HS.pts+'|'+HS.tree.join()+'|'+HS.gear.join();if(sig===treeSig)return;treeSig=sig;
+  var h='<button class="tx">×</button><div class="thd"><div class="tpo">'+portraitHTML(ME)+'</div><div><b>'+hkit(ME).name+'</b><span>Úroveň '+HS.lvl+' · volné body: <em>'+HS.pts+'</em></span><small>Body získáš každou úrovní (max. 10). Všechno se naučit nedá – vyber si styl.</small></div></div><div class="tcols">';
   T.forEach(function(br){
     h+='<div class="tcol"><h3>'+br.n+'</h3>';
     br.k.forEach(function(nd){var st=nodeState(t,nd.id),nm=nodeName(t,nd);
@@ -6277,7 +6376,7 @@ function hgtApply(d,hd){
 var hgtP=hgtLoad();
 fetch('../map.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(d){return hgtWait(hgtP).then(function(hd){hgtApply(d,hd);return d;});}).then(init).catch(function(err){$('go').textContent='Mapu se nepodařilo načíst ('+err.message+')';menuBtns();});
 
-window.__dbg={get post(){return !!(postOn&&composer);},get renderer(){return renderer;},get scene(){return scene;},get camera(){return camera;},toS:function(e){return toScreen(e.x,eH(e)+1,e.z);},dbgRay:function(sx,sy){ray.setFromCamera({x:sx/innerWidth*2-1,y:-(sy/innerHeight)*2+1},camera);var h=ray.intersectObject(BMESH,false);return [h.length,h[0]&&h[0].faceIndex,h[0]&&TRI2B[h[0].faceIndex],TRI2B.length,BMESH.geometry.attributes.position.count];},get BINFO(){return BINFO;},osmDamage:function(b,a){osmDamage(b,a);},pickBuilding:function(x,y){return pickBuilding(x,y);},walkableV:function(x,z){return walkableV(x,z);}};window.__rinfo=function(){return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles};};window.__fogdbg=function(){var v=0,x=0;for(var k=0;k<VIS.length;k++){v+=VIS[k];x+=EXPL[k];}return {vis:v,expl:x,NF:NF,fogT:fogT,state:state};};window.__game={NAVINFO:function(x,z){var i=Math.floor((x+HALF)/CS),j=Math.floor((z+HALF)/CS);return [walkC(i,j)?1:0,walkV(i,j)?1:0];},get HALF(){return HALF;},get WX(){return WX;},fireSilo:function(k,e,x,z){return fireSilo(k,e,x,z)},g6:function(d){missilesUpdate(d);cloudsUpdate(d);radsUpdate(d);},get PW(){return PW;},popCap:popCap,get MIS(){return MIS;},get RADS(){return RADS;},get CARR(){return CARR;},saveGame:saveGame,loadGame:loadGame,get FACT(){return FACT;},get mission(){return mission;},gainXP:gainXP,get GRP(){return GRP;},step:function(dt,n){for(var i=0;i<n;i++){simTick(dt);spinFrame(dt);updateFx(dt);}fogSim();},get ents(){return ents;},get credits(){return credits;},get fields(){return fields;},get state(){return state;},get fps(){return fps;},cam:cam,worm:worm,setWorm:function(t){nextWorm=t;},spawn:spawn,sel:function(){return selection;},setSel:setSel,command:command,train:train,findPath:findPath,walkable:walkable,H:H,BASEP:BASEP,formation:formation,get SECTORS(){return SECTORS;},newGame:newGame,setDiff:function(d){diff=d;},get holdT(){return holdT;},get pathQ(){return pathQ;}};
+window.__dbg={get post(){return !!(postOn&&composer);},get renderer(){return renderer;},get scene(){return scene;},get camera(){return camera;},toS:function(e){return toScreen(e.x,eH(e)+1,e.z);},dbgRay:function(sx,sy){ray.setFromCamera({x:sx/innerWidth*2-1,y:-(sy/innerHeight)*2+1},camera);var h=ray.intersectObject(BMESH,false);return [h.length,h[0]&&h[0].faceIndex,h[0]&&TRI2B[h[0].faceIndex],TRI2B.length,BMESH.geometry.attributes.position.count];},get BINFO(){return BINFO;},osmDamage:function(b,a){osmDamage(b,a);},pickBuilding:function(x,y){return pickBuilding(x,y);},walkableV:function(x,z){return walkableV(x,z);}};window.__rinfo=function(){return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles};};window.__fogdbg=function(){var v=0,x=0;for(var k=0;k<VIS.length;k++){v+=VIS[k];x+=EXPL[k];}return {vis:v,expl:x,NF:NF,fogT:fogT,state:state};};window.__game={NAVINFO:function(x,z){var i=Math.floor((x+HALF)/CS),j=Math.floor((z+HALF)/CS);return [walkC(i,j)?1:0,walkV(i,j)?1:0];},get HALF(){return HALF;},get WX(){return WX;},fireSilo:function(k,e,x,z){return fireSilo(k,e,x,z)},g6:function(d){missilesUpdate(d);cloudsUpdate(d);radsUpdate(d);},get PW(){return PW;},popCap:popCap,get MIS(){return MIS;},get RADS(){return RADS;},get CARR(){return CARR;},saveGame:saveGame,loadGame:loadGame,get FACT(){return FACT;},get mission(){return mission;},gainXP:gainXP,get GRP(){return GRP;},step:function(dt,n){for(var i=0;i<n;i++){simTick(dt);spinFrame(dt);updateFx(dt);}fogSim();},get ents(){return ents;},get credits(){return credits;},get fields(){return fields;},get state(){return state;},get fps(){return fps;},cam:cam,worm:worm,setWorm:function(t){nextWorm=t;},spawn:spawn,sel:function(){return selection;},setSel:setSel,command:command,train:train,findPath:findPath,walkable:walkable,H:H,BASEP:BASEP,formation:formation,get SECTORS(){return SECTORS;},newGame:newGame,setDiff:function(d){diff=d;},get holdT(){return holdT;},get pathQ(){return pathQ;},issueCmd:issueCmd,execCmd:execCmd,flushCmds:flushCmds,setME:setME,get ME(){return ME;},get HUMAN(){return HUMAN;},get tickNo(){return tickNo;},get CMDQ(){return CMDQ;}};
 })();
 </script>
 </body>
