@@ -36,6 +36,7 @@ def new_page(ctx, url_route=serve, mobile=False):
     pg = ctx.new_page()
     pg.set_default_timeout(120000)
     pg.add_init_script(SEED_JS)
+    pg.add_init_script("window.__simSeed=12345")   # semínko simulace připnuté před newGame (jinak závisí na počtu snímků v menu)
     pg.add_init_script("try{localStorage.setItem('pp_q','low')}catch(e){}")
     pg.route(BASE + '**', url_route)
     pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
@@ -155,7 +156,8 @@ def run():
                 print('AI', c)
             if found is None and c['pump'] >= 1 and c['depot'] >= 1:
                 found = c['t']
-        ok &= found is not None and found <= 270 and c['army'] >= 4 and all(x == x for x in (c['w'], c['f'], c['cr']))
+        # limit s rezervou: smysl je, že AI vodu a palivo staví a neuvázne, ne přesný čas (se semínkem je 270 s)
+        ok &= found is not None and found <= 360 and c['army'] >= 4 and all(x == x for x in (c['w'], c['f'], c['cr']))
         print('AI postavila čerpadlo i sklad v čase:', found, 's')
 
         pg.close()   # po 10 min simulace může být naše HQ zničené, snímky na čerstvé hře
@@ -179,24 +181,32 @@ def run():
         pg.wait_for_timeout(1500)
         pg.evaluate("()=>{window.__game.step(0.1,2)}")
         pg.wait_for_timeout(1500)
+        # místa vybíráme tak, aby výtěžnost byla stejná i v okolí ±12 m (myš nikdy nezasáhne střed přesně)
         spots = pg.evaluate("""()=>{const g=window.__game,R=g.RESC,hq=g.ents.find(e=>e.team===0&&e.type==='hq');
           const src=[[hq.x,hq.z]];if(R.water.length){const v=R.water[0].rs[0][0];src.push([v[0]+25,v[1]+25]);}
-          let full=null,half=null;
+          const full=[],half=[],O=[[0,0],[12,0],[-12,0],[0,12],[0,-12],[12,12],[-12,-12],[12,-12],[-12,12]];
           for(const c of src)for(let dx=-300;dx<=300;dx+=15)for(let dz=-300;dz<=300;dz+=15){const x=c[0]+dx,z=c[1]+dz;
-            if(!g.validSpot(0,'pump',x,z))continue;const y=g.yieldAt('pump',x,z);if(y===1&&!full)full=[x,z];if(y===.5&&!half)half=[x,z];}
-          return {full,half};}""")
-        print('místa pro náhled:', spots)
+            const y=g.yieldAt('pump',x,z);if(y!==1&&y!==.5)continue;
+            if(!O.every(o=>g.validSpot(0,'pump',x+o[0],z+o[1])&&g.yieldAt('pump',x+o[0],z+o[1])===y))continue;
+            (y===1?full:half).push([x,z]);}
+          return {full:full.slice(0,6),half:half.slice(0,6)};}""")
+        print('místa pro náhled:', {k: len(v) for k, v in spots.items()})
         for key in ('full', 'half'):
-            pt = spots[key]
-            if not pt:
+            col = None
+            if not spots[key]:
                 print('náhled', key, ': žádné vhodné místo'); ok &= key == 'full'; continue
-            pg.evaluate("([x,z])=>{const g=window.__game;g.cam.x=x;g.cam.z=z+30;g.cam.dist=90;g.setSel([g.ents.find(e=>e.team===0&&e.type==='hq')])}", pt)
-            pg.wait_for_timeout(600)
-            click(pg, '#buildRow [data-type=pump]')
-            sp = pg.evaluate("([x,z])=>window.__dbg.toS({x,z})", pt)
-            pg.mouse.move(sp['x'] if isinstance(sp, dict) else sp[0], sp['y'] if isinstance(sp, dict) else sp[1])
-            pg.wait_for_timeout(1500)
-            col = pg.evaluate("()=>{const p=window.__game.placing;return p&&{c:p.ghost.material.color.getHex(),ok:p.ok,yl:p.yl}}")
+            for pt in spots[key]:
+                pg.evaluate("([x,z])=>{const g=window.__game;g.cam.x=x;g.cam.z=z+30;g.cam.dist=90;g.setSel([g.ents.find(e=>e.team===0&&e.type==='hq')])}", pt)
+                pg.wait_for_timeout(600)
+                click(pg, '#buildRow [data-type=pump]')
+                sp = pg.evaluate("([x,z])=>window.__dbg.toS({x,z})", pt)
+                pg.mouse.move(sp['x'] if isinstance(sp, dict) else sp[0], sp['y'] if isinstance(sp, dict) else sp[1])
+                pg.wait_for_timeout(1500)
+                # duch je pod myší, takže očekávání bereme z výtěžnosti pod duchem (hra ji počítá z téže pozice)
+                col = pg.evaluate("""()=>{const g=window.__game,p=g.placing;return p&&{c:p.ghost.material.color.getHex(),ok:p.ok,yl:p.yl,x:p.x,z:p.z,ye:g.yieldAt('pump',p.x,p.z)}}""")
+                if col and col['ok'] and col['ye'] == (1 if key == 'full' else .5):
+                    break
+                pg.keyboard.press('Escape'); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
             print('náhled', key, ':', col)
             ok &= bool(col) and col['ok'] and col['c'] == (0x3de6d3 if key == 'full' else 0xffc040)
             shot(pg, 'economy_ghost_%s.png' % key)

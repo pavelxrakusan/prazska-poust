@@ -216,7 +216,7 @@ def play(b, name, dt, q, me=0, mp=False):
     pg.goto(BASE + TEST.replace(os.sep, '/'))
     wait_pump(pg, "document.getElementById('go')&&document.getElementById('go').disabled===false")
     # asynchronní glTF modely a textury se načtou před startem (jinak by se vzhled a výška budov mezi běhy lišily)
-    wait_pump(pg, "Object.keys(window.__unitGlb||{}).length>0&&Object.values(window.__unitGlb||{}).every(v=>v!=='loading')&&Object.values(window.__natGlb||{}).every(v=>v!=='loading')&&Object.values(window.__propsGlb||{}).every(v=>v!=='loading')", 400)
+    wait_pump(pg, "Object.keys(window.__unitGlb||{}).length>0&&Object.values(window.__unitGlb||{}).every(v=>v!=='loading')&&Object.values(window.__natGlb||{}).every(v=>v!=='loading')&&Object.values(window.__envGlb||{}).every(v=>v!=='loading')&&Object.values(window.__propsGlb||{}).every(v=>v!=='loading')", 400)
     pump(pg, 30, 1000 / 30)
     pg.evaluate("()=>{window.__seed(%d);window.__simSeed=%d;window.__det={cp:{},check:%s,log:[],fin:0,me:%d,mp:%s};window.__detInstall(window.__det,%s);document.querySelector('#mnav [data-tab=skirm]').click();document.getElementById('go').click();}" % (SEED, SEED, json.dumps(CHECK_MP if mp else CHECK), me, 'true' if mp else 'false', MPSECS if mp else SECS))
     wait_pump(pg, "window.__game&&window.__game.state==='play'&&window.__game.ents.length>5", 120)

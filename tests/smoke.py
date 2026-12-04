@@ -299,7 +299,13 @@ def run():
         wait_js(pg, "document.getElementById('go').disabled===false", 180)
         pg.screenshot(path=f'{OUT}/01_menu.png')
         # rychlá bitva
-        click(pg, '#mnav [data-tab=skirm]'); click(pg, '#go'); pg.wait_for_timeout(2500)
+        click(pg, '#mnav [data-tab=skirm]')
+        if BETA:  # reálná smyčka by odehrála různý počet ticků (podle rychlosti snímků) = jiná bitva a jiné draw cally; start a pauza synchronně, simulaci řídí jen step()
+            pg.wait_for_selector('#go', state='visible', timeout=60000)
+            pg.evaluate("()=>{document.getElementById('go').click();window.__game.paused=true}"); pg.wait_for_timeout(2500)
+            print('start bitvy: tick', pg.evaluate("()=>window.__game.tickNo"))
+        else:
+            click(pg, '#go'); pg.wait_for_timeout(2500)
         r = pg.evaluate("""()=>{const g=window.__game;const hq=g.ents.find(e=>e.team===0&&e.type==='hq');
           const HS=g.HERO[0];HS.rec=true;const h=g.spawn('hero',0,hq.x+30,hq.z+25);g.setSel([h]);
           g.heroXP(0,1500);const L=['A1','B1','C1','A2'].map(id=>g.treeLearn(0,id));g.heroGear(0,1);
@@ -317,6 +323,9 @@ def run():
         # Od teď simulaci řídí jen step(): hra se zastaví (proměnná paused, bez bannerů), snímky se jen vykreslují.
         if BETA:  # glTF modely se načítají za běhu: počet trojúhelníků je stabilní až po načtení všech (žádná hodnota 'loading')
             wait_js(pg, "window.__unitGlb&&Object.keys(window.__unitGlb).length>0&&Object.values(window.__unitGlb).every(v=>v!=='loading')", 120)
+            # prostředí (fáze 9) a stromy Kenney se načítají asynchronně: bez čekání měří smoke jednou primitiva, jednou modely
+            wait_js(pg, "Object.values(window.__natGlb||{}).every(v=>v!=='loading')&&Object.values(window.__envGlb||{}).every(v=>v!=='loading')", 240)
+            print('prostředí glTF:', pg.evaluate("()=>window.__envGlb"))
             print('glTF modely:', pg.evaluate("()=>window.__unitGlb"))
         pg.evaluate("()=>{window.__game.paused=true}")
         sim_ms = pg.evaluate("()=>{const t=performance.now();window.__game.step(0.1,1200);return Math.round(performance.now()-t)}")

@@ -66,6 +66,12 @@ def notfound_nat(route):
     return serve(route)
 
 
+def notfound_env(route):   # jen modely prostředí (fáze 9): stromy se vrátí na Kenney
+    if route.request.url.endswith('.glb') and '/env/' in route.request.url:
+        return route.fulfill(status=404, body='not found')
+    return serve(route)
+
+
 def start_battle(pg):
     pg.goto(BASE + TEST.replace(os.sep, '/'))
     wait_js(pg, "document.getElementById('go').disabled===false", 180)
@@ -214,18 +220,25 @@ def run():
             return q
         pg = high_page(serve)
         start_battle(pg)
-        wait_js(pg, "Object.values(window.__natGlb).length===5&&Object.values(window.__natGlb).every(v=>v==='ok')", 120)
+        wait_js(pg, "Object.values(window.__envGlb).every(v=>v==='ok')&&Object.values(window.__natGlb).length===5&&Object.values(window.__natGlb).every(v=>v==='skip')", 120)   # fáze 9: nové modely mají přednost, Kenney se nenačítá
         r = pg.evaluate("""()=>{const L=window.__treeLod(),g=window.__game;if(!L.sample)return {err:'bez stromu'};
           g.cam.x=L.sample.x;g.cam.z=L.sample.z;L.refresh();const M=window.__treeLod();
           const meshes=window.__dbg.scene.children.filter(o=>o.isInstancedMesh);
           return {state:window.__natGlb,meshes:M.meshes,total:M.total,per:M.per,cap:M.cap,s:L.sample,nIM:meshes.length};}""")
         print('stromy glTF:', r)
-        ok &= 'err' not in r and r['meshes'] == 5 and 0 < r['total'] <= r['cap'] and sum(r['per'].values()) == r['total'] and r['per']['conifer_tall'] + r['per']['conifer_round'] > 0
-        r2 = pg.evaluate("""([x,z])=>{const L=window.__treeLod(),t0=L.total;L.crush(x,z);L.refresh();const M=window.__treeLod();window.__game.step(0.1,5);return {before:t0,after:M.total};}""", [r['s']['x'], r['s']['z']])
+        ok &= 'err' not in r and r['meshes'] == 4 and 0 < r['total'] <= r['cap'] and sum(r['per'].values()) == r['total'] and r['per']['tree_pine_a'] + r['per']['tree_spruce_a'] > 0
+        r2 = pg.evaluate("""([x,z])=>{const L=window.__treeLod(),t0=L.total,in0=L.inSet(x,z);L.crush(x,z);L.refresh();const M=window.__treeLod();window.__game.step(0.1,5);return {before:t0,after:M.total,in0:in0,in1:L.inSet(x,z)};}""", [r['s']['x'], r['s']['z']])
         print('po zničení stromu:', r2)
-        ok &= 1 <= r2['before'] - r2['after'] <= 4   # lámání bere všechny stromy v dosahu vozidla
+        ok &= r2['in0'] and not r2['in1'] and r2['after'] >= r2['before'] - 4   # zničený strom z modelů zmizí (celkový počet nemusí klesnout: rozpočet trojúhelníků uvolní místo dalšímu stromu)
         pg.screenshot(path=os.path.join(OUT, 'model_trees.png'))
         ok &= normals_ok(pg, 'stromy')
+        pg.close()
+        pg = high_page(notfound_env)   # modely prostředí chybí: stromy se vrátí na Kenney Nature Kit
+        start_battle(pg)
+        wait_js(pg, "Object.values(window.__natGlb).length===5&&Object.values(window.__natGlb).every(v=>v==='ok')", 120)
+        r = pg.evaluate("""()=>{const L=window.__treeLod(),g=window.__game;if(!L.sample)return {err:'bez stromu'};g.cam.x=L.sample.x;g.cam.z=L.sample.z;L.refresh();const M=window.__treeLod();return {meshes:M.meshes,total:M.total,per:M.per,env:window.__envGlb};}""")
+        print('stromy Kenney (záloha):', r)
+        ok &= 'err' not in r and r['meshes'] == 5 and r['total'] > 0 and all(v == 'fail' for v in r['env'].values())
         pg.close()
         pg = high_page(notfound_nat)
         start_battle(pg)
