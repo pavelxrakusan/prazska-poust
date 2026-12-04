@@ -22,7 +22,10 @@ from playwright.sync_api import sync_playwright
 
 errs = []
 TYPES = ['tank', 'htank', 'scout', 'raider', 'harv', 'arty', 'aav', 'heli', 'drone']
-INF = ['soldier', 'rocket', 'hero']   # pěchota: skinned mesh + AnimationMixer (úkol 3)
+NEW2 = ['mech', 'apc']   # fáze 10: modely připravené pro úkol 3 (jednotky zatím nejsou), jen se načtou
+INF = ['soldier', 'rocket', 'hero']
+# pěchota: skinned mesh + AnimationMixer (úkol 3)
+ROLES = ['sniper', 'engi', 'medic']   # fáze 10: role pěchoty připravené pro úkol 3 (jen se upečou)
 AIR = ('heli', 'drone')   # letecké: rotory (spin; heli i spin2, dron spinMore = 3 další), bez věže, bez vraku
 
 
@@ -72,6 +75,33 @@ def notfound_env(route):   # jen modely prostředí (fáze 9): stromy se vrátí
     return serve(route)
 
 
+def window_info_ok(pg, t, lo=1000, hi=9000):
+    i = pg.evaluate("(t)=>window.__ugInfo(t)", t)
+    print('  model %s připraven: tris=%s dims=%s' % (t, i and i['tris'], i and [round(x, 1) for x in i['dims']]))
+    return bool(i) and lo < i['tris'] < hi
+
+
+COLORS_JS = '''([t])=>{const cols=tm=>{const m=window.__ugModel(t,tm),a=[];m.traverse(o=>{if(o.isMesh&&o.geometry.attributes.color)a.push(o.geometry.attributes.color.array)});return a;};
+  const A=cols(0),B=cols(1);let same=0,diff=0,white=0;
+  for(let k=0;k<A.length;k++)for(let i=0;i<A[k].length;i+=3){const d=Math.abs(A[k][i]-B[k][i])+Math.abs(A[k][i+1]-B[k][i+1])+Math.abs(A[k][i+2]-B[k][i+2]);
+    if(d>1e-4)diff++;else{same++;if(A[k][i]>.98&&A[k][i+1]>.98&&A[k][i+2]>.98)white++;}}
+  return {same:same,diff:diff,white:white};}'''
+
+
+def colors_ok(pg, t, units2):
+    """units2: část `team` se mezi týmy liší a část `vc` je v obou stejná (skutečné barvy); starý GLB: žádná neteamová část není bílá (1,1,1)."""
+    c = pg.evaluate(COLORS_JS, [t])
+    good = c['diff'] > 0 and c['same'] > 0 if units2 else c['white'] == 0 and c['diff'] > 0
+    print('  barvy %s (%s): týmové vrcholy %d, společné %d, bílé společné %d %s' % (t, 'units2' if units2 else 'starý GLB', c['diff'], c['same'], c['white'], 'OK' if good else 'SELHALO'))
+    return good
+
+
+def notfound_units2(route):   # jen nové modely: použije se dřívější GLB
+    if route.request.url.endswith('.glb') and '/units2/' in route.request.url:
+        return route.fulfill(status=404, body='not found')
+    return serve(route)
+
+
 def start_battle(pg):
     pg.goto(BASE + TEST.replace(os.sep, '/'))
     wait_js(pg, "document.getElementById('go').disabled===false", 180)
@@ -88,12 +118,17 @@ def run():
         # 1) normální načtení
         pg = new_page(ctx, serve)
         start_battle(pg)
-        wait_js(pg, "Object.values(window.__unitGlb).length===%d&&Object.values(window.__unitGlb).every(v=>v==='ok')" % (len(TYPES) + len(INF)), 120)
+        wait_js(pg, "Object.values(window.__unitGlb).length===%d&&Object.values(window.__unitGlb).every(v=>v==='ok')" % (len(TYPES) + len(INF) + len(NEW2) + len(ROLES)), 120)
         r = pg.evaluate("""(types)=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq');
           const a=g.spawn('tank',0,hq.x+40,hq.z+40),en=g.spawn('tank',1,hq.x+75,hq.z+50),h=g.spawn('htank',0,hq.x+60,hq.z+40);
           g.cam.x=a.x;g.cam.z=a.z+10;g.cam.dist=70;
-          return {glb:!!a.mesh.userData.glb,glbEn:!!en.mesh.userData.glb,glbH:!!h.mesh.userData.glb,head:!!a.mesh.userData.head,id:a.id,idE:en.id,info:window.__ugInfo('tank'),state:window.__unitGlb};}""", TYPES)
+          return {glb:!!a.mesh.userData.glb,glbEn:!!en.mesh.userData.glb,glbH:!!h.mesh.userData.glb,head:!!a.mesh.userData.head,id:a.id,idE:en.id,info:window.__ugInfo('tank'),state:window.__unitGlb,src:window.__unitGlbSrc};}""", TYPES)
         print('glTF tank:', {k: r[k] for k in ('glb', 'glbEn', 'glbH', 'head', 'state')})
+        print('zdroj modelů (units2 = fáze 10, old = záloha):', r['src'])
+        ok &= all(r['src'].get(t) == 'units2' for t in TYPES + NEW2)   # nové modely, ne fallback
+        ok &= all([window_info_ok(pg, t) for t in NEW2])
+        ok &= all([colors_ok(pg, t, True) for t in ('tank', 'htank', 'scout')])
+        ok &= all([window_info_ok(pg, t, 6000, 9000) for t in ROLES])   # role pěchoty: tělo ~7,8 k + doplňky
         ok &= r['glb'] and r['glbEn'] and r['glbH'] and r['head'] and all(v == 'ok' for v in r['state'].values())
         # míření: nepřítel v dostřelu, věž se musí otočit od výchozího natočení
         pg.evaluate("""([i,j])=>{const g=window.__game,a=g.ents.find(e=>e.id===i),e=g.ents.find(x=>x.id===j);a.face=0;a.mesh.rotation.y=0;e.hp=e.maxhp=1e9;for(let k=0;k<15;k++){e.x=a.x+50;e.z=a.z+30;a.target=e;g.step(0.1,1);}}   // cíl pevně na azimutu ~1,03 rad (AI by ho jinak posouvala)""", [r['id'], r['idE']])
@@ -113,7 +148,7 @@ def run():
         r['per'] = per
         for t, d in r['per'].items():
             exp_head = t != 'harv' and t not in AIR
-            good = d['glb'] and d['indexed'] and d['team'] and d['head'] == exp_head and d['blink'] == (t == 'harv') and (d['tris'] <= 8000 or t == 'htank')
+            good = d['glb'] and d['indexed'] and d['team'] and d['head'] == exp_head and d['blink'] == False and (d['tris'] <= 8000 or t == 'htank')
             if t in AIR:   # rotory: heli spin + spin2, dron spin + 3 další; ostatní typy žádný spin
                 good = good and d['spin'] and d['spin2'] == (t == 'heli') and d['more'] == (3 if t == 'drone' else 0)
             else:
@@ -195,6 +230,17 @@ def run():
         ok &= r2['glb'] and r2['inScene'] and abs(r2['x'] - r['x']) < 1e-6 and abs(r2['z'] - r['z']) < 1e-6 and abs(r2['ry'] - r['ry']) < 1e-6
         pg.close()
 
+        # 2b) units2 vrací 404: každé vozidlo se vrátí na dřívější GLB (src = old), věž a rotory zůstanou
+        pg = new_page(ctx, notfound_units2)
+        start_battle(pg)
+        wait_js(pg, "Object.values(window.__unitGlb).length===%d&&Object.values(window.__unitGlb).every(v=>v!=='loading')" % (len(TYPES) + len(INF) + len(NEW2) + len(ROLES)), 120)
+        r = pg.evaluate('''()=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq');const a=g.spawn('tank',0,hq.x+30,hq.z+30),h=g.spawn('heli',0,hq.x+50,hq.z+30);g.step(0.1,5);
+          return {src:window.__unitGlbSrc,st:window.__unitGlb,glb:!!a.mesh.userData.glb,head:!!a.mesh.userData.head,spin:!!h.mesh.userData.spin&&!!h.mesh.userData.spin2};}''')
+        print('units2 404 -> dřívější GLB:', r)
+        ok &= all([colors_ok(pg, t, False) for t in ('tank', 'htank')])   # COLOR_0 starých GLB (samé 1,1,1) se nesmí číst
+        ok &= all(r['src'].get(t) == 'old' and r['st'][t] == 'ok' for t in TYPES) and r['st']['mech'] == 'fail' and r['st']['apc'] == 'fail' and r['glb'] and r['head'] and r['spin']
+        pg.close()
+
         # 3) fallback: 404
         def notfound(route):
             if route.request.url.endswith('.glb'):
@@ -204,7 +250,7 @@ def run():
         pg = new_page(ctx, notfound)
         pg.on('console', lambda m: warns.append(m.text) if m.type == 'warning' else None)
         start_battle(pg)
-        wait_js(pg, "window.__unitGlb&&window.__unitGlb.tank==='fail'", 60)
+        wait_js(pg, "window.__unitGlb&&Object.values(window.__unitGlb).every(v=>v==='fail')", 60)
         r = pg.evaluate("""()=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq');const a=g.spawn('tank',0,hq.x+30,hq.z+30);g.step(0.1,30);
           return {glb:!!a.mesh.userData.glb,head:!!a.mesh.userData.head,state:window.__unitGlb};}""")
         print('fallback 404:', r, 'varování:', [w[:90] for w in warns if 'glTF' in w])

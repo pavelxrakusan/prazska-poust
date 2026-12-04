@@ -569,7 +569,7 @@ var MPP=(function(){var h=location.hash,m=/[#&]mp=([^&]*)/.exec(h);if(!m)return 
   return {code:ok?m[1]:'',bad:!ok,host:/[#&]host=1(?:&|$)/.test(h),tr:t?t[1]:'p2p',trx:!!t,rb:/[#&]rb=1(?:&|$)/.test(h),as:/[#&]as=1(?:&|$)/.test(h)};})();
 if(MPP&&!MPP.bad&&window.PPMATH)window.PPMATH.install();
 // verze bety a stav multiplayeru (logika v sekci „multiplayer 1v1“; tady kvůli pořadí inicializace, menu je čte už při startu)
-var BUILD='v11.6-beta.2',MPPROTO=1,MPTURN=3,MPDELAY=2,MPHASHN=30,MPMAXC=32,MPMAXCH=48000,MPPAUSES=3,MPPAUSEMS=60000,MPDROP=20000,MPLOBBY=60000;
+var BUILD='v11.6-beta.3',MPPROTO=1,MPTURN=3,MPDELAY=2,MPHASHN=30,MPMAXC=32,MPMAXCH=48000,MPPAUSES=3,MPPAUSEMS=60000,MPDROP=20000,MPLOBBY=60000;
 var MP={on:!!MPP,play:false,phase:'',code:MPP?MPP.code:'',host:!!(MPP&&MPP.host),tr:MPP?MPP.tr:'',net:null,peer:null,cand:null,cfg:null,
   lastRx:0,lastTx:0,lastHello:0,lastPing:0,ping:-1,path:'',info:'',menu:false,hidT:0,L:null,over:false,hostId:null,candT:0,helloT:{},txN:0,relaySim:false,nick:'',foe:'',ready:false,rmMine:false,rmTheirs:false,rmGone:false,rmT:0};
 // ---------- benchmark #bench ----------
@@ -2829,6 +2829,11 @@ function modelOf(type,t){return buildModel(type,t);}
 // UNITGLB: file, len = délka modelu v metrech (osa z po otočení), rotY = otočení tak, aby předek mířil na +z,
 // head = jména uzlů věže v GLB (první určuje pivot), team = jména materiálů, které se přebarví na TC[team], remap = {materiál: hex},
 // extra = function(p,k) doplňky z primitiv.
+var UGTK=1.35;   // zesílení odstínu týmové plochy (odstín 0,5–1 z COLOR_0 by týmovou barvu ztmavil)
+var UGOLV=new THREE.Color(0x4f5a3c),UGHSL={h:0,s:0,l:0};
+function ugTeamCol(col,team){   // vojenská týmová barva: sytost × 0,75 a 35 % k tmavé olivě (vozidla i pěchota); tým 0/1/2 zůstanou rozlišitelné odstínem
+  col.setHex(TC[team]);col.getHSL(UGHSL);col.setHSL(UGHSL.h,UGHSL.s*.75,UGHSL.l);return col.lerp(UGOLV,.35);
+}
 var UGTEAM=0xfe01fe;   // zástupná barva týmu v doplňcích (v ugGeo se nahradí TC[team])
 function ugTeamBox(p,k){p.B('root',.1,.9,3.8,1.68,2.2,-1.1,k);p.B('root',.1,.9,3.8,-1.68,2.2,-1.1,k);p.B('root',2.6,.08,3.9,0,3.43,-1.2,k);}   // týmové pruhy po bocích a panel na střeše skříňového vozu (shora je vidět, čí je)
 var UGPALM=[-.205,.945,.075];   // střed pravé dlaně v pozici Idle_Gun (m, souřadnice hotového modelu)
@@ -2893,16 +2898,46 @@ var UNITGLB={
   // v metrech hotového modelu a v pozici Idle_Gun; uzel 'root' = kost rootBone, ostatní uzly se jmenují podle kosti ('Head', 'Hips'…) a drží se jí pevně.
   soldier:{file:'soldier.glb',skinned:true,h:1.78,rotY:0,rootBone:'Chest',team:['Swat'],extra:function(p){ugHold(p,.7,[['B',.05,.09,.62,.12,.03,0x44484e],['B',.045,.1,.2,-.28,.0,0x4a3a28],['B',.04,.16,.06,.1,-.1,0x44484e],['B',.03,.05,.14,.1,.09,0x44484e],['C',.016,.3,.56,.03,0x44484e]]);}},   // puška v pravé ruce (kost WristR, v Idle_Gun míří šikmo dolů, při střelbě šikmo nahoru)
   rocket:{file:'soldier.glb',skinned:true,h:1.78,rotY:0,rootBone:'Chest',team:['Swat'],extra:function(p){ugHold(p,.5,[['C',.065,1.0,.1,.07,0x55603e],['K',.1,.3,.72,.07,0x3c4430],['C',.07,.12,-.42,.07,C_.dark],['B',.04,.14,.05,.0,-.03,C_.dark],['B',.08,.06,.1,.12,.16,C_.dark]]);p.B('root',.3,.4,.18,0,1.32,-.24,0x5a4a36);}},   // raketomet v pravé ruce + batoh na zádech
+  // fáze 10, role pro úkol 3 (jednotky zatím nejsou ve hře, jen se upečou a čekají na DEF): sniper (dlouhá puška s optikou a maskovací pláštěnka), engi (přilba, brašna s nářadím, klíč v ruce),
+  // medic (bílá brašna a přilba s červeným křížem, pistole). Doplňky jsou v téže skinned geometrii (váha 1 na kost), takže bez dalších draw callů.
+  sniper:{file:'soldier.glb',skinned:true,h:1.78,rotY:0,rootBone:'Chest',team:['Swat'],extra:function(p,k){ugHold(p,.55,[['B',.05,.1,.5,.06,.03,0x3a3e34],['B',.04,.07,.5,-.3,.0,0x3a3e34],['C',.013,.95,.85,.04,0x2a2c2a],['C',.03,.24,.28,.1,0x1e1e20],['B',.02,.03,.1,.34,-.08,0x2a2c2a]]);
+    p.node('Head',0,0,0);p.B('root',.5,.55,.05,0,1.2,-.26,0x4a5636);p.B('root',.18,.04,.3,0,1.58,-.2,0x4a5636);p.S('Head',.17,0,1.79,-.02,0x4a5636,{sy:.45});p.B('root',.12,.04,.03,.12,1.4,.15,k);}},   // pláštěnka, kapuce, týmový pásek na rameni
+  engi:{file:'soldier.glb',skinned:true,h:1.78,rotY:0,rootBone:'Chest',team:['Swat'],extra:function(p,k){ugHold(p,.4,[['B',.035,.05,.55,.06,0,0x8a8c8d],['B',.13,.06,.07,.38,0,0x8a8c8d],['B',.05,.06,.1,.5,0,0x6a6c6d]]);
+    p.node('Head',0,0,0);p.S('Head',.19,0,1.8,-.01,0xe0b020,{sy:.6});p.B('Head',.2,.03,.2,0,1.78,.1,0xe0b020);   // žlutá ochranná přilba s kšiltem
+    p.B('root',.4,.34,.2,0,1.2,-.25,0xb06a1c);p.B('root',.44,.06,.24,0,1.38,-.25,k);p.C('root',.02,.02,.5,.2,1.12,-.3,0x8a8c8d,{rz:.2},4);}},   // brašna s nářadím (víko v týmové barvě)
+  medic:{file:'soldier.glb',skinned:true,h:1.78,rotY:0,rootBone:'Chest',team:['Swat'],extra:function(p,k){ugHold(p,.7,[['B',.04,.1,.2,.06,0,0x44484e],['B',.035,.06,.1,.08,.06,0x44484e]]);
+    p.node('Head',0,0,0);p.S('Head',.19,0,1.8,-.01,0xe6e6e6,{sy:.6});p.B('Head',.07,.03,.015,0,1.88,.185,0xc0201c);p.B('Head',.025,.07,.015,0,1.88,.186,0xc0201c);   // bílá přilba s červeným křížem
+    p.B('root',.42,.46,.2,0,1.26,-.25,0xe6e6e6);p.B('root',.26,.07,.02,0,1.3,-.36,0xc0201c);p.B('root',.07,.26,.02,0,1.3,-.361,0xc0201c);p.B('root',.44,.05,.22,0,1.5,-.25,k);}},   // bílá brašna s křížem (víko v týmové barvě)
   hero:{file:'soldier.glb',skinned:true,h:1.86,rotY:0,rootBone:'Chest',team:[],variants:['pra','poust','syn'],uni:{pra:[0x5a6244,0x2a2116],poust:[0xb08a52,0x6b5a40],syn:[0x23232a,0x111114]},extra:function(p,k,vr){
     p.node('Head',0,0,0);p.node('Hips',0,0,0);
     p.B('root',.2,.3,.1,.08,1.3,-.2,0x2a2f26);p.C('root',.012,.012,1.1,.14,1.75,-.22,C_.dark,{},4);p.B('root',.22,.14,.02,.25,2.05,-.22,k);   // vysílačka na zádech s anténou a týmovým praporkem (všechny frakce)
     if(vr==='pra'){p.B('root',.14,.05,.16,-.19,1.42,.08,0xd9b44a,{rz:-.3});p.B('root',.14,.05,.16,.19,1.42,.08,0xd9b44a,{rz:.3});p.B('Hips',.46,.07,.3,0,1.0,0,0x2a2116);p.B('Hips',.1,.07,.04,0,1.0,.17,0xd9b44a);p.S('Head',.17,0,1.79,-.02,0x7a1d1d,{sy:.35});}   // poručík: zlaté nárameníky, opasek, rudý baret
-    else if(vr==='poust'){p.B('root',.5,.95,.06,0,1.1,-.27,0xc9a46a);p.B('root',.5,.1,.3,0,1.55,0,k);p.S('Head',.17,0,1.76,-.07,0xc9a46a,{sy:1,sz:1.1});p.B('Head',.2,.05,.03,0,1.72,.12,0x2a2a2a);p.B('Head',.05,.04,.03,-.045,1.72,.13,0x3de6d3,{glow:1});p.B('Head',.05,.04,.03,.045,1.72,.13,0x3de6d3,{glow:1});}   // vůdkyně klanu: plášť, šátek v barvě týmu, kapuce, brýle
+    else if(vr==='poust'){p.B('root',.34,.78,.03,0,1.12,-.24,0xc9a46a);p.B('root',.4,.08,.26,0,1.5,0,k);p.S('Head',.17,0,1.76,-.07,0xc9a46a,{sy:1,sz:1.1});p.B('Head',.2,.05,.03,0,1.72,.12,0x2a2a2a);p.B('Head',.05,.04,.03,-.045,1.72,.13,0x3de6d3,{glow:1});p.B('Head',.05,.04,.03,.045,1.72,.13,0x3de6d3,{glow:1});}   // vůdkyně klanu: plášť, šátek v barvě týmu, kapuce, brýle
     else{p.B('root',.05,.34,.02,0,1.3,.15,k);p.B('Head',.2,.05,.03,0,1.72,.12,0x050505);p.B('Hips',.46,.07,.3,0,1.0,0,0x050505);}   // šéf syndikátu: kravata v barvě týmu, tmavé brýle
   }}
 };
+// fáze 10: detailnější vozidla (assets/models/units2, COLOR_0 sRGB, materiály team/vc, uzly head/spin*, +z vpředu, metry). Každá nová konfigurace má fb = dnešní model
+// (assets/models/*.glb), ten se zkusí, když units2 selže; když selže i on, zůstává procedurální MODELS. mech a apc jsou připravené pro úkol 3 (jednotky zatím nejsou).
+(function(){
+  var o=UNITGLB,U2='units2/',base={rotY:0,team:['team'],nodePiv:true,vcol:true};
+  function mk(t,f,len,x){var c={file:U2+f+'.glb',len:len,head:[],fb:o[t]};for(var k in base)c[k]=base[k];for(k in x)c[k]=x[k];return c;}
+  var HD=['head'];
+  UNITGLB={
+    tank:mk('tank','tank',10,{head:HD}),htank:mk('htank','htank',12.2,{head:HD}),
+    harv:mk('harv','harv',6.6,{}),
+    scout:mk('scout','scout',4.2,{extra:o.scout.extra}),   // kruhový držák kulometu zůstává z primitiv (scout.glb nemá head)
+    raider:mk('raider','raider',4.6,{head:HD}),
+    arty:mk('arty','arty',6.6,{head:HD}),aav:mk('aav','aav',6.6,{head:HD}),
+    heli:mk('heli','heli',12,{spinNodes:['spin','spin2'],spinDirect:true}),
+    drone:mk('drone','drone',7,{spinNodes:['spin','spinM1','spinM2','spinM3'],spinDirect:true}),
+    soldier:o.soldier,rocket:o.rocket,sniper:o.sniper,engi:o.engi,medic:o.medic,hero:o.hero,
+    mech:mk(null,'mech',6.6,{fb:null}),apc:mk(null,'apc',7,{head:HD,fb:null})   // úkol 3: nové jednotky mech (odtahovka) a apc (pásový transportér)
+  };
+})();
 var UGT={},UGC={},UGF={},UGSU=null,CORPSES=[],UGSEQ=7;   // UGSU = SkeletonUtils (dynamický import), CORPSES = padlí vojáci, kteří dohrávají Death
-window.__unitGlb={};for(var _ut in UNITGLB)window.__unitGlb[_ut]='loading';   // všechny typy hned na „loading“: smoke čeká, až žádný nezbude
+window.__unitGlbSrc={};window.__unitGlb={};for(var _ut in UNITGLB)window.__unitGlb[_ut]='loading';   // všechny typy hned na „loading“: smoke čeká, až žádný nezbude
+// TESTOVACÍ HÁČKY (jen pro tests/units_shots.py a snímky, hra je nepoužívá): __THREE a __ugModel
+window.__THREE=THREE;window.__ugModel=function(t,team){return UGT[t]?ugModel(t,team):null;};
 window.__ugInfo=function(t){var T=UGT[t];if(!T)return null;if(T.skin)return {dims:T.dims,piv:[0,0,0],scale:T.s,parts:1,tris:T.tris};var tr=0;T.parts.forEach(function(q){tr+=(q.idx?q.idx.length:q.n)/3;});return {dims:T.dims,piv:T.piv,scale:T.scale,parts:T.parts.length,tris:Math.round(tr)};};   // ladění/testy
 // GLB -> {buf: GLB bez textur, tex: {jméno materiálu: {w,h,d}}}; textury dekóduje sám (createImageBitmap), aby GLTFLoader nesahal na blob: URL
 async function ugFetch(url){
@@ -2957,9 +2992,14 @@ function ugPrep(type,cfg,gltf,tex){
         tc.setRGB(tx.d[q]/255,tx.d[q+1]/255,tx.d[q+2]/255,THREE.SRGBColorSpace);vc[i*3]=tc.r*col.r;vc[i*3+1]=tc.g*col.g;vc[i*3+2]=tc.b*col.b;
       }
     }
+    var ca=o.geometry.attributes.color;
+    if(cfg.vcol&&ca&&!vc){   // units2: COLOR_0 je v sRGB (uint8 normalized), do vrcholů jde lineárně; u materiálu 'team' je to šedý odstín, který ugGeo vynásobí barvou týmu
+      vc=new Float32Array(n*3);
+      for(i=0;i<n;i++){tc.setRGB(ca.getX(i),ca.getY(i),ca.getZ(i),THREE.SRGBColorSpace);vc[i*3]=tc.r;vc[i*3+1]=tc.g;vc[i*3+2]=tc.b;}
+    }
     var hd=cfg.head.some(function(h){return path.indexOf(h)>=0;}),si=-1;
     if(cfg.spinNodes)for(var sj=0;sj<cfg.spinNodes.length;sj++)if(path.indexOf(cfg.spinNodes[sj]+'|')>=0)si=sj;   // samostatné rotory: skupina 'spin' (první) a 'spinM1…' (ostatní), každá s vlastním pivotem
-    parts.push({P:P,N:N,idx:idx,n:n,col:col,vc:vc,team:cfg.team.indexOf(mats.name)>=0,grp:si>=0?(si?'spinM'+si:'spin'):(hd?'h':'b'),piv:cfg.head.length>0&&path.indexOf(cfg.head[0])>=0});
+    parts.push({P:P,N:N,idx:idx,n:n,col:col,vc:vc,team:cfg.team.indexOf(mats.name)>=0,tk:!!cfg.vcol,grp:si>=0?(cfg.spinDirect?cfg.spinNodes[si]:(si?'spinM'+si:'spin')):(hd?'h':'b'),piv:cfg.head.length>0&&path.indexOf(cfg.head[0])>=0});
   });
   if(!parts.length)throw new Error('model bez geometrie');
   var cr=Math.cos(cfg.rotY),sr=Math.sin(cfg.rotY),mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9],pv=[1e9,1e9,1e9,-1e9,-1e9,-1e9];
@@ -2969,9 +3009,12 @@ function ugPrep(type,cfg,gltf,tex){
   var s=cfg.len/(mx[2]-mn[2]),cx=(mn[0]+mx[0])/2,cz=(mn[2]+mx[2])/2;
   parts.forEach(function(pt){for(var i=0;i<pt.n;i++){rot(pt.P,i,r);pt.P[i*3]=(r[0]-cx)*s;pt.P[i*3+1]=(r[1]-mn[1])*s;pt.P[i*3+2]=(r[2]-cz)*s;rot(pt.N,i,r);pt.N[i*3]=r[0];pt.N[i*3+1]=r[1];pt.N[i*3+2]=r[2];}});
   var hasPiv=pv[0]<1e8,pivs={h:hasPiv?[((pv[0]+pv[3])/2-cx)*s,((pv[1]+pv[4])/2-mn[1])*s,((pv[2]+pv[5])/2-cz)*s]:[0,0,0],k:[0,0,0]};
+  function nodePiv(nm){var nd=null;root.traverse(function(o){if(!nd&&o.name===nm)nd=o;});if(!nd)return null;nd.getWorldPosition(v);rot([v.x,v.y,v.z],0,r);return [(r[0]-cx)*s,(r[1]-mn[1])*s,(r[2]-cz)*s];}   // pivot = poloha uzlu (units2: translation uzlu je osa věže/rotoru, obalový kvádr by u věže s hlavní seděl vedle)
+  if(cfg.nodePiv&&cfg.head.length){var hp=nodePiv(cfg.head[0]);if(hp)pivs.h=hp;}
   var dims=[(mx[0]-mn[0])*s,(mx[1]-mn[1])*s,(mx[2]-mn[2])*s];
   parts.forEach(function(pt){   // pivot rotoru = střed jeho obalového kvádru
     if(pt.grp.indexOf('spin')!==0)return;
+    if(cfg.nodePiv){var np=nodePiv(pt.grp);if(np){pivs[pt.grp]=np;return;}}
     var b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];
     for(var i=0;i<pt.n;i++)for(var k=0;k<3;k++){var q=pt.P[i*3+k];if(q<b[k])b[k]=q;if(q>b[k+3])b[k+3]=q;}
     pivs[pt.grp]=[(b[0]+b[3])/2,(b[1]+b[4])/2,(b[2]+b[5])/2];
@@ -2995,7 +3038,7 @@ function ugExtra(cfg,parts,pivs,T){
     if(nd==='head'||nd==='blink'||nd==='spin'||nd==='spin2')pivs[G]=[M.elements[12],M.elements[13],M.elements[14]];
     p.n[nd].s.concat(p.n[nd].g).forEach(function(it){
       var g=it.g.clone().applyMatrix4(M),pos=g.attributes.position,nr=g.attributes.normal;
-      parts.push({P:new Float32Array(pos.array),N:new Float32Array(nr.array),idx:null,n:pos.count,col:new THREE.Color(it.c),vc:null,team:it.c===UGTEAM,grp:G,piv:false});
+      parts.push({P:new Float32Array(pos.array),N:new Float32Array(nr.array),idx:null,n:pos.count,col:new THREE.Color(it.c),vc:null,team:it.c===UGTEAM,tk:!!cfg.vcol,grp:G,piv:false});
       g.dispose();
     });
   }
@@ -3008,10 +3051,13 @@ function ugGeo(parts,grp,team,piv){
   if(grp==='b'){px=py=pz=0;}
   parts.forEach(function(pt){
     if(pt.grp!==grp)return;
-    if(pt.team)col.setHex(TC[team]);else col.copy(pt.col);
+    if(pt.team)ugTeamCol(col,team);else col.copy(pt.col);
+    var tk=pt.tk?UGTK:1,tv=pt.team&&pt.vc&&pt.tk;   // units2: materiál 'team' = odstín z COLOR_0 × barva týmu × UGTK; týmové doplňky z primitiv (bez vc) mají stejné UGTK jako trup
+    if(pt.team&&!tv)col.multiplyScalar(tk);
     for(var i=0;i<pt.n;i++){
       var o=(vo+i)*3;P[o]=pt.P[i*3]-px;P[o+1]=pt.P[i*3+1]-py;P[o+2]=pt.P[i*3+2]-pz;N[o]=pt.N[i*3];N[o+1]=pt.N[i*3+1];N[o+2]=pt.N[i*3+2];
-      if(pt.vc){C[o]=pt.vc[i*3];C[o+1]=pt.vc[i*3+1];C[o+2]=pt.vc[i*3+2];}else{C[o]=col.r;C[o+1]=col.g;C[o+2]=col.b;}
+      if(tv){C[o]=col.r*pt.vc[i*3]*tk;C[o+1]=col.g*pt.vc[i*3+1]*tk;C[o+2]=col.b*pt.vc[i*3+2]*tk;}
+      else if(pt.vc){C[o]=pt.vc[i*3];C[o+1]=pt.vc[i*3+1];C[o+2]=pt.vc[i*3+2];}else{C[o]=col.r;C[o+1]=col.g;C[o+2]=col.b;}
     }
     if(pt.idx)for(var j=0;j<pt.idx.length;j++)I[io++]=vo+pt.idx[j];else for(j=0;j<pt.n;j++)I[io++]=vo+j;
     vo+=pt.n;
@@ -3057,14 +3103,21 @@ async function ugLoad(){
   var loader=new mod.GLTFLoader();
   try{UGSU=await import('three/addons/utils/SkeletonUtils.js');}catch(err2){console.warn('SkeletonUtils se nenačetl, pěchota zůstává procedurální:',err2&&err2.message);}
   for(var type in UNITGLB){
-    var cfg=UNITGLB[type];
-    try{
-      if(cfg.skinned&&!UGSU)throw new Error('SkeletonUtils chybí');
-      if(!UGF[cfg.file])UGF[cfg.file]=(async function(f){var d=await ugFetch(new URL('../assets/models/'+f,location.href).href);return {gltf:await loader.parseAsync(d.buf,''),tex:d.tex};})(cfg.file);   // jeden soubor = jedno načtení (scout/raider, truck/harv/arty/aav)
-      var gf=await UGF[cfg.file];
-      if(cfg.skinned)ugPrepSkin(type,cfg,gf.gltf);else ugPrep(type,cfg,gf.gltf,gf.tex);
-      window.__unitGlb[type]='ok';ugSwap(type);
-    }catch(err){window.__unitGlb[type]='fail';console.warn('glTF model '+type+' se nenačetl, zůstává procedurální:',err&&err.message);}
+    var cfg0=UNITGLB[type],tries=cfg0.fb?[cfg0,cfg0.fb]:[cfg0];
+    for(var ti=0;ti<tries.length;ti++){
+      var cfg=tries[ti];
+      try{
+        if(cfg.skinned&&!UGSU)throw new Error('SkeletonUtils chybí');
+        if(!UGF[cfg.file])UGF[cfg.file]=(async function(f){var d=await ugFetch(new URL('../assets/models/'+f,location.href).href);return {gltf:await loader.parseAsync(d.buf,''),tex:d.tex};})(cfg.file);   // jeden soubor = jedno načtení (scout/raider, truck/harv/arty/aav)
+        var gf=await UGF[cfg.file];
+        if(cfg.skinned)ugPrepSkin(type,cfg,gf.gltf);else ugPrep(type,cfg,gf.gltf,gf.tex);
+        window.__unitGlb[type]='ok';window.__unitGlbSrc[type]=cfg.file.indexOf('units2/')===0?'units2':'old';ugSwap(type);break;
+      }catch(err){
+        delete UGF[cfg.file];UGT[type]=undefined;
+        if(ti===tries.length-1){window.__unitGlb[type]='fail';console.warn('glTF model '+type+' se nenačetl, zůstává procedurální:',err&&err.message);}
+        else console.warn('glTF model '+type+' ('+cfg.file+') se nenačetl, zkouším dřívější:',err&&err.message);
+      }
+    }
   }
   }finally{
     UGF={};   // načtené scény a dekódované textury už nejsou potřeba (vše je upečené v UGT)
@@ -3146,10 +3199,10 @@ var UGANIM=['Idle_Gun','Walk','Run','Run_Shoot','Idle_Gun_Shoot','Death'];
 function ugSkinGeo(T,team,vr){   // sdílené atributy (poloha, normály, skin) + barvy podle týmu a varianty (uniforma velitele podle frakce)
   var V=T.vars[vr];
   if(!V.A)V.A={position:new THREE.BufferAttribute(V.P,3),normal:new THREE.BufferAttribute(V.N,3),skinIndex:new THREE.BufferAttribute(V.SI,4),skinWeight:new THREE.BufferAttribute(V.SW,4),index:new THREE.BufferAttribute(V.IX,1)};
-  var C=new Float32Array(V.n*3),col=new THREE.Color(),u=T.uni&&T.uni[vr];
+  var C=new Float32Array(V.n*3),col=new THREE.Color(),u=T.uni&&T.uni[vr],cT=ugTeamCol(new THREE.Color(),team),cT8=cT.clone().multiplyScalar(.8);   // týmové barvy předem, ne na každý vrchol
   for(var i=0;i<V.n;i++){
     var kd=V.KD[i];
-    if(kd===1)col.setHex(TC[team]);else if(kd===4)col.setHex(TC[team]).multiplyScalar(.8);else if(kd===2)col.setHex(u?u[0]:TC[team]);else if(kd===3&&u)col.setHex(u[1]);else col.setRGB(V.LT[i*3],V.LT[i*3+1],V.LT[i*3+2]);
+    if(kd===1)col.copy(cT);else if(kd===4)col.copy(cT8);else if(kd===2){if(u)col.setHex(u[0]);else col.copy(cT);}else if(kd===3&&u)col.setHex(u[1]);else col.setRGB(V.LT[i*3],V.LT[i*3+1],V.LT[i*3+2]);
     C[i*3]=col.r;C[i*3+1]=col.g;C[i*3+2]=col.b;
   }
   var g=new THREE.BufferGeometry();g.setAttribute('position',V.A.position);g.setAttribute('normal',V.A.normal);g.setAttribute('skinIndex',V.A.skinIndex);g.setAttribute('skinWeight',V.A.skinWeight);g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setIndex(V.A.index);
