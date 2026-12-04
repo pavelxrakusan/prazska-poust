@@ -569,7 +569,7 @@ var MPP=(function(){var h=location.hash,m=/[#&]mp=([^&]*)/.exec(h);if(!m)return 
   return {code:ok?m[1]:'',bad:!ok,host:/[#&]host=1(?:&|$)/.test(h),tr:t?t[1]:'p2p',trx:!!t,rb:/[#&]rb=1(?:&|$)/.test(h),as:/[#&]as=1(?:&|$)/.test(h)};})();
 if(MPP&&!MPP.bad&&window.PPMATH)window.PPMATH.install();
 // verze bety a stav multiplayeru (logika v sekci „multiplayer 1v1“; tady kvůli pořadí inicializace, menu je čte už při startu)
-var BUILD='v11.5-beta.4',MPPROTO=1,MPTURN=3,MPDELAY=2,MPHASHN=30,MPMAXC=32,MPMAXCH=48000,MPPAUSES=3,MPPAUSEMS=60000,MPDROP=20000,MPLOBBY=60000;
+var BUILD='v11.6-beta.1',MPPROTO=1,MPTURN=3,MPDELAY=2,MPHASHN=30,MPMAXC=32,MPMAXCH=48000,MPPAUSES=3,MPPAUSEMS=60000,MPDROP=20000,MPLOBBY=60000;
 var MP={on:!!MPP,play:false,phase:'',code:MPP?MPP.code:'',host:!!(MPP&&MPP.host),tr:MPP?MPP.tr:'',net:null,peer:null,cand:null,cfg:null,
   lastRx:0,lastTx:0,lastHello:0,lastPing:0,ping:-1,path:'',info:'',menu:false,hidT:0,L:null,over:false,hostId:null,candT:0,helloT:{},txN:0,relaySim:false,nick:'',foe:'',ready:false,rmMine:false,rmTheirs:false,rmGone:false,rmT:0};
 // ---------- benchmark #bench ----------
@@ -1902,9 +1902,25 @@ function buildTrees(){
 // se v primitivním InstancedMesh skryjí (matice s nulovým měřítkem) a nakreslí je InstancedMesh s modelem (jedna varianta = jeden mesh, matice a instanceColor převzaté z primitiva).
 // Přepočet jen při posunu kamery o NATHYS m, při zničení stromu a po resetu světa. Bez Math.random (varianta podle hashe indexu). Barvy: koruna šedobílá × instanceColor, kmen hnědý.
 var NATV=[{f:'conifer_tall',kind:0,w:60,h:14,r:2.7},{f:'conifer_round',kind:0,w:40,h:13,r:3.2},{f:'leaf_default',kind:1,w:45,h:11,r:3.4},{f:'leaf_oak',kind:1,w:35,h:11,r:3.8},{f:'leaf_fat',kind:1,w:20,h:10,r:3.6}];
-var NATR=Q==='mid'?200:300,NATCAP=Q==='mid'?1500:2500,NATHYS=25,NATG={},NATM=[],NATSET=[],NATLX=1e9,NATLZ=1e9,NATDIRTY=true,NATOFF=null,NATPK=[null,null],NATSTAMP=0,NATLT=-1e9;
+var NATR=Q==='mid'?140:220,NATCAP=Q==='mid'?1500:2500,NATHYS=25,NATG={},NATM=[],NATSET=[],NATLX=1e9,NATLZ=1e9,NATLY=0,NATLD=1,NATDIRTY=true,NATOFF=null,NATPK=[null,null,null],NATSTAMP=0,NATLT=-1e9;
 function natDispose(gltf){gltf.scene.traverse(function(o){if(o.geometry)o.geometry.dispose();var ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];ms.forEach(function(m){for(var k in m){if(m[k]&&m[k].isTexture)m[k].dispose();}m.dispose();});});}
 window.__natGlb={};NATV.forEach(function(v){window.__natGlb[v.f]=LOWQ?'skip':'loading';});
+// Pohledový jehlan kamery (fáze 9): modely stromů a podrost se vybírají jen z toho, co je ve výhledu (instance se jinak kreslí všechny, i mimo obraz). Rezerva FRM m proti probliknutí při posunu.
+var EFR=new THREE.Frustum(),EFM=new THREE.Matrix4(),FRM=14;
+function frustumUpdate(){camera.updateMatrixWorld();EFM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);EFR.setFromProjectionMatrix(EFM);}
+function inView(x,y,z,r){var p=EFR.planes;for(var i=0;i<6;i++){var n=p[i].normal;if(n.x*x+n.y*y+n.z*z+p[i].constant<-r)return false;}return true;}
+// ---------- prostředí z glTF (fáze 9: Quaternius Stylized Nature MegaKit, CC0) ----------
+// ENVF: t='tree' = strom s LOD (kind 0 jehličnan, 1 listnáč, 2 suchý; w = váha varianty), t='u' = podrost/skály po dlaždicích (g: 0 keř, 1 tráva, 2 drobný kámen, 3 velká skála).
+// Rozmístění podrostu je čistě vizuální a deterministické (hash dlaždice, žádné Math.random ani SRND, žádný vliv na simulaci a navigaci).
+var ENVF=[
+  {f:'tree_pine_a',t:'tree',kind:0,w:50},{f:'tree_spruce_a',t:'tree',kind:0,w:50},
+  {f:'tree_round_a',t:'tree',kind:1,w:60},{f:'tree_birch_a',t:'tree',kind:1,w:40},
+  {f:'bush_a',t:'u',g:0,w:100},{f:'grass_b',t:'u',g:1,w:100,up:1},
+  {f:'rock_big_a',t:'u',g:3,w:100,low:1}
+];
+var ENVG={},ENVDONE=false,ENVHAVE=[0,0,0];
+window.__envGlb={};ENVF.forEach(function(v){window.__envGlb[v.f]=(LOWQ&&!v.low)?'skip':'loading';});
+var NATTRI=Q==='mid'?110000:200000;   // rozpočet trojúhelníků modelů stromů (nejbližší první)
 // Nulová nebo nekonečná normála (degenerovaný trojúhelník) dá ve fragment shaderu NaN, bloom ho rozmaže do černého blikání.
 // Vrchol s délkou normály < 1e-4 dostane normálu svého trojúhelníku, při degenerovaném trojúhelníku (0,1,0). N, P: pole xyz, I: index nebo null (neindexovaná geometrie).
 function fixNormalArr(N,P,I){
@@ -1955,13 +1971,47 @@ function natPrep(gltf,cfg){
   var g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g2.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g2.setAttribute('color',new THREE.BufferAttribute(C,3));g2.setIndex(I);
   return g2;
 }
+// Model prostředí (neindexované POSITION + COLOR_0, bez normál): slije meshe, spočítá ploché normály (tráva: svislé), barvy zůstanou z vrcholů.
+function envPrep(gltf,cfg){
+  var root=gltf.scene,P=[],C=[],v=new THREE.Vector3();root.updateMatrixWorld(true);
+  root.traverse(function(o){
+    if(!o.isMesh||!o.geometry.attributes.position)return;
+    var g=o.geometry,pos=g.attributes.position,col=g.attributes.color,idx=g.index,n=idx?idx.count:pos.count;
+    for(var k=0;k<n;k++){
+      var i=idx?idx.getX(k):k;v.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);P.push(v.x,v.y,v.z);
+      if(col)C.push(col.getX(i),col.getY(i),col.getZ(i));else C.push(.6,.6,.6);
+    }
+  });
+  if(!P.length||P.length%9)throw new Error('prázdný model');
+  var N=new Float32Array(P.length);
+  for(var t=0;t<P.length;t+=9){
+    var ex=P[t+3]-P[t],ey=P[t+4]-P[t+1],ez=P[t+5]-P[t+2],fx=P[t+6]-P[t],fy=P[t+7]-P[t+1],fz=P[t+8]-P[t+2],
+        nx=ey*fz-ez*fy,ny=ez*fx-ex*fz,nz=ex*fy-ey*fx,nl=Math.sqrt(nx*nx+ny*ny+nz*nz);
+    if(cfg.up||nl<1e-12){nx=0;ny=1;nz=0;}else{nx/=nl;ny/=nl;nz/=nl;}
+    for(var q=0;q<3;q++){N[t+q*3]=nx;N[t+q*3+1]=ny;N[t+q*3+2]=nz;}
+  }
+  var g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g2.setAttribute('normal',new THREE.BufferAttribute(N,3));g2.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
+  g2.userData.tris=P.length/9;return g2;
+}
+async function envLoad(loader){
+  for(var i=0;i<ENVF.length;i++){
+    var cfg=ENVF[i];if(window.__envGlb[cfg.f]!=='loading')continue;
+    try{
+      var res=await fetch(new URL('../assets/models/env/'+cfg.f+'.glb',location.href).href);if(!res.ok)throw new Error('HTTP '+res.status);
+      var gl=await loader.parseAsync(await res.arrayBuffer(),'');ENVG[cfg.f]=envPrep(gl,cfg);natDispose(gl);window.__envGlb[cfg.f]='ok';if(cfg.t==='tree')ENVHAVE[cfg.kind]++;
+    }catch(err){window.__envGlb[cfg.f]='fail';console.warn('glTF prostředí '+cfg.f+' se nenačetlo, zůstává dnešní vzhled:',err&&err.message);}
+  }
+  ENVDONE=true;
+}
 async function natLoad(){
-  if(LOWQ)return;   // na low zůstávají primitivní stromy a soubory se ani nestahují
   var mod;
-  try{mod=await import('three/addons/loaders/GLTFLoader.js');}catch(err){console.warn('GLTFLoader se nenačetl, zůstávají primitivní stromy:',err&&err.message);NATV.forEach(function(v){window.__natGlb[v.f]='fail';});return;}
+  try{mod=await import('three/addons/loaders/GLTFLoader.js');}catch(err){console.warn('GLTFLoader se nenačetl, zůstávají primitivní stromy:',err&&err.message);NATV.forEach(function(v){window.__natGlb[v.f]=LOWQ?'skip':'fail';});ENVF.forEach(function(v){if(window.__envGlb[v.f]==='loading')window.__envGlb[v.f]='fail';});ENVDONE=true;return;}
   var loader=new mod.GLTFLoader();
+  await envLoad(loader);
+  if(LOWQ)return;   // na low zůstávají primitivní stromy (načítají se jen velké skály)
   for(var i=0;i<NATV.length;i++){
     var cfg=NATV[i];
+    if(ENVHAVE[cfg.kind]){window.__natGlb[cfg.f]='skip';continue;}   // nové modely stromů tohoto druhu mají přednost, Kenney je záloha
     try{
       var res=await fetch(new URL('../assets/models/nature/'+cfg.f+'.glb',location.href).href);if(!res.ok)throw new Error('HTTP '+res.status);
       var gl=await loader.parseAsync(await res.arrayBuffer(),'');NATG[cfg.f]=natPrep(gl,cfg);natDispose(gl);window.__natGlb[cfg.f]='ok';
@@ -1971,17 +2021,18 @@ async function natLoad(){
 }
 function treeLodInit(){
   if(NATM.length||!TREES[0]||!TREES[1])return;   // modely i buildTrees musí být hotové, volá se z obou míst
-  if(!NATV.every(function(v){return window.__natGlb[v.f]==='ok'||window.__natGlb[v.f]==='fail';}))return;
+  if(!ENVDONE||!NATV.every(function(v){var q=window.__natGlb[v.f];return q==='ok'||q==='fail'||q==='skip';}))return;
   var mat=null;
-  NATV.forEach(function(cfg,vi){
-    if(!NATG[cfg.f])return;
-    if(!mat)mat=fogPatch(new THREE.MeshLambertMaterial({vertexColors:true}));
-    var im=new THREE.InstancedMesh(NATG[cfg.f],mat,NATCAP);im.count=0;im.visible=false;im.frustumCulled=false;im.castShadow=true;im.receiveShadow=false;
+  NATV.concat(ENVF.filter(function(v){return v.t==='tree';})).forEach(function(cfg,vi){
+    var env=cfg.t==='tree',geo=env?ENVG[cfg.f]:NATG[cfg.f];
+    if(!geo)return;
+    var mt;if(env){mt=envMat();}else{if(!mat)mat=fogPatch(new THREE.MeshLambertMaterial({vertexColors:true}));mt=mat;}
+    var im=new THREE.InstancedMesh(geo,mt,NATCAP);im.count=0;im.visible=false;im.frustumCulled=false;im.castShadow=true;im.receiveShadow=false;
     im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.setColorAt(0,new THREE.Color(1,1,1));im.instanceColor.setUsage(THREE.DynamicDrawUsage);
-    scene.add(im);NATM.push({cfg:cfg,vi:vi,im:im,n:0});
+    scene.add(im);NATM.push({cfg:cfg,vi:vi,im:im,n:0,tris:env?geo.userData.tris:0});
   });
   if(!NATM.length)return;
-  for(var pk=0;pk<2;pk++){var pl=NATM.filter(function(m){return m.cfg.kind===pk;}),cum=[],ac=0;pl.forEach(function(m){ac+=m.cfg.w;cum.push(ac);});NATPK[pk]=pl.length?{list:pl,cum:cum,tot:ac}:null;}
+  for(var pk=0;pk<3;pk++){var pl=NATM.filter(function(m){return m.cfg.kind===pk;}),cum=[],ac=0;var pe=pl.filter(function(m){return m.cfg.t==='tree';});if(pe.length)pl=pe;pl.forEach(function(m){ac+=m.cfg.w;cum.push(ac);});NATPK[pk]=pl.length?{list:pl,cum:cum,tot:ac}:null;}
   var rc=Math.ceil(NATR/TG),o=[];for(var di=-rc;di<=rc;di++)for(var dj=-rc;dj<=rc;dj++){var d=Math.hypot(di,dj);if(d<=rc+.5)o.push([di,dj,d]);}
   o.sort(function(a,b){return a[2]-b[2];});NATOFF=o;NATDIRTY=true;
 }
@@ -1991,19 +2042,21 @@ function natPick(t,kind){   // deterministická varianta podle indexu stromu (p�
   for(var i=0;i<pk.cum.length;i++)if(x<pk.cum[i])return pk.list[i];
   return pk.list[pk.list.length-1];
 }
-function treeLodRefresh(){
-  var i,t,k,old=NATSET,stamp=++NATSTAMP;
+function treeLodRefresh(fr){   // fr: vybírat jen stromy v pohledu (automatika); ladicí refresh() bere všechny kolem kamery
+  var i,t,k,old=NATSET,stamp=++NATSTAMP;if(fr)frustumUpdate();
   NATSET=[];NATM.forEach(function(m){m.n=0;});
-  var ci=Math.floor((cam.x+HALF)/TG),cj=Math.floor((cam.z+HALF)/TG),tot=0;
+  var ci=Math.floor((cam.x+HALF)/TG),cj=Math.floor((cam.z+HALF)/TG),tot=0,triN=0;
   outer:for(var oi=0;oi<NATOFF.length;oi++){
     var a=TGRID[(ci+NATOFF[oi][0])+'_'+(cj+NATOFF[oi][1])];if(!a)continue;
     for(k=0;k<a.length;k++){
-      t=a[k];if(t.kind>1||t.down)continue;
-      if(tot>=NATCAP)break outer;
+      t=a[k];if(!NATPK[t.kind]||t.down)continue;   // druh bez modelu (suchý strom) zůstává primitivem
+      if(fr&&!inView(TREE0[t.kind][t.i*16+12],TREE0[t.kind][t.i*16+13]+6,TREE0[t.kind][t.i*16+14],FRM+8+cam.dist*.08))continue;
+      if(tot>=NATCAP||triN>=NATTRI)break outer;
       var m=natPick(t,t.kind);if(!m)continue;
       var src=TREE0[t.kind],so=t.i*16,ca=TREES[t.kind].instanceColor.array,e=m.im.instanceMatrix.array,col=m.im.instanceColor.array,q;
       for(q=0;q<16;q++)e[m.n*16+q]=src[so+q];
-      col[m.n*3]=ca[t.i*3];col[m.n*3+1]=ca[t.i*3+1];col[m.n*3+2]=ca[t.i*3+2];
+      if(m.cfg.t==='tree'){var th=((Math.imul(t.i+7,2246822519)>>>8&255)/255*.34+.84)*1.3;col[m.n*3]=th;col[m.n*3+1]=th*.98;col[m.n*3+2]=th*.9;triN+=m.tris;}   // modely mají barvy ve vrcholech: jen jemný odstín podle hashe
+      else{col[m.n*3]=ca[t.i*3];col[m.n*3+1]=ca[t.i*3+1];col[m.n*3+2]=ca[t.i*3+2];}
       m.n++;tot++;t.hs=stamp;
       if(!t.hid){var pa=TREES[t.kind].instanceMatrix.array;for(q=0;q<16;q++)pa[so+q]=0;pa[so+12]=src[so+12];pa[so+13]=src[so+13];pa[so+14]=src[so+14];pa[so+15]=1;   // skryto: nulové měřítko
         markRange(tDirty[t.kind],so,so+16);t.hid=1;}
@@ -2013,16 +2066,157 @@ function treeLodRefresh(){
   for(i=0;i<old.length;i++){t=old[i];if(t.hs===stamp)continue;t.hid=0;if(t.down)continue;   // padlý strom má v primitivu matici pádu, tu nepřepisovat
     TREES[t.kind].instanceMatrix.array.set(TREE0[t.kind].subarray(t.i*16,t.i*16+16),t.i*16);markRange(tDirty[t.kind],t.i*16,t.i*16+16);}
   NATM.forEach(function(m){m.im.count=m.n;m.im.visible=m.n>0;m.im.instanceMatrix.clearUpdateRanges();m.im.instanceMatrix.needsUpdate=true;m.im.instanceColor.clearUpdateRanges();m.im.instanceColor.needsUpdate=true;});
-  NATLX=cam.x;NATLZ=cam.z;NATDIRTY=false;NATLT=performance.now();
+  NATLX=cam.x;NATLZ=cam.z;NATLY=cam.yaw;NATLD=cam.dist;NATDIRTY=false;NATLT=performance.now();
 }
 function treeLodFrame(){
   if(!NATM.length||!NATOFF)return;
-  if(Math.hypot(cam.x-NATLX,cam.z-NATLZ)>NATHYS||(NATDIRTY&&performance.now()-NATLT>250))treeLodRefresh();   // drcení stromů: nejvýš 4× za s
+  var vm=Math.abs(cam.yaw-NATLY)>.06||Math.abs(cam.dist-NATLD)>.1*NATLD;   // otočení a zoom mění, co je ve výhledu
+  if(Math.hypot(cam.x-NATLX,cam.z-NATLZ)>NATHYS*.6||((NATDIRTY||vm)&&performance.now()-NATLT>250))treeLodRefresh(true);   // drcení stromů: nejvýš 4× za s
 }
 function treeLodReset(){NATSET.forEach(function(t){t.hid=0;t.hs=0;});NATSET=[];NATLT=-1e9;NATLX=1e9;NATDIRTY=true;NATM.forEach(function(m){m.n=0;m.im.count=0;m.im.visible=false;});}
 window.__treeLod=function(){var per={};NATM.forEach(function(m){per[m.cfg.f]=m.n;});var s=null;for(var key in TGRID){var a=TGRID[key];for(var i=0;i<a.length;i++)if(a[i].kind===0&&!a[i].down){s=a[i];break;}if(s)break;}
   return {meshes:NATM.length,total:NATSET.length,per:per,cap:NATCAP,sample:s&&{x:s.x,z:s.z,i:s.i},
-    refresh:function(){treeLodRefresh();},crush:function(x,z){crushTrees({x:x,z:z,r:1,team:0,face:0});}};};
+    inSet:function(x,z){return NATSET.some(function(t){return t.x===x&&t.z===z;});},refresh:function(fr){if(NATOFF)treeLodRefresh(fr);},crush:function(x,z){crushTrees({x:x,z:z,r:1,team:0,face:0});}};};
+
+// ---------- podrost a skály (fáze 9, úkol 2) ----------
+// Keře, tráva, drobné kameny a velké skály po dlaždicích (ET m; skály EBT m). Dlaždice se generují líně podle kamery a drží se v cache; vše je čistě vizuální:
+// žádná kolize, žádný zásah do NAV ani simulace, náhoda = hash dlaždice (eh), nikdy Math.random ani SRND. Rastr tříd území (les/louka/pole/ostatní) je 8m mřížka z MAPD.a.
+// Nikdy na vodě, cestách a budovách (NAVF, s odstupem). Tráva a drobné kameny do ENVR[1..2] m, keře do ENVR[0], velké skály dál; low: jen velké skály.
+var ENVMATX=null;
+function envMat(){if(!ENVMATX)ENVMATX=fogPatch(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));return ENVMATX;}
+var ET=24,EBT=96,ENVU={ms:[],ready:false,C:null,EC:8,NE:0,NT:0,NB:0,tiles:new Map(),big:new Map(),lx:1e9,lz:1e9,ly:0,ld:1,lt:0,off:null,offB:null,cnt:[0,0,0,0]};
+var ENVR=[Q==='mid'?95:130,Q==='mid'?65:90,Q==='mid'?65:90,LOWQ?220:(Q==='mid'?260:320)];
+var ENVR2=ENVR.map(function(r){return r*r;});
+var ENVCAP=[Q==='mid'?130:240,Q==='mid'?450:800,Q==='mid'?90:160,LOWQ?24:(Q==='mid'?32:50)];
+function eh(a,b,c){var h=Math.imul(a|0,374761393)+Math.imul(b|0,668265263)+Math.imul(c|0,1274126177);h=Math.imul(h^(h>>>15),2246822519);h=Math.imul(h^(h>>>13),3266489917);return((h^(h>>>16))>>>0)/4294967296;}
+function envRaster(){
+  var EC=ENVU.EC,n=Math.ceil(2*HALF/EC),c=document.createElement('canvas');c.width=c.height=n;var g=c.getContext('2d');
+  g.fillStyle='#000';g.fillRect(0,0,n,n);g.globalCompositeOperation='lighter';var sc=n/(2*HALF);g.setTransform(sc,0,0,sc,HALF*sc,HALF*sc);
+  MAPD.a.forEach(function(a){var k=a[0],col;
+    if(k==='forest'||k==='scrub')col='rgb(255,0,0)';else if(k==='meadow'||k==='park'||k==='allot'||k==='pitch')col='rgb(0,255,0)';else if(k==='farm')col='rgb(0,255,255)';else if(k==='water')return;else col='rgb(0,0,255)';
+    pathR(g,ringsOf(a));g.fillStyle=col;g.fill('evenodd');});
+  var d=g.getImageData(0,0,n,n).data,C=new Uint8Array(n*n);
+  for(var k2=0;k2<n*n;k2++)C[k2]=(d[k2*4]>128?1:0)|(d[k2*4+1]>128?2:0)|(d[k2*4+2]>128?4:0);
+  ENVU.C=C;ENVU.NE=n;
+}
+function envCls(x,z){var n=ENVU.NE,i=Math.floor((x+HALF)/ENVU.EC),j=Math.floor((z+HALF)/ENVU.EC);if(i<0)i=0;else if(i>=n)i=n-1;if(j<0)j=0;else if(j>=n)j=n-1;return ENVU.C[j*n+i];}
+var ES={y:0,sl:0,pb:0,pg:0,pr:0,dry:0,edge:0};
+// Bezpečná zóna: kolem základen, vlajek sektorů a polí suroviny nic nestojí (keře a skály 50 m, tráva 20 m). Body se sestaví při prvním použití po envReset().
+function envSafeInit(){var a=[];for(var t=0;t<(NEN>1?3:2);t++)if(BASEP[t])a.push(BASEP[t][0],BASEP[t][1],0);SECTORS.forEach(function(q){a.push(q.x,q.z,0);});fields.forEach(function(f){a.push(f.x,f.z,f.r||22);});ENVU.safe=a;}
+function envSafe(x,z,R){var a=ENVU.safe;if(!a)envSafeInit(),a=ENVU.safe;for(var i=0;i<a.length;i+=3){var dx=x-a[i],dz=z-a[i+1],r=R+a[i+2];if(dx*dx+dz*dz<r*r)return true;}return false;}
+function envReset(){ENVU.tiles.clear();ENVU.big.clear();ENVU.safe=null;ENVU.lx=1e9;}   // nová hra, načtení uložené hry: základny a pole jsou jinde
+function envSpot(x,z,m,rs){   // m: odstup od vody, cest a budov v buňkách navigace (4 m), rs: poloměr bezpečné zóny (m)
+  var c=navCell(x,z);if(c<0)return false;
+  var ci=c%NC,cj=(c/NC)|0;if(ci<m||cj<m||ci>=NC-m||cj>=NC-m)return false;
+  for(var dj=-m;dj<=m;dj++)for(var di=-m;di<=m;di++)if(NAVF0[c+dj*NC+di]&7)return false;   // statická mřížka (cache dlaždic nezastará)
+  if(rs>0&&envSafe(x,z,rs))return false;
+  var y=H(x,z),sl=Math.hypot(H(x+3,z)-y,H(x,z+3)-y)/3,cl=envCls(x,z),edge=0;
+  if(cl&&((cl&1)||(cl&6)===2||(cl&6)===6)){   // okraj lesa, louky nebo pole: v okolí 10 m je jiná třída
+    var a=envCls(x+10,z),b=envCls(x-10,z),c2=envCls(x,z+10),d2=envCls(x,z-10);
+    if(cl&1)edge=((a&b&c2&d2&1)===0)?1:0;else edge=(a!==cl||b!==cl||c2!==cl||d2!==cl)?1:0;
+  }
+  var f=Math.min(1,sl*2.5);
+  if(cl&1){ES.dry=.1;ES.pb=edge?.6:.32;ES.pr=.04+sl*.8;ES.pg=.55;}
+  else if((cl&6)===6){ES.dry=.7;ES.pb=edge?.25:0;ES.pr=.02;ES.pg=edge?.5:.06;}
+  else if((cl&6)===2){ES.dry=.55;ES.pb=edge?.5:.03;ES.pr=.03+sl*.8;ES.pg=edge?.8:.9;}
+  else if(cl&4){ES.dry=.45;ES.pb=.1;ES.pr=.01+sl*.5;ES.pg=.45;}
+  else{ES.dry=.85;ES.pb=.1+sl*.5;ES.pr=Math.min(.6,.14+sl*1.6);ES.pg=.4*(1-f);}
+  ES.y=y;ES.sl=sl;ES.edge=edge;ES.cl=cl;return true;
+}
+function envPush(t,g,x,z,a,b,c){   // a,b,c: indexy hashe dlaždice; vybere variantu skupiny g a zapíše [mesh,x,y,z,rot,měřítko,r,g,b]
+  var vs=ENVU.grp[g];if(!vs||!vs.length)return;
+  var h0=eh(a,b,c+1),h1=eh(a,b,c+2),h2=eh(a,b,c+3),h3=eh(a,b,c+4),h4=eh(a,b,c+5),mi=vs[Math.min(vs.length-1,Math.floor(h0*vs.length))];
+  var sc=g===0?.8+h1*.7:(g===1?.7+h1*.7:(g===2?.13+h1*.2:.6+h1*.75)),br=(.86+h2*.28)*1.25,y=ES.y-(g>=2?ES.sl*sc*.9:0),dr=ES.dry,sy=sc*(g===3?.55+h4*.8:(g===2?.6+h4*.8:.75+h4*.5));   // jedna varianta na skupinu (úspora draw callů): rozmanitost dá poměr os, otočení a odstín
+  if(g<2)t.push(mi+g*100,x,y,z,h3*6.2832,sc,sy,br*(1+.14*dr),br*(1-.06*dr),br*(1-.42*dr));
+  else t.push(mi+g*100,x,y,z,h3*6.2832,sc,sy,br,br*.98,br*.93);
+}
+function envEvict(m,n){var it=m.keys();for(var i=0;i<n;i++){var k=it.next();if(k.done)break;m.delete(k.value);}}   // maže nejstarší dlaždice (pořadí vložení), ne celou cache
+function envTile(ti,tj){
+  var key=tj*4096+ti,t=ENVU.tiles.get(key);if(t)return t;
+  t=[];ENVU.tiles.set(key,t);if(ENVU.tiles.size>1800)envEvict(ENVU.tiles,300);
+  if(ti<0||tj<0||ti>=ENVU.NT||tj>=ENVU.NT)return t;
+  var x0=-HALF+ti*ET,z0=-HALF+tj*ET,s;
+  for(s=0;s<14;s++){
+    var x=x0+eh(ti,tj,s*8)*ET,z=z0+eh(ti,tj,s*8+1)*ET;
+    if(!envSpot(x,z,2,50))continue;
+    var r=eh(ti,tj,s*8+2);
+    if(r<ES.pb)envPush(t,0,x,z,ti,tj,s*8+3);else if(r<ES.pb+ES.pr)envPush(t,2,x,z,ti,tj,s*8+3);
+  }
+  for(s=0;s<40;s++){
+    var gx=x0+eh(ti,tj,300+s*8)*ET,gz=z0+eh(ti,tj,301+s*8)*ET;
+    if(!envSpot(gx,gz,1,20))continue;
+    if(eh(ti,tj,302+s*8)<ES.pg)envPush(t,1,gx,gz,ti,tj,303+s*8);
+  }
+  return t;
+}
+function envBigTile(ti,tj){
+  var key=tj*4096+ti,t=ENVU.big.get(key);if(t)return t;
+  t=[];ENVU.big.set(key,t);if(ENVU.big.size>400)envEvict(ENVU.big,100);
+  if(ti<0||tj<0||ti>=ENVU.NB||tj>=ENVU.NB)return t;
+  var x0=-HALF+ti*EBT,z0=-HALF+tj*EBT;
+  for(var s=0;s<8;s++){
+    var x=x0+eh(ti,tj,900+s*8)*EBT,z=z0+eh(ti,tj,901+s*8)*EBT;
+    if(!envSpot(x,z,3,50))continue;
+    var p=((ES.cl&1)?(ES.edge?.2:.03):(ES.cl?.03:.15))+Math.min(.45,ES.sl*2.5);
+    if(eh(ti,tj,902+s*8)<p)envPush(t,3,x,z,ti,tj,903+s*8);
+  }
+  return t;
+}
+function envInit(){
+  if(!ENVDONE||typeof NAVF0==='undefined'||!NAVF0||typeof MAPD==='undefined'||!MAPD||!scene)return false;
+  ENVU.ready=true;ENVU.grp=[[],[],[],[]];
+  if(!ENVF.some(function(c){return c.t==='u'&&ENVG[c.f];}))return false;   // žádné GLB (404): nic se negeneruje
+  envRaster();ENVU.NT=Math.ceil(2*HALF/ET);ENVU.NB=Math.ceil(2*HALF/EBT);
+  ENVF.forEach(function(cfg){
+    if(cfg.t!=='u'||!ENVG[cfg.f])return;
+    var im=new THREE.InstancedMesh(ENVG[cfg.f],envMat(),ENVCAP[cfg.g]+(cfg.g===3?ENVCAP[2]:0));im.count=0;im.visible=false;im.frustumCulled=false;im.castShadow=false;im.receiveShadow=false;
+    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.setColorAt(0,new THREE.Color(1,1,1));im.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    scene.add(im);ENVU.grp[cfg.g].push(ENVU.ms.length);ENVU.ms.push({cfg:cfg,im:im,n:0});
+  });
+  ENVU.grp[2]=ENVU.grp[3];   // drobné kameny = zmenšená velká skála (jedna geometrie = o draw call méně)
+  function offs(R,T){var rc=Math.ceil(R/T),o=[];for(var di=-rc;di<=rc;di++)for(var dj=-rc;dj<=rc;dj++){var d=Math.hypot(di,dj);if(d<=rc+.7)o.push([di,dj,d*T]);}o.sort(function(a,b){return a[2]-b[2];});return o;}
+  ENVU.off=LOWQ?[]:offs(Math.max(ENVR[0],ENVR[1],ENVR[2]),ET);ENVU.offB=offs(ENVR[3],EBT);
+  return ENVU.ms.length>0;
+}
+function envRefresh(fr){
+  if(fr)frustumUpdate();
+  var U=ENVU,ms=U.ms,gn=[0,0,0,0],o,i,k,m,tl,R2=ENVR2,fm=FRM+cam.dist*.08;   // rezerva jehlanu roste se zoomem
+  ms.forEach(function(q){q.n=0;});
+  function put(tl,k){
+    var gi=tl[k],g=Math.floor(gi/100),m=ms[gi%100];if(gn[g]>=ENVCAP[g])return;
+    var dx=tl[k+1]-cam.x,dz=tl[k+3]-cam.z;if(dx*dx+dz*dz>R2[g])return;
+    if(fr&&!inView(tl[k+1],tl[k+2]+1,tl[k+3],fm))return;
+    var rot=tl[k+4],s=tl[k+5],sy=tl[k+6],sn=Math.sin(rot)*s,cs=Math.cos(rot)*s,a=m.im.instanceMatrix.array,q=m.n*16,ca=m.im.instanceColor.array,r=m.n*3;
+    a[q]=cs;a[q+1]=0;a[q+2]=-sn;a[q+3]=0;a[q+4]=0;a[q+5]=sy;a[q+6]=0;a[q+7]=0;a[q+8]=sn;a[q+9]=0;a[q+10]=cs;a[q+11]=0;a[q+12]=tl[k+1];a[q+13]=tl[k+2];a[q+14]=tl[k+3];a[q+15]=1;
+    ca[r]=tl[k+7];ca[r+1]=tl[k+8];ca[r+2]=tl[k+9];m.n++;gn[g]++;
+  }
+  var ci=Math.floor((cam.x+HALF)/ET),cj=Math.floor((cam.z+HALF)/ET);
+  for(o=0;o<U.off.length;o++){tl=envTile(ci+U.off[o][0],cj+U.off[o][1]);for(k=0;k<tl.length;k+=10)put(tl,k);}
+  ci=Math.floor((cam.x+HALF)/EBT);cj=Math.floor((cam.z+HALF)/EBT);
+  for(o=0;o<U.offB.length;o++){tl=envBigTile(ci+U.offB[o][0],cj+U.offB[o][1]);for(k=0;k<tl.length;k+=10)put(tl,k);}
+  for(i=0;i<ms.length;i++){m=ms[i];m.im.count=m.n;m.im.visible=m.n>0;m.im.instanceMatrix.clearUpdateRanges();m.im.instanceMatrix.needsUpdate=true;m.im.instanceColor.clearUpdateRanges();m.im.instanceColor.needsUpdate=true;}
+  U.cnt=gn;U.lx=cam.x;U.lz=cam.z;U.ly=cam.yaw;U.ld=cam.dist;U.lt=performance.now();
+}
+function envUFrame(){
+  if(!ENVU.ready&&!envInit())return;
+  if(!ENVU.ms.length)return;
+  var vm=Math.abs(cam.yaw-ENVU.ly)>.06||Math.abs(cam.dist-ENVU.ld)>.1*ENVU.ld;
+  if(Math.hypot(cam.x-ENVU.lx,cam.z-ENVU.lz)>14||(vm&&performance.now()-ENVU.lt>250))envRefresh(true);
+}
+function envFind(kind,skip){   // ladicí: najde místo pro snímek (okraj lesa u pole, svah bez porostu, hluboký les); skip = kolikátý nález od středu mapy (po 150 m odstupu)
+  if(!ENVU.C)return null;var all=[];
+  for(var x=-HALF+60;x<HALF-60;x+=24)for(var z=-HALF+60;z<HALF-60;z+=24){
+    var c=envCls(x,z),ok=false;
+    if(kind==='edge')ok=(c&1)&&((envCls(x+20,z)&6)||(envCls(x-20,z)&6)||(envCls(x,z+20)&6)||(envCls(x,z-20)&6));
+    else if(kind==='forest')ok=(c&1)&&(envCls(x+50,z)&1)&&(envCls(x-50,z)&1)&&(envCls(x,z+50)&1)&&(envCls(x,z-50)&1);
+    else if(kind==='slope')ok=c===0&&Math.hypot(H(x+6,z)-H(x,z),H(x,z+6)-H(x,z))/6>.22;
+    if(ok&&envSpot(x,z,2))all.push({x:x,z:z,d:Math.hypot(x,z)});
+  }
+  all.sort(function(a,b){return a.d-b.d;});var res=[];
+  for(var i=0;i<all.length;i++){var q=all[i],far=true;for(var k=0;k<res.length;k++)if(Math.hypot(res[k].x-q.x,res[k].z-q.z)<150){far=false;break;}if(far)res.push({x:q.x,z:q.z});}
+  return res[skip||0]||null;
+}
+window.__env=function(){var per={};ENVU.ms.forEach(function(m){per[m.cfg.f]=m.n;});return {find:envFind,pos:function(){var r=[];ENVU.ms.forEach(function(m){var a=m.im.instanceMatrix.array;for(var i=0;i<m.n;i++)r.push([a[i*16+12],a[i*16+14],m.cfg.g]);});return r;},ready:ENVU.ready,meshes:ENVU.ms.length,groups:ENVU.cnt.slice(),per:per,tiles:ENVU.tiles.size,cap:ENVCAP,r:ENVR,refresh:function(fr){envRefresh(fr);},glb:window.__envGlb};};
 
 // ================= navigační mřížka (4 m) =================
 var CS=4,NC=1000,NAV,NAVF,DYN;
@@ -4440,7 +4634,7 @@ function placeFields(P,E,X){
   list.forEach(function(f){makeField(f[0],f[1],Math.round(f[2]));});
 }
 function newGame(){
-  nextId=1;FSTAMP=0;tickNo=0;CMDQ=[];cmdSeq=0;
+  envReset();nextId=1;FSTAMP=0;tickNo=0;CMDQ=[];cmdSeq=0;
   srndSeed(SIMSEED!==null?SIMSEED:(typeof window.__simSeed==='number'?window.__simSeed:(Math.random()*4294967296)>>>0));SIMSEED=null;   // MP/testy: window.__simSeed (nebo SIMSEED) před newGame
   if(gamesN++>0)resetWorld();
   FACT=[menuFac,menuFac==='pra'?'poust':'pra','syn'];if(CAMPI>=0&&CAMPD[CAMPI]){mission=CAMPD[CAMPI].mode;NEN=CAMPD[CAMPI].nen;}else{mission=+$('mis').value||0;NEN=(mission===0&&+($('nen')||{value:1}).value===2)?2:1;}DEAD=[false,false,false];missionT=0;airHold=0;wormK=mission===3?.45:1;GRP={};weatherReset();time=0;if(typeof g6Reset==='function')g6Reset();
@@ -4706,6 +4900,7 @@ function saveGame(key){
   try{localStorage.setItem(key||'pp_save',JSON.stringify(snapshot()));return true;}catch(e){return false;}
 }
 function loadGame(key){
+  envReset();
   var raw=null,o;try{raw=localStorage.getItem(key||'pp_save')||localStorage.getItem('pp_auto');}catch(e){}
   if(!raw)return false;
   try{o=JSON.parse(raw);}catch(e){o=null;}
@@ -5330,7 +5525,7 @@ function frame(now){
       placing.ghost.material.color.setHex(placing.ok?(placing.yl===.5?0xffc040:0x3de6d3):0xff5a4a);
     }
   }
-  visFrame(rdt);landmarksFrame(rdt);game6Frame(rdt);flushBuildings();treeLodFrame();propsFrame();flushTrees();fxFrame();auFrame(rdt);
+  visFrame(rdt);landmarksFrame(rdt);game6Frame(rdt);flushBuildings();treeLodFrame();envUFrame();propsFrame();flushTrees();fxFrame();auFrame(rdt);
   renderFrame();
   drawOverlay();
   miniT+=rdt;if(miniT>.15){miniT=0;drawMini();}
@@ -6815,7 +7010,7 @@ function hgtApply(d,hd){
 var hgtP=hgtLoad();
 fetch('../map.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(d){return hgtWait(hgtP).then(function(hd){hgtApply(d,hd);return d;});}).then(init).catch(function(err){$('go').textContent='Mapu se nepodařilo načíst ('+err.message+')';menuBtns();});
 
-window.__dbg={get post(){return !!(postOn&&composer);},get renderer(){return renderer;},get scene(){return scene;},get camera(){return camera;},toS:function(e){return toScreen(e.x,eH(e)+1,e.z);},dbgRay:function(sx,sy){ray.setFromCamera({x:sx/innerWidth*2-1,y:-(sy/innerHeight)*2+1},camera);var h=ray.intersectObject(BMESH,false);return [h.length,h[0]&&h[0].faceIndex,h[0]&&TRI2B[h[0].faceIndex],TRI2B.length,BMESH.geometry.attributes.position.count];},get BINFO(){return BINFO;},osmDamage:function(b,a){osmDamage(b,a);},pickBuilding:function(x,y){return pickBuilding(x,y);},walkableV:function(x,z){return walkableV(x,z);}};window.__rinfo=function(){return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles};};window.__fogdbg=function(){var v=0,x=0;for(var k=0;k<VIS.length;k++){v+=VIS[k];x+=EXPL[k];}return {vis:v,expl:x,NF:NF,fogT:fogT,state:state};};window.__game={NAVINFO:function(x,z){var i=Math.floor((x+HALF)/CS),j=Math.floor((z+HALF)/CS);return [walkC(i,j)?1:0,walkV(i,j)?1:0];},get HALF(){return HALF;},get WX(){return WX;},fireSilo:function(k,e,x,z){return fireSilo(k,e,x,z)},g6:function(d){missilesUpdate(d);cloudsUpdate(d);radsUpdate(d);},get PW(){return PW;},popCap:popCap,get MIS(){return MIS;},get RADS(){return RADS;},get CARR(){return CARR;},saveGame:saveGame,loadGame:loadGame,get FACT(){return FACT;},get mission(){return mission;},gainXP:gainXP,get GRP(){return GRP;},step:function(dt,n){for(var i=0;i<n;i++){simTick(dt);spinFrame(dt);updateFx(dt);}fogSim();},get ents(){return ents;},get credits(){return credits;},get fields(){return fields;},get state(){return state;},get fps(){return fps;},cam:cam,worm:worm,setWorm:function(t){nextWorm=t;},spawn:spawn,sel:function(){return selection;},setSel:setSel,command:command,train:train,findPath:findPath,walkable:walkable,H:H,BASEP:BASEP,formation:formation,get SECTORS(){return SECTORS;},newGame:newGame,setDiff:function(d){diff=d;},get holdT(){return holdT;},get pathQ(){return pathQ;},issueCmd:issueCmd,execCmd:execCmd,flushCmds:flushCmds,setME:setME,get ME(){return ME;},get HUMAN(){return HUMAN;},get tickNo(){return tickNo;},get CMDQ(){return CMDQ;},stateHash:stateHash,mp:function(){var L=MP.L;return {ready:MP.ready,foe:MP.foe,nick:MP.nick,cand:!!MP.cand,code:MP.code,rmMine:MP.rmMine,rmTheirs:MP.rmTheirs,peer:MP.peer,hostId:MP.hostId,txN:MP.txN,relay:mpRelay(),on:MP.on,play:MP.play,phase:MP.phase,over:MP.over,host:MP.host,path:MP.path,ping:MP.ping,info:MP.info,me:ME,tick:tickNo,paused:paused,entered:L?L.entered:-1,sent:L?L.sent:-1,rNext:L?L.rNext:-1,hashN:L?L.hashN:0,hashOk:L?L.hashOk:-1,pauses:L?L.pauses.slice():null,waiting:!!(L&&L.waitSince)};},mpPause:function(){mpPauseReq();},mpTestEnd:function(t){hqDown(t);},mpTestRx:function(ms){MP.lastRx=performance.now()-ms;},mpDrop:function(){MP.left=true;if(MP.net)MP.net.close();},mpRelaySim:function(on){MP.relaySim=!!on;}};
+window.__dbg={get post(){return !!(postOn&&composer);},get renderer(){return renderer;},get scene(){return scene;},get camera(){return camera;},toS:function(e){return toScreen(e.x,eH(e)+1,e.z);},dbgRay:function(sx,sy){ray.setFromCamera({x:sx/innerWidth*2-1,y:-(sy/innerHeight)*2+1},camera);var h=ray.intersectObject(BMESH,false);return [h.length,h[0]&&h[0].faceIndex,h[0]&&TRI2B[h[0].faceIndex],TRI2B.length,BMESH.geometry.attributes.position.count];},get BINFO(){return BINFO;},osmDamage:function(b,a){osmDamage(b,a);},pickBuilding:function(x,y){return pickBuilding(x,y);},walkableV:function(x,z){return walkableV(x,z);}};window.__rinfo=function(){return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles};};window.__fogdbg=function(){var v=0,x=0;for(var k=0;k<VIS.length;k++){v+=VIS[k];x+=EXPL[k];}return {vis:v,expl:x,NF:NF,fogT:fogT,state:state};};window.__game={navFlags:function(x,z){var c=navCell(x,z);return c<0?-1:NAVF[c];},NAVINFO:function(x,z){var i=Math.floor((x+HALF)/CS),j=Math.floor((z+HALF)/CS);return [walkC(i,j)?1:0,walkV(i,j)?1:0];},get HALF(){return HALF;},get WX(){return WX;},fireSilo:function(k,e,x,z){return fireSilo(k,e,x,z)},g6:function(d){missilesUpdate(d);cloudsUpdate(d);radsUpdate(d);},get PW(){return PW;},popCap:popCap,get MIS(){return MIS;},get RADS(){return RADS;},get CARR(){return CARR;},saveGame:saveGame,loadGame:loadGame,get FACT(){return FACT;},get mission(){return mission;},gainXP:gainXP,get GRP(){return GRP;},step:function(dt,n){for(var i=0;i<n;i++){simTick(dt);spinFrame(dt);updateFx(dt);}fogSim();},get ents(){return ents;},get credits(){return credits;},get fields(){return fields;},get state(){return state;},get fps(){return fps;},cam:cam,worm:worm,setWorm:function(t){nextWorm=t;},spawn:spawn,sel:function(){return selection;},setSel:setSel,command:command,train:train,findPath:findPath,walkable:walkable,H:H,BASEP:BASEP,formation:formation,get SECTORS(){return SECTORS;},newGame:newGame,setDiff:function(d){diff=d;},get holdT(){return holdT;},get pathQ(){return pathQ;},issueCmd:issueCmd,execCmd:execCmd,flushCmds:flushCmds,setME:setME,get ME(){return ME;},get HUMAN(){return HUMAN;},get tickNo(){return tickNo;},get CMDQ(){return CMDQ;},stateHash:stateHash,get paused(){return paused;},set paused(v){paused=!!v;},mp:function(){var L=MP.L;return {ready:MP.ready,foe:MP.foe,nick:MP.nick,cand:!!MP.cand,code:MP.code,rmMine:MP.rmMine,rmTheirs:MP.rmTheirs,peer:MP.peer,hostId:MP.hostId,txN:MP.txN,relay:mpRelay(),on:MP.on,play:MP.play,phase:MP.phase,over:MP.over,host:MP.host,path:MP.path,ping:MP.ping,info:MP.info,me:ME,tick:tickNo,paused:paused,entered:L?L.entered:-1,sent:L?L.sent:-1,rNext:L?L.rNext:-1,hashN:L?L.hashN:0,hashOk:L?L.hashOk:-1,pauses:L?L.pauses.slice():null,waiting:!!(L&&L.waitSince)};},mpPause:function(){mpPauseReq();},mpTestEnd:function(t){hqDown(t);},mpTestRx:function(ms){MP.lastRx=performance.now()-ms;},mpDrop:function(){MP.left=true;if(MP.net)MP.net.close();},mpRelaySim:function(on){MP.relaySim=!!on;}};
 })();
 </script>
 </body>
