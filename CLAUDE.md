@@ -72,6 +72,7 @@ Kód je rozdělený komentářovými hlavičkami `// ===== … =====` a `// ----
     - Test `tests/mp_beta.py` (součást `all.py`, jen přes `bc`; `rt`/`p2p` jen ručně v Chromu).
   - Hlídá to `tests/determinism_beta.py` (dvě kadence snímků a dvě kvality musí dát stejný otisk stavu). `#bench` bety není porovnatelný s výsledky před pevným krokem (2026-12-03).
 - **Uložení vody a paliva (beta):** beta ukládá `water`, `fuel` a budovy `pump`/`depot` do volitelných polí `wat`, `fuel`, `eb` (budovy musí mimo `e`, ostrá `loadGame` by na neznámý typ spadla). Ostrá verze je ignoruje, takže když save přepíše, tyto údaje se ztratí. Beta při jejich chybění doplní 150 / 150.
+- **Budovy (beta, fáze 9):** procedurální fasáda `FACADE_GLSL`/`fFacade` (okna, spáry, lodžie, parapety, noční okna) a střešní prvky `roofProps` (strojovny, VZT, světlíky, šachty, komíny) jen mimo low, jen z `bhash` (žádné `Math.random`/`SRND`). Prvky jsou ve sloučené geometrii budov (`BMESH`, rozsah `v0..v1` v `BINFO`), takže padají se zřícenou budovou a výběr přes `TRI2B` funguje. Ladicí `window.__roofStats`, testovací příznak `window.__noRoofProps`. Test `tests/bld_beta.py` (součást `all.py`).
 - **Háčky v `tests/smoke.py` (`EXTRA`)** se vkládají do obou stránek. Na funkci, která je jen v betě, odkazuj s `typeof … === 'function'`, jinak test ostré verze spadne na ReferenceError.
 
 ## Testování

@@ -569,7 +569,7 @@ var MPP=(function(){var h=location.hash,m=/[#&]mp=([^&]*)/.exec(h);if(!m)return 
   return {code:ok?m[1]:'',bad:!ok,host:/[#&]host=1(?:&|$)/.test(h),tr:t?t[1]:'p2p',trx:!!t,rb:/[#&]rb=1(?:&|$)/.test(h),as:/[#&]as=1(?:&|$)/.test(h)};})();
 if(MPP&&!MPP.bad&&window.PPMATH)window.PPMATH.install();
 // verze bety a stav multiplayeru (logika v sekci „multiplayer 1v1“; tady kvůli pořadí inicializace, menu je čte už při startu)
-var BUILD='v11.6-beta.1',MPPROTO=1,MPTURN=3,MPDELAY=2,MPHASHN=30,MPMAXC=32,MPMAXCH=48000,MPPAUSES=3,MPPAUSEMS=60000,MPDROP=20000,MPLOBBY=60000;
+var BUILD='v11.6-beta.2',MPPROTO=1,MPTURN=3,MPDELAY=2,MPHASHN=30,MPMAXC=32,MPMAXCH=48000,MPPAUSES=3,MPPAUSEMS=60000,MPDROP=20000,MPLOBBY=60000;
 var MP={on:!!MPP,play:false,phase:'',code:MPP?MPP.code:'',host:!!(MPP&&MPP.host),tr:MPP?MPP.tr:'',net:null,peer:null,cand:null,cfg:null,
   lastRx:0,lastTx:0,lastHello:0,lastPing:0,ping:-1,path:'',info:'',menu:false,hidT:0,L:null,over:false,hostId:null,candT:0,helloT:{},txN:0,relaySim:false,nick:'',foe:'',ready:false,rmMine:false,rmTheirs:false,rmGone:false,rmT:0};
 // ---------- benchmark #bench ----------
@@ -1443,8 +1443,8 @@ var FACADE_GLSL=[
 ' vec3 gD=vec3(0.07,0.10,0.13),gL=vec3(0.29,0.39,0.46);',
 ' float hc=fHs(fl+sd*91.0),hd=fHs(fl.yx+sd*37.0);',
 ' vec3 col=wall;float wm=0.0,avg=0.85;vec4 r=vec4(0.2,0.34,0.8,0.82);',
+' bool lg=fc==1&&mod(fl.x+floor(sd*2.0),2.0)<1.0&&fl.y>0.5;',
 ' if(fc==1){',
-'  bool lg=mod(fl.x+floor(sd*2.0),2.0)<1.0&&fl.y>0.5;',
 '  float jx=1.0-smoothstep(0.010,0.010+aa.x*1.2,f.x),jy=1.0-smoothstep(0.012,0.012+aa.y*1.2,f.y);',
 '  col=wall*(1.0-0.12*max(jx,jy));',
 '  if(lg){col=mix(col,wall*0.78,fBx(f,vec4(0.08,0.34,0.92,0.94),aa));col=mix(col,wall*0.45,fBx(f,vec4(0.08,0.06,0.92,0.34),aa));}',
@@ -1472,7 +1472,8 @@ var FACADE_GLSL=[
 ' }',
 ' vec3 glass=mix(gD,gL,smoothstep(0.0,1.0,(f.y-0.3)/0.5))*(0.8+0.35*hc);',
 ' if(hc>0.8)glass=mix(glass,vec3(0.5,0.42,0.32)*(0.6+0.4*hd),0.7);',
-' if(fc==1||fc==2){wm=fBx(f,r,aa);col=mix(col,wall*1.15,fBx(f,r+vec4(-0.03,-0.035,0.03,0.035),aa));}',
+' if(fc==1||fc==2){wm=fBx(f,r,aa);vec3 frC=(fc==2&&hd>0.55)?wall*0.5:wall*1.15;col=mix(col,frC,fBx(f,r+vec4(-0.03,-0.035,0.03,0.035),aa));',
+'  col=mix(col,wall*1.2,fBx(f,vec4(r.x-0.06,r.y-0.085,r.z+0.06,r.y-0.02),aa)*(1.0-far)*(lg?0.0:1.0));}', // parapet pod oknem
 ' if(fc==4&&fl.y<0.5)glass=mix(gL,gD,smoothstep(0.1,0.78,f.y))*0.9;',
 ' float sok=1.0-smoothstep(0.45,0.7,vab);',
 ' wm*=1.0-sok;',
@@ -1484,7 +1485,7 @@ var FACADE_GLSL=[
 function buildBuildings(){
   var P=[],N=[],C=[],U=[],NOAO=[],col=new THREE.Color(),rc=new THREE.Color(),noao=0;
   var SANDB=new THREE.Color(0xd9b67c),aoc=new THREE.Color(),snd=new THREE.Color(),WDX=.8,WDZ=.6;
-  var mute=false,RST={gable:0,hip:0,flat:0,stan:0};window.__roofStats=RST;
+  var mute=false,RST={gable:0,hip:0,flat:0,stan:0,props:{panelak:0,dum:0,hala:0,obcan:0}};window.__roofStats=RST;
   var FAC=[],fcl=0,fsd=0,ftop=0,FST={1:0,2:0,3:0,4:0,0:0};window.__facStats=FST; // fasády: třída (0 = textura, 1 panelák, 2 dům, 3 hala, 4 občanská), semínko stěny, výška římsy
   function tri(a,b,c,nx,ny,nz,cc,ua,ub,uc){
     if(mute)return;
@@ -1533,6 +1534,40 @@ function buildBuildings(){
   }
   function bhash(x,z){var h=(Math.imul(Math.round(x*10)|0,73856093)^Math.imul(Math.round(z*10)|0,19349663))>>>0;h^=h>>>13;h=Math.imul(h,0x5bd1e995)>>>0;h^=h>>>15;return h>>>0;}
   var RTCOL=new THREE.Color();
+  // střešní prvky (jen mimo low): slučují se do geometrie budov (0 draw callů navíc, při zřícení padají s budovou). Náhoda jen z hashe budovy (ne Math.random, ne SRND).
+  function hr(hh,k){return (Math.imul((hh^Math.imul(k+1,0x9e3779b1))>>>0,0x85ebca6b)>>>16&255)/255;}
+  function pOk(p,x,z,r){return pip(x,z,p)&&pip(x+r,z,p)&&pip(x-r,z,p)&&pip(x,z+r,p)&&pip(x,z-r,p);}
+  function roofProps(o,p,top,typ,area,hh,cnt){
+    if(window.__noRoofProps)return; // jen testy: stejná budova bez střešních prvků
+    var ang=Math.atan2(-o.Az,o.Ax),k,x,z,n=0,placed=[];
+    function at(a,b){return [o.cx+o.Ax*a+o.Bx*b,o.cz+o.Az*a+o.Bz*b];}
+    // jednoduchá kolize prvků na jedné střeše: AABB otočeného obdélníku (délka L podél osy A, šířka W), nový prvek se přeskočí, když překryje dřívější
+    function free(q,L,W){var hx=Math.abs(o.Ax)*L/2+Math.abs(o.Bx)*W/2,hz=Math.abs(o.Az)*L/2+Math.abs(o.Bz)*W/2;
+      for(var i=0;i<placed.length;i++){var r=placed[i];if(Math.abs(q[0]-r[0])<hx+r[2]+.3&&Math.abs(q[1]-r[1])<hz+r[3]+.3)return false;}
+      placed.push([q[0],q[1],hx,hz]);return true;}
+    function vzt(k2,a,b){var q=at(a,b);if(!pOk(p,q[0],q[1],1.8)||!free(q,4,2))return;
+      bxs(q[0],top+.8,q[1],2.6,1.6,1.8,ang,0xb9bcbe);bxs(q[0],top+1.65,q[1],1.0,.14,1.0,ang,0x44484a);bxs(q[0]+o.Ax*1.4,top+.6,q[1]+o.Az*1.4,.3,1.0,1.4,ang,0x7d8386);n++;}
+    function strip(k2,a,b,len){var q=at(a,b),hl=len/2;if(!pOk(p,q[0],q[1],1)||!pOk(p,q[0]+o.Ax*hl,q[1]+o.Az*hl,1)||!pOk(p,q[0]-o.Ax*hl,q[1]-o.Az*hl,1)||!free(q,len,1.8))return;
+      bxs(q[0],top+.25,q[1],len,.5,1.6,ang,0x9fb4be);bxs(q[0],top+.54,q[1],len*.92,.08,1.3,ang,0x56707e);n++;}
+    function shaft(k2,a,b){var q=at(a,b);if(!pOk(p,q[0],q[1],.8)||!free(q,.9,.9))return;
+      bxs(q[0],top+.7,q[1],.55,1.4,.55,ang,0xa8a49a);bxs(q[0],top+1.45,q[1],.8,.12,.8,ang,0x4a4640);n++;}
+    if(typ===2){
+      var nsk=Math.min(4,Math.round(area/450)),nvz=Math.min(6,1+Math.floor(area/320));
+      for(k=0;k<nsk;k++)strip(k,(hr(hh,k)-.5)*o.hu*.9,(k%2?.5:-.5)*o.hv*(.5+.4*hr(hh,k+9)),Math.min(o.hu*.55,12));
+      for(k=0;k<nvz;k++)vzt(k,(hr(hh,k+20)-.5)*o.hu*1.5,((k&1)?1:-1)*o.hv*(.15+.55*hr(hh,k+30)));
+      RST.props.hala+=n;
+    }else if(typ===1){
+      var nsh=Math.min(5,2+Math.floor(area/300));
+      for(k=0;k<nsh;k++)shaft(k,(k%2?1:-1)*o.hu*(.25+.55*hr(hh,k)),((k>>1)%2?1:-1)*o.hv*(.2+.4*hr(hh,k+7)));
+      if(area>=250)vzt(0,(hr(hh,3)-.5)*o.hu*.5,o.hv*.55*(hr(hh,4)<.5?-1:1));
+      RST.props.panelak+=n;
+    }else if(typ===4){
+      vzt(0,(hr(hh,1)-.5)*o.hu,o.hv*.4*(hr(hh,2)<.5?-1:1));
+      if(area>=300)vzt(1,(hr(hh,5)-.5)*o.hu,-o.hv*.4);
+      if(area>=250)strip(0,(hr(hh,6)-.5)*o.hu*.5,0,Math.min(o.hu*.5,9));
+      RST.props.obcan+=n;
+    }
+  }
   function roofColor(hh,out){
     var r0=((hh&255)/255),r1=(((hh>>>8)&255)/255),r2=(((hh>>>16)&255)/255);
     if(r1<.05)out.setHex(0x6f9a86); // měděná zelená, vzácně
@@ -1686,6 +1721,7 @@ function buildBuildings(){
         for(var tk=0;tk<nt2;tk++){var tx=cx+(((rhh>>>(8+tk*8))&255)/127.5-1)*sq2,tz=cz+(((rhh>>>(12+tk*8))&255)/127.5-1)*sq2;if(!pip(tx,tz,p))continue;
           if(((rhh>>>(5+tk))&1))bxs(tx,top+.7,tz,2.2,1.4,2.2,tk*1.3,0xb4b8bb);else bxs(tx,top+1.1,tz,3,2.2,2.4,tk*.9,0xd2cdbf);}
       }
+      if(DET&&!gab&&(typ===1||typ===2||typ===4)&&area>=60){var obp=obbOf(p);if(obp&&obp.hu>2&&obp.hv>2)roofProps(obp,p,top,typ,area,bhash(cx+3.7,cz-1.9),0);}
       if(typ===1||typ===2||(DET&&(typ===4||typ===5||typ===6||(typ===0&&area>=150)))){ // atika
         var ah=(typ===1||typ===2)?.8:.5;
         for(i=0;i<n;i++){var a4=p[i],c4=p[(i+1)%n],dx4=c4[0]-a4[0],dz4=c4[1]-a4[1],L4=Math.hypot(dx4,dz4);if(L4<.05)continue;
@@ -1702,6 +1738,8 @@ function buildBuildings(){
       if(hip)RST.hip++;else RST.gable++;
       if(chimOK||(typ===1&&(rhh&7)===0)){var cu2=(((rhh>>>6)&255)/255-.5)*gab.hu*.9;var ch=W(cu2,gab.hv*.25,top+Math.min(4.5,gab.hv*tnr)*.78+.4);
         bxs(ch[0],ch[1],ch[2],.7,1.8,.7,0,0x8a6a58);bxs(ch[0],ch[1]+1,ch[2],.9,.18,.9,0,0x4a4440);}
+      if(area>=110&&((rhh>>>9)&1)){var cu3=-(.15+.5*(((rhh>>>3)&255)/255))*gab.hu,ch3=W(cu3,-gab.hv*.25,top+Math.min(4.5,gab.hv*tnr)*.78+.4);
+        bxs(ch3[0],ch3[1],ch3[2],.6,1.6,.6,0,0x93705c);bxs(ch3[0],ch3[1]+.9,ch3[2],.8,.16,.8,0,0x4a4440);RST.props.dum++;}
     }
     var hp=Math.round(cl(Math.sqrt(area*h)*12,typ===3?80:150,2600));
     BINFO.push({osm:true,type:'osm',b:true,team:-1,v0:vS,v1:P.length/3,x:cx,z:cz,r:Math.sqrt(area)/2+1,p:p,typ:typ,h:h,base:base,top:top,area:area,maxhp:hp,hp:hp,dead:false,def:{name:BTNAMES[typ]},prog:1});
