@@ -478,7 +478,7 @@ body:not(.touch) button.b::after{bottom:3px}
 <div id="help"><div class="hc"><button id="helpx">×</button><h2>Ovládání</h2>
 <div class="hg2"><div><h3>Kamera</h3><p><kbd>WASD</kbd> / šipky nebo myš u okraje obrazovky – posun<br><kbd>Q</kbd>/<kbd>E</kbd> otáčení · kolečko zoom · <kbd>H</kbd> základna<br><kbd>F</kbd> celá obrazovka · <kbd>Mezerník</kbd> pauza · <kbd>M</kbd> menu<br><kbd>-</kbd>/<kbd>+</kbd> rychlost hry</p>
 <h3>Výběr a skupiny</h3><p>Levé tlačítko / tažení – výběr · dvojklik – všechny stejné jednotky na obrazovce<br><kbd>Tab</kbd> – podskupina podle typu ve výběru<br><kbd>Shift</kbd>+<kbd>0–9</kbd> uloží skupinu · <kbd>0–9</kbd> vyvolá (dvakrát = zacentruje)</p></div>
-<div><h3>Jednotky (akční menu)</h3><p><kbd>C</kbd> přesunout · <kbd>T</kbd> zaútočit · <kbd>G</kbd> stát (drží pozici) · <kbd>X</kbd> zastavit<br>Pravé tlačítko = přesun / útok na cíl, <kbd>Shift</kbd>+pravé = útok na cestě</p>
+<div><h3>Jednotky (akční menu)</h3><p><kbd>C</kbd> přesunout · <kbd>T</kbd> zaútočit · <kbd>G</kbd> stát (drží pozici) · <kbd>X</kbd> zastavit<br>Pravé tlačítko = přesun / útok na cíl, <kbd>Shift</kbd>+pravé = útok na cestě<br>Pravé na vlastní poškozený cíl = oprava / ošetření (opravář, zdravotník, ženista)<br><kbd>B</kbd> nastoupit do transportéru · <kbd>V</kbd> vystoupit</p>
 <h3>Budovy a výroba</h3><p>Písmeno v rohu tlačítka = klávesa. Klik na budovu (nebo její klávesa) ji rovnou vezme do ruky, popis se ukáže vlevo. Klikem do mapy ji postavíš, pravé tlačítko / <kbd>Esc</kbd> ruší.</p>
 <h3>Velitel</h3><p>Naverbuješ ho ve velitelství (jen jeden). <kbd>P</kbd> nebo klik na kartu vlevo nahoře ho vybere. Získává zkušenosti za boj, za boje jednotek v okolí a za sektory. Každá úroveň dá bod do <b>stromu dovedností</b> (<kbd>K</kbd> nebo tlačítko u velitele): tři větve (útok, velení, obrana), 15 dovedností, ale jen 10 bodů – vyber si styl. <kbd>Y</kbd> <kbd>U</kbd> <kbd>I</kbd> použije naučenou schopnost. Na úrovních 3, 6 a 9 vybereš jednu ze čtyř výbav. Po smrti se vrátí u velitelství.</p>
 <h3>Raketové silo</h3><p><kbd>G</kbd> atomový úder · <kbd>T</kbd> salva raket · pak klikni na cíl</p>
@@ -569,7 +569,7 @@ var MPP=(function(){var h=location.hash,m=/[#&]mp=([^&]*)/.exec(h);if(!m)return 
   return {code:ok?m[1]:'',bad:!ok,host:/[#&]host=1(?:&|$)/.test(h),tr:t?t[1]:'p2p',trx:!!t,rb:/[#&]rb=1(?:&|$)/.test(h),as:/[#&]as=1(?:&|$)/.test(h)};})();
 if(MPP&&!MPP.bad&&window.PPMATH)window.PPMATH.install();
 // verze bety a stav multiplayeru (logika v sekci „multiplayer 1v1“; tady kvůli pořadí inicializace, menu je čte už při startu)
-var BUILD='v11.6-beta.4',MPPROTO=1,MPTURN=3,MPDELAY=2,MPHASHN=30,MPMAXC=32,MPMAXCH=48000,MPPAUSES=3,MPPAUSEMS=60000,MPDROP=20000,MPLOBBY=60000;
+var BUILD='v11.6-beta.5',MPPROTO=1,MPTURN=3,MPDELAY=2,MPHASHN=30,MPMAXC=32,MPMAXCH=48000,MPPAUSES=3,MPPAUSEMS=60000,MPDROP=20000,MPLOBBY=60000;
 var MP={on:!!MPP,play:false,phase:'',code:MPP?MPP.code:'',host:!!(MPP&&MPP.host),tr:MPP?MPP.tr:'',net:null,peer:null,cand:null,cfg:null,
   lastRx:0,lastTx:0,lastHello:0,lastPing:0,ping:-1,path:'',info:'',menu:false,hidT:0,L:null,over:false,hostId:null,candT:0,helloT:{},txN:0,relaySim:false,nick:'',foe:'',ready:false,rmMine:false,rmTheirs:false,rmGone:false,rmT:0};
 // ---------- benchmark #bench ----------
@@ -963,6 +963,7 @@ function auHeat(v){AU.inten=Math.min(1,AU.inten+v);}
 
 function auShot(u,w){
   if(w==='hero'||w==='hero2'||w==='hero3')w=w==='hero3'?'rocket':'rifle';
+  if(w==='snipe'||w==='pistol')w='rifle';
   if(!auReady()||(u.team!==ME&&!visNow(u.x,u.z)))return;
   var s=auSpat(u.x,u.z);if(!s)return;auHeat(w==='arty'||w==='cannon'?.03:.008);
   var c=AU.ctx,t=c.currentTime+.005,o,v=s.v,p=rv(.08),q=rv(.15);
@@ -2392,12 +2393,12 @@ function asFinish(st,found){
 }
 
 // ================= jednotky =================
-var MULT={rifle:{inf:1,veh:.3,bld:.25,air:0},mg:{inf:1.15,veh:.35,bld:.25,air:0},rocket:{inf:.35,veh:1.5,bld:1.1,air:.6},cannon:{inf:.6,veh:1.1,bld:1,air:0},arty:{inf:1.1,veh:.8,bld:1.3,air:0},aa:{inf:0,veh:0,bld:0,air:1.6},hrocket:{inf:.75,veh:1.35,bld:.9,air:0},hero:{inf:1.15,veh:.55,bld:.45,air:.35},hero2:{inf:1.15,veh:1.15,bld:.8,air:.35},hero3:{inf:1.15,veh:1.1,bld:.7,air:1.2}};
+var MULT={rifle:{inf:1,veh:.3,bld:.25,air:0},mg:{inf:1.15,veh:.35,bld:.25,air:0},rocket:{inf:.35,veh:1.5,bld:1.1,air:.6},cannon:{inf:.6,veh:1.1,bld:1,air:0},arty:{inf:1.1,veh:.8,bld:1.3,air:0},aa:{inf:0,veh:0,bld:0,air:1.6},hrocket:{inf:.75,veh:1.35,bld:.9,air:0},hero:{inf:1.15,veh:.55,bld:.45,air:.35},hero2:{inf:1.15,veh:1.15,bld:.8,air:.35},hero3:{inf:1.15,veh:1.1,bld:.7,air:1.2},snipe:{inf:1.5,veh:.15,bld:.1,air:0},pistol:{inf:.9,veh:.15,bld:.1,air:0}};
 var DEF={
   hq:{b:1,hp:1500,r:19,name:'Velitelství',produces:['harv','hero'],sight:320,desc:'Srdce základny. Vyrábí sběrače.'},
-  barracks:{b:1,hp:600,r:12,cost:300,name:'Kasárna',bt:10,use:10,pop:5,produces:['soldier','rocket'],sight:170,desc:'Výcvik pěchoty: pěšák a raketometník.'},
+  barracks:{b:1,hp:600,r:12,cost:300,name:'Kasárna',bt:10,use:10,pop:5,produces:['soldier','rocket','medic','engi','sniper'],sight:170,desc:'Výcvik pěchoty: pěšák, raketometník, zdravotník, ženista a odstřelovač.'},
   refinery:{b:1,hp:700,r:14,cost:400,name:'Cukrovar',bt:12,produces:['harv'],sight:170,desc:'Sběrači sem vykládají cukr – postav ho blízko pole. Přijede s ním jeden sběrač zdarma.'},
-  factory:{b:1,hp:800,r:16,cost:500,name:'Továrna',bt:14,use:25,produces:['scout','tank','htank','raider','arty','aav'],req:'barracks',sight:170,desc:'Výroba vozidel: průzkumný vůz, tank, raketomet, PVO vůz.'},
+  factory:{b:1,hp:800,r:16,cost:500,name:'Továrna',bt:14,use:25,produces:['scout','tank','htank','raider','arty','aav','mech','apc'],req:'barracks',sight:170,desc:'Výroba vozidel: průzkumný vůz, tank, raketomet, PVO vůz, opravář a transportér.'},
   radar:{b:1,hp:400,r:7,cost:350,name:'Radar',bt:9,use:30,sight:700,produces:['drone'],desc:'Odkryje okolí do 700 m, vypouští průzkumné drony. Odemkne Raketovou věž a Raketomet.'},
   repair:{b:1,hp:450,r:10,cost:300,name:'Opravna',bt:9,use:15,sight:150,heal:10,desc:'Opravuje vozidla do 30 m, pěchotu pomaleji.'},
   mg:{b:1,hp:340,r:4,cost:200,name:'Kulometná věž',bt:6,use:5,wpn:'mg',dmg:6,range:200,cd:.25,sight:240,desc:'Rychlá palba na 200 m, silná proti pěchotě.'},
@@ -2406,12 +2407,17 @@ var DEF={
   hero:{hp:500,r:1.1,speed:9,cost:500,name:'Velitel',w:60,bt:20,wpn:'hero',dmg:15,range:110,cd:.55,sight:230,hero:1,desc:'Jen jeden. Roste v úrovních (1–10), má 3 schopnosti a výbavu. Posiluje jednotky v okolí. Po smrti se sám vrátí u velitelství.'},
   soldier:{hp:55,r:.7,speed:7.5,cost:60,name:'Pěšák',w:15,bt:4,wpn:'rifle',dmg:7,range:90,cd:.7,sight:130,desc:'Levná pěchota, dobrá proti pěchotě.'},
   rocket:{hp:50,r:.7,speed:6.5,cost:90,name:'Raketometník',w:20,bt:5,wpn:'rocket',dmg:30,range:125,cd:2.8,sight:130,desc:'Pěšák s raketometem – ničí tanky a budovy.'},
+  medic:{hp:45,r:.7,speed:7.5,cost:90,name:'Zdravotník',w:20,bt:5,heal:5,reach:25,seek:120,sight:130,say:'Zdravotník tady, držte se!',desc:'Bez zbraně. Léčí vlastní pěchotu do 25 m (5 HP/s), sám běží k raněným v okolí. Pravé tlačítko na vlastního raněného = ošetřit.'},
+  engi:{hp:50,r:.7,speed:7,cost:100,name:'Ženista',w:15,bt:5,wpn:'pistol',dmg:4,range:70,cd:.8,heal:15,reach:8,seek:60,sight:130,say:'Ženista hlásí příchod. Co spravíme?',desc:'Opravuje vlastní budovy (15 HP/s): pravé tlačítko na poškozenou budovu. Poškozené budovy v okolí opraví i sám. Má jen slabou pistoli.'},
+  sniper:{hp:45,r:.7,speed:6.5,cost:150,name:'Odstřelovač',w:25,bt:7,wpn:'snipe',dmg:40,range:260,cd:3.6,req:'radar',sight:290,say:'Odstřelovač na pozici. Cíl vidím.',desc:'Puška na 260 m: pěšáka skolí jednou ranou, proti vozidlům a budovám skoro nic. Střílí pomalu a je křehký. Vyžaduje Radar.'},
   scout:{hp:90,r:2.2,speed:24,cost:120,name:'Průzkumný vůz',f:20,bt:5,wpn:'mg',dmg:4,range:90,cd:.3,veh:1,sight:340,desc:'Rychlý, vidí na 340 m. Na boj slabý.'},
   tank:{hp:210,r:3.4,speed:13,cost:170,name:'Tank',f:40,bt:7,wpn:'cannon',dmg:26,range:170,cd:1.5,veh:1,sight:190,desc:'Univerzální obrněná síla.'},
   arty:{hp:110,r:3.2,speed:11,cost:250,name:'Raketomet',f:50,bt:9,wpn:'arty',dmg:16,salvo:3,splash:16,range:430,minr:70,cd:5.5,veh:1,req:'radar',sight:150,desc:'Salvy raket na 430 m do plochy. Cíl ale musí někdo vidět. Na blízko (pod 70 m) nestřílí.'},
   aav:{hp:140,r:3.2,speed:14,cost:220,name:'PVO vůz',f:40,bt:7,wpn:'aa',dmg:22,range:300,cd:1.5,veh:1,sight:270,desc:'Mobilní protiletadlové rakety. Střílí jen na vrtulníky.'},
   htank:{hp:420,r:4,speed:9.5,cost:340,name:'Těžký tank',f:70,bt:10,wpn:'cannon',dmg:40,range:185,cd:1.9,veh:1,req:'radar',sight:190,desc:'Pražský odboj: pomalý, houževnatý a silný. Vyžaduje Radar.'},
   raider:{hp:105,r:2.4,speed:31,cost:180,name:'Pouštní stíhač',f:30,bt:6,wpn:'rocket',dmg:15,range:140,cd:1.1,veh:1,sight:260,desc:'Pouštní klany: rychlý stíhač s raketami, ideální na nájezdy.'},
+  mech:{hp:170,r:3.2,speed:15,cost:200,name:'Opravář',f:30,bt:7,veh:1,sight:160,heal:8,reach:30,seek:140,say:'Opravář na místě. Kdo potřebuje opravit?',desc:'Opravárenský vůz bez zbraně. Opravuje vlastní vozidla do 30 m (8 HP/s), sám jede k poškozeným v okolí. Pravé tlačítko na vlastní poškozené vozidlo = opravit.'},
+  apc:{hp:280,r:3.4,speed:16,cost:240,name:'Transportér',f:40,bt:8,wpn:'mg',dmg:5,range:120,cd:.3,veh:1,cap:5,sight:190,say:'Transportér připraven, nastupovat!',desc:'Obrněný transportér s kulometem. Uveze až 5 pěšáků (Nastoupit / Vystoupit). Posádka je uvnitř v bezpečí, při zničení vozu vyskáče raněná.'},
   heli:{hp:170,r:6,speed:28,cost:350,name:'Vrtulník',f:60,bt:12,wpn:'hrocket',dmg:22,range:210,cd:1.9,air:1,alt:38,reqAir:1,sight:300,desc:'Bitevní vrtulník. Přelétá domy, ničí tanky. Výroba jen při držení Letiště Točná.'},
   aa:{b:1,hp:360,r:4,cost:250,name:'PVO věž',bt:7,use:10,wpn:'aa',dmg:28,range:340,cd:1.4,sight:340,desc:'Protiletadlová věž, sestřelí vrtulníky na 340 m. Na pozemní cíle nestřílí.'},
   heliport:{b:1,hp:650,r:14,cost:500,name:'Heliport',f:80,bt:12,use:25,produces:['heli','drone'],reqAir:1,sight:220,desc:'Výroba vrtulníků a průzkumných dronů. Staví se jen v sektoru Letiště Točná, který držíš.'},
@@ -2426,7 +2432,7 @@ var FACT=['pra','poust'],menuFac='pra',mission=0,missionT=0,airHold=0,LOADING=fa
 var FACN={pra:'Pražský odboj',poust:'Pouštní klany'};
 function facOk(team,type){return type==='htank'?FACT[team]==='pra':(type==='raider'?FACT[team]!=='pra':true);}
 function uniq(team){return FACT[team]==='pra'?'htank':'raider';}
-var BUILDS=['barracks','refinery','pump','depot','factory','radar','repair','mg','rturret','aa','heliport','power','dorm','silo'],TRAINS=['harv','hero','soldier','rocket','scout','tank','htank','raider','arty','aav','heli','drone'];
+var BUILDS=['barracks','refinery','pump','depot','factory','radar','repair','mg','rturret','aa','heliport','power','dorm','silo'],TRAINS=['harv','hero','soldier','rocket','medic','engi','sniper','scout','tank','htank','raider','arty','aav','mech','apc','heli','drone'];
 function armOf(e){return e.b?'bld':(e.def.air?'air':(e.def.veh?'veh':'inf'));}
 function eH(e){return H(e.x,e.z)+(e.alt||0);}
 function canHit(u,e){var w=u.def.wpn;if(!w)return false;if(e.def.hi&&w!=='aa'&&w!=='hero3')return false;var m=MULT[w][armOf(e)];return m>0;}
@@ -2764,6 +2770,8 @@ function buildModel(type,team,real){
     else if(type==='soldier'){MODELS.soldier(p,k);MODELS.soldierGun(p,k);}
     else if(type==='rocket'){MODELS.soldier(p,k);MODELS.rocketGun(p,k);}
     else if(type==='hero'){var fc=FACT[team];(fc==='poust'?MODELS.heroPoust:(fc==='syn'?MODELS.heroSyn:MODELS.heroPra))(p,k);}
+    else if(type==='sniper'||type==='engi'||type==='medic'){MODELS.soldier(p,k);MODELS.soldierGun(p,k);}   // fáze 10: bez GLB jako pěšák
+    else if(type==='mech')MODELS.harv(p,k);else if(type==='apc')MODELS.tank(p,k);   // bez units2 (nemají starý GLB): sběrač / tank z primitiv
     else MODELS[type](p,k);
     c=MCACHE[key]={};
     for(var nd in p.n){var q=p.n[nd];c[nd]={s:q.s.length?mergeGeos(q.s,nd==='root'?2:1):null,g:q.g.length?mergeGeos(q.g):null,piv:p.piv[nd]||[0,0,0],par:p.par[nd],rot:p.rot[nd]};}
@@ -3494,7 +3502,7 @@ var BASEP=[[0,0],[0,0],[0,0]],enemyRally={x:0,z:0},ENR=[null,{x:0,z:0},{x:0,z:0}
 var ME=0,HUMAN=[true,false,false],TNAME=['Modří','Červení','Žlutí'],TNAMEHQ=['Modré','Červené','Žluté'];
 function dist(a,b){return Math.hypot(a.x-b.x,a.z-b.z);}
 var POPCAP=40;
-function popOf(team){var n=0;for(var i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&!e.b&&e.team===team)n++;}return n;}
+function popOf(team){var n=0;for(var i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&!e.b&&e.team===team){n++;if(e.cargo)n+=e.cargo.length;}}return n;}   // posádka transportéru se počítá
 
 function markDyn(e,v){
   var r=e.r+1,i0=Math.floor((e.x-r+HALF)/CS),i1=Math.floor((e.x+r+HALF)/CS),j0=Math.floor((e.z-r+HALF)/CS),j1=Math.floor((e.z+r+HALF)/CS);
@@ -3516,6 +3524,7 @@ function spawn(type,team,x,z,build){
   if(type==='htank')g.scale.setScalar(1.22);
   if(type==='silo'){e.cdN=200;e.cdS=45;}
   if(type==='hero')heroBind(e);
+  if(d.cap)e.cargo=[];   // transportér: posádka (záznamy, ne entity ve světě)
   ents.push(e);if(SGOK)SGNEW.push(e);return e;
 }
 function makeField(x,z,amt){
@@ -3638,6 +3647,7 @@ function kill(e){
   e.dead=true;
   if(e.mesh.userData.anim&&!e.b&&(e.team===ME||visNow(e.x,e.z)))corpseAdd(e);else{scene.remove(e.mesh);ugFree(e.mesh);}   // glTF pěchota zůstane ležet (Death), ostatní zmizí hned
   if(e.b)markDyn(e,-1);
+  if(e.cargo&&e.cargo.length)apcUnload(e,.4);   // zničený transportér: posádka vyskáče raněná
   var i=selection.indexOf(e);if(i>=0){selection.splice(i,1);refreshPanel();}
   if(e.b){for(var k=0;k<7;k++)boom(e.x+(Math.random()-.5)*e.r*1.4,e.z+(Math.random()-.5)*e.r*1.4,3+Math.random()*8,e.r*.6,0xff7a2a);}
   else boom(e.x,e.z,1.5,e.def.veh?7:2.5,0xffa040);
@@ -3823,6 +3833,79 @@ function onBuilt(e){
 function healAround(b,dt){
   for(var i=0;i<ents.length;i++){var u=ents[i];if(u.dead||u.b||u.team!==b.team||u.hp>=u.maxhp)continue;if(dist(u,b)<b.r+20)u.hp=Math.min(u.maxhp,u.hp+(u.def.veh?b.def.heal:b.def.heal*.4)*dt);}
 }
+// ---------- podpůrné jednotky (fáze 10): opravář, zdravotník, ženista, transportér ----------
+// Jen simulace: žádný čas snímků, kamera ani ME (kromě vizuálních jisker v supHeal). SUPK = co jednotka opravuje: veh vozidla, inf pěchota, bld budovy.
+// Povel 'repair' (at na vlastní cíl) má přednost; bez povelu opravář/zdravotník hledá poškozené v okruhu def.seek (při přesunu nebo držení pozice jen v dosahu def.reach).
+var SUPK={mech:'veh',medic:'inf',engi:'bld'},INFB={soldier:1,rocket:1,medic:1,engi:1,sniper:1};   // INFB = pěchota, která smí do transportéru
+function infOk(t){return typeof t==='string'&&Object.prototype.hasOwnProperty.call(INFB,t);}
+function supOk(u,e){
+  if(!e||e===u||e.dead||e.osm||e.team!==u.team||!(e.hp<e.maxhp))return false;
+  var k=SUPK[u.type];if(k==='bld')return !!e.b&&e.prog>=1;
+  if(e.b||e.def.air)return false;return k==='veh'?!!e.def.veh:!e.def.veh;
+}
+var SUP_B=null,SUP_D=1e9;
+var SUP_HM=null;   // domovská pozice (omezuje hledání medika/opraváře bez povelu na def.seek od ní)
+function supCand(u,e,R){if(!supOk(u,e))return;var d=dist(u,e)-e.r;if(d>R||!(d<SUP_D))return;if(SUP_HM&&Math.hypot(e.x-SUP_HM.x,e.z-SUP_HM.z)>Math.max(60,u.def.seek||0))return;SUP_D=d;SUP_B=e;}
+function supFind(u,R,hm){   // nejbližší poškozený vlastní cíl do R (mřížka entit, pořadí deterministické)
+  SUP_B=null;SUP_HM=hm||null;SUP_D=1e9;sgRange(u.x,u.z,R+SG_RMAX);
+  for(var gj=SGJ0;gj<=SGJ1;gj++)for(var gi=SGI0;gi<=SGI1;gi++){var gc=gj*SGN+gi;for(var gq=SGH[gc];gq<SGH[gc+1];gq++)supCand(u,SGE[SGL[gq]],R);}
+  for(var k=0;k<SGNEW.length;k++)supCand(u,SGNEW[k],R);
+  var b=SUP_B;SUP_B=null;SUP_HM=null;return b;
+}
+function supHeal(u,t,dt){
+  t.hp=Math.min(t.maxhp,t.hp+u.def.heal*dt);u.wantFace=Math.atan2(t.x-u.x,t.z-u.z);
+  u.hfx=(u.hfx||0)-dt;if(u.hfx<=0){u.hfx=.45;if(u.team===ME||visNow(t.x,t.z))puff(t.x+(Math.random()-.5)*t.r,eH(t)+(t.b?4:1.6),t.z+(Math.random()-.5)*t.r,0x7dff8a,t.b?1.6:.7,.8,3);}   // zelené jiskry (jen vizuál)
+}
+function supWork(u,t,dt){   // dojet k cíli a v dosahu opravovat; k budově na bod u jejího okraje (střed je neprůchozí)
+  if(dist(u,t)-t.r<=u.def.reach){u.path=null;u.goal=null;supHeal(u,t,dt);return;}
+  if(u.hold)return;
+  if(t.b){if(u.supT!==t||!u.supP){var l=dist(u,t)||1;u.supT=t;u.supP=[t.x+(u.x-t.x)/l*(t.r+u.r+2),t.z+(u.z-t.z)/l*(t.r+u.r+2)];}goTo(u,u.supP[0],u.supP[1]);followPath(u,dt,1.5);return;}
+  goTo(u,t.x,t.z);followPath(u,dt,t.r+u.def.reach*.6);
+}
+function supAI(u,dt){   // opravář a zdravotník (bez zbraně)
+  var o=u.order,d=u.def;
+  if(!d.wpn&&o&&o.type!=='repair'&&o.type!=='move'&&o.type!=='amove'){u.order=o=null;u.path=null;u.goal=null;}   // bez zbraně nelze útočit
+  if(o&&o.type==='repair'){if(supOk(u,o.target)){u.heal=o.target;supWork(u,o.target,dt);return;}u.order=o=null;u.path=null;u.goal=null;}
+  var mv=!!(o&&(o.type==='move'||o.type==='amove')),h=u.heal;
+  if(mv)u.home=null;else if(!u.home)u.home={x:u.x,z:u.z};
+  if(h&&!supOk(u,h))h=u.heal=null;
+  if((tickNo+u.id)%4===0)h=u.heal=supFind(u,(mv||u.hold)?d.reach:d.seek,mv?null:u.home);   // hledání rozloženě podle id
+  if(h){
+    if(dist(u,h)-h.r<=d.reach){supHeal(u,h,dt);if(!mv){u.path=null;u.goal=null;return;}}
+    else if(!mv){supWork(u,h,dt);return;}
+  }
+  if(mv){goTo(u,o.x,o.z);if(followPath(u,dt,1.5)&&!u.pending){u.order=null;u.path=null;u.goal=null;}}
+  else if(!h&&!u.hold&&u.home&&dist(u,u.home)>12){goTo(u,u.home.x,u.home.z);followPath(u,dt,4);}   // vrátit se na domovskou pozici
+}
+function engiAI(u,dt){   // ženista: oprava budov na povel nebo poblíž, jinak boj pistolí
+  var o=u.order;
+  if(o&&o.type==='repair'){if(supOk(u,o.target)){u.cd-=dt;supWork(u,o.target,dt);return;}u.order=null;u.path=null;u.goal=null;u.supP=null;}
+  if(!u.order&&!u.target){var h=u.heal;if(h&&!supOk(u,h))h=u.heal=null;
+    if(!h&&(tickNo+u.id)%8===0)h=u.heal=supFind(u,u.hold?u.def.reach:u.def.seek);
+    if(h){u.cd-=dt;supWork(u,h,dt);return;}}
+  combatAI(u,dt);
+}
+function boardAI(u,dt){   // pěšák jde k transportéru a nastoupí
+  var a=u.order.target;
+  if(!u.order.t0){u.order.t0=tickNo;u.order.x0=a?a.x:0;u.order.z0=a?a.z:0;}
+  if(!a||tickNo-u.order.t0>600||(a&&Math.hypot(a.x-u.order.x0,a.z-u.order.z0)>150)||a.dead||a.team!==u.team||!a.cargo||a.cargo.length>=a.def.cap){u.order=null;u.path=null;u.goal=null;return;}
+  if(dist(u,a)<=a.r+u.r+4){apcStow(a,u);return;}
+  goTo(u,a.x,a.z);followPath(u,dt,a.r+u.r+2);
+}
+function apcStow(a,u){   // pěšák zmizí ze světa (bez efektů, bez zkušeností pro nepřítele), v transportéru zůstane jen záznam
+  a.cargo.push({t:u.type,h:u.hp,mh:u.maxhp,xp:u.xp||0,v:u.vet||0});
+  u.dead=true;u.order=null;u.target=null;u.path=null;u.goal=null;scene.remove(u.mesh);ugFree(u.mesh);
+  var i=selection.indexOf(u);if(i>=0){selection.splice(i,1);refreshPanel();}
+}
+function apcUnload(a,hurt){   // posádka vystoupí za vozem (hurt = podíl ztracených HP)
+  var c=a.cargo,n=c.length,out=[];a.cargo=[];
+  for(var k=0;k<n;k++){
+    var q=c[k],an=a.face+Math.PI+(k-(n-1)/2)*.55,rr=a.r+2.5,x=a.x+Math.sin(an)*rr,z=a.z+Math.cos(an)*rr;
+    if(!walkable(x,z)){x=a.x;z=a.z;}
+    var e=spawn(q.t,a.team,x,z);e.maxhp=q.mh;e.hp=Math.max(1,q.h*(1-(hurt||0)));e.xp=q.xp;e.vet=q.v;out.push(e);
+  }
+  return out;
+}
 function nearestField(u){
   var best=null,bd=1e9;
   for(var i=0;i<fields.length;i++){var f=fields[i];if(f.amt<=0)continue;var d=dist(u,f);if(d<bd){bd=d;best=f;}}
@@ -3883,7 +3966,7 @@ function harvAI(u,dt){
   }else{goTo(u,f.x,f.z);followPath(u,dt,f.r*.6);}
 }
 function spawnFrom(b,type){
-  if(b.team===ME&&state==='play'&&time>1)auChime('ready');
+  if(b.team===ME&&state==='play'&&time>1){auChime('ready');if(DEF[type].say)msg(DEF[type].say,1800);}   // hláška nových jednotek (fáze 10)
   var fbp=foeBase(b.team),a0=Math.atan2(fbp[1]-b.z,fbp[0]-b.x),x=b.x,z=b.z;
   for(var i=0;i<40;i++){
     var a=a0+(i%2?1:-1)*Math.ceil(i/2)*0.3,rr=b.r+5+(i>20?8:0);
@@ -4061,7 +4144,7 @@ function aiBuild(type,hq){
 var AIORDER=[['barracks',0],['refinery',50],['power',70],['mg',90],['pump',100],['depot',110],['factory',150],['dorm',180],['mg',210],['radar',270],['pump',300],['rturret',330],['depot',340],['power',360],['repair',380],['barracks',430],['rturret',480],['dorm',500],['mg',540],['factory',620],['rturret',700],['power',760],['silo',900]];
 function aiTick(){
   var hq=null,i,e,cnt={},mine=[];
-  for(i=0;i<ents.length;i++){e=ents[i];if(e.dead||e.team!==AIT)continue;mine.push(e);cnt[e.type]=(cnt[e.type]||0)+1;if(e.type==='hq')hq=e;}
+  for(i=0;i<ents.length;i++){e=ents[i];if(e.dead||e.team!==AIT)continue;mine.push(e);cnt[e.type]=(cnt[e.type]||0)+1;if(e.type==='hq')hq=e;if(e.b&&e.queue)for(var qi=0;qi<e.queue.length;qi++){var qt=e.queue[qi].type;if(qt==='mech'||qt==='medic')cnt[qt]=(cnt[qt]||0)+1;}}
   if(!hq)return;
   var army=mine.filter(function(m){return !m.b&&m.type!=='harv'&&!(m.retreat&&time<m.retreat);}),pop=mine.filter(function(m){return !m.b;}).length;
   var harv=cnt.harv||0,want=time>300?5:3;
@@ -4088,12 +4171,19 @@ function aiTick(){
   if(PW[AIT].k<.8&&(cnt.power||0)<5&&credits[AIT]>=DEF.power.cost+50&&!mine.some(function(x){return x.type==='power'&&x.prog<1;}))aiBuild('power',hq);
   // výroba
   var cap=Math.round(Math.min(28,5+Math.floor(time/30))*DIFF[diff].cap),queued=0;
+  var sup=army.filter(function(m){return m.type==='mech'||m.type==='medic';}),fight=army.filter(function(m){return sup.indexOf(m)<0;});
+  var nVeh=fight.filter(function(m){return m.def.veh;}).length,nInf=fight.filter(function(m){return infOk(m.type);}).length;
   mine.forEach(function(b){if(b.b&&b.type!=='hq'&&b.type!=='refinery')queued+=b.queue.length;});
   mine.forEach(function(b){
     if(!b.b||b.prog<1||b.queue.length>=1||pop>=popCap(AIT)||army.length+queued>=cap)return;
     var t=null,r=SRND();
-    if(b.type==='barracks')t=r<(aiPVeh>5?.6:.35)?'rocket':'soldier';
-    else if(b.type==='factory')t=(r<.2&&reqOk(AIT,uniq(AIT)))?uniq(AIT):(pHeli>0&&r<.3)?'aav':((r<.3&&reqOk(AIT,'arty'))?'arty':(r<.45?'scout':'tank'));
+    if(b.type==='barracks'){   // zdravotník: 1 na ~8 pěšáků (první od 3), občas odstřelovač
+      if(nInf>=3&&(cnt.medic||0)<1+Math.floor(nInf/8))t='medic';
+      else if(r<.1&&reqOk(AIT,'sniper'))t='sniper';
+      else t=r<(aiPVeh>5?.6:.35)?'rocket':'soldier';}
+    else if(b.type==='factory'){   // opravář: 1 na ~8 vozidel (první od 2), občas transportér (AI ho používá jen jako bojové vozidlo)
+      if(nVeh>=2&&(cnt.mech||0)<1+Math.floor(nVeh/8))t='mech';
+      else t=(r<.2&&reqOk(AIT,uniq(AIT)))?uniq(AIT):(pHeli>0&&r<.3)?'aav':((r<.3&&reqOk(AIT,'arty'))?'arty':(r<.45?'scout':(r<.55?'apc':'tank')));}
     else if(b.type==='heliport'&&(cnt.heli||0)<3*DIFF[diff].cap&&reqOk(AIT,'heli'))t='heli';
     if(!t)return;
     // nemá-li na vybranou jednotku suroviny, zkusí levnější náhradu (výroba se nezasekne)
@@ -4106,13 +4196,22 @@ function aiTick(){
     if(e.type==='hq'){var dq=Math.hypot(e.x-hq.x,e.z-hq.z);if(dq<phd){phd=dq;ph=e;}}
     if(!intr&&Math.hypot(e.x-hq.x,e.z-hq.z)<450)intr=e;
   }
-  if(intr){army.forEach(function(u){if(!u.order||u.order.type!=='attack'){if(!u.order||u.order.type!=='amove'||Math.hypot(u.order.x-intr.x,u.order.z-intr.z)>60)u.order={type:'amove',x:intr.x,z:intr.z};}});}
+  if(intr){fight.forEach(function(u){if(!u.order||u.order.type!=='attack'){if(!u.order||u.order.type!=='amove'||Math.hypot(u.order.x-intr.x,u.order.z-intr.z)>60)u.order={type:'amove',x:intr.x,z:intr.z};}});}
   else if(time>280&&army.length>=AIWV[AIT]&&ph){
-    army.forEach(function(u){u.order={type:'amove',x:ph.x+(SRND()-.5)*40,z:ph.z+(SRND()-.5)*40};});
+    fight.forEach(function(u){u.order={type:'amove',x:ph.x+(SRND()-.5)*40,z:ph.z+(SRND()-.5)*40};});
     AIWV[AIT]=Math.min(22,AIWV[AIT]+2);if(ph.team===ME)msg('⚔ Nepřítel vyrazil na naše velitelství!',4000);
   }
+  // opravář a zdravotník jedou za nejbližší vlastní bojovou jednotkou svého druhu, 30 m za ní směrem k základně (ne do první linie)
+  sup.forEach(function(u){
+    if((u.order&&u.order.type==='repair')||u.heal)return;
+    var best=null,bd=1e9;
+    for(var k=0;k<2&&!best;k++)fight.forEach(function(m){if(m.def.air||(!k&&(u.type==='mech')!==!!m.def.veh))return;var dd=dist(u,m);if(dd<bd){bd=dd;best=m;}});
+    if(!best)return;
+    var dx=hq.x-best.x,dz=hq.z-best.z,l=Math.hypot(dx,dz)||1,fx=best.x+dx/l*30,fz=best.z+dz/l*30;
+    if(Math.hypot(fx-u.x,fz-u.z)>45&&(!u.order||Math.hypot(u.order.x-fx,u.order.z-fz)>45))u.order={type:'move',x:fx,z:fz};
+  });
   // zabírání sektorů nečinnými jednotkami
-  army.forEach(function(u){
+  fight.forEach(function(u){
     if(u.order||u.target||u.def.air)return;
     var best=null,bd=1e9;
     SECTORS.forEach(function(S){if(S.owner===AIT)return;var d=Math.hypot(S.x-u.x,S.z-u.z)+(S.owner>=0&&S.owner!==AIT?250:0)+(S.id===AIRS?-200:0);if(d<bd){bd=d;best=S;}});
@@ -4120,7 +4219,7 @@ function aiTick(){
   });
   if(time>150&&reqOk(AIT,'hero')&&!heroQueued(AIT)&&canPay(AIT,'hero',100)&&hq.queue.length<1)aiTrain(hq,'hero');
   aiSilo(mine);
-  aiSmart(army,hq,mine);
+  aiSmart(fight,hq,mine);
 }
 
 // ---------- update ----------
@@ -4156,7 +4255,11 @@ function update(dt){
         }
       }
     }else{
-      if(e.type==='harv')harvAI(e,dt);else combatAI(e,dt);
+      if(e.type==='harv')harvAI(e,dt);
+      else if(e.order&&e.order.type==='board')boardAI(e,dt);
+      else if(e.type==='mech'||e.type==='medic')supAI(e,dt);
+      else if(e.type==='engi')engiAI(e,dt);
+      else combatAI(e,dt);
     }
   }
   var us=UPD_US;us.length=0;
@@ -4284,7 +4387,7 @@ function pickEntity(sx,sy,filter){
   }
   return best;
 }
-function setSel(list){selection=list;if(list&&list.length){var f0=list.find(function(x){return x.team===ME;});if(f0)auSel(f0.b?'b':(f0.def.veh||f0.def.air?'v':'i'));}if(list&&list.some(function(x){return x.hero&&x.team===ME;}))heroSay(ME,'sel');subAll=null;subI=-1;clearPending();refreshPanel();}
+function setSel(list){selection=list;if(list&&list.length){var f0=list.find(function(x){return x.team===ME;});if(f0)auSel(f0.b?'b':(f0.def.veh||f0.def.air?'v':'i'));}if(list&&list.some(function(x){return x.hero&&x.team===ME;}))heroSay(ME,'sel');subAll=null;subI=-1;clearPending();refreshPanel();hcT=0;hoverCur(mouse.x,mouse.y);}
 function finishSelect(d){
   var x0=Math.min(d.x0,d.x1),x1=Math.max(d.x0,d.x1),y0=Math.min(d.y0,d.y1),y1=Math.max(d.y0,d.y1),i;
   if(x1-x0<6&&y1-y0<6){
@@ -4331,6 +4434,11 @@ function command(sx,sy,shift,forceMove){
     marker(g.x,g.z,0x7dff8a);msg('Shromaždiště nastaveno',1500);return;
   }
   var ids=idsOf(units);
+  if(!forceMove){   // vlastní cíl: transportér = nastoupit (pěšáci), poškozená jednotka / budova = opravit, ošetřit (opravář, zdravotník, ženista)
+    var ow=pickEntity(sx,sy,function(e){return e.team===ME&&!e.osm;});
+    if(ow&&ow.type==='apc'&&units.indexOf(ow)<0&&units.some(function(u){return infOk(u.type)&&!u.hero;})){issueCmd({c:'ld',ids:ids,tid:ow.id});marker(ow.x,ow.z,0x7dff8a);return;}
+    if(ow&&units.some(function(u){return SUPK[u.type]&&supOk(u,ow);})){issueCmd({c:'at',ids:ids,tid:ow.id,x:g.x,z:g.z});marker(ow.x,ow.z,0x7dff8a);return;}
+  }
   var en=forceMove?null:pickEntity(sx,sy,function(e){return e.team!==ME;});
   if(!forceMove&&!en&&units.some(function(u){return u.def.wpn;})){var bt=pickBuilding(sx,sy);if(bt){en=bt;msg('Útok na budovu: '+bt.def.name,1500);}}
   if(en){
@@ -4420,7 +4528,12 @@ function execCmd(team,c){
     us.forEach(function(u){u.hold=false;});
     if(c.c==='at'){
       var en=null;
-      if(typeof c.tid==='number'){en=entById(c.tid);if(en&&(en.dead||en.team===team))en=null;}
+      if(typeof c.tid==='number'){en=entById(c.tid);if(en&&en.dead)en=null;
+        if(en&&en.team===team){   // vlastní cíl: opravář / zdravotník / ženista ho opraví (ošetří), ostatní se jen přesunou
+          var hl=us.filter(function(u){return SUPK[u.type]&&supOk(u,en);});
+          hl.forEach(function(u){u.order={type:'repair',target:en};u.target=null;u.goal=null;u.path=null;u.heal=en;u.supP=null;});
+          var rs0=us.filter(function(u){return hl.indexOf(u)<0;});if(rs0.length)formation(rs0,c.x,c.z,'move');
+          return true;}}
       else if(typeof c.tb==='number'&&c.tb>=0&&c.tb<BINFO.length&&Math.floor(c.tb)===c.tb){en=BINFO[c.tb];var bk=fogIdx(en.x,en.z);if(en.dead||!us.some(function(u){return u.def.wpn;})||(HUMAN[team]&&!(bk>=0&&EXPS[team][bk])))en=null;}
       if(!en){formation(us,c.x,c.z,'move');return true;}   // cíl mezitím zanikl
       var fighters=us.filter(function(u){return u.def.dmg&&canHit(u,en);});
@@ -4437,6 +4550,12 @@ function execCmd(team,c){
       return true;
     }
     formation(us,c.x,c.z,c.c==='am'?'amove':'move');return true;}
+  case 'ld':{   // pěšáci (ids) nastoupí do vlastního transportéru tid
+    if(typeof c.tid!=='number')return false;var ap=entById(c.tid);if(!ap||ap.dead||ap.team!==team||!ap.cargo)return false;
+    us=cmdEnts(team,c.ids,false).filter(function(u){return infOk(u.type)&&!u.hero;});if(!us.length)return false;
+    us.forEach(function(u){u.order={type:'board',target:ap};u.target=null;u.goal=null;u.path=null;u.hold=false;});return true;}
+  case 'ul':{   // posádka vybraných transportérů vystoupí
+    var nu=0;cmdEnts(team,c.ids,false).forEach(function(a){if(a.cargo&&a.cargo.length){apcUnload(a,0);nu++;}});return nu>0;}
   case 'st':
     cmdEnts(team,c.ids,false).forEach(function(u){u.order=null;u.target=null;u.path=null;u.goal=null;u.hold=false;});return true;
   case 'hd':
@@ -4492,7 +4611,17 @@ cv.addEventListener('pointerdown',function(e){
   drag={x0:e.clientX,y0:e.clientY,x1:e.clientX,y1:e.clientY,shift:e.shiftKey};
   try{cv.setPointerCapture(e.pointerId);}catch(_){}
 });
-cv.addEventListener('pointermove',function(e){if(e.pointerType==='touch')return;mouse.x=e.clientX;mouse.y=e.clientY;if(drag){drag.x1=e.clientX;drag.y1=e.clientY;}if(rot){cam.yaw=rot.yaw-(e.clientX-rot.x)*.006;}});
+cv.addEventListener('pointermove',function(e){if(e.pointerType==='touch')return;mouse.x=e.clientX;mouse.y=e.clientY;if(drag){drag.x1=e.clientX;drag.y1=e.clientY;}if(rot){cam.yaw=rot.yaw-(e.clientX-rot.x)*.006;}hoverCur(e.clientX,e.clientY);});
+// zelený kurzor „opravit / ošetřit / nastoupit“ nad vlastním cílem, se kterým vybrané jednotky umějí pracovat (jen UI)
+var HEALCUR='url("data:image/svg+xml,'+encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'><path d='M9 2h6v7h7v6h-7v7H9v-7H2V9h7z' fill='#7dff8a' stroke='#0f3a14' stroke-width='1.6'/></svg>")+'") 12 12, pointer',hcT=0,hcOn=false;
+function hoverCur(x,y){
+  if(state!=='play'||cmdMode||placing||aim||hAim||drag||rot)return;
+  var now=performance.now();if(now-hcT<80)return;hcT=now;
+  var sel=selection.filter(function(u){return u.team===ME&&!u.dead&&!u.b;}),on=false;
+  if(sel.length){var ow=pickEntity(x,y,function(e){return e.team===ME&&!e.osm;});
+    on=!!ow&&(sel.some(function(u){return SUPK[u.type]&&supOk(u,ow);})||(ow.type==='apc'&&sel.indexOf(ow)<0&&ow.cargo&&ow.cargo.length<ow.def.cap&&sel.some(function(u){return infOk(u.type)&&!u.hero;})));}
+  if(on!==hcOn){hcOn=on;cv.style.cursor=on?HEALCUR:'';}
+}
 cv.addEventListener('pointerup',function(e){
   if(e.pointerType==='touch')return;
   if(rot){rot=null;return;}
@@ -4533,6 +4662,7 @@ window.addEventListener('keydown',function(e){
     var hi=['KeyY','KeyU','KeyI'].indexOf(c);var hh=own.some(function(x){return x.hero;});if(hi>=0&&hh){if(e.shiftKey)toggleTree(true);else heroAct(hi);return;}
     if(c==='KeyK'&&hh){toggleTree(true);return;}
     if(c==='KeyC')doAct('move');else if(c==='KeyT')doAct('attack');else if(c==='KeyG')doAct('hold');else if(c==='KeyX')doAct('stop');
+    else if(c==='KeyB'||c==='KeyV'){var hasA=own.some(function(x){return x.type==='apc';});if(hasA)doAct(c==='KeyB'?'load':'unload');}
     return;
   }
   if(silo){if(c==='KeyG')doAct('nuke');else if(c==='KeyT')doAct('salvo');return;}
@@ -4560,6 +4690,7 @@ function panBy(x0,y0,x1,y1){var g1=groundAt(x0,y0),g2=groundAt(x1,y1);if(g1&&g2)
 function tap(x,y){
   if(placing){mouse.x=x;mouse.y=y;tryPlace(x,y);return;}
   var p=pickEntity(x,y,null),own=selection.filter(function(q){return q.team===ME&&!q.dead;});
+  if(p&&p.team===ME&&own.indexOf(p)<0&&(own.some(function(u){return SUPK[u.type]&&supOk(u,p);})||(p.type==='apc'&&own.some(function(u){return infOk(u.type)&&!u.hero;})))){command(x,y,false);return;}   // oprava / nastoupení klepnutím
   if(p&&p.team===ME){setSel([p]);return;}
   if(own.length){command(x,y,amoveMode);return;}
   if(p){setSel([p]);return;}
@@ -4662,6 +4793,13 @@ var ICO={
  raider:'<path d="M3 27l3-9h9l4-4h8l3 6 7 3v4z"/><circle cx="10" cy="32" r="4.5"/><circle cx="31" cy="32" r="4.5"/><rect x="14" y="7" width="10" height="7" rx="1.5"/><path d="M24 8l12-3v4l-12 3z"/>',
  arty:'<rect x="3" y="24" width="29" height="8" rx="1.5"/><circle cx="9" cy="33" r="4"/><circle cx="26" cy="33" r="4"/><g transform="rotate(-38 14 24)"><rect x="12" y="4" width="4" height="22"/><rect x="18" y="4" width="4" height="22"/><rect x="24" y="4" width="4" height="22"/></g><rect x="30" y="18" width="8" height="10"/>',
  aav:'<rect x="3" y="26" width="34" height="8" rx="4"/><path d="M7 26l3-7h20l3 7z"/><g transform="rotate(-28 20 20)"><rect x="14" y="3" width="3.5" height="17"/><rect x="21" y="3" width="3.5" height="17"/></g>',
+ mech:'<rect x="2" y="17" width="20" height="11" rx="1.5"/><path d="M22 20h7l4 5v5H22z"/><circle cx="9" cy="31" r="4.5"/><circle cx="27" cy="31" r="4.5"/><path d="M5 17L19 5l2 2.5L9 17z"/><path d="M19 5v9" stroke="currentColor" stroke-width="2" fill="none"/><path d="M17 14h4v3h-4z"/>',
+ apc:'<path d="M2 28l4-11h24l7 6v5z"/><rect x="2" y="28" width="35" height="7" rx="3.5"/><rect x="14" y="10" width="9" height="7" rx="1.5"/><rect x="22" y="12" width="12" height="2.6"/><rect x="8" y="20" width="4" height="4" fill="#1a120b" opacity=".5"/><rect x="15" y="20" width="4" height="4" fill="#1a120b" opacity=".5"/>',
+ medic:'<circle cx="15" cy="9" r="5"/><path d="M6 35V24q0-8 9-8t9 8v11z"/><rect x="22" y="18" width="16" height="16" rx="2"/><path d="M28.5 20.5h3v4.5h4.5v3h-4.5v4.5h-3V28H24v-3h4.5z" fill="#1a120b" opacity=".6"/>',
+ engi:'<path d="M11 9a8 8 0 0116 0z"/><rect x="9" y="8" width="20" height="2.5" rx="1"/><path d="M8 35V24q0-8 11-8t11 8v11z"/><path d="M33 14a5 5 0 00-6 6l-6 6 2.5 2.5 6-6a5 5 0 006-6l-3 3-2.5-.5-.5-2.5z"/>',
+ sniper:'<circle cx="12" cy="11" r="5"/><path d="M3 35V25q0-8 9-8t9 8v10z"/><rect x="12" y="17" width="27" height="2.6" transform="rotate(-10 12 18)"/><rect x="20" y="11" width="9" height="4" rx="1.5" transform="rotate(-10 20 13)"/>',
+ apcin:'<path d="M3 27l4-10h22l7 6v4z"/><rect x="3" y="27" width="33" height="7" rx="3.5"/><path d="M20 3v9h-5l6 6 6-6h-5V3z"/>',
+ apcout:'<path d="M3 27l4-10h22l7 6v4z"/><rect x="3" y="27" width="33" height="7" rx="3.5"/><path d="M20 18V9h-5l6-6 6 6h-5v9z"/>',
  heli:'<ellipse cx="18" cy="22" rx="11" ry="7"/><path d="M27 20l11-4v4l-11 5z"/><path d="M4 11h28M18 11v5" stroke="currentColor" stroke-width="2.6" fill="none"/><path d="M10 31h16" stroke="currentColor" stroke-width="2.4"/>',
  hq:'<path d="M4 34V16l8-6v-6l8 5 8-5v6l8 6v18z"/><rect x="16" y="22" width="8" height="12" fill="#1a120b" opacity=".55"/>',
  barracks:'<path d="M3 34V19l17-12 17 12v15z"/><path d="M17 34V25h6v9" fill="#1a120b" opacity=".55"/><path d="M20 7V2h8l-2 2.5 2 2.5h-8" opacity=".9"/>',
@@ -4697,7 +4835,8 @@ function refreshPanel(){
   $('buildRow').style.display=(hasU||silo)?'none':'';
   $('trainRow').style.display=(hasU||silo)?'none':'';
   $('actRow').style.display=(hasU||silo)?'':'none';
-  document.querySelectorAll('#actRow button').forEach(function(b){var g=b.dataset.grp;b.style.display=((g==='u'&&hasU)||(g==='s'&&silo))?'':'none';});
+  var apc=own.some(function(e){return e.type==='apc';}),inf=apc&&own.some(function(e){return infOk(e.type)&&!e.hero;});   // transportér: Nastoupit (s pěšáky ve výběru), Vystoupit
+  document.querySelectorAll('#actRow button').forEach(function(b){var g=b.dataset.grp;b.style.display=((g==='u'&&hasU)||(g==='s'&&silo)||(g==='a'&&inf)||(g==='b'&&apc))?'':'none';});
   if(pendingBuild)showPending();
 }
 function refreshPanel0(){
@@ -4743,7 +4882,7 @@ function updateUI(){
       if(e.b&&e.prog<1)sub='Stavba '+Math.round(e.prog*100)+' %';
       else if(e.queue&&e.queue.length)sub='Výroba: '+DEF[e.queue[0].type].name+' '+Math.round(e.queue[0].t/DEF[e.queue[0].type].bt*100)+' % (+'+(e.queue.length-1)+')';
       else if(e.type==='harv')sub='Náklad: '+Math.round(e.carry)+' / '+e.def.carry+(e.pending?' · plánuje trasu':'');
-      else sub=Math.round(e.hp)+' / '+Math.round(e.maxhp)+' HP'+(e.def.range?' · dostřel '+Math.round(e.def.range)+' m':'');
+      else sub=Math.round(e.hp)+' / '+Math.round(e.maxhp)+' HP'+(e.def.range?' · dostřel '+Math.round(e.def.range)+' m':'')+(e.cargo?' · posádka '+e.cargo.length+' / '+e.def.cap:'');
       if(e.vet)sub=new Array(e.vet+1).join('★')+' '+sub;
     }else sub=Math.round(hp)+' / '+mx+' HP celkem';
     if(!pendingBuild)$('selsub').textContent=sub;
@@ -4773,7 +4912,7 @@ function drawOverlay(){
     var ppu=ppuAt(e.x,gy,e.z),px=e.r*ppu,sel=selection.indexOf(e)>=0;
     if(!e.b&&px<4){
       octx.fillStyle=TCS[e.team];octx.strokeStyle='rgba(0,0,0,.75)';octx.lineWidth=1.2;octx.beginPath();
-      if(e.type==='soldier'||e.type==='rocket')octx.arc(s.x,s.y,3,0,6.3);
+      if(infOk(e.type))octx.arc(s.x,s.y,3,0,6.3);
       else if(e.def.air){octx.moveTo(s.x,s.y-7);octx.lineTo(s.x+6,s.y+4);octx.lineTo(s.x-6,s.y+4);octx.closePath();}
       else if(e.type==='harv'){octx.moveTo(s.x,s.y-5);octx.lineTo(s.x+5,s.y);octx.lineTo(s.x,s.y+5);octx.lineTo(s.x-5,s.y);octx.closePath();}
       else octx.rect(s.x-4,s.y-4,8,8);
@@ -5313,10 +5452,16 @@ function snapshot(){
     dead:[],e:[],eb:[],expl:rleEnc(EXPL)};
   BINFO.forEach(function(b,i){if(b.dead)o.dead.push(i);});
   ents.forEach(function(e){if(e.dead||e.osm)return;
-    // budovy fáze 6 jdou do samostatného pole eb, ostrá verze ho nečte a neznámý typ by jí spadl
-    (e.type==='pump'||e.type==='depot'?o.eb:o.e).push({t:e.type,m:e.team,x:+e.x.toFixed(1),z:+e.z.toFixed(1),h:Math.round(e.hp),mh:Math.round(e.maxhp),xp:e.xp||0,v:e.vet||0,p:e.prog,c:e.carry||0,q:e.queue.map(function(q){return [q.type,q.t];}),f:+e.face.toFixed(2),n:e.cdN,s:e.cdS});});
+    // budovy fáze 6 a jednotky fáze 10 jdou do samostatného pole eb, ostrá verze ho nečte a neznámý typ by jí spadl;
+    // fronta výroby: q jen s typy ostré verze, celá fronta (i s novými typy) v qx
+    var qa=e.queue.map(function(q){return [q.type,q.t];}),qo=qa.filter(function(q){return !EBNEW[q[0]];});
+    var r={t:e.type,m:e.team,x:+e.x.toFixed(1),z:+e.z.toFixed(1),h:Math.round(e.hp),mh:Math.round(e.maxhp),xp:e.xp||0,v:e.vet||0,p:e.prog,c:e.carry||0,q:qo,f:+e.face.toFixed(2),n:e.cdN,s:e.cdS};
+    if(qo.length<qa.length)r.qx=qa;
+    if(e.cargo&&e.cargo.length)r.ld=e.cargo.map(function(c){return [c.t,Math.round(c.h),Math.round(c.mh),+(+c.xp||0).toFixed(2),c.v|0];});   // posádka transportéru
+    (SAVEEB[e.type]?o.eb:o.e).push(r);});
   return o;
 }
+var EBNEW={mech:1,medic:1,engi:1,sniper:1,apc:1},SAVEEB={pump:1,depot:1,mech:1,medic:1,engi:1,sniper:1,apc:1};   // typy, které ostrá verze nezná (ukládají se do eb, fronty do qx)
 function resLoad(a){var r=[150,150,150];if(Array.isArray(a))for(var i=0;i<3;i++)if(isNum(a[i])&&a[i]>=0)r[i]=a[i];return r;}
 function saveGame(key){
   if(window.__benchOn||MP.on)return false;   // v multiplayeru se neukládá
@@ -5340,13 +5485,15 @@ function loadGame(key){
   o.dead.forEach(function(i){if(BINFO[i]&&!BINFO[i].dead)destroyOSM(BINFO[i]);});
   var n=0;while(collapsing.length&&n++<12)updateCollapse(5);flushBuildings();
   LOADING=false;
-  var ebOk=Array.isArray(o.eb)?o.eb.filter(function(s){return s&&typeof s==='object'&&(s.t==='pump'||s.t==='depot')&&(s.m===0||s.m===1||s.m===2)&&isNum(s.x)&&isNum(s.z)&&isNum(s.p)&&Array.isArray(s.q);}):[];
+  var ebOk=Array.isArray(o.eb)?o.eb.filter(function(s){return s&&typeof s==='object'&&typeof s.t==='string'&&Object.prototype.hasOwnProperty.call(SAVEEB,s.t)&&(s.m===0||s.m===1||s.m===2)&&isNum(s.x)&&isNum(s.z)&&isNum(s.p)&&Array.isArray(s.q);}):[];
   o.e.concat(ebOk).forEach(function(s){
     if(!Object.prototype.hasOwnProperty.call(DEF,s.t))return;
     if(s.t==='hero'&&!(o.hero&&o.hero[s.m]))return;
     var e=spawn(s.t,s.m,s.x,s.z,s.p<1);e.maxhp=Number.isFinite(s.mh)?s.mh:e.maxhp;e.hp=Number.isFinite(s.h)?s.h:e.maxhp;e.xp=s.xp;e.vet=s.v;e.prog=s.p;e.carry=s.c;e.face=s.f;
     if(e.b){e.mesh.scale.y=s.p<1?.12+.88*s.p:1;}else e.mesh.rotation.y=s.f;
-    e.queue=s.q.map(function(q){return {type:q[0],t:q[1]};});
+    var qq=Array.isArray(s.qx)?s.qx.filter(function(q){return Array.isArray(q)&&TRAINS.indexOf(q[0])>=0&&isNum(q[1]);}):s.q;
+    e.queue=qq.map(function(q){return {type:q[0],t:q[1]};});
+    if(e.cargo&&Array.isArray(s.ld))s.ld.forEach(function(q){if(e.cargo.length<e.def.cap&&Array.isArray(q)&&infOk(q[0])&&isNum(q[1])&&q[1]>0&&isNum(q[2])&&q[2]>0)e.cargo.push({t:q[0],h:Math.min(q[1],q[2]),mh:q[2],xp:isNum(q[3])?q[3]:0,v:Math.max(0,Math.min(3,q[4]|0))});});
     if(s.n!==undefined){e.cdN=s.n;e.cdS=s.s;}
   });
   VISS.forEach(function(v){v.fill(0);});EXPS.forEach(function(v){v.fill(0);});FOGD.fill(0);rleDec(o.expl,EXPL);fogUpdate(true);
@@ -5423,6 +5570,7 @@ function helpHTML(){
   '<div class="hb"><h3>Letiště Točná</h3><p>Kdo drží jeho sektor, postaví Heliport a vyrábí bitevní vrtulníky. Proti nim pomůže PVO a raketometníci.</p></div>'+
   '<div class="hb"><h3>Velitel</h3><p>Naverbuj ho ve velitelství. Sbírá zkušenosti, na každé úrovni dostane bod do stromu dovedností (<kbd>K</kbd>) a na úrovních 3, 6 a 9 výbavu.</p></div>'+
   '<div class="hb"><h3>Hra pro dva</h3><p>V menu <b>Hra pro dva</b> založ hru a pošli soupeři odkaz. Až se připojí, spusť ji. Hrajete 1 proti 1 na stejné mapě, mezerník pozastaví hru pro oba (nejvýš 3× za hru). Odchod soupeře znamená tvoje vítězství.</p></div>'+
+  '<div class="hb"><h3>Podpora a speciální jednotky</h3><p><b>Opravář</b> (Továrna) opravuje vozidla, <b>Zdravotník</b> (Kasárna) léčí pěchotu a <b>Ženista</b> opravuje budovy: pravé tlačítko na vlastní poškozený cíl (zelený kurzor), jinak pomáhají sami v okolí. <b>Transportér</b> uveze 5 pěšáků (<kbd>B</kbd> nastoupit, <kbd>V</kbd> vystoupit). <b>Odstřelovač</b> (s Radarem) kosí pěchotu na 260 m.</p></div>'+
   '<div class="hb"><h3>Nebezpečí</h3><p>Mlha války skrývá nepřítele. Když se země zachvěje a objeví se červený kruh, ujížděj – vozidla červovi utečou, pěchota ne.</p></div>'+
   '</div><div class="hctl"><p class="donly"><b>Myš:</b> levé tlačítko vybírá (tažením víc jednotek), pravé dává rozkazy, <kbd>Shift</kbd>+pravé útočí na cestě. <kbd>WASD</kbd> posun, <kbd>Q</kbd>/<kbd>E</kbd> otáčení, kolečko zoom.</p><p class="monly"><b>Dotyk:</b> klepnutím vybereš, dalším klepnutím dáš rozkaz, podržením útok na cestě. Jeden prst posouvá, dva přibližují a otáčejí. Hraj na šířku.</p><button class="tb" id="keys">Všechny klávesy</button></div>';
 }
@@ -5857,7 +6005,7 @@ function stateHash(){
   h=hsW(h,a.length);
   for(i=0;i<a.length;i++){e=a[i];tg=e.target;
     h=hsW(h,e.id);h=hsS(h,e.type);h=hsW(h,e.team);h=hsW(h,e.dead?1:0);h=hsN(h,e.x);h=hsN(h,e.z);h=hsN(h,e.hp);
-    h=hsW(h,tg?(typeof tg.id==='number'?tg.id:-2):-1);
+    h=hsW(h,tg?(typeof tg.id==='number'?tg.id:-2):-1);if(e.cargo)h=hsW(h,e.cargo.length);
     if(e.b){h=hsN(h,e.prog);if(e.queue){h=hsW(h,e.queue.length);for(j=0;j<e.queue.length;j++){h=hsS(h,e.queue[j].type);h=hsN(h,e.queue[j].t);}}}}
   h=hsW(h,BINFO.length);
   for(i=0;i<BINFO.length;i++){e=BINFO[i];if(e.dead||e.hp!==e.maxhp){h=hsW(h,i);h=hsW(h,e.dead?1:0);h=hsN(h,e.hp);}}
@@ -6694,7 +6842,7 @@ function floodFrame(rdt){   // vizuál hladiny po snímku
 }
 // ---------- ovládání: akce, stavění, skupiny ----------
 var cmdMode=null,pendingBuild=null,subAll=null,subI=-1,edgeOn=true,mouseIn=false;
-var TKEYS=['KeyR','KeyT','KeyY','KeyU','KeyI','KeyO'],TKL=['R','T','Y','U','I','O'];
+var TKEYS=['KeyR','KeyT','KeyY','KeyU','KeyI','KeyO','KeyG'],TKL=['R','T','Y','U','I','O','G'];   // G: 7. jednotka továrny (opravář, transportér)
 var BKEYS=['KeyZ','KeyC','KeyV','KeyB','KeyN','KeyJ','KeyK','KeyL','Comma','Period','Slash','Semicolon','Quote','BracketLeft'],BKL=['Z','C','V','B','N','J','K','L',',','.','/',';',"'",'['];
 function helpText(t){
   var d=DEF[t],s=d.desc+' Cena '+costText(t)+', stavba '+d.bt+' s.';
@@ -6728,12 +6876,22 @@ function mkAct(id,icon,label,key,grp){
   b.innerHTML=ico(icon)+'<span class="nm">'+label+'</span><span class="co">'+key+'</span>';return b;
 }
 function stopSel(){var us=selection.filter(function(u){return u.team===ME&&!u.b&&!u.dead;});if(us.length)issueCmd({c:'st',ids:idsOf(us)});}
+function apcAct(load,own){   // Nastoupit: vybraní pěšáci do transportéru ve výběru (s místem, nejbližší jejich středu); Vystoupit: posádka všech vybraných
+  var aps=own.filter(function(e){return e.type==='apc'&&!e.dead;});if(!aps.length)return;
+  if(!load){if(!aps.some(function(a){return a.cargo&&a.cargo.length;})){msg('Transportér je prázdný',1200);return;}issueCmd({c:'ul',ids:idsOf(aps)});auCmd();return;}
+  var inf=own.filter(function(e){return infOk(e.type)&&!e.hero;});if(!inf.length){msg('Vyber i pěšáky, kteří mají nastoupit',1500);return;}
+  var cx=0,cz=0;inf.forEach(function(u){cx+=u.x;cz+=u.z;});cx/=inf.length;cz/=inf.length;
+  var ap=null,bd=1e9;aps.forEach(function(a){var d=Math.hypot(a.x-cx,a.z-cz);if(a.cargo&&a.cargo.length<a.def.cap&&d<bd){bd=d;ap=a;}});
+  if(!ap){msg('Transportér je plný',1200);auChime('deny');return;}
+  issueCmd({c:'ld',ids:idsOf(inf),tid:ap.id});auCmd();
+}
 function doAct(id){
   var own=selection.filter(function(e){return e.team===ME&&!e.dead;});
   if(id==='move'||id==='attack'){setCmd(cmdMode===id?null:id);return;}
   if(id==='stop'){stopSel();msg('Jednotky zastaveny',1000);return;}
   if(id==='hold'){var hu=own.filter(function(u){return !u.b;});if(hu.length)issueCmd({c:'hd',ids:idsOf(hu)});msg('Jednotky drží pozici – střílejí jen v dostřelu',1800);return;}
   if(id==='ha0'||id==='ha1'||id==='ha2'){heroAct(+id.charAt(2));return;}
+  if(id==='load'||id==='unload'){apcAct(id==='load',own);return;}
   if(id==='htree'){toggleTree();return;}
   if(id==='nuke'||id==='salvo'){
     var s=own.filter(function(e){return siloReady(e,id);})[0];
@@ -6741,7 +6899,7 @@ function doAct(id){
     startAim(id,s);
   }
 }
-var ACT=[['move','move','Přesunout','C','u'],['attack','atk','Zaútočit','T','u'],['hold','hold','Stát','G','u'],['stop','stop','Zastavit','X','u'],['nuke','nuke','Atomový úder','G','s'],['salvo','silo','Salva raket','T','s'],['ha0','hgren','Schopnost 1','Y','h'],['ha1','hrally','Schopnost 2','U','h'],['ha2','hbarr','Schopnost 3','I','h'],['htree','gear','Strom dovedností','K','g']];
+var ACT=[['move','move','Přesunout','C','u'],['attack','atk','Zaútočit','T','u'],['hold','hold','Stát','G','u'],['stop','stop','Zastavit','X','u'],['nuke','nuke','Atomový úder','G','s'],['salvo','silo','Salva raket','T','s'],['ha0','hgren','Schopnost 1','Y','h'],['ha1','hrally','Schopnost 2','U','h'],['ha2','hbarr','Schopnost 3','I','h'],['htree','gear','Strom dovedností','K','g'],['load','apcin','Nastoupit','B','a'],['unload','apcout','Vystoupit','V','b']];
 ACT.forEach(function(a){$('actRow').appendChild(mkAct(a[0],a[1],a[2],a[3],a[4]));});
 $('htree').addEventListener('click',function(ev){
   if(ev.target===$('htree')||ev.target.closest('.tx')){toggleTree(false);return;}
