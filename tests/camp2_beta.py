@@ -141,8 +141,12 @@ def run():
           st:[...mb.querySelectorAll('.cml li')].map(li=>li.className),btn:[...mb.querySelectorAll('[data-c2]')].map(b=>b.dataset.c2)};}""")
         print('menu:', m['st'], m['btn'])
         ok = check('menu: dějství I, Výsadek u Chuchle a klasické mise', 'Dějství I' in m['txt'] and 'Výsadek u Chuchle' in m['txt'] and 'Jiskra v Chuchli' in m['txt'], ok)
-        ok = check('menu: stav (c0–c2 hotové, Výsadek a c3 dostupné, c4+ zamčené)',
-                   len(m['st']) == 7 and m['st'][1:4] == ['done'] * 3 and m['st'][0] in ('next', 'open') and m['st'][4] in ('next', 'open') and m['st'][5:] == ['lock', 'lock'], ok)
+        # pořadí dějství I: vysadek, rokle, c0, hlidka, c1, libus, c2, c3, c4, c5 (převedený hráč: nové mise souběžně podle pořadí, klasické po staru)
+        OPN = ('next', 'open')
+        ok = check('menu: stav (c0–c2 hotové, Výsadek, Ztracená hlídka, Spojení na Libuši a c3 dostupné, Noc v rokli a c4+ zamčené)',
+                   len(m['st']) == 10 and [m['st'][i] for i in (2, 4, 6)] == ['done'] * 3 and all(m['st'][i] in OPN for i in (0, 3, 5, 7))
+                   and m['st'][1] == 'lock' and m['st'][8:] == ['lock', 'lock'], ok)
+        ok = check('menu: nové mise dějství I v menu', all(t in m['txt'] for t in ('Noc v rokli', 'Ztracená hlídka', 'Spojení na Libuši')), ok)
         pg.screenshot(path=os.path.join(OUT, 'camp2_menu.png'))
         click(pg, '#mb [data-c2=vysadek]')
         t_end = _time.time() + 400
@@ -166,7 +170,7 @@ def run():
               return {done:g.CAMP2.done.slice(),ls:JSON.parse(localStorage.getItem('pp_camp2')).done,btn:b?b.dataset.c2:null,txt:b?b.textContent:''};}""")
             print('výhra:', r)
             ok = check('výhra: done obsahuje vysadek (paměť i pp_camp2)', 'vysadek' in r['done'] and 'vysadek' in r['ls'], ok)
-            ok = check('výhra: tlačítko „Pokračovat v kampani“ na další misi c3', r['btn'] == 'c3' and 'Pokračovat v kampani' in r['txt'], ok)
+            ok = check('výhra: tlačítko „Pokračovat v kampani“ na další misi (Noc v rokli)', r['btn'] == 'rokle' and 'Pokračovat v kampani' in r['txt'], ok)
         ok = check('pp_camp na konci beze změny', ls(pg, 'pp_camp') == OLD_S, ok)
         b.close()
     ok = check('žádné chyby v konzoli', not errs, ok)

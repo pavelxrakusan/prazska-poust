@@ -3,6 +3,8 @@
     docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/missions_beta.py          # vše, dohratelnost jen ukázkové mise
     ... python tests/missions_beta.py --all      # dohratelnost všech misí v MISD (bot podle solve)
     ... python tests/missions_beta.py --only-solve   # jen dohratelnost (s --all všech misí)
+    ... python tests/missions_beta.py --only-solve --mis rokle,libus   # dohratelnost jen vybraných misí
+    ... python tests/missions_beta.py --new-only     # jen nové prvky stavebnice a snímky startu misí
 
 Kontroly:
   1. formát: testovací mise přes __game.misLoad(obj): úkol reach + spouštěč objDone → radio + obj(vedlejší) + win, konec endGame(true,'mission'),
@@ -19,6 +21,8 @@ import os, sys, json, time as _time
 from urllib.parse import quote
 ALL = '--all' in sys.argv
 ONLY_SOLVE = '--only-solve' in sys.argv
+NEW_ONLY = '--new-only' in sys.argv   # jen kontroly nových prvků stavebnice (7) a snímky misí
+ONLY_MIS = sys.argv[sys.argv.index('--mis') + 1].split(',') if '--mis' in sys.argv else None   # jen vybrané mise (dohratelnost), např. --mis rokle,libus
 if '--page' not in sys.argv:
     sys.argv += ['--page', 'beta/index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -29,7 +33,9 @@ smoke.EXTRA += r"""__misBotI:(window.__misBot=function(d){
   var g=window.__game,i=0,last=null,lastT=-1e9,W=d.solve||[],t0=g.tickNo;
   function ids(who){var o=[];g.ents.forEach(function(e){if(!e.dead&&e.team===0&&!e.b&&(who==='all'||e.mk===who||e.mg===who))o.push(e.id);});return o;}
   function send(s){var u=ids(s[1]);if(u.length)g.issueCmd({c:s[0]==='move'?'mv':'am',ids:u,x:s[2]-g.WOX,z:s[3]-g.WOZ});}
-  function ok(s){var m=g.mis;if(!m)return false;if(s[1]==='obj')return m.o[s[2]]===2;if(s[1]==='trig')return m.f[s[2]]===1;if(s[1]==='rec')return m.rec[s[2]]===1;if(s[1]==='time')return g.tickNo-t0>=s[2]*30;return false;}
+  function ok(s){var m=g.mis;if(!m)return false;if(s[1]==='obj')return m.o[s[2]]===2;if(s[1]==='trig')return m.f[s[2]]===1;if(s[1]==='rec')return m.rec[s[2]]===1;if(s[1]==='time')return g.tickNo-t0>=s[2]*30;
+    if(s[1]==='at')return g.ents.some(function(e){return !e.dead&&e.team===0&&(s[2]==='all'||e.mk===s[2]||e.mg===s[2])&&Math.hypot(e.x-(s[3]-g.WOX),e.z-(s[4]-g.WOZ))<=s[5];});
+    return false;}
   return {get i(){return i;},tick:function(){
     if(!g.mis||g.state!=='play')return;var t=g.tickNo;
     while(i<W.length){var s=W[i];
@@ -146,7 +152,8 @@ def solve_run(pg, mid, max_s):
       let k=0;for(;k<maxT&&g.state==='play';k++){bot.tick();g.step(1/30,1);}
       const m=g.mis;return {state:g.state,t:k/30,step:bot.i,o:m?Object.assign({},m.o):null,f:m?Object.keys(m.f):null,rec:m?Object.assign({},m.rec):null,
         main:m?d.obj.filter(o=>!o.side).map(o=>m.o[o.id]):[],log:g.radioLog.slice(),mt:document.getElementById('mt').textContent,ms:document.getElementById('ms').textContent,
-        alive:g.ents.filter(e=>!e.dead&&e.team===0).length};}""", [mid, int(max_s * 30)])
+        alive:g.ents.filter(e=>!e.dead&&e.team===0).length,al:m?m.al:null,p:m?Object.assign({},m.p):null,
+        own:[...new Set(g.ents.filter(e=>!e.dead&&e.team===0&&e.b).map(e=>e.type))].sort(),lock:m?Object.keys(m.lock).sort():[]};}""", [mid, int(max_s * 30)])
 
 
 def open_mission(ctx, mid, clock=False, q='low'):
@@ -167,6 +174,115 @@ def open_mission(ctx, mid, clock=False, q='low'):
     raise TimeoutError('mise %s se nespustila' % mid)
 
 
+def mis_shot(pg, mid):
+    """Snímek startu mise s panelem úkolů: kamera u našeho velitele (nebo první jednotky)."""
+    pg.evaluate("""()=>{const g=window.__game,u=g.ents.find(e=>!e.dead&&e.team===0&&e.type==='hero')||g.ents.find(e=>!e.dead&&e.team===0&&!e.b)||g.ents.find(e=>!e.dead&&e.team===0);
+      if(u){g.cam.x=u.x;g.cam.z=u.z+20;g.cam.dist=280;}}""")
+    pg.wait_for_timeout(900)
+    pg.screenshot(path=os.path.join(OUT, 'mis_%s.png' % mid))
+
+
+BAD_NEW = """()=>{const g=window.__game;
+  const bad={id:'zla2',start:{hero:[0],hq:[0,0,['hq','xyz']],units:[['soldier',1,0,0,'p1']]},tod:2,
+    pat:[{who:'nikdo',pts:[[0,0]]},{who:'p1',pts:[[0,0],[1,1]],r:-5}],
+    obj:[{id:'o1',t:'reach',x:0,z:0},{id:'s1',t:'stealth',until:'o9',side:1},{id:'s2',t:'keep',who:'p1',until:'o1',side:1},{id:'o2',t:'charge'}],
+    trig:[{id:'t1',when:{t:'alarm'},do:[{a:'amove',who:'p1',tgt:'zzz'},{a:'base',x:0,z:0,b:['tank']}]}],
+    solve:[['wait','at','qq',0,0,10]]};
+  return g.misCheck(bad);}"""
+
+ROKLE = """()=>{const g=window.__game,T=window.__T,m=g.mis,v=T.key('velitel')[0];g.paused=true;
+  const p1=T.key('p1'),pos0=p1.map(e=>[e.x,e.z]),pts=p1.map(()=>new Set());
+  for(let k=0;k<30*150;k+=30){T.run(30);p1.forEach((e,i)=>{if(e.pt!==undefined)pts[i].add(e.pt);});if(k===30*40)break;}
+  for(let k=0;k<30*110;k+=30){T.run(30);p1.forEach((e,i)=>{if(e.pt!==undefined)pts[i].add(e.pt);});}
+  const nPts=pts.map(q=>q.size);T.run(0);
+  const o={hero:!!v&&v.type==='hero',team0:g.ents.filter(e=>!e.dead&&e.team===0).map(e=>e.type),base:m.base,tod:m.d.tod,
+    moved:p1.map((e,i)=>Math.hypot(e.x-pos0[i][0],e.z-pos0[i][1])),ord:p1.map(e=>e.order?e.order.type+(e.order.pat?':pat':''):null),al0:m.al,s10:m.o.s1,nPts:nPts};
+  // velitel vejde přímo do cesty hlídce p1 → poplach, vedlejší úkol selže, posily jdou po veliteli
+  const a=T.key('p1')[0],sp=T.spot(a.x+25,a.z,0);v.x=sp[0];v.z=sp[1];T.run(30);
+  o.al=m.al;o.s1=m.o.s1;o.log=g.radioLog.slice();o.posily=T.key('posily').map(e=>e.order?e.order.type:null);
+  o.patAm=T.key('p1').concat(T.key('p2'),T.key('p3')).map(e=>e.order?e.order.type:null);
+  o.saved=g.saveGame('pp_save');return o;}"""
+
+ROKLE_LD = """()=>{const g=window.__game;g.paused=false;document.getElementById('ld').click();g.paused=true;const m=g.mis;
+  const o={mis:!!m,al:m&&m.al,s1:m&&m.o.s1,hash:!!g.stateHash()};window.__T.run(30);o.al2=m&&m.al;o.state=g.state;
+  localStorage.removeItem('pp_save');localStorage.removeItem('pp_auto');return o;}"""
+
+HLIDKA = """()=>{const g=window.__game,T=window.__T,m=g.mis,W=g.WOX,Z=g.WOZ;g.paused=true;
+  const hq=g.ents.find(e=>!e.dead&&e.team===0&&e.type==='hq'),own=g.ents.filter(e=>!e.dead&&e.team===0&&e.b).map(e=>e.type).sort();
+  const o={own:own,hqD:hq?Math.hypot(hq.x-(-480-W),hq.z-(-1250-Z)):-1,base:m.base,foe:g.ents.filter(e=>!e.dead&&(e.team===1||e.team===2)).length,
+    row:document.getElementById('buildRow').style.display};
+  const all=()=>g.ents.filter(e=>!e.dead&&e.team===0&&!e.b).map(e=>e.id);
+  g.issueCmd({c:'am',ids:all(),x:330-W,z:-830-Z});let k=0;
+  for(;k<30*260&&m.o.o2!==2&&g.state==='play';k+=30)T.run(30);
+  o.k1=k/30;o.o=Object.assign({},m.o);
+  // ranění nastoupí do transportéru a ten je odveze na základnu (posádka se počítá v oblasti s vozem)
+  const apc=g.ents.find(e=>!e.dead&&e.team===0&&e.type==='apc'),ran=T.key('ranen');o.ran=ran.map(e=>e.team);
+  g.issueCmd({c:'ld',ids:ran.map(e=>e.id),tid:apc.id});
+  for(k=0;k<30*60&&apc.cargo.length<ran.length&&g.state==='play';k+=30){T.run(30);if(k%(30*10)===0&&apc.cargo.length<ran.length){g.issueCmd({c:'mv',ids:[apc.id],x:apc.x,z:apc.z});g.issueCmd({c:'ld',ids:T.key('ranen').map(e=>e.id),tid:apc.id});}}
+  o.cargo=apc.cargo.map(c=>c.mk||'');o.kLd=k/30;
+  g.issueCmd({c:'mv',ids:[apc.id],x:-480-W+60,z:-1250-Z+40});
+  for(k=0;k<30*200&&m.o.o3!==2&&g.state==='play';k+=30){T.run(30);if(k%(30*20)===0)g.issueCmd({c:'mv',ids:[apc.id],x:-480-W+60,z:-1250-Z+40});}
+  o.o3=m.o.o3;o.state=g.state;o.inWorld=T.key('ranen').length;o.cargo2=apc.dead?-1:apc.cargo.length;o.mt=document.getElementById('mt').textContent;return o;}"""
+
+LIBUS = """()=>{const g=window.__game,T=window.__T,m=g.mis,v=T.key('velitel')[0];g.paused=true;
+  return {lock:Object.keys(m.lock).sort(),base:m.base,row:document.getElementById('buildRow').style.display,hero:!!v,
+    bd:g.execCmd(0,{c:'bd',t:'factory',x:v.x+60,z:v.z}),own:g.ents.filter(e=>!e.dead&&e.team===0).length,
+    foeB:g.ents.filter(e=>!e.dead&&e.team===1&&e.b).map(e=>e.type+':'+e.mk).sort(),neut:T.key('lib').length};}"""
+
+
+def new_features(ctx, ok):
+    pg = new_page(ctx)
+    pg.goto(BASE + TEST.replace(os.sep, '/'))
+    wait_js(pg, "window.__game&&window.__game.MISD", 180)
+    r = pg.evaluate(BAD_NEW)
+    pg.close()
+    print('misCheck (nové prvky):', len(r), r)
+    ok = check('misCheck: chyby v nových prvcích odhaleny (hero, hq, tod, pat, stealth, keep, charge, tgt, base, wait at; %d chyb)' % len(r), len(r) >= 12, ok)
+
+    # Noc v rokli: velitel sám, noc, hlídky, poplach, uložení stavu poplachu
+    pg = open_mission(ctx, 'rokle', q='high')
+    pg.evaluate(LIB)
+    pg.evaluate("()=>{window.__game.paused=true}")
+    mis_shot(pg, 'rokle')
+    r = pg.evaluate(ROKLE)
+    print('rokle:', r)
+    ok = check('rokle: jen velitel (klíč velitel), bez základny, noc (tod %.2f)' % (r['tod'] or 0), r['hero'] and r['team0'] == ['hero'] and r['base'] is False and r['tod'] >= .75, ok)
+    ok = check('rokle: hlídka p1 chodí po trase (move, bez poplachu) %s %s' % (r['moved'], r['ord']), min(r['moved']) > 40 and all(o in ('move:pat',) for o in r['ord']) and r['al0'] == 0 and r['s10'] == 1, ok)
+    ok = check('rokle: hlídka p1 prošla aspoň 2 různé body trasy (e.pt: %s)' % r['nPts'], len(r['nPts']) == 2 and min(r['nPts']) >= 2, ok)
+    ok = check('rokle: spatření → poplach, vedlejší úkol selhal, hláška, posily jdou na velitele', r['al'] == 1 and r['s1'] == 3 and 'alarm' in r['log']
+               and len(r['posily']) == 4 and all(o == 'amove' for o in r['posily']) and all(o == 'amove' for o in r['patAm']), ok)
+    r = pg.evaluate(ROKLE_LD)
+    print('rokle po načtení:', r)
+    ok = check('rokle: poplach se uloží a obnoví (al, s1)', r['mis'] and r['al'] == 1 and r['s1'] == 3 and r['al2'] == 1 and r['state'] == 'play', ok)
+    pg.close()
+
+    # Ztracená hlídka: malá základna na místě mise, léčení, záchrana transportérem
+    pg = open_mission(ctx, 'hlidka', q='high')
+    pg.evaluate(LIB)
+    pg.evaluate("()=>{window.__game.paused=true}")
+    mis_shot(pg, 'hlidka')
+    r = pg.evaluate(HLIDKA)
+    print('hlídka:', r)
+    ok = check('hlidka: malá základna (velitelství + kasárna) na místě mise, bez nepřítele, stavební lišta', r['own'] == ['barracks', 'hq'] and 0 <= r['hqD'] < 120 and r['base'] is True and r['foe'] == 0 and r['row'] != 'none', ok)
+    ok = check('hlidka: hlídka naverbována, zdravotník vyléčil raněné (o2)', len(r['ran']) >= 2 and all(t == 0 for t in r['ran']) and r['o'].get('o1') == 2 and r['o'].get('o2') == 2, ok)
+    ok = check('hlidka: ranění v transportéru (%s), vůz na základně = záchrana splněna, výhra' % r['cargo'], r['cargo'] == ['ranen'] * len(r['ran']) and r['inWorld'] == 0 and r['o3'] == 2
+               and r['state'] == 'over' and r['mt'] == 'Vítězství!', ok)
+    pg.close()
+
+    # Spojení na Libuši: omezený start, zamčená výroba
+    pg = open_mission(ctx, 'libus', q='high')
+    pg.evaluate(LIB)
+    pg.evaluate("()=>{window.__game.paused=true}")
+    mis_shot(pg, 'libus')
+    r = pg.evaluate(LIBUS)
+    print('libuš:', r)
+    ok = check('libus: start bez základny, továrna a vozidla zamčené, stavba odmítnuta', r['base'] is False and r['row'] == 'none' and r['bd'] is False
+               and all(t in r['lock'] for t in ('factory', 'tank', 'apc', 'radar')) and 'barracks' not in r['lock'] and 'soldier' not in r['lock'], ok)
+    ok = check('libus: nepřátelská předsunutá základna a spojenci k náboru', len(r['foeB']) == 3 and all(x.endswith(':predsun') for x in r['foeB']) and r['neut'] == 6, ok)
+    pg.close()
+    return ok
+
+
 def run():
     ok = True
     with sync_playwright() as p:
@@ -182,7 +298,9 @@ def run():
         print('mise v MISD:', list(META))
         ok = check('každá mise v MISD má solve', all(m['solve'] for m in META.values()), ok)
 
-        if not ONLY_SOLVE:
+        if NEW_ONLY:
+            ok = new_features(ctx, ok)
+        elif not ONLY_SOLVE:
             # 1–3: formát, nábor, zámky (rychlá bitva, výsek klasik)
             pg = new_page(ctx)
             pg.goto(BASE + TEST.replace(os.sep, '/'))
@@ -292,36 +410,46 @@ def run():
             p4.evaluate("localStorage.removeItem('pp_save');localStorage.removeItem('pp_auto')")
             p4.close()
 
-            # 5: determinismus dvou kadencí (virtuální hodiny, bot uvnitř ticku)
+            # 5: determinismus dvou kadencí (virtuální hodiny, bot uvnitř ticku): ukázková mise a mise s hlídkami (Noc v rokli)
             END = 30 * 200
             CHK = [30, 300, 900, 1800, 3000, 4500, END]
-            res = {}
-            for name, fps, q in (('A', 60, 'high'), ('B', 30, 'low')):
-                t0 = _time.time()
-                c2 = b.new_context(viewport={'width': 480, 'height': 300}, device_scale_factor=1)
-                pg = open_mission(c2, 'vysadek', clock=True, q=q)
-                pg.evaluate("""([chk,end])=>{const g=window.__game;window.__noRender();window.__D={cp:{},check:chk,end:end,fin:0,bot:window.__misBot(g.MISD[0])};window.__misHook(window.__D);}""", [CHK, END])
-                tk0 = pg.evaluate("()=>window.__game.tickNo")
-                while not pg.evaluate("([dt])=>{for(let i=0;i<600&&!window.__D.fin;i++)window.__pump(dt);return window.__D.fin}", [1000 / fps]):
-                    pass
-                res[name] = pg.evaluate("()=>({cp:window.__D.cp,log:window.__game.radioLog.slice(),o:window.__game.mis?Object.assign({},window.__game.mis.o):null})")
-                print('  běh %s (%d fps, %s): start tick %d, %.0f s reálně, konec %s, úkoly %s' % (name, fps, q, tk0, _time.time() - t0, res[name]['cp'].get('end'), res[name]['o']))
-                c2.close()
-            same = res['A']['cp'] == res['B']['cp']
-            for k in sorted(set(res['A']['cp']) | set(res['B']['cp']), key=str):
-                print('  tick %s: A %s  B %s' % (k, res['A']['cp'].get(k), res['B']['cp'].get(k)))
-            ok = check('determinismus mise: 60 fps high = 30 fps low (stateHash v %d kontrolních bodech)' % len(CHK), same and len(res['A']['cp']) >= 3, ok)
-            ok = check('determinismus mise: běh došel aspoň k náboru g1', 'g1' in res['A']['log'], ok)
+            for mid, need, need_txt in (('vysadek', 'g1', 'náboru g1'), ('rokle', 'start', 'první hlášce')):
+                res = {}
+                for name, fps, q in (('A', 60, 'high'), ('B', 30, 'low')):
+                    t0 = _time.time()
+                    c2 = b.new_context(viewport={'width': 480, 'height': 300}, device_scale_factor=1)
+                    pg = open_mission(c2, mid, clock=True, q=q)
+                    pg.evaluate("""([chk,end,id])=>{const g=window.__game;window.__noRender();window.__D={cp:{},check:chk,end:end,fin:0,bot:window.__misBot(g.MISD.find(m=>m.id===id))};window.__misHook(window.__D);}""", [CHK, END, mid])
+                    tk0 = pg.evaluate("()=>window.__game.tickNo")
+                    while not pg.evaluate("([dt])=>{for(let i=0;i<600&&!window.__D.fin;i++)window.__pump(dt);return window.__D.fin}", [1000 / fps]):
+                        pass
+                    res[name] = pg.evaluate("""()=>{const g=window.__game,m=g.mis;return {cp:window.__D.cp,log:g.radioLog.slice(),o:m?Object.assign({},m.o):null,
+                      pat:m&&m.d.pat?g.ents.filter(e=>!e.dead&&e.team===1&&e.order&&e.order.pat).length:0};}""")
+                    print('  %s běh %s (%d fps, %s): start tick %d, %.0f s reálně, konec %s, úkoly %s, hlídek na trase %d' % (mid, name, fps, q, tk0, _time.time() - t0, res[name]['cp'].get('end'), res[name]['o'], res[name]['pat']))
+                    c2.close()
+                same = res['A']['cp'] == res['B']['cp']
+                for k in sorted(set(res['A']['cp']) | set(res['B']['cp']), key=str):
+                    print('  tick %s: A %s  B %s' % (k, res['A']['cp'].get(k), res['B']['cp'].get(k)))
+                ok = check('determinismus mise %s: 60 fps high = 30 fps low (stateHash v %d kontrolních bodech)' % (mid, len(CHK)), same and len(res['A']['cp']) >= 3, ok)
+                ok = check('determinismus mise %s: běh došel aspoň k %s' % (mid, need_txt), need in res['A']['log'], ok)
+                if mid == 'rokle':
+                    ok = check('determinismus mise rokle: hlídky chodí po trase (%d)' % res['A']['pat'], res['A']['pat'] >= 4, ok)
+
+            # 7: nové prvky stavebnice (hlídky a poplach, nálož, velitel sám, noc, malá základna, záchrana transportérem, zámky) + snímky startu misí
+            ok = new_features(ctx, ok)
 
         # 6: dohratelnost (bot podle solve)
         mids = list(META)
-        for mid in (mids if ALL else mids[:1]):
+        for mid in ([] if NEW_ONLY else ONLY_MIS if ONLY_MIS else (mids if ALL else mids[:1])):
             t0 = _time.time()
             pg = open_mission(ctx, mid)
             r = solve_run(pg, mid, 25 * 60)
             print('dohratelnost %s: %s (%.0f s reálně)' % (mid, r, _time.time() - t0))
             ok = check('mise %s: bot ji dohraje (vítězství za %.0f s herního času)' % (mid, r['t']), r['state'] == 'over' and r['mt'] == 'Vítězství!'
                        and all(v == 2 for v in r['main']), ok)
+            if mid == 'libus':
+                ok = check('mise libus: po spojení naše základna s továrnou, továrna odemčená (%s, zámky %s)' % (r['own'], r['lock']),
+                           'hq' in r['own'] and 'factory' in r['own'] and 'factory' not in r['lock'] and 'tank' not in r['lock'] and 'radar' in r['lock'], ok)
             pg.close()
         b.close()
     ok = check('žádné chyby v konzoli', not errs, ok)

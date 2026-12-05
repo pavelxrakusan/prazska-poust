@@ -572,7 +572,7 @@ var MPP=(function(){var h=location.hash,m=/[#&]mp=([^&]*)/.exec(h);if(!m)return 
   return {code:ok?m[1]:'',bad:!ok,host:/[#&]host=1(?:&|$)/.test(h),tr:t?t[1]:'p2p',trx:!!t,rb:/[#&]rb=1(?:&|$)/.test(h),as:/[#&]as=1(?:&|$)/.test(h)};})();
 if(MPP&&!MPP.bad&&window.PPMATH)window.PPMATH.install();
 // verze bety a stav multiplayeru (logika v sekci „multiplayer 1v1“; tady kvůli pořadí inicializace, menu je čte už při startu)
-var BUILD='v11.7-beta.2',MPPROTO=1,MPTURN=3,MPDELAY=2,MPHASHN=30,MPMAXC=32,MPMAXCH=48000,MPPAUSES=3,MPPAUSEMS=60000,MPDROP=20000,MPLOBBY=60000;
+var BUILD='v11.7-beta.3',MPPROTO=1,MPTURN=3,MPDELAY=2,MPHASHN=30,MPMAXC=32,MPMAXCH=48000,MPPAUSES=3,MPPAUSEMS=60000,MPDROP=20000,MPLOBBY=60000;
 var MP={on:!!MPP,play:false,phase:'',code:MPP?MPP.code:'',host:!!(MPP&&MPP.host),tr:MPP?MPP.tr:'',net:null,peer:null,cand:null,cfg:null,
   lastRx:0,lastTx:0,lastHello:0,lastPing:0,ping:-1,path:'',info:'',menu:false,hidT:0,L:null,over:false,hostId:null,candT:0,helloT:{},txN:0,relaySim:false,nick:'',foe:'',ready:false,rmMine:false,rmTheirs:false,rmGone:false,rmT:0};
 // ---------- benchmark #bench ----------
@@ -5282,7 +5282,7 @@ function envFrame(rdt){   // vizuál oblohy, světel a prachu po snímku; mimo h
   }
   var k=WX.k;
   // den a noc
-  TOD=(0.30+time/DAYLEN)%1;
+  TOD=((MSTATE&&isNum(MSTATE.d.tod)?MSTATE.d.tod:0.30)+time/DAYLEN)%1;   // mise může začít v noci (d.tod), jen vizuál
   var el=Math.sin((TOD-.25)*6.2832),day=sstep(-.10,.22,el),dusk=Math.max(0,1-Math.abs(el)/.38);
   var e=Math.max(.15,Math.abs(el)*1.15),az=-.9+(TOD-.25)*2.2;
   SUNDIR.set(Math.cos(az)*Math.cos(e),Math.sin(e),Math.sin(az)*Math.cos(e)).normalize();
@@ -5453,15 +5453,17 @@ function applyMission(){
   }
 }
 // ---------- stavebnice misí (kampaň 2): data MISD, interpret misTick, rádio, nábor neutrálů, zamčené typy ----------
-// Mise = data: {id, n, act, win, hw, b (briefing html), nen, el, sec (vítězství sektory), worm (s do prvního červa, jinak žádný),
-//   start:{units:[[typ,tým,x,z,klíč,podílHP]], base:false = bez naší základny, foe:false = bez nepřátelské, cr, water, fuel, lock:['typ']},
+// Mise = data: {id, n, act, win, hw, b (briefing html), nen, el, sec (vítězství sektory), worm (s do prvního červa, jinak žádný), tod (denní doba na startu 0–1, např. .84 = noc; jen vizuál),
+//   start:{units:[[typ,tým,x,z,klíč,podílHP]], hero:[x,z] (velitel s klíčem 'velitel'), hq:[x,z,['typ',…]] (naše malá základna na daném místě), base:false = bez naší základny, foe:false = bez nepřátelské, cr, water, fuel, lock:['typ']},
 //   rec:[{id, r (m, výchozí 25), k (hláška), units:[[typ,x,z,klíč,podílHP]]}]  = neutrální skupiny k náboru (tým NEUT, přiblížením se přidají),
+//   pat:[{who, pts:[[x,z],…], r (m, výchozí 60)}] = hlídky: nepřátelské jednotky s klíčem who chodí dokola po trase; spatří-li jednotku týmu 0 blíž než r (nebo na ni střílí), vyhlásí poplach (MSTATE.al),
 //   obj:[{id, t, n (text), side, hid (skryté do akce obj), …}], trig:[{id, when:{t,…}, do:[akce]}], radio:{klíč:'text'}, solve:[…] (bot pro test)}.
 // Souřadnice jsou v souřadnicích celé mapy 8 × 8 km (jako SEEDS), přepočet na výsek přes WOX/WOZ.
-// Úkoly t: reach {x,z,r,who?,cnt?} | kill {who | x,z,r} | destroy {who | type} | hold {x,z,r,T} | escort {who,x,z,r} | rescue {who,x,z,r,cnt?} | heal {who,pct} | survive {T} | collect {res:'cr'|'water'|'fuel',amt}.
+// Úkoly t: reach {x,z,r,who?,cnt?} | kill {who | x,z,r} | destroy {who | type} | hold {x,z,r,T} | escort {who,x,z,r} | rescue {who,x,z,r,cnt?} | heal {who,pct,all?} | survive {T} | collect {res:'cr'|'water'|'fuel',amt}
+//   | charge {who,r,T} (nálož: jednotka týmu 0 do r m od cíle who T sekund → cíl vybuchne) | stealth {until} (bez poplachu do splnění úkolu until) | keep {who,cnt,until} (aspoň cnt jednotek who naživu do splnění until).
 //   who = klíč jednotky (e.mk) nebo skupiny náboru (e.mg); počítá se i posádka transportérů. Stav MSTATE.o[id]: 0 skryté, 1 aktivní, 2 splněné, 3 selhané.
-// Spouštěče when.t: objDone/objFail {id} | area {x,z,r,who?} | time {T} | unitDead {id} | own {s: jméno sektoru} | recruited {id} | trig {id} | all {w:[…]}; každý jen jednou (MSTATE.f).
-// Akce a: obj {id} | radio {k} | spawn {units} | recruit {ids} | unlock/lock {types} | base {x,z} | res {cr,water,fuel} | amove {who,x,z} | win | lose.
+// Spouštěče when.t: objDone/objFail {id} | area {x,z,r,who?} | time {T} | unitDead {id} | own {s: jméno sektoru} | recruited {id} | trig {id} | alarm | all {w:[…]}; každý jen jednou (MSTATE.f).
+// Akce a: obj {id} | radio {k} | spawn {units} | recruit {ids} | unlock/lock {types} | base {x,z,b:['typ',…]} | res {cr,water,fuel} | amove {who, x,z | tgt: klíč (poloha jednotky)} | win | lose.
 // Simulace: misTick v pevném kroku (simTick po update), jen deterministický stav; rádio jen zapíše do RADQ, hlášku a řeč dělá misUI po snímku.
 // Pozn.: stav mise je MSTATE (ne MIS: tak se jmenují rakety sila).
 var NEUT=3,MISX={},MISSEL=null,MSTATE=null,RADQ=[],RADLOG=[],MISKEYRE=/^[a-z0-9_]{1,24}$/i;
@@ -5498,7 +5500,94 @@ var MISD=[
    g3:'Obrněná hlídka se hlásí. Konečně posila.',o3:'Křižovatku na Radotínské drží jen pár jejich vojáků. Vyčistěte ji a držte.',
    vlna:'Pozor, od Lahovic se blíží jejich posila!',
    s1:'Raněný je z nejhoršího venku. Štáb posílá na zásobování 150 cukru.',win:'Křižovatka je naše. Tady vyroste nová základna.',lost:'Velitel padl. Stahujte se.'},
-  solve:[['amove','all',-2350,-2350],['wait','obj','o1'],['amove','all',-2440,-1960],['wait','obj','o2'],['amove','all',-2110,-1830],['wait','obj','o3'],['amove','all',-1960,-1610],['wait','end']]}
+  solve:[['amove','all',-2350,-2350],['wait','obj','o1'],['amove','all',-2440,-1960],['wait','obj','o2'],['amove','all',-2110,-1830],['wait','obj','o3'],['amove','all',-1960,-1610],['wait','end']]},
+ {id:'rokle',n:'Noc v rokli',act:1,win:'libus',nen:1,el:1,tod:.84,
+  b:'Noc nad Modřanskou roklí. Jdeš <b>sám, jen velitel</b>. Na konci rokle pod Písnicí mají <b>sklad paliva</b>, ze kterého tankují celou frontu. Rokli procházejí <b>hlídky</b>: když tě uvidí, vyhlásí poplach a přijdou posily. Dojdi ke skladu, polož nálož a ustup k <b>Borovému rybníku</b>.',
+  start:{base:false,foe:false,cr:0,water:150,fuel:150,hero:[20,-1890],
+   units:[['soldier',1,400,-1830,'p1'],['soldier',1,415,-1822,'p1'],
+    ['soldier',1,1000,-1700,'p2'],['soldier',1,1012,-1690,'p2'],
+    ['soldier',1,1400,-1700,'p3'],['soldier',1,1412,-1710,'p3'],
+    ['depot',1,1480,-1585,'sklad'],['depot',1,1508,-1560,'sklad']]},
+  pat:[{who:'p1',pts:[[330,-1840],[820,-1790],[1050,-1660],[820,-1790]],r:60},
+   {who:'p2',pts:[[700,-1700],[1150,-1650],[1300,-1560]],r:55},
+   {who:'p3',pts:[[1370,-1700],[1610,-1690],[1620,-1460],[1380,-1470]],r:50}],
+  obj:[
+   {id:'o1',t:'reach',n:'Proplíž se roklí ke skladu paliva',who:'velitel',x:1490,z:-1575,r:90},
+   {id:'s1',t:'stealth',n:'Vedlejší: nespusť poplach (hlídky vidí asi na 60 m)',until:'o2',side:1},
+   {id:'o2',t:'charge',n:'Polož nálož: zůstaň u skladu',who:'sklad',r:22,T:8,hid:1},
+   {id:'o3',t:'reach',n:'Ustup k Borovému rybníku, tam čeká vyzvednutí',who:'velitel',x:1150,z:-2300,r:50,hid:1}],
+  trig:[
+   {id:'t0',when:{t:'time',T:1},do:[{a:'radio',k:'start'}]},
+   {id:'t1',when:{t:'alarm'},do:[{a:'radio',k:'alarm'},{a:'spawn',units:[['soldier',1,1700,-1480,'posily'],['soldier',1,1715,-1470,'posily'],['soldier',1,1690,-1465,'posily'],['scout',1,1720,-1500,'posily']]},{a:'amove',who:'posily',tgt:'velitel'}]},
+   {id:'t2',when:{t:'objDone',id:'o1'},do:[{a:'obj',id:'o2'},{a:'radio',k:'o1'}]},
+   {id:'t3',when:{t:'objDone',id:'o2'},do:[{a:'obj',id:'o3'},{a:'radio',k:'o2'},{a:'spawn',units:[['soldier',1,1750,-1650,'honci'],['soldier',1,1765,-1640,'honci'],['soldier',1,1740,-1635,'honci']]},{a:'amove',who:'honci',tgt:'velitel'}]},
+   {id:'t4',when:{t:'objDone',id:'s1'},do:[{a:'radio',k:'s1'}]},
+   {id:'t5',when:{t:'objDone',id:'o3'},do:[{a:'radio',k:'win'},{a:'win'}]},
+   {id:'t6',when:{t:'unitDead',id:'velitel'},do:[{a:'radio',k:'lost'},{a:'lose'}]}],
+  radio:{start:'Štáb volá velitele. Rokle je tichá, ale jejich hlídky chodí dnem i nocí. Drž se při okraji, dno rokle hlídají.',
+   alarm:'Spatřili tě! Vyhlásili poplach, od Písnice jdou posily. Nezastavuj se.',
+   o1:'Jsi u skladu. Polož nálož a chvíli vydrž, rozbuška potřebuje čas.',
+   o2:'Sklad hoří! Teď rychle pryč, k Borovému rybníku. Za tebou se už někdo žene.',
+   s1:'Nikdo tě neviděl. Čistá práce.',
+   win:'Máme tě. Bez paliva se jejich tanky na pár dní zastaví.',lost:'Velitel se neozývá. Akce selhala.'},
+  solve:[['move','velitel',300,-1990],['wait','at','velitel',300,-1990,40],['move','velitel',900,-1985],['wait','at','velitel',900,-1985,40],['move','velitel',1260,-1810],['wait','at','velitel',1260,-1810,40],
+   ['move','velitel',1480,-1585],['wait','obj','o2'],['move','velitel',1150,-2300],['wait','end']]},
+ {id:'hlidka',n:'Ztracená hlídka',act:1,win:'klasik',nen:1,el:1,
+  b:'Naše hlídka uvízla u <b>Komořanského potoka</b> a má <b>raněné</b>. Z Modřan vyrazí malý oddíl se <b>zdravotníkem</b> a <b>transportérem</b>. Najdi hlídku, nech zdravotníka ošetřit raněné a <b>dopravte je zpátky na základnu</b>. Nepřítel o nich ví a pošle své vlny.',
+  start:{foe:false,cr:300,water:150,fuel:150,hq:[-480,-1250,['barracks']],
+   units:[['hero',0,-420,-1170],['soldier',0,-405,-1160],['soldier',0,-395,-1175],['soldier',0,-410,-1190],['rocket',0,-390,-1150],['medic',0,-430,-1150,'zdrav'],['apc',0,-450,-1170]]},
+  rec:[{id:'hl',k:'hl',r:30,units:[['soldier',330,-830],['soldier',345,-820],['soldier',320,-845,'ranen',.25],['rocket',340,-845,'ranen',.3],['soldier',352,-836,'ranen',.2]]}],
+  obj:[
+   {id:'o1',t:'reach',n:'Najdi hlídku u Komořanského potoka',who:'hl',x:330,z:-830,r:60},
+   {id:'o2',t:'heal',n:'Nech zdravotníka ošetřit raněné (všichni aspoň 80 % zdraví)',who:'ranen',pct:80,all:1,hid:1},
+   {id:'o3',t:'rescue',n:'Dopravte aspoň dva raněné na základnu (pěšky nebo v transportéru)',who:'ranen',x:-480,z:-1250,r:110,cnt:2,hid:1},
+   {id:'s1',t:'keep',n:'Vedlejší: z hlídky nesmí nikdo padnout',who:'hl',cnt:5,until:'o3',side:1,hid:1}],
+  trig:[
+   {id:'t0',when:{t:'time',T:1},do:[{a:'radio',k:'start'}]},
+   {id:'t1',when:{t:'objDone',id:'o1'},do:[{a:'obj',id:'o2'},{a:'obj',id:'s1'},{a:'radio',k:'o1'},
+     {a:'spawn',units:[['soldier',1,1450,-200,'vlna1'],['soldier',1,1465,-190,'vlna1'],['soldier',1,1440,-185,'vlna1'],['scout',1,1470,-220,'vlna1']]},{a:'amove',who:'vlna1',x:330,z:-830}]},
+   {id:'t2',when:{t:'objDone',id:'o2'},do:[{a:'obj',id:'o3'},{a:'radio',k:'o2'}]},
+   {id:'t3',when:{t:'time',T:200},do:[{a:'radio',k:'vlna2'},
+     {a:'spawn',units:[['soldier',1,900,-1500,'vlna2'],['soldier',1,915,-1490,'vlna2'],['soldier',1,890,-1485,'vlna2'],['soldier',1,905,-1515,'vlna2'],['rocket',1,920,-1505,'vlna2']]},{a:'amove',who:'vlna2',x:-480,z:-1250}]},
+   {id:'t4',when:{t:'objDone',id:'s1'},do:[{a:'radio',k:'s1'},{a:'res',cr:200}]},
+   {id:'t5',when:{t:'objDone',id:'o3'},do:[{a:'radio',k:'win'},{a:'win'}]},
+   {id:'t6',when:{t:'objFail',id:'o2'},do:[{a:'radio',k:'lost'},{a:'lose'}]},
+   {id:'t7',when:{t:'objFail',id:'o3'},do:[{a:'radio',k:'lost'},{a:'lose'}]}],
+  radio:{start:'Hlídka u Komořanského potoka hlásí raněné a docházející munici. Jsou pod Cholupickým vrchem. Vyrazte.',
+   hl:'Hlídka hlásí: konečně! Máme tři raněné, sami je neodneseme.',
+   o1:'Jste u nich. Zdravotník ať je ošetří. Pozor, od Cholupic se blíží jejich oddíl.',
+   o2:'Ranění jsou ošetření. Teď zpátky do Modřan. Transportér je uveze rychleji a v bezpečí.',
+   vlna2:'Od rokle jde další jejich oddíl. Míří na základnu!',
+   s1:'Celá hlídka je doma. Štáb posílá 200 cukru na posily.',win:'Ranění jsou na základně. Dobrá práce.',lost:'Ranění padli. Hlídku jsme nezachránili.'},
+  solve:[['amove','all',330,-830],['wait','obj','o1'],['wait','obj','o2'],['move','all',-480,-1250],['wait','end']]},
+ {id:'libus',n:'Spojení na Libuši',act:1,win:'libus',nen:1,el:1,
+  b:'Spojení s Libuší je přerušené a naše výroba stojí: máme jen <b>pěchotu</b>. Na Libuši drží pozice naši spojenci s tanky. <b>Probij se k nim</b> přes zátaras u Jalového Dvora. Až se spojíte, předají nám <b>základnu s továrnou</b> a pak společně <b>zničíme jejich předsunutou základnu u Kalibárny</b>.',
+  start:{base:false,foe:false,cr:0,water:150,fuel:150,hero:[1300,-2650],
+   lock:['factory','radar','repair','rturret','heliport','silo','scout','tank','htank','raider','arty','aav','mech','apc','heli','drone'],
+   units:[['soldier',0,1320,-2640],['soldier',0,1315,-2665],['soldier',0,1335,-2655],['rocket',0,1290,-2630],['rocket',0,1285,-2665],
+    ['soldier',1,2244,-2608,'zatas'],['soldier',1,2256,-2596,'zatas'],['soldier',1,2235,-2590,'zatas'],['rocket',1,2260,-2615,'zatas'],
+    ['barracks',1,2640,-1150,'predsun'],['power',1,2720,-1100,'predsun'],['depot',1,2600,-1080,'predsun'],
+    ['soldier',1,2650,-1250,'obrana'],['soldier',1,2665,-1240,'obrana'],['soldier',1,2640,-1262,'obrana'],['rocket',1,2672,-1258,'obrana'],['tank',1,2700,-1220,'obrana']]},
+  rec:[{id:'lib',k:'lib',r:30,units:[['tank',2848,-2153],['tank',2870,-2140],['soldier',2835,-2165],['soldier',2830,-2140],['soldier',2860,-2170],['medic',2845,-2128]]}],
+  obj:[
+   {id:'o1',t:'reach',n:'Probij se ke spojencům na Libuši',who:'lib',x:2848,z:-2153,r:70},
+   {id:'s1',t:'kill',n:'Vedlejší: rozbij zátaras u Jalového Dvora',who:'zatas',side:1},
+   {id:'o2',t:'destroy',n:'Znič nepřátelskou předsunutou základnu u Kalibárny',who:'predsun',hid:1}],
+  trig:[
+   {id:'t0',when:{t:'time',T:1},do:[{a:'radio',k:'start'}]},
+   {id:'t1',when:{t:'objDone',id:'o1'},do:[{a:'radio',k:'o1'},{a:'base',x:2950,z:-1950,b:['barracks','factory']},{a:'unlock',types:['factory','scout','tank','apc','mech','raider','aav']},{a:'res',cr:800},{a:'obj',id:'o2'}]},
+   {id:'t2',when:{t:'all',w:[{t:'trig',id:'t1'},{t:'time',T:300}]},do:[{a:'radio',k:'proti'},
+     {a:'spawn',units:[['soldier',1,2700,-1350,'proti'],['soldier',1,2715,-1340,'proti'],['soldier',1,2690,-1335,'proti'],['tank',1,2730,-1360,'proti']]},{a:'amove',who:'proti',x:2950,z:-1950}]},
+   {id:'t3',when:{t:'objDone',id:'s1'},do:[{a:'radio',k:'s1'}]},
+   {id:'t4',when:{t:'objDone',id:'o2'},do:[{a:'radio',k:'win'},{a:'win'}]},
+   {id:'t5',when:{t:'unitDead',id:'velitel'},do:[{a:'radio',k:'lost'},{a:'lose'}]}],
+  radio:{start:'Tady štáb. Spojení s Libuší mlčí a továrny bez něj nevyrobí ani šroub. Jděte na východ, u Jalového Dvora mají zátaras.',
+   s1:'Zátaras je pryč, cesta na Libuš je volná.',
+   lib:'Libuš hlásí: vidíme vás! Tanky jsou vaše, velte.',
+   o1:'Spojení obnoveno. Spojenci předávají základnu s kasárnami a továrnou, výroba vozidel jede. Štáb posílá 800 cukru.',
+   proti:'Od Kalibárny vyrazil protiútok, míří na základnu!',
+   win:'Předsunutá základna u Kalibárny padla. Libuš je zase naše.',lost:'Velitel padl. Stahujte se.'},
+  solve:[['amove','all',2244,-2608],['wait','obj','s1'],['amove','all',2848,-2153],['wait','obj','o1'],['amove','all',2660,-1170],['wait','end']]}
 ];
 function misDef(id){if(typeof id!=='string')return null;for(var i=0;i<MISD.length;i++)if(MISD[i].id===id)return MISD[i];return Object.prototype.hasOwnProperty.call(MISX,id)?MISX[id]:null;}
 function misWin(d){var w=WINS[d.win]||WINS.klasik,hw=d.hw===3000||d.nen===2?3000:2000,L=4000-hw;return [Math.max(-L,Math.min(L,w[1])),Math.max(-L,Math.min(L,w[2])),hw];}
@@ -5527,18 +5616,29 @@ function misSpawn(type,team,gx,gz,mk,mg,hpf){
   if(MSTATE){if(mk)MSTATE.k[mk]=1;if(mg)MSTATE.k[mg]=1;}
   return e;
 }
+// naše základna na místě mise: velitelství (x,z celé mapy) a budovy ze seznamu kolem něj (akce base, start.hq)
+function misBase(gx,gz,list){
+  if(!isNum(gx)||!isNum(gz))return;
+  var q=findFree(cl(misLX(gx),-HALF+60,HALF-60),cl(misLZ(gz),-HALF+60,HALF-60),30,200);spawn('hq',0,q[0],q[1]);BASEP[0]=[q[0],q[1]];
+  (Array.isArray(list)?list:[]).slice(0,8).forEach(function(t,k){
+    if(!Object.prototype.hasOwnProperty.call(DEF,t)||!DEF[t].b||t==='hq')return;
+    var a=k*2.2+.6,p=findFree(q[0]+Math.cos(a)*58,q[1]+Math.sin(a)*58,DEF[t].r+3,160);spawn(t,0,p[0],p[1]);});
+  if(MSTATE)MSTATE.base=true;refreshPanel();
+}
 // voláno z newGame po campApply: připraví mapu podle MISSEL.start
 function misApply(){
   MSTATE=null;RADQ.length=0;RADLOG.length=0;
   var d=MISSEL;if(!d){refreshPanel();return;}
-  var S=d.start||{},M=MSTATE={d:d,o:{},f:{},t:0,p:{},k:{},lock:{},rec:{},base:S.base!==false};
-  if(S.base===false)misClear(0);
+  var S=d.start||{},M=MSTATE={d:d,o:{},f:{},t:0,p:{},k:{},lock:{},rec:{},base:S.base!==false,al:0,ax:0,az:0};
+  if(S.base===false||S.hq)misClear(0);
   if(S.foe===false){misClear(1);misClear(2);}
   if(S.base===false||S.foe===false){SECTORS.forEach(function(Q){Q.owner=-1;Q.cap=0;Q.contest=0;Q.who=1;});paintOwn();}
   if(isNum(S.cr))credits[0]=S.cr;if(isNum(S.water))water[0]=S.water;if(isNum(S.fuel))fuel[0]=S.fuel;
   (S.lock||[]).forEach(function(t){if(Object.prototype.hasOwnProperty.call(DEF,t))M.lock[t]=1;});
   (d.obj||[]).forEach(function(o){M.o[o.id]=o.hid?0:1;});
   if(C2RUN&&CAMP2)camp2HeroApply();   // kampaň 2: velitel s úrovní, stromem a výbavou z postupu (před spawnem)
+  if(Array.isArray(S.hq))misBase(S.hq[0],S.hq[1],S.hq[2]);   // malá základna na místě mise (místo náhodné)
+  if(Array.isArray(S.hero))misSpawn('hero',0,S.hero[0],S.hero[1],'velitel');   // velitel sám (klíč 'velitel')
   (S.units||[]).forEach(function(u){misSpawn(u[0],u[1],u[2],u[3],misKeyOk(u[4]),undefined,u[5]);});
   (d.rec||[]).forEach(function(g){M.rec[g.id]=0;(g.units||[]).forEach(function(u){misSpawn(u[0],NEUT,u[1],u[2],misKeyOk(u[3]),g.id,u[4]);});});
   SECOFF=!d.sec;holdT=[0,0,0];nextWorm=isNum(d.worm)?d.worm:1e9;
@@ -5551,7 +5651,7 @@ function misApply(){
 }
 function misNoBase(){return !!MSTATE&&!MSTATE.base;}   // mise bez základny (do akce base): stavební lišta se nenabízí
 // kontrola dat mise: každý odkaz (who, id, k, rec, obj, typy jednotek, kroky solve) existuje; vrací seznam chyb (prázdný = v pořádku)
-var MISOT={reach:1,kill:1,destroy:1,hold:1,escort:1,rescue:1,heal:1,survive:1,collect:1},MISWT={objDone:1,objFail:1,area:1,time:1,unitDead:1,own:1,recruited:1,trig:1,all:1},MISAT={obj:1,radio:1,spawn:1,recruit:1,unlock:1,lock:1,base:1,res:1,amove:1,win:1,lose:1};
+var MISOT={reach:1,kill:1,destroy:1,hold:1,escort:1,rescue:1,heal:1,survive:1,collect:1,charge:1,stealth:1,keep:1},MISWT={objDone:1,objFail:1,area:1,time:1,unitDead:1,own:1,recruited:1,trig:1,alarm:1,all:1},MISAT={obj:1,radio:1,spawn:1,recruit:1,unlock:1,lock:1,base:1,res:1,amove:1,win:1,lose:1};
 function misCheck(d){
   var E=[],has=Object.prototype.hasOwnProperty;
   if(!d||typeof d!=='object')return ['mise není objekt'];
@@ -5560,12 +5660,24 @@ function misCheck(d){
   function unit(u,where,neu){if(!Array.isArray(u)||!has.call(DEF,u[0])){E.push(where+': neznámý typ '+(u&&u[0]));return;}var k=neu?u[3]:u[4];if(k!==undefined){if(!misKeyOk(k))E.push(where+': špatný klíč '+k);else keys[k]=1;}}
   var S=d.start||{};(S.units||[]).forEach(function(u){unit(u,'start');});
   (S.lock||[]).forEach(function(t){if(!has.call(DEF,t))E.push('start.lock: neznámý typ '+t);});
+  function pt(p){return Array.isArray(p)&&isNum(p[0])&&isNum(p[1]);}
+  function blds(l,where){if(l!==undefined&&!Array.isArray(l)){E.push(where+': seznam budov není pole');return;}(l||[]).forEach(function(t){if(!has.call(DEF,t)||!DEF[t].b||t==='hq')E.push(where+': neznámá budova '+t);});}
+  if(S.hero!==undefined){if(!pt(S.hero))E.push('start.hero: čekám [x,z]');keys.velitel=1;}
+  if(S.hq!==undefined){if(!Array.isArray(S.hq)||!pt(S.hq))E.push('start.hq: čekám [x,z,[budovy]]');else blds(S.hq[2],'start.hq');}
+  if(d.tod!==undefined&&!(isNum(d.tod)&&d.tod>=0&&d.tod<1))E.push('tod: čekám číslo 0–1');
   (d.rec||[]).forEach(function(g){if(!misKeyOk(g.id))E.push('rec: špatné id '+g.id);rec[g.id]=1;keys[g.id]=1;if(g.k!==undefined&&!has.call(rad,g.k))E.push('rec '+g.id+': chybí hláška '+g.k);(g.units||[]).forEach(function(u){unit(u,'rec '+g.id,true);});});
   (d.trig||[]).forEach(function(t){(t.do||[]).forEach(function(a){if(a&&a.a==='spawn')(a.units||[]).forEach(function(u){unit(u,'trig '+t.id+' spawn');});});});
   (d.obj||[]).forEach(function(o){if(has.call(obj,o.id))E.push('obj: duplicitní '+o.id);obj[o.id]=1;});
   (d.trig||[]).forEach(function(t){if(has.call(trg,t.id))E.push('trig: duplicitní '+t.id);trg[t.id]=1;});
   if(!(d.obj||[]).some(function(o){return !o.side;}))E.push('žádný hlavní úkol');
-  (d.obj||[]).forEach(function(o){if(!MISOT[o.t])E.push('obj '+o.id+': neznámý typ '+o.t);if(o.who!==undefined&&!keys[o.who])E.push('obj '+o.id+': neznámé who '+o.who);});
+  (d.obj||[]).forEach(function(o){if(!MISOT[o.t])E.push('obj '+o.id+': neznámý typ '+o.t);if(o.who!==undefined&&!keys[o.who])E.push('obj '+o.id+': neznámé who '+o.who);
+    if((o.t==='charge'||o.t==='keep')&&o.who===undefined)E.push('obj '+o.id+': chybí who');
+    if((o.t==='stealth'||o.t==='keep')&&!obj[o.until])E.push('obj '+o.id+': neznámý úkol until '+o.until);
+    if(o.t==='keep'&&!(o.cnt>0))E.push('obj '+o.id+': chybí cnt');});
+  if(d.pat!==undefined&&!Array.isArray(d.pat))E.push('pat: není pole');
+  (Array.isArray(d.pat)?d.pat:[]).forEach(function(p,i){if(!p||!keys[p.who])E.push('pat '+i+': neznámé who '+(p&&p.who));
+    if(!p||!Array.isArray(p.pts)||p.pts.length<2||!p.pts.every(pt))E.push('pat '+i+': trasa potřebuje aspoň 2 body [x,z]');
+    if(p&&p.r!==undefined&&!(p.r>0))E.push('pat '+i+': špatné r');});
   function when(w,id){if(!w||!MISWT[w.t]){E.push('trig '+id+': neznámá podmínka '+(w&&w.t));return;}
     if((w.t==='objDone'||w.t==='objFail')&&!obj[w.id])E.push('trig '+id+': neznámý úkol '+w.id);
     if(w.t==='recruited'&&!rec[w.id])E.push('trig '+id+': neznámá skupina '+w.id);
@@ -5579,18 +5691,21 @@ function misCheck(d){
     if(a.a==='radio'&&!has.call(rad,a.k))E.push('trig '+t.id+': chybí hláška '+a.k);
     if(a.a==='recruit')(a.ids||[]).forEach(function(g){if(!rec[g])E.push('trig '+t.id+': neznámá skupina '+g);});
     if((a.a==='unlock'||a.a==='lock'))(a.types||[]).forEach(function(q){if(!has.call(DEF,q))E.push('trig '+t.id+': neznámý typ '+q);});
-    if(a.a==='amove'&&!keys[a.who])E.push('trig '+t.id+': neznámé who '+a.who);});});
+    if(a.a==='amove'&&!keys[a.who])E.push('trig '+t.id+': neznámé who '+a.who);
+    if(a.a==='amove'&&a.tgt!==undefined&&!keys[a.tgt])E.push('trig '+t.id+': neznámý cíl tgt '+a.tgt);
+    if(a.a==='base'){if(!isNum(a.x)||!isNum(a.z))E.push('trig '+t.id+' base: chybí x,z');blds(a.b,'trig '+t.id+' base');}});});
   (d.solve||[]).forEach(function(st,i){if(!Array.isArray(st))return;
     if((st[0]==='move'||st[0]==='amove')&&st[1]!=='all'&&!keys[st[1]])E.push('solve '+i+': neznámé who '+st[1]);
+    if(st[0]==='wait'&&st[1]==='at'&&st[2]!=='all'&&!keys[st[2]])E.push('solve '+i+': neznámé who '+st[2]);
     if(st[0]==='wait'&&st[1]==='obj'&&!obj[st[2]])E.push('solve '+i+': neznámý úkol '+st[2]);
     if(st[0]==='wait'&&st[1]==='rec'&&!rec[st[2]])E.push('solve '+i+': neznámá skupina '+st[2]);});
   return E;
 }
 // počty jednotek s klíčem k (mk nebo skupina mg, i posádka transportérů): MC.all živé, MC.own týmu 0, MC.inA týmu 0 v kruhu (x,z,r), MC.hp nejvyšší podíl HP u týmu 0
-var MC={all:0,own:0,inA:0,hp:0};
-function misC1(t,ex,ez,hp,mh,x,z,r){MC.all++;if(t!==0)return;MC.own++;if(r>0&&Math.hypot(ex-x,ez-z)<=r)MC.inA++;var f=mh>0?hp/mh:0;if(f>MC.hp)MC.hp=f;}
+var MC={all:0,own:0,inA:0,hp:0,lo:1};   // lo = nejnižší podíl HP u týmu 0
+function misC1(t,ex,ez,hp,mh,x,z,r){MC.all++;if(t!==0)return;MC.own++;if(r>0&&Math.hypot(ex-x,ez-z)<=r)MC.inA++;var f=mh>0?hp/mh:0;if(f>MC.hp)MC.hp=f;if(f<MC.lo)MC.lo=f;}
 function misCount(k,x,z,r){
-  MC.all=0;MC.own=0;MC.inA=0;MC.hp=0;
+  MC.all=0;MC.own=0;MC.inA=0;MC.hp=0;MC.lo=1;
   for(var i=0;i<ents.length;i++){var e=ents[i];if(e.dead)continue;
     if(e.mk===k||e.mg===k)misC1(e.team,e.x,e.z,e.hp,e.maxhp,x,z,r);
     if(e.cargo)for(var j=0;j<e.cargo.length;j++){var c=e.cargo[j];if(c.mk===k||c.mg===k)misC1(e.team,e.x,e.z,c.h,c.mh,x,z,r);}}
@@ -5612,11 +5727,52 @@ function misObj(o,dt){   // nový stav aktivního úkolu (1 = trvá, 2 = splněn
     if(mine&&!foe)M.p[o.id]=(M.p[o.id]||0)+dt;else if(foe&&!mine)M.p[o.id]=Math.max(0,(M.p[o.id]||0)-dt);
     return M.p[o.id]>=(o.T||30)?2:1;
   case 'escort':case 'rescue':c=misCount(o.who,x,z,r);if(c.inA>=(o.cnt||1))return 2;return M.k[o.who]&&c.all<(o.cnt||1)?3:1;
-  case 'heal':c=misCount(o.who,0,0,0);if(!c.all)return M.k[o.who]?3:1;return c.own&&c.hp*100>=(o.pct||90)?2:1;
+  case 'heal':c=misCount(o.who,0,0,0);if(!c.all)return M.k[o.who]?3:1;if(o.all)return c.own===c.all&&c.lo*100>=(o.pct||90)?2:1;return c.own&&c.hp*100>=(o.pct||90)?2:1;
+  case 'charge':return misCharge(o,dt);
+  case 'stealth':return M.o[o.until]===2?2:(M.al?3:1);   // splnění má přednost (poplach po náloži úkol neshodí)
+  case 'keep':c=misCount(o.who,0,0,0);if(M.k[o.who]&&c.all<o.cnt)return 3;return M.o[o.until]===2?2:1;
   case 'survive':M.p[o.id]=(M.p[o.id]||0)+dt;return M.p[o.id]>=(o.T||60)?2:1;
   case 'collect':var v=o.res==='water'?water[0]:(o.res==='fuel'?fuel[0]:credits[0]);return v>=(o.amt||0)?2:1;
   }
   return 1;
+}
+// nálož: jednotka týmu 0 (ne budova) do r m od okraje cíle who přidává čas; po T s všechny cíle s klíčem vybuchnou. Cíl zničený jinak = splněno.
+function misCharge(o,dt){
+  var M=MSTATE,r=o.r||20,any=false,near=false,i,j;
+  for(i=0;i<ents.length;i++){var e=ents[i];if(e.dead||e.team===0||(e.mk!==o.who&&e.mg!==o.who))continue;any=true;
+    if(near)continue;
+    for(j=0;j<ents.length;j++){var u=ents[j];if(u.dead||u.team!==0||u.b)continue;var rr=r+(e.r||0);if(Math.abs(u.x-e.x)<=rr&&Math.abs(u.z-e.z)<=rr&&Math.hypot(u.x-e.x,u.z-e.z)<=rr){near=true;break;}}}
+  if(!any)return M.k[o.who]?2:1;
+  if(near)M.p[o.id]=(M.p[o.id]||0)+dt;
+  if((M.p[o.id]||0)<(o.T||10))return 1;
+  for(i=0;i<ents.length;i++){var t=ents[i];if(!t.dead&&t.team!==0&&(t.mk===o.who||t.mg===o.who))kill(t);}
+  return 2;
+}
+// hlídky (d.pat): chůze dokola po trase (move, bez střelby), poplach při spatření jednotky týmu 0 (vzdálenost r) nebo když na ni hlídka střílí.
+// Po poplachu jdou hlídky na místo spatření (amove) a pak pokračují v trase s amove (bojují). Jen stav simulace, žádný výhled ME.
+function misPatrol(){
+  var M=MSTATE,P=M.d.pat,g,i,j,e,u;if(!Array.isArray(P))return;
+  for(g=0;g<P.length;g++){var p=P[g],pts=p.pts,n=pts.length,r=p.r||60;
+    for(i=0;i<ents.length;i++){e=ents[i];if(e.dead||e.b||e.team===0||e.team===NEUT||(e.mk!==p.who&&e.mg!==p.who))continue;
+      if(!M.al){var sp=null;
+        if(e.target&&!e.target.dead&&e.target.team===0)sp=e.target;
+        else for(j=0;j<ents.length;j++){u=ents[j];if(u.dead||u.team!==0||u.b)continue;if(Math.abs(u.x-e.x)<=r&&Math.abs(u.z-e.z)<=r&&Math.hypot(u.x-e.x,u.z-e.z)<=r){sp=u;break;}}
+        if(sp){misAlarm(sp.x,sp.z);continue;}}
+      if(e.target&&!e.target.dead)continue;   // bojuje
+      var o=e.order,k=e.pt;
+      if(k===undefined||k>=n){var bd=1e18;k=0;for(j=0;j<n;j++){var dd=Math.hypot(misLX(pts[j][0])-e.x,misLZ(pts[j][1])-e.z);if(dd<bd){bd=dd;k=j;}}}
+      var tx=misLX(pts[k][0]),tz=misLZ(pts[k][1]);
+      var arr=e.pt!==undefined&&(o?(o.pat&&Math.hypot(tx-e.x,tz-e.z)<8):true);   // bod dosažen, nebo rozkaz skončil (followPath u cíle, konec amove po poplachu) → další bod trasy
+      if(arr){k=(k+1)%n;tx=misLX(pts[k][0]);tz=misLZ(pts[k][1]);o=null;}
+      e.pt=k;
+      if(!o||(o.pat&&(o.type==='amove')!==!!M.al)){e.order={type:M.al?'amove':'move',x:tx,z:tz,pat:1};e.path=null;e.goal=null;}
+    }
+  }
+}
+function misAlarm(x,z){   // poplach: hlídky jdou na místo spatření
+  var M=MSTATE,P=M.d.pat||[];M.al=1;M.ax=x;M.az=z;
+  for(var i=0;i<ents.length;i++){var e=ents[i];if(e.dead||e.b||e.team===0||e.team===NEUT)continue;
+    for(var g=0;g<P.length;g++)if(e.mk===P[g].who||e.mg===P[g].who){e.order={type:'amove',x:x,z:z};e.path=null;e.goal=null;break;}}
 }
 function misWhen(w){
   var M=MSTATE;if(!w)return false;
@@ -5629,6 +5785,7 @@ function misWhen(w){
   case 'own':for(var i=0;i<SECTORS.length;i++)if(SECTORS[i].name===w.s)return SECTORS[i].owner===0;return false;
   case 'recruited':return M.rec[w.id]===1;
   case 'trig':return M.f[w.id]===1;
+  case 'alarm':return M.al===1;
   case 'all':if(!Array.isArray(w.w))return false;for(var k=0;k<w.w.length;k++)if(!misWhen(w.w[k]))return false;return true;
   }
   return false;
@@ -5666,9 +5823,11 @@ function misDo(list){
     case 'recruit':(a.ids||[]).forEach(misRecruit);break;
     case 'unlock':(a.types||[]).forEach(function(t){delete M.lock[t];});break;
     case 'lock':(a.types||[]).forEach(function(t){if(Object.prototype.hasOwnProperty.call(DEF,t))M.lock[t]=1;});break;
-    case 'base':var q=findFree(misLX(a.x||0),misLZ(a.z||0),30,200);spawn('hq',0,q[0],q[1]);BASEP[0]=[q[0],q[1]];M.base=true;refreshPanel();break;
+    case 'base':misBase(a.x||0,a.z||0,a.b);break;
     case 'res':if(isNum(a.cr))credits[0]+=a.cr;if(isNum(a.water))water[0]+=a.water;if(isNum(a.fuel))fuel[0]+=a.fuel;break;
-    case 'amove':for(var j=0;j<ents.length;j++){var u=ents[j];if(!u.dead&&!u.b&&(u.mk===a.who||u.mg===a.who)&&u.team!==NEUT){u.order={type:'amove',x:misLX(a.x||0),z:misLZ(a.z||0)};u.path=null;u.goal=null;}}break;
+    case 'amove':var ax=misLX(a.x||0),az=misLZ(a.z||0),j,u;
+      if(a.tgt!==undefined){var tg=null;for(j=0;j<ents.length&&!tg;j++){u=ents[j];if(!u.dead&&(u.mk===a.tgt||u.mg===a.tgt))tg=u;}if(!tg)break;ax=tg.x;az=tg.z;}   // cíl = poloha jednotky s klíčem tgt
+      for(j=0;j<ents.length;j++){u=ents[j];if(!u.dead&&!u.b&&(u.mk===a.who||u.mg===a.who)&&u.team!==NEUT){u.order={type:'amove',x:ax,z:az};u.path=null;u.goal=null;}}break;
     case 'win':endGame(true,'mission');return;
     case 'lose':endGame(false,'mission');return;
     }
@@ -5680,6 +5839,7 @@ function misTick(dt){
   M.t+=dt;
   var R=d.rec||[];
   for(i=0;i<R.length;i++)if(M.rec[R[i].id]===0&&misNear(R[i].id,R[i].r||25))misRecruit(R[i].id);
+  if(d.pat)misPatrol();
   var O=d.obj||[];
   for(i=0;i<O.length;i++){o=O[i];if(M.o[o.id]!==1)continue;st=misObj(o,dt);if(st!==1)M.o[o.id]=st;}
   var T=d.trig||[];
@@ -5694,10 +5854,11 @@ function misHash(h){
   (d.trig||[]).forEach(function(g){h=hsW(h,M.f[g.id]?1:0);});
   (d.rec||[]).forEach(function(g){h=hsW(h,M.rec[g.id]|0);});
   for(i in M.lock)h=hsS(h,i);
+  h=hsW(h,M.al|0);
   return h;
 }
 // uložení: volitelné pole mis (ostrá verze ho ignoruje); nu = neutrální jednotky (tým 3 ostrá verze nezná)
-function misSave(nu){var M=MSTATE;return {id:M.d.id,o:M.o,f:M.f,t:M.t,p:M.p,k:M.k,lock:Object.keys(M.lock),rec:M.rec,base:M.base,nu:nu};}
+function misSave(nu){var M=MSTATE;return {id:M.d.id,o:M.o,f:M.f,t:M.t,p:M.p,k:M.k,lock:Object.keys(M.lock),rec:M.rec,base:M.base,al:M.al,ax:+M.ax.toFixed(1),az:+M.az.toFixed(1),nu:nu};}
 function misFromSave(m){return m&&typeof m==='object'&&typeof m.id==='string'?misDef(m.id):null;}
 function misRestore(m){
   var M=MSTATE;if(!M||!m||typeof m!=='object')return;
@@ -5709,6 +5870,7 @@ function misRestore(m){
   (d.rec||[]).forEach(function(g){M.rec[g.id]=rc[g.id]===1?1:0;});
   M.lock={};if(Array.isArray(m.lock))m.lock.forEach(function(t){if(typeof t==='string'&&Object.prototype.hasOwnProperty.call(DEF,t))M.lock[t]=1;});
   M.base=m.base!==false;
+  M.al=m.al===1?1:0;M.ax=isNum(m.ax)?m.ax:0;M.az=isNum(m.az)?m.az:0;
   if(Array.isArray(m.nu))m.nu.slice(0,200).forEach(function(s){
     if(!s||typeof s!=='object'||Array.isArray(s)||typeof s.t!=='string'||!Object.prototype.hasOwnProperty.call(DEF,s.t)||DEF[s.t].b||s.t==='hero'||!isNum(s.x)||!isNum(s.z)||Math.abs(s.x)>HALF||Math.abs(s.z)>HALF)return;
     var g=misKeyOk(s.mg);if(!g||M.rec[g]===1)return;
@@ -5718,7 +5880,7 @@ function misRestore(m){
 }
 // ---- UI mise (po snímku, mimo simulaci): panel úkolů #obj, rádio z RADQ (hláška + řeč / vysílačka) ----
 var MUIK='',MUIO={},MUID=null;
-function misObjTxt(o){var M=MSTATE,s=o.n||o.id;if((o.t==='hold'||o.t==='survive')&&M.o[o.id]===1&&M.p[o.id]>0)s+=' ('+Math.floor(M.p[o.id])+' / '+(o.T||(o.t==='hold'?30:60))+' s)';return s;}
+function misObjTxt(o){var M=MSTATE,s=o.n||o.id;if((o.t==='hold'||o.t==='survive'||o.t==='charge')&&M.o[o.id]===1&&M.p[o.id]>0)s+=' ('+Math.floor(M.p[o.id])+' / '+(o.T||(o.t==='hold'?30:(o.t==='charge'?10:60)))+' s)';return s;}
 function misResHTML(){var M=MSTATE;if(!M)return '';var h='<ul class="mres">';(M.d.obj||[]).forEach(function(o){var v=M.o[o.id];if(!v)return;h+='<li>'+(v===2?'✔ ':(v===3?'✖ ':'… '))+esc(o.n||o.id)+'</li>';});return h+'</ul>';}
 function misSpeak(s){
   AU.duckT=performance.now()+2600;var v=voiceOn&&window.speechSynthesis?czVoice():null;
@@ -5731,7 +5893,7 @@ function misUI(){
   if(MUID!==M){MUID=M;MUIK='';MUIO={};(M.d.obj||[]).forEach(function(o){MUIO[o.id]=M.o[o.id];});}
   while(RADQ.length){var q=RADQ.shift(),tx=M.d.radio&&M.d.radio[q.k];if(typeof tx==='string'&&state!=='menu'){msg('📻 '+tx,7000);misSpeak(tx);}}
   var h='<div class="mt">'+esc(M.d.n)+'</div>',key='';
-  (M.d.obj||[]).forEach(function(o){var v=M.o[o.id];key+=v+(o.t==='hold'||o.t==='survive'?Math.floor(M.p[o.id]||0):'')+',';
+  (M.d.obj||[]).forEach(function(o){var v=M.o[o.id];key+=v+(o.t==='hold'||o.t==='survive'||o.t==='charge'?Math.floor(M.p[o.id]||0):'')+',';
     if(v!==MUIO[o.id]){if(v===2&&state==='play')auChime('ready');MUIO[o.id]=v;}
     if(!v)return;h+='<div class="mo'+(o.side?' sd':'')+(v===2?' ok':(v===3?' ko':''))+'">'+(v===2?'✔ ':(v===3?'✖ ':'▸ '))+esc(misObjTxt(o))+'</div>';});
   if(key!==MUIK){MUIK=key;el.innerHTML=h;}
@@ -7748,7 +7910,7 @@ function heroClean(q){
 // CAMP je pro ně jen pohled na CAMP2 (campSync), campSave zapisuje zpět do CAMP2 a pp_camp2. Mise ze stavebnice (MISD) se spouští přes misLoad(d,true) (C2RUN).
 // Cloud: progress.data = klasická kampaň (jak ji zná ostrá verze) + volitelné pole c2. Ostrá verze při uložení c2 zahodí → beta při sbPull bez c2 nechá lokální a nahraje ho znovu.
 var CAMPCONV=['c0','c1','c2','c3','c4','c5'];
-var CAMP2ACTS=[{n:'Dějství I – Jižní fronta',ids:['vysadek','c0','c1','c2','c3','c4','c5']}];
+var CAMP2ACTS=[{n:'Dějství I – Jižní fronta',ids:['vysadek','rokle','c0','hlidka','c1','libus','c2','c3','c4','c5']}];
 var CAMP2=null,CAMP1=null,C2RUN=false,SBC2X=null;   // SBC2X: c2 z cloudu ve formátu v>2 (beta ho jen vrací beze změny)
 function camp2Ids(){var o=[];CAMP2ACTS.forEach(function(A){o.push.apply(o,A.ids);});return o;}
 function camp2Classic(id){return CAMPCONV.indexOf(id);}   // index v CAMPD, nebo -1 (mise ze stavebnice)
@@ -7832,7 +7994,7 @@ function campSave(sync){   // dnešní mise (c0…c5) zapisují do kampaně 2, p
 }
 function camp2St(id){   // done | open (dostupná) | lock; dostupná = první v dějství (po dokončení předchozího dějství) nebo hotová předchozí
   if(!CAMP2)return 'lock';if(CAMP2.done.indexOf(id)>=0)return 'done';
-  var ci=camp2Classic(id);   // převedený postup (nějaká c* hotová): klasické mise podle starého pravidla, Výsadek souběžně
+  var ci=camp2Classic(id);   // převedený postup (nějaká c* hotová): klasické mise podle starého pravidla, nové mise (Výsadek, Noc v rokli, …) souběžně podle pořadí dějství
   if(ci>=0&&CAMP2.done.some(function(q){return camp2Classic(q)>=0;}))return ci===0||CAMP2.done.indexOf(CAMPCONV[ci-1])>=0?'open':'lock';
   for(var a=0;a<CAMP2ACTS.length;a++){var L=CAMP2ACTS[a].ids,k=L.indexOf(id);if(k<0)continue;
     if(k>0)return CAMP2.done.indexOf(L[k-1])>=0?'open':'lock';

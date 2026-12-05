@@ -376,8 +376,8 @@ def run():
         # kampaň (čistý stav)
         pg.goto(url)   # pg je po benchi na about:blank, pp_camp smazán ještě na stránce benche
         wait_js(pg, "document.getElementById('go').disabled===false", 180)
-        if BETA:   # kampaň 2: klasická mise 1 (c0) je dostupná po Výsadku u Chuchle
-            pg.evaluate("()=>{localStorage.setItem('pp_camp2',JSON.stringify({v:2,fac:'pra',done:['vysadek'],choice:{},squad:[],hero:{lvl:1,xp:0,pts:1,tree:[],gear:[0,0,0],kills:0},t:1}));window.__game.camp2Load();}")
+        if BETA:   # kampaň 2: klasická mise 1 (c0) je dostupná po Výsadku u Chuchle a Noci v rokli
+            pg.evaluate("()=>{localStorage.setItem('pp_camp2',JSON.stringify({v:2,fac:'pra',done:['vysadek','rokle'],choice:{},squad:[],hero:{lvl:1,xp:0,pts:1,tree:[],gear:[0,0,0],kills:0},t:1}));window.__game.camp2Load();}")
             click(pg, '#mnav [data-tab=camp]'); click(pg, '[data-c2="c0"]')   # mise může přenačíst stránku s jiným výsekem mapy
         else:
             click(pg, '#mnav [data-tab=camp]'); click(pg, '[data-cn="pra"]'); pg.wait_for_timeout(300)
