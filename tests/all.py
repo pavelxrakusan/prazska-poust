@@ -3,52 +3,112 @@
     docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/all.py            # plná sada
     docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/all.py --fast     # lint + rychlý smoke (~2 min)
 
+Volby: -j N (výchozí 3) = nezávislé kroky souběžně, kroky měřící výkon/časování (smoke, env, mp) vždy samostatně až po nich;
+-j 1 = sekvenčně jako dřív; --dry = jen vypíše skupiny a pořadí.
+
 Stránky: index.html a beta/index.html (pokud existuje). Pořadí: lint (sekundy) → smoke.
 Hlídač hranic (tests/test_guard.py) se spouští na Macu: python3 tests/test_guard.py
 """
 import os, subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FAST = '--fast' in sys.argv
+DRY = '--dry' in sys.argv
+if '-h' in sys.argv or '--help' in sys.argv:
+    print(__doc__)
+    sys.exit(0)
+JOBS = int(sys.argv[sys.argv.index('-j') + 1]) if '-j' in sys.argv else 3
 PAGES = ['index.html'] + (['beta/index.html'] if os.path.exists(os.path.join(ROOT, 'beta', 'index.html')) else [])
 if '--page' in sys.argv:
     PAGES = [sys.argv[sys.argv.index('--page') + 1]]
 
 
-def step(name, cmd):
+def run_step(name, cmd):
+    """Spustí krok a vrátí (name, ok, sekundy, řádky výstupu); nic netiskne."""
     t = time.time()
     r = subprocess.run([sys.executable, '-u'] + cmd, cwd=ROOT, capture_output=True, text=True)
-    out = (r.stdout + r.stderr).strip().split('\n')
-    status = 'OK' if r.returncode == 0 else 'SELHALO'
-    print('%-34s %-8s %5.0f s' % (name, status, time.time() - t))
-    if r.returncode != 0:
+    return name, r.returncode == 0, time.time() - t, (r.stdout + r.stderr).strip().split('\n')
+
+
+def report(res):
+    name, ok, sec, out = res
+    print('%-34s %-8s %5.0f s' % (name, 'OK' if ok else 'SELHALO', sec))
+    if not ok:
         for line in out[-25:]:
             print('    ' + line)
     else:
         for line in out:
             if line.startswith(('výkon:', 'lint ')):
                 print('    ' + line)
-    return r.returncode == 0
+    sys.stdout.flush()
+    return ok
+
+
+def plan():
+    """Vrátí všechny kroky v původním pořadí jako (samostatný, název, příkaz). Samostatné běží po jednom a až po paralelních:
+    smoke a env_beta měří výkon (draw cally, čas simulace), mp_beta závisí na časování lockstepu.
+    Dočasné soubory jsou unikátní podle PID (_test_<pid>.html), snímky mají různé názvy (smoke jde do out/index|beta,
+    ostatní testy do out/beta pod vlastní předponou), a smoke s ostatními nikdy neběží současně."""
+    allst = []
+    if os.path.isdir(os.path.join(ROOT, 'vendor')):
+        allst.append((False, 'vendor (Three.js, sha256)', ['tests/test_vendor.py']))
+    if os.path.isdir(os.path.join(ROOT, 'assets')):
+        allst.append((False, 'assets (textury, licence)', ['tests/test_assets.py']))
+    for p in PAGES:
+        allst.append((False, 'lint ' + p, ['tests/lint.py', '--page', p]))
+    for p in PAGES:
+        allst.append((True, 'smoke ' + p + (' (rychlý)' if FAST else ''), ['tests/smoke.py', '--page', p] + (['--quick'] if FAST else [])))
+    for p in PAGES:
+        if p.replace(os.sep, '/').startswith('beta/'):
+            allst.append((False, 'modely glTF ' + p, ['tests/models_beta.py', '--page', p]))
+            allst.append((False, 'pěchota z dálky (VAT) ' + p, ['tests/vat_beta.py', '--page', p]))
+            allst.append((False, 'ekonomika (voda, palivo) ' + p, ['tests/economy_beta.py', '--page', p]))
+            allst.append((True, 'prostředí (stromy, podrost, skály) ' + p, ['tests/env_beta.py', '--page', p]))
+            allst.append((False, 'budovy (střešní prvky, zřícení) ' + p, ['tests/bld_beta.py', '--page', p]))
+            allst.append((False, 'determinismus ' + p, ['tests/determinism_beta.py', '--page', p]))
+            allst.append((False, 'vítězství (pokračovat do zničení) ' + p, ['tests/victory_beta.py', '--page', p]))
+            allst.append((True, 'multiplayer 1v1 (lockstep) ' + p, ['tests/mp_beta.py', '--page', p]))
+    return allst
 
 
 def main():
+    allst = plan()
+    if JOBS <= 1:   # dnešní chování: sekvenčně, původní pořadí
+        groups = [('sekvenčně', [(n, c) for _, n, c in allst], 1)]
+    else:
+        groups = [('paralelně (-j %d)' % JOBS, [(n, c) for sl, n, c in allst if not sl], JOBS),
+                  ('samostatně (výkon, časování)', [(n, c) for sl, n, c in allst if sl], 1)]
+    if DRY:
+        for title, steps, n in groups:
+            print('[%s]' % title)
+            for i, (name, cmd) in enumerate(steps):
+                print('  %2d. %-40s %s' % (i + 1, name, ' '.join(cmd)))
+        return
     ok = True
-    if os.path.isdir(os.path.join(ROOT, 'vendor')):
-        ok &= step('vendor (Three.js, sha256)', ['tests/test_vendor.py'])
-    if os.path.isdir(os.path.join(ROOT, 'assets')):
-        ok &= step('assets (textury, licence)', ['tests/test_assets.py'])
-    for p in PAGES:
-        ok &= step('lint ' + p, ['tests/lint.py', '--page', p])
-    for p in PAGES:
-        ok &= step('smoke ' + p + (' (rychlý)' if FAST else ''), ['tests/smoke.py', '--page', p] + (['--quick'] if FAST else []))
-    for p in PAGES:
-        if p.replace(os.sep, '/').startswith('beta/'):
-            ok &= step('modely glTF ' + p, ['tests/models_beta.py', '--page', p])
-            ok &= step('ekonomika (voda, palivo) ' + p, ['tests/economy_beta.py', '--page', p])
-            ok &= step('prostředí (stromy, podrost, skály) ' + p, ['tests/env_beta.py', '--page', p])
-            ok &= step('budovy (střešní prvky, zřícení) ' + p, ['tests/bld_beta.py', '--page', p])
-            ok &= step('determinismus ' + p, ['tests/determinism_beta.py', '--page', p])
-            ok &= step('multiplayer 1v1 (lockstep) ' + p, ['tests/mp_beta.py', '--page', p])
+    for title, steps, n in groups:
+        if n <= 1:
+            for name, cmd in steps:
+                ok &= report(run_step(name, cmd))
+        else:
+            # kroky se stejným zámkem (lint.py maže a plní sdílený .cache/lint/) běží po sobě v jednom vlákně
+            def job(batch):
+                return [run_step(nm, cm) for nm, cm in batch]
+            batches, bykey = [], {}
+            for name, cmd in steps:
+                key = 'lint' if cmd[0] == 'tests/lint.py' else None
+                if key and key in bykey:
+                    bykey[key].append((name, cmd))
+                else:
+                    b = [(name, cmd)]
+                    batches.append(b)
+                    if key:
+                        bykey[key] = b
+            with ThreadPoolExecutor(max_workers=n) as ex:
+                futs = [ex.submit(job, b) for b in batches]
+                for f in futs:   # výpis v plánovaném pořadí, každý krok vcelku
+                    for res in f.result():
+                        ok &= report(res)
     print('CELKEM:', 'OK' if ok else 'SELHALO')
     sys.exit(0 if ok else 1)
 

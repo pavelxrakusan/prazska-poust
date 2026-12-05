@@ -68,7 +68,9 @@ def wait_js(pg, expr, timeout_s):
 
 def click(pg, sel):
     """Klik přes DOM: nečeká na snímek animace, který je při softwarovém WebGL (Docker, bez GPU) velmi pomalý."""
-    pg.wait_for_selector(sel, state='visible', timeout=60000)
+    # 180 s: viditelnost se ověřuje přes requestAnimationFrame a v SwiftShaderu při souběhu 3 testů (all.py -j 3) trvá snímek 10–20 s,
+    # zatímco se dočítají glTF modely (60 s nestačilo na první klik po povolení „Začít bitvu“)
+    pg.wait_for_selector(sel, state='visible', timeout=180000)
     pg.eval_on_selector(sel, 'e => e.click()')
 
 def main():
