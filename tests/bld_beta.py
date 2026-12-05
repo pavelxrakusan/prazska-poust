@@ -78,7 +78,8 @@ def run():
         print('dbgRay:', ray, 'čekáno budova', sp['i'])
         ok &= ray[0] > 0 and ray[2] == sp['i']
         pg.evaluate("(i)=>{const b=window.__dbg.BINFO[i];window.__game.paused=false;window.__dbg.osmDamage(b,1e7);}", sp['i'])
-        wait_js(pg, "!!window.__dbg.BINFO[%d].rubble" % sp['i'], 120)
+        # zřícení trvá 1,8 s herního času = 54 ticků; reálná smyčka v SwiftShaderu dá ~3 ticky na snímek a snímek trvá 4 s samostatně, 10–20 s při all.py -j 3
+        wait_js(pg, "!!window.__dbg.BINFO[%d].rubble" % sp['i'], 360)
         col = pg.evaluate("""(i)=>{const b=window.__dbg.BINFO[i],pa=window.__game.bpos;let n=0,bad=0;
           for(let v=b.v0;v<b.v1;v++){n++;if(Math.abs(pa[v*3+1]-(b.base-6))>1e-3)bad++;}return {n:n,bad:bad,dead:b.dead};}""", sp['i'])
         print('zřícení:', col)

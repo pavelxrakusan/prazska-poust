@@ -97,8 +97,8 @@ DRIVER = r"""__detInstall:(window.__detInstall=function(D,secs){
   };
   var envEv=function(tk){
     if(evr(tk,8,30)&&nextWorm>3)nextWorm=3;
-    if(evr(tk,15,20)&&WX.target===0&&WX.rt===0&&WX.dt===0&&WX.next>1){var wk=D.wxN=(D.wxN||0)+1;   // střídavě: náhodný druh (1. bouře), vynucený déšť, vynucené sucho
-      if(wk%3===0){WX.rt=1;WX.left=70;WX.wx=.6;WX.wz=.8;}else if(wk%3===2){WX.dt=1;WX.left=40;WX.wx=.6;WX.wz=.8;}else WX.next=1;}
+    if(evr(tk,15,20)&&WX.target===0&&WX.rt===0&&WX.dt===0&&WX.next>1){var wk=D.wxN=(D.wxN||0)+1;   // střídavě: 1. vynucená bouře (dřív náhodný druh, bouře s pravděpodobností 0,45 → pokrytí záviselo na štěstí), vynucené sucho, vynucený déšť, dál náhodný druh
+      if(wk%3===0){WX.rt=1;WX.left=70;WX.wx=.6;WX.wz=.8;}else if(wk%3===2){WX.dt=1;WX.left=40;WX.wx=.6;WX.wz=.8;}else if(wk===1){WX.target=1;WX.left=55;WX.wx=.6;WX.wz=.8;}else WX.next=1;}
     if(!D.mp){if(evr(tk,15,30))castHero();
     if(evr(tk,20,25))fireS('salvo');
     if(tk===100*30)fireS('nuke');}
