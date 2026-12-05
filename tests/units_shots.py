@@ -13,7 +13,7 @@ import smoke
 from smoke import BASE, ROOT, TEST, OUT, serve, wait_js, click
 from playwright.sync_api import sync_playwright
 
-VEH = ['tank', 'htank', 'harv', 'scout', 'raider', 'arty', 'aav', 'heli', 'drone']
+VEH = ['tank', 'htank', 'harv', 'scout', 'raider', 'arty', 'aav', 'heli', 'drone', 'mech', 'apc']
 INF = ['soldier', 'rocket', 'sniper', 'engi', 'medic', 'hero']
 errs = []
 

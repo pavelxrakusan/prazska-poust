@@ -39,15 +39,19 @@ import smoke
 smoke.EXTRA += ("get water(){return water},get fuel(){return fuel},resPay:resPay,resDeny:resDeny,validSpot:validSpot,")
 DRIVER = r"""__detInstall:(window.__detInstall=function(D,secs){
   var END=Math.round(secs*30),R3=function(x){return Math.round(x*1000)/1000},R4=function(x){return Math.round(x*10000)/10000};
-  var cov=D.cov={salvo:0,nuke:0,hc0:0,hc1:0,hai:0,worm:0,wxS:0,wxR:0,wxD:0,flood:0,mis:0,heroes:0,bad:0,meSw:0},wasWorm=false;
+  var cov=D.cov={salvo:0,nuke:0,hc0:0,hc1:0,hai:0,worm:0,wxS:0,wxR:0,wxD:0,flood:0,mis:0,heroes:0,bad:0,meSw:0,stow:0,unload:0,unloadKill:0,snipe:0},wasWorm=false;
   // povely hráče (tým 0) jdou přes issueCmd jako z UI; ME se na chvíli nastaví na 0, protože běh B během hry přepne pohled na ME=1 (simulace na ME nesmí záviset)
   var cmd0=function(c){var m=ME;ME=0;issueCmd(c);ME=m;};
   var oe=execCmd;execCmd=function(t,c){var ok=oe(t,c);if(ok){var k='c_'+(c&&c.c);cov[k]=(cov[k]||0)+1;k='t'+t+'_'+(c&&c.c);cov[k]=(cov[k]||0)+1;}else{cov.bad++;cov['bad'+t]=(cov['bad'+t]||0)+1;}return ok;};
   var oc=heroCast;heroCast=function(t,i,x,z){var ok=oc(t,i,x,z);if(ok){if(t===0)cov.hc0++;else cov.hc1++;}return ok;};
   var oa=heroAI;heroAI=function(t){cov.hai++;return oa(t);};
   var of=fireSilo;fireSilo=function(k,e,x,z){var ok=of(k,e,x,z);if(ok){if(k==='nuke')cov.nuke++;else cov.salvo++;}return ok;};
+  var ost=apcStow;apcStow=function(a,u){cov.stow++;return ost(a,u);};
+  var oun=apcUnload;apcUnload=function(a,h){var r=oun(a,h);if(r.length){cov.unload++;if(h>0)cov.unloadKill++;}return r;};
+  var osh=supHeal;supHeal=function(u,t,dt){var k='heal_'+u.type+(t.b?'B':'U');cov[k]=(cov[k]||0)+1;return osh(u,t,dt);};
+  var ofr=fire;fire=function(u,t){if(u&&u.type==='sniper')cov.snipe++;return ofr(u,t);};
   var fp=function(){var live=ents.filter(function(e){return !e.dead;});
-    var rows=live.map(function(e){return [e.id,e.type,e.team,R3(e.x),R3(e.z),R3(e.hp)];});rows.sort(function(a,b){return a[0]-b[0];});
+    var rows=live.map(function(e){return [e.id,e.type,e.team,R3(e.x),R3(e.z),R3(e.hp),e.cargo?e.cargo.map(function(c){return c.t+':'+R3(c.h);}).join(','):''];});rows.sort(function(a,b){return a[0]-b[0];});
     return {rows:rows,credits:credits.map(R3),water:water.map(R3),fuel:fuel.map(R3),time:R3(time),
       deadEnts:ents.length-live.length,bdest:BINFO.filter(function(b){return b.dead;}).length,state:state,
       wx:[R4(WX.k),R4(WX.r),R4(WX.flood),WX.target,WX.rt,WX.dt],fields:fields.map(function(f){return R3(f.amt);}),
@@ -87,10 +91,31 @@ DRIVER = r"""__detInstall:(window.__detInstall=function(D,secs){
     var dx=me.x-en.x,dz=me.z-en.z,d=Math.hypot(dx,dz)||1,off=kind==='nuke'?260:120;   // mimo velitelství nepřítele, ať bitva nekončí vítězstvím
     cmd0({c:'sl',id:s.id,k:kind,x:en.x+dx/d*off,z:en.z+dz/d*off});};
   var evr=function(tk,st,per){return tk>=st*30&&(tk-st*30)%(per*30)===0;};
+  // ---- nové jednotky fáze 10 (mech, medic, engi, sniper, apc): spawn 70 s, povely 72-100 s; send(c) = povel týmu t (issueCmd / cmdPush) ----
+  D.sup={};
+  var supPlan=function(t,tk,send){var hq=ents.find(function(e){return !e.dead&&e.team===t&&e.type==='hq';});if(!hq)return;
+    var sg=t?-1:1,S=D.sup[t]||(D.sup[t]={}),live=function(e){return e&&!e.dead;},put=function(ty,tm,x,z){var q=findFree(x,z,4,90);return q?spawn(ty,tm,q[0],q[1]):null;};
+    if(tk===70*30){var bx=hq.x+sg*70,bz=hq.z+sg*30;
+      S.mech=put('mech',t,bx,bz);S.medic=put('medic',t,bx+20,bz);S.engi=put('engi',t,bx+40,bz);S.sniper=put('sniper',t,bx,bz+30);S.apc=put('apc',t,bx+30,bz+40);
+      S.tank=put('tank',t,bx-20,bz+20);if(S.tank){S.tank.hp=40;S.tank.hold=true;}
+      S.inf=[];for(var i=0;i<4;i++){var u=put(i%2?'rocket':'soldier',t,bx+50+i*5,bz+60);if(u){u.hp=12+i*3;S.inf.push(u);}}
+      var bl=ents.find(function(e){return !e.dead&&e.team===t&&e.b&&e.type!=='hq'&&e.type!=='silo';});if(bl){bl.hp=Math.max(10,bl.maxhp-400);S.bld=bl;}
+      if(S.sniper){S.decoy=put('soldier',1-t,S.sniper.x+(sg>0?200:-200),S.sniper.z);if(S.decoy)S.decoy.hold=true;}
+      D.log.push('70 s: nové jednotky týmu '+t+' ('+['mech','medic','engi','sniper','apc'].filter(function(k){return S[k];}).length+'/5)');}
+    if(tk===72*30){if(live(S.engi)&&live(S.bld))send({c:'at',ids:[S.engi.id],tid:S.bld.id,x:S.bld.x,z:S.bld.z});
+      if(live(S.mech)&&live(S.tank))send({c:'at',ids:[S.mech.id],tid:S.tank.id,x:S.tank.x,z:S.tank.z});
+      if(live(S.sniper)&&live(S.decoy))send({c:'at',ids:[S.sniper.id],tid:S.decoy.id,x:S.decoy.x,z:S.decoy.z});
+      if(live(S.apc)){var ii=(S.inf||[]).filter(live).map(function(e){return e.id;});if(ii.length)send({c:'ld',ids:ii,tid:S.apc.id});}
+      send({c:'tr',t:'medic'});send({c:'tr',t:'engi'});}
+    if(tk===85*30&&live(S.apc))send({c:'ul',ids:[S.apc.id]});
+    if(tk===90*30&&live(S.apc)){var near=ents.filter(function(e){return !e.dead&&e.team===t&&!e.hero&&(e.type==='soldier'||e.type==='rocket')&&Math.hypot(e.x-S.apc.x,e.z-S.apc.z)<40;}).map(function(e){return e.id;}).slice(0,3);
+      if(near.length)send({c:'ld',ids:near,tid:S.apc.id});}
+    if(tk===105*30&&live(S.apc)&&S.apc.cargo.length){damage(S.apc,1e5,null);D.log.push('105 s: APC týmu '+t+' zničen s posádkou');}};
   var hook=function(){
     var tk=Math.round(time*30);
     if(tk===5*30)cmd1();if(tk===8*30)mkSilo();if(tk===10*30)mkHeroes();if(tk===40*30)cmd2();if(tk===60*30)cmd3();if(tk===30*30)badCmds();
     if(D.me&&!D.mp&&tk===50*30){setME(1);cov.meSw++;}if(D.me&&!D.mp&&tk===170*30){setME(0);cov.meSw++;}   // jen běh B: přepnutí pohledu nesmí změnit simulaci
+    supPlan(0,tk,cmd0);
     envEv(tk);
     D.check.forEach(function(c){if(!(c in D.cp)&&tk>=Math.round(c*30))D.cp[c]=fp();});
     if(tk>=END)D.fin=1;
@@ -139,7 +164,7 @@ DRIVER = r"""__detInstall:(window.__detInstall=function(D,secs){
     if(tk%30===0&&tk>=30*3){var v1=0,v0=0;for(var k=0;k<VISS[1].length;k++){if(VISS[1][k])v1++;if(VISS[0][k])v0++;}
       cov.vis1max=Math.max(cov.vis1max||0,v1);cov.vis1min=Math.min(cov.vis1min===undefined?1e9:cov.vis1min,v1);cov.vis0min=Math.min(cov.vis0min===undefined?1e9:cov.vis0min,v0);}
   };
-  var hookMP=function(){var tk=Math.round(time*30);mpPlan(tk);envEv(tk);
+  var hookMP=function(){var tk=Math.round(time*30);mpPlan(tk);supPlan(0,tk,function(c){cmdT(0,c);});supPlan(1,tk,function(c){cmdT(1,c);});envEv(tk);
     D.check.forEach(function(c){if(!(c in D.cp)&&tk>=Math.round(c*30))D.cp[c]=fp();});
     if(tk>=END)D.fin=1;};
   if(D.mp){HUMAN[1]=true;if(D.me)setME(1);}
@@ -173,6 +198,8 @@ COVNEED = {'salva': lambda c: c['salvo'] > 0, 'atomovka': lambda c: c['nuke'] > 
            'hrdinové': lambda c: c['heroes'] == 3, 'rakety': lambda c: c['mis'] > 0,
            # povely přes issueCmd → execCmd (fáze 8, úkol 4): každý typ aspoň jednou proveden, neplatné zahozeny
            'povely mv/am/at/st/hd/bd/tr/hc/sl': lambda c: all(c.get('c_' + k, 0) > 0 for k in ('mv', 'am', 'at', 'st', 'hd', 'bd', 'tr', 'hc', 'sl')),
+           'nové jednotky (ld/ul, nástup, výsadek, zničení APC, opravy, léčení, odstřelovač)': lambda c: all(c.get('c_' + k, 0) > 0 for k in ('ld', 'ul')) and c['stow'] > 0 and c['unload'] > 0 and c['unloadKill'] > 0
+                  and c.get('heal_mechU', 0) > 0 and c.get('heal_medicU', 0) > 0 and c.get('heal_engiB', 0) > 0 and c['snipe'] > 0,
            'zahozené neplatné povely': lambda c: c['bad'] >= 10}
 
 BATCH_JS = """([dt,cps])=>{
@@ -315,6 +342,12 @@ def mp_missing():
                 miss.append('%s: tým %d nepostavil silo' % (n, t))
             if not c.get('fogBad%d' % t):
                 miss.append('%s: stavba v neprozkoumaném místě pro tým %d nebyla odmítnuta' % (n, t))
+        for k in ('ld', 'ul'):
+            if c.get('t%d_%s' % (0, k), 0) <= 0 or c.get('t%d_%s' % (1, k), 0) <= 0:
+                miss.append('%s: povel %s nebyl proveden oběma týmy' % (n, k))
+        for k in ('stow', 'unload', 'unloadKill', 'snipe', 'heal_mechU', 'heal_medicU', 'heal_engiB'):
+            if not c.get(k, 0) > 0:
+                miss.append('%s: nové jednotky bez pokrytí %s' % (n, k))
         if c.get('heroes') != 3:
             miss.append('%s: hrdinové %s' % (n, c.get('heroes')))
         if not c.get('vis1min', 0) > 0 or not c.get('vis0min', 0) > 0:

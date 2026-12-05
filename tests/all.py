@@ -68,6 +68,7 @@ def plan():
             allst.append((False, 'budovy (střešní prvky, zřícení) ' + p, ['tests/bld_beta.py', '--page', p]))
             allst.append((False, 'determinismus ' + p, ['tests/determinism_beta.py', '--page', p]))
             allst.append((False, 'vítězství (pokračovat do zničení) ' + p, ['tests/victory_beta.py', '--page', p]))
+            allst.append((False, 'nové jednotky (opravář, zdravotník, ženista, odstřelovač, transportér) ' + p, ['tests/units_beta.py', '--page', p]))
             allst.append((True, 'multiplayer 1v1 (lockstep) ' + p, ['tests/mp_beta.py', '--page', p]))
     return allst
 
