@@ -115,5 +115,8 @@ Plán `docs/plans/2026-12-03-faze10-jednotky.md`, úkol 3 (mech, zdravotník, ž
 - Družina: po výhře se uloží velitel + až 6 jednotek s nejvíc XP, které přežily (`squad`); start další mise je přidá. Opakování mise = družina ze začátku mise.
 - Testy: volba mění start, družina přežije přechod, padlý veterán zmizí, opakování vrací stav.
 
+## Změna pořadí (Pavel 2026-12-05)
+Pavel chce vidět víc misí → po úkolu 3.5 jdou mise Dějství I (bez „Vodárny“) jako etapa 6a, pak etapa 4 + „Vodárna“, etapa 5, etapa 6b (Dějství II a III), etapa 7. Mise Dějství I nesmí záviset na etapách 4–5 (zdroje, aiPlan); po etapě 5 se jejich nepřítel jen přeladí.
+
 ## Pořadí a commity
 Etapa po etapě, každý úkol: implementer → tester (pokud jde o nový test) → reviewer → `all.py` → commit `v11.7-beta.N: …` → push → kontrola Pages. Pavlovi zpráva po každé etapě (co zkusit).

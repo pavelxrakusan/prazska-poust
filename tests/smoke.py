@@ -30,7 +30,7 @@ os.makedirs(OUT, exist_ok=True)
 EXTRA = ("window.__game={get HERO(){return HERO;},heroXP:function(t,v){heroXP(t,v)},"
          "treeLearn:treeLearn,heroGear:heroGear,get HMOD(){return HMOD;},damage:damage,"
          "toggleTree:toggleTree,heroCast:heroCast,get time(){return time;},heroAISpend:heroAISpend,"
-         "get CAMP(){return CAMP;},get CAMPI(){return CAMPI;},endGame:endGame,campStart:campStart,"
+         "get CAMP(){return CAMP;},get CAMPI(){return CAMPI;},endGame:endGame,campStart:campStart,camp2Load:typeof camp2Load==='function'?camp2Load:null,"
          "fire:fire,corpsesUpdate:typeof corpsesUpdate==='function'?corpsesUpdate:null,get CORPSES(){return typeof CORPSES!=='undefined'?CORPSES:null;},get AU(){return AU;},get paused(){return paused},set paused(v){paused=v},")
 
 def build_test_copy():
@@ -376,8 +376,12 @@ def run():
         # kampaň (čistý stav)
         pg.goto(url)   # pg je po benchi na about:blank, pp_camp smazán ještě na stránce benche
         wait_js(pg, "document.getElementById('go').disabled===false", 180)
-        click(pg, '#mnav [data-tab=camp]'); click(pg, '[data-cn="pra"]'); pg.wait_for_timeout(300)
-        click(pg, '[data-cm="0"]')   # mise může přenačíst stránku s jiným výsekem mapy
+        if BETA:   # kampaň 2: klasická mise 1 (c0) je dostupná po Výsadku u Chuchle
+            pg.evaluate("()=>{localStorage.setItem('pp_camp2',JSON.stringify({v:2,fac:'pra',done:['vysadek'],choice:{},squad:[],hero:{lvl:1,xp:0,pts:1,tree:[],gear:[0,0,0],kills:0},t:1}));window.__game.camp2Load();}")
+            click(pg, '#mnav [data-tab=camp]'); click(pg, '[data-c2="c0"]')   # mise může přenačíst stránku s jiným výsekem mapy
+        else:
+            click(pg, '#mnav [data-tab=camp]'); click(pg, '[data-cn="pra"]'); pg.wait_for_timeout(300)
+            click(pg, '[data-cm="0"]')   # mise může přenačíst stránku s jiným výsekem mapy
         for _ in range(5):
             try:
                 wait_js(pg, "window.__game&&window.__game.state==='play'&&window.__game.CAMPI===0", 180); break
