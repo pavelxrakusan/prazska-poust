@@ -65,6 +65,7 @@ def plan():
             allst.append((False, 'pěchota z dálky (VAT) ' + p, ['tests/vat_beta.py', '--page', p]))
             allst.append((False, 'ekonomika (voda, palivo) ' + p, ['tests/economy_beta.py', '--page', p]))
             allst.append((False, 'zdroje vody a benzínu (zabírání, výnos, nedostatek) ' + p, ['tests/resources_beta.py', '--page', p]))
+            allst.append((False, 'velitel AI (taktiky, směry, nájezdy, obléhání) ' + p, ['tests/ai_beta.py', '--page', p]))
             allst.append((True, 'prostředí (stromy, podrost, skály) ' + p, ['tests/env_beta.py', '--page', p]))
             allst.append((False, 'budovy (střešní prvky, zřícení) ' + p, ['tests/bld_beta.py', '--page', p]))
             allst.append((False, 'determinismus ' + p, ['tests/determinism_beta.py', '--page', p]))
