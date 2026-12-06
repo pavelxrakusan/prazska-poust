@@ -141,12 +141,16 @@ def run():
           st:[...mb.querySelectorAll('.cml li')].map(li=>li.className),btn:[...mb.querySelectorAll('[data-c2]')].map(b=>b.dataset.c2)};}""")
         print('menu:', m['st'], m['btn'])
         ok = check('menu: dějství I, Výsadek u Chuchle a klasické mise', 'Dějství I' in m['txt'] and 'Výsadek u Chuchle' in m['txt'] and 'Jiskra v Chuchli' in m['txt'], ok)
-        # pořadí dějství I: vysadek, rokle, c0, hlidka, c1, libus, c2, c3, c4, c5 (převedený hráč: nové mise souběžně podle pořadí, klasické po staru)
+        # pořadí dějství I: vysadek, rokle, c0, hlidka, vodarna, c1, libus, c2, c3, c4, c5 (převedený hráč: nové mise souběžně podle pořadí, klasické po staru)
         OPN = ('next', 'open')
-        ok = check('menu: stav (c0–c2 hotové, Výsadek, Ztracená hlídka, Spojení na Libuši a c3 dostupné, Noc v rokli a c4+ zamčené)',
-                   len(m['st']) == 10 and [m['st'][i] for i in (2, 4, 6)] == ['done'] * 3 and all(m['st'][i] in OPN for i in (0, 3, 5, 7))
-                   and m['st'][1] == 'lock' and m['st'][8:] == ['lock', 'lock'], ok)
-        ok = check('menu: nové mise dějství I v menu', all(t in m['txt'] for t in ('Noc v rokli', 'Ztracená hlídka', 'Spojení na Libuši')), ok)
+        ok = check('menu: stav (c0–c2 hotové, Výsadek, Ztracená hlídka, Spojení na Libuši a c3 dostupné, Noc v rokli, Vodárna a c4+ zamčené)',
+                   len(m['st']) == 17 and [m['st'][i] for i in (2, 5, 7)] == ['done'] * 3 and all(m['st'][i] in OPN for i in (0, 3, 6, 8))
+                   and m['st'][1] == 'lock' and m['st'][4] == 'lock' and m['st'][9:11] == ['lock', 'lock'], ok)
+        ok = check('menu: nové mise dějství I v menu', all(t in m['txt'] for t in ('Noc v rokli', 'Ztracená hlídka', 'Vodárna', 'Spojení na Libuši')), ok)
+        ok = check('menu: Dějství II – Benzín (Písnické doly, Komořanský průmysl, Konvoj přes Cholupice), zamčené do dohrání dějství I (%s)' % m['st'][11:14],
+                   all(t in m['txt'] for t in ('Dějství II – Benzín', 'Písnické doly', 'Komořanský průmysl', 'Konvoj přes Cholupice')) and m['st'][11:14] == ['lock'] * 3, ok)
+        ok = check('menu: Dějství III – Bitva o Prahu (Ztracená posádka, Přerušené zásobování, Bitva o Prahu), zamčené (%s)' % m['st'][14:],
+                   all(t in m['txt'] for t in ('Dějství III – Bitva o Prahu', 'Ztracená posádka', 'Přerušené zásobování', 'Bitva o Prahu')) and m['st'][14:] == ['lock'] * 3, ok)
         pg.screenshot(path=os.path.join(OUT, 'camp2_menu.png'))
         click(pg, '#mb [data-c2=vysadek]')
         t_end = _time.time() + 400

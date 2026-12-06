@@ -3,7 +3,8 @@
     docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/economy_beta.py
 
 Kontroly:
-  1. výkon čerpadla / skladu je 1 nebo .5, u vody je plný;
+  1. výkon čerpadla / skladu podle okolí (staré pravidlo, resYieldAt) je 1 nebo .5, u vody je plný;
+     (nové hry mají RULES.res2: výkon podle drženého zdroje 1 / 0,25, to hlídá tests/resources_beta.py; náhled stavby v bodě 8 jede po staru)
   2. dokončená Čerpací stanice a Palivový sklad zvyšují vodu a palivo (přírůstek odpovídá výkonu);
   3. výroba tanku odečte palivo i cukr, bez paliva se tank nezařadí; pěšák totéž s vodou;
   4. save/load zachová vodu a palivo i obě budovy, budovy jdou do pole `eb` (ostrá verze ho nečte);
@@ -19,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 smoke.EXTRA += ("get water(){return water},get fuel(){return fuel},setRes:function(w,f){water[0]=w;fuel[0]=f},"
                 "yieldAt:resYieldAt,get RESC(){return RESC},pipR:pipR,validSpot:validSpot,get placing(){return placing},"
+                "oldRules:function(){RULES.res2=false;RSRC=[];rsVisBuild();},"   # staré pravidlo (save bez res2): výkon 1 / 0,5 podle okolí, bez zdrojů na mapě
                 "aiSpot:function(type){AIT=1;var h=ents.find(function(e){return e.team===1&&e.type==='hq'});var r=aiResSpot(type,h,0);return r&&{x:r[0],z:r[1],y:resYieldAt(type,r[0],r[1])}},")
 from smoke import BASE, ROOT, TEST, OUT, serve, wait_js, click, SEED_JS
 from playwright.sync_api import sync_playwright
@@ -173,7 +175,8 @@ def run():
         pg.wait_for_timeout(1200); shot(pg, 'economy_pump.png')
         pg.evaluate("""()=>{const g=window.__game,e=g.ents.filter(x=>x.type==='depot'&&x.team===0).pop();g.cam.x=e.x+26;g.cam.z=e.z+26;g.cam.dist=42;g.setSel([e])}""")
         pg.wait_for_timeout(1200); shot(pg, 'economy_depot.png')
-        # náhled stavby: barva ducha při plném a polovičním výkonu
+        # náhled stavby: barva ducha při plném a polovičním výkonu (staré pravidlo; nové hry s RULES.res2 hlídá tests/resources_beta.py)
+        pg.evaluate("()=>window.__game.oldRules()")
         gh = pg.evaluate("""()=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq'),R=g.RESC;
           const out={};
           if(R.water.length){const v=R.water[0].rs[0][0];const b=g.spawn('barracks',0,v[0]+25,v[1]+25);out.b=b.id;}

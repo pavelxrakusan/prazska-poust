@@ -485,7 +485,7 @@ body:not(.touch) button.b::after{bottom:3px}
 <h3>Budovy a výroba</h3><p>Písmeno v rohu tlačítka = klávesa. Klik na budovu (nebo její klávesa) ji rovnou vezme do ruky, popis se ukáže vlevo. Klikem do mapy ji postavíš, pravé tlačítko / <kbd>Esc</kbd> ruší.</p>
 <h3>Velitel</h3><p>Naverbuješ ho ve velitelství (jen jeden). <kbd>P</kbd> nebo klik na kartu vlevo nahoře ho vybere. Získává zkušenosti za boj, za boje jednotek v okolí a za sektory. Každá úroveň dá bod do <b>stromu dovedností</b> (<kbd>K</kbd> nebo tlačítko u velitele): tři větve (útok, velení, obrana), 15 dovedností, ale jen 10 bodů – vyber si styl. <kbd>Y</kbd> <kbd>U</kbd> <kbd>I</kbd> použije naučenou schopnost. Na úrovních 3, 6 a 9 vybereš jednu ze čtyř výbav. Po smrti se vrátí u velitelství.</p>
 <h3>Raketové silo</h3><p><kbd>G</kbd> atomový úder · <kbd>T</kbd> salva raket · pak klikni na cíl</p>
-<h3>Voda a palivo</h3><p>Vedle cukru potřebuješ <b>vodu</b> (pěchota, Ubikace) a <b>palivo</b> (vozidla, letectvo, Heliport, silo). Dodávají je pasivně <b>Čerpací stanice</b> (plný výkon do 60 m od vody) a <b>Palivový sklad</b> (plný výkon na průmyslové ploše). Jinde dávají jen polovinu. Náhled stavby ukáže, jaký výkon bude.</p>
+<h3>Voda a benzín</h3><p>Vedle cukru potřebuješ <b>vodu</b> (pěchota, Ubikace) a <b>benzín</b> (vozidla, letectvo, Heliport, silo). Na mapě jsou <b>zdroje</b>: modrá kapka = voda, oranžový kanystr = benzín, barva ukazuje, kdo je drží. Zabereš je jednotkami jako sektory. <b>Čerpací stanice</b> a <b>Palivový sklad</b> v kruhu drženého zdroje dávají plný výkon, jinde jen nouzovou čtvrtinu. Bez benzínu vozidla zpomalí a nejdou vyrábět, bez vody slábne pěchota. S budovou v ruce se kruhy zdrojů zvýrazní.</p>
 <h3>Energie</h3><p>Elektrárna napájí všechny budovy. Při nedostatku se zpomalí výroba, věže i radar. Ubikace a Kasárna zvyšují limit jednotek (začíná se na 10).</p></div></div></div></div>
 <div id="panel">
   <div id="info"><div id="portrait"></div><div id="imeta"><div id="selname">Nic nevybráno</div><div id="selsub"></div><div id="hp"><i></i></div><div id="bdesc"></div><button id="bgo" class="b">STAVĚT</button></div></div>
@@ -575,7 +575,7 @@ var MPP=(function(){var h=location.hash,m=/[#&]mp=([^&]*)/.exec(h);if(!m)return 
   return {code:ok?m[1]:'',bad:!ok,host:/[#&]host=1(?:&|$)/.test(h),tr:t?t[1]:'p2p',trx:!!t,rb:/[#&]rb=1(?:&|$)/.test(h),as:/[#&]as=1(?:&|$)/.test(h)};})();
 if(MPP&&!MPP.bad&&window.PPMATH)window.PPMATH.install();
 // verze bety a stav multiplayeru (logika v sekci „multiplayer 1v1“; tady kvůli pořadí inicializace, menu je čte už při startu)
-var BUILD='v11.7-beta.4',MPPROTO=1,MPTURN=3,MPDELAY=2,MPHASHN=30,MPMAXC=32,MPMAXCH=48000,MPPAUSES=3,MPPAUSEMS=60000,MPDROP=20000,MPLOBBY=60000;
+var BUILD='v11.7-beta.5',MPPROTO=1,MPTURN=3,MPDELAY=2,MPHASHN=30,MPMAXC=32,MPMAXCH=48000,MPPAUSES=3,MPPAUSEMS=60000,MPDROP=20000,MPLOBBY=60000;
 var MP={on:!!MPP,play:false,phase:'',code:MPP?MPP.code:'',host:!!(MPP&&MPP.host),tr:MPP?MPP.tr:'',net:null,peer:null,cand:null,cfg:null,
   lastRx:0,lastTx:0,lastHello:0,lastPing:0,ping:-1,path:'',info:'',menu:false,hidT:0,L:null,over:false,hostId:null,candT:0,helloT:{},txN:0,relaySim:false,nick:'',foe:'',ready:false,rmMine:false,rmTheirs:false,rmGone:false,rmT:0};
 // ---------- benchmark #bench ----------
@@ -2147,7 +2147,7 @@ function envRaster(){
 function envCls(x,z){var n=ENVU.NE,i=Math.floor((x+HALF)/ENVU.EC),j=Math.floor((z+HALF)/ENVU.EC);if(i<0)i=0;else if(i>=n)i=n-1;if(j<0)j=0;else if(j>=n)j=n-1;return ENVU.C[j*n+i];}
 var ES={y:0,sl:0,pb:0,pg:0,pr:0,dry:0,edge:0};
 // Bezpečná zóna: kolem základen, vlajek sektorů a polí suroviny nic nestojí (keře a skály 50 m, tráva 20 m). Body se sestaví při prvním použití po envReset().
-function envSafeInit(){var a=[];for(var t=0;t<(NEN>1?3:2);t++)if(BASEP[t])a.push(BASEP[t][0],BASEP[t][1],0);SECTORS.forEach(function(q){a.push(q.x,q.z,0);});fields.forEach(function(f){a.push(f.x,f.z,f.r||22);});ENVU.safe=a;}
+function envSafeInit(){var a=[];for(var t=0;t<(NEN>1?3:2);t++)if(BASEP[t])a.push(BASEP[t][0],BASEP[t][1],0);SECTORS.forEach(function(q){a.push(q.x,q.z,0);});fields.forEach(function(f){a.push(f.x,f.z,f.r||22);});RSRC.forEach(function(R){a.push(R.x,R.z,RS_CAPR);});ENVU.safe=a;}
 function envSafe(x,z,R){var a=ENVU.safe;if(!a)envSafeInit(),a=ENVU.safe;for(var i=0;i<a.length;i+=3){var dx=x-a[i],dz=z-a[i+1],r=R+a[i+2];if(dx*dx+dz*dz<r*r)return true;}return false;}
 function envReset(){ENVU.tiles.clear();ENVU.big.clear();ENVU.safe=null;ENVU.lx=1e9;}   // nová hra, načtení uložené hry: základny a pole jsou jinde
 function envSpot(x,z,m,rs){   // m: odstup od vody, cest a budov v buňkách navigace (4 m), rs: poloměr bezpečné zóny (m)
@@ -2430,8 +2430,8 @@ var DEF={
   drone:{hp:60,r:2.4,speed:38,cost:180,name:'Průzkumný dron',f:30,bt:8,air:1,hi:1,alt:95,sight:450,desc:'Vysoko letící bezpilotní průzkum z Radaru nebo Heliportu. Vidí na 450 m, nemá zbraň. Sestřelí ho jen PVO.'},
   power:{b:1,hp:500,r:11,cost:300,name:'Elektrárna',bt:11,power:100,sight:170,desc:'Vyrábí energii pro všechny budovy. Při nedostatku energie se zpomalí výroba, věže a radar. Základna sama dává 40.'},
   dorm:{b:1,hp:450,r:9,cost:200,name:'Ubikace',w:40,bt:8,pop:10,sight:150,desc:'Ubytuje další vojáky – zvyšuje limit jednotek.'},
-  pump:{b:1,hp:450,r:8,cost:250,name:'Čerpací stanice',bt:9,use:1,sight:150,desc:'Pasivně čerpá vodu pro pěchotu a ubikace. Plný výkon do 60 m od vody (řeka, rybník), jinak jen poloviční (studna).'},
-  depot:{b:1,hp:500,r:10,cost:250,name:'Palivový sklad',bt:9,use:1,sight:150,desc:'Pasivně dodává palivo pro vozidla, letectvo, Heliport a silo. Plný výkon na průmyslové ploše nebo do 60 m od ní, jinak poloviční.'},
+  pump:{b:1,hp:450,r:8,cost:250,name:'Čerpací stanice',bt:9,use:1,sight:150,desc:'Pasivně čerpá vodu pro pěchotu a ubikace. Plný výkon v kruhu drženého vodního zdroje (modrá kapka na mapě), jinde jen nouzová studna.'},
+  depot:{b:1,hp:500,r:10,cost:250,name:'Palivový sklad',bt:9,use:1,sight:150,desc:'Pasivně dodává benzín pro vozidla, letectvo, Heliport a silo. Plný výkon v kruhu drženého benzínového zdroje (oranžový kanystr na mapě), jinde jen nouzový.'},
   silo:{b:1,hp:900,r:16,cost:1800,name:'Raketové silo',f:300,bt:40,use:120,req:'radar',req2:'power',sight:260,desc:'Ultimátní zbraň. Atomový úder (poloměr 170 m, nabíjí se 3 min) a salva raket (poloměr 45 m). Nepřítel vidí červený kruh dopadu.'}
 };
 var FACT=['pra','poust'],menuFac='pra',mission=0,missionT=0,airHold=0,LOADING=false,wormK=1,GRP={},lastGrp=null,lastGrpT=0;
@@ -3757,8 +3757,9 @@ function pathSkip(u){var p=u.path;if(!p||p.length<2)return;var n=Math.min(p.leng
   u.pi=kb;}
 function pathShare(u,o){return o!==u&&!o.dead&&!o.b&&o.path&&!o.pending&&o.team===u.team&&!o.def.veh===!u.def.veh&&o.goal&&o.pathT===u.pathT&&dist(o,u)<60&&Math.hypot(o.goal.x-u.goal.x,o.goal.z-u.goal.z)<60;}
 function speedAt(u){
-  if(u.def.air)return u.def.speed;
-  var c=navCell(u.x,u.z);if(c<0)return u.def.speed*(u.fs||1);var f=NAVF[c],s=u.def.speed*(u.fs||1);
+  if(u.def.air)return u.def.speed*(rsDry(u.team,'f')?.6:1);
+  var dk=RULES.res2?(u.def.veh?(rsDry(u.team,'f')?.6:1):(rsDry(u.team,'w')?.8:1)):1;   // nedostatek benzínu (vozidla) / vody (pěchota)
+  var c=navCell(u.x,u.z);if(c<0)return u.def.speed*(u.fs||1)*dk;var f=NAVF[c],s=u.def.speed*(u.fs||1)*dk;
   if(u.def.veh){if(f&4)s*=1.25;else if(f&8)s*=.55;}
   else if(f&8)s*=.85;
   s*=1-.12*WX.r;if(FLOODY>-900&&H(u.x,u.z)<FLOODY)s*=.55;
@@ -3835,7 +3836,8 @@ function onBuilt(e){
   if(e.team===ME)auChime('built');
   if(e.type==='refinery')spawnFrom(e,'harv');
   if(e.team===ME)msg(e.def.name+' dokončen'+(e.type==='refinery'||e.type==='radar'||e.type==='depot'?'':(e.type==='silo'?'o':'a')).replace('dokončena','dokončena'),2000);
-  if(e.type==='pump'||e.type==='depot'){e.yld=resYieldAt(e.type,e.x,e.z);if(e.team===ME)msg(e.def.name+(e.yld>=1?': plný výkon':': poloviční výkon (daleko od '+(e.type==='pump'?'vody':'průmyslu')+')'),3000);}
+  if((e.type==='pump'||e.type==='depot')&&RULES.res2){e.yld=rsYieldE(e);if(e.team===ME)msg(e.def.name+(e.yld>=1?': plný výkon ('+RSRC[e.rsi].name+')':(e.rsi>=0?': nouzový výkon – zdroj '+RSRC[e.rsi].name+' zatím nedržíme':': nouzová studna (čtvrtinový výkon) – stav u drženého zdroje')),3500);}
+  else if(e.type==='pump'||e.type==='depot'){e.yld=resYieldAt(e.type,e.x,e.z);if(e.team===ME)msg(e.def.name+(e.yld>=1?': plný výkon':': poloviční výkon (daleko od '+(e.type==='pump'?'vody':'průmyslu')+')'),3000);}
 }
 function healAround(b,dt){
   for(var i=0;i<ents.length;i++){var u=ents[i];if(u.dead||u.b||u.team!==b.team||u.hp>=u.maxhp)continue;if(dist(u,b)<b.r+20)u.hp=Math.min(u.maxhp,u.hp+(u.def.veh?b.def.heal:b.def.heal*.4)*dt);}
@@ -4103,6 +4105,189 @@ function resYieldAt(type,x,z){
   if(type==='depot')return nearList(x,z,RESC.indus,RES_NEAR,true)?1:.5;
   return 0;
 }
+// ---------- zdroje vody a benzínu (kampaň, etapa 4): místa s vlastníkem ----------
+// Platí jen v hrách s RULES.res2 (nové hry v rychlé bitvě i kampani); uložená hra bez příznaku res2 jede po staru (výkon 1 / 0,5 podle okolí, resYieldAt).
+// RSRC = [{k:'w'|'f', x, z, r (zóna pro pumpu / sklad), src, name, owner (-1 nikdo), who (kdo zabírá), cap (0–100), contest}].
+// Vznik: rsGen v newGame, deterministicky z mapy (RESC) a základen (žádné SRND): 4 + 4 zdroje (se 2 soupeři 5 + 5), ne blíž než RS_BASE k základnám,
+// každý tým má po jednom vodním a benzínovém zdroji do RS_NEAR (férový start), zbytek rovnoměrně (nejvzdálenější výběr).
+// Zabírání jako sektory (rsSim každých 0,5 s ze sectorUpdate, stejná rychlost), vlastnictví ve stateHash a v save (rs, res2).
+// Výnos: pumpa / sklad do r od zdroje, který tým drží = 1, jinak RES_EMERG (nouzová studna). Nedostatek (zásoba pod 1): rsDry.
+var lastRsK='',RSQUIET=false,RULES={res2:false},RES_EMERG=.25,RSRC=[],RS_R=110,RS_CAPR=60,RS_NEAR=900,RS_BASE=400,RSCAND=null,RSDRY=[[0,0],[0,0],[0,0]],RSVIS=null,RSCOL=null;
+function rsDry(t,k){return RULES.res2&&t>=0&&t<3&&(k==='f'?fuel[t]:water[t])<1;}
+function rsSecName(x,z){var s=SECT?sectorAt(x,z):-1;return s>=0&&SECTORS[s]?SECTORS[s].name:'jižní Praha';}
+// kandidátní místa (jen z mapy, mezi hrami na stejném výseku se nemění): pevná zem u vody / průmyslu, kde by pumpa / sklad dával plný výkon i podle starého pravidla.
+// Volá se jen přes rsSetup, kdy je NAV statická (NAV0, před zřícením budov) a DYN prázdná (budovy hráčů jsou dočasně odebrané), takže cache nezávisí na stavu hry.
+function rsCand(){
+  if(RSCAND&&RSCAND.src===MAPD)return RSCAND;
+  resInit();
+  var out={src:MAPD,w:[],f:[]},M=HALF-180;
+  function scan(L,kind,src){
+    var seen={};
+    L.forEach(function(it){it.rs.forEach(function(p){
+      var acc=1e9;
+      for(var k=0;k<p.length;k++){
+        if(k>0)acc+=Math.hypot(p[k][0]-p[k-1][0],p[k][1]-p[k-1][1]);
+        if(acc<120)continue;acc=0;
+        var x=p[k][0],z=p[k][1];if(Math.abs(x)>M||Math.abs(z)>M)continue;
+        var key=Math.floor(x/150)+','+Math.floor(z/150);if(seen[key])continue;seen[key]=1;
+        var q=findFree(x,z,12,140);
+        if(Math.abs(q[0])>M||Math.abs(q[1])>M||!areaFree(q[0],q[1],12))continue;
+        if(resYieldAt(kind==='w'?'pump':'depot',q[0],q[1])<1)continue;
+        out[kind].push({x:q[0],z:q[1],src:src});
+      }
+    });});
+  }
+  scan(RESC.water,'w','water');scan(RESC.flow,'w','flow');scan(RESC.indus,'f','indus');
+  RSCAND=out;return out;
+}
+// náhradní zdroj, když u základny žádná voda / průmysl není (férový start): studna / benzinka 560–740 m od základny
+function rsSynth(kind,B,t,farB,sepOk){
+  var a0=Math.atan2(-B[t][1],-B[t][0])+(kind==='f'?1.2:-1.2);
+  for(var k=0;k<24;k++){var a=a0+(k%2?1:-1)*Math.floor((k+1)/2)*.45,rr=560+(k%3)*90,x=B[t][0]+Math.cos(a)*rr,z=B[t][1]+Math.sin(a)*rr;
+    if(Math.abs(x)>HALF-200||Math.abs(z)>HALF-200)continue;
+    var q=findFree(x,z,12,100);
+    if(!areaFree(q[0],q[1],12)||!farB(q[0],q[1])||!sepOk(q[0],q[1],kind)||Math.hypot(q[0]-B[t][0],q[1]-B[t][1])>RS_NEAR)continue;
+    return {x:q[0],z:q[1],src:'synth'};}
+  return null;
+}
+function rsGen(){
+  RSRC=[];
+  if(RULES.res2){
+    var C=rsCand(),nb=NEN>1?3:2,nPer=NEN>1?5:4,B=[],t;
+    for(t=0;t<nb;t++)B.push(BASEP[t]);
+    var dB=function(x,z,i){return Math.hypot(x-B[i][0],z-B[i][1]);};
+    var farB=function(x,z){for(var i=0;i<nb;i++)if(dB(x,z,i)<RS_BASE)return false;return true;};
+    var sepOk=function(x,z,kind){for(var i=0;i<RSRC.length;i++){var R=RSRC[i];if(Math.hypot(R.x-x,R.z-z)<(R.k===kind?350:2*RS_CAPR+20))return false;}return true;};
+    var add=function(kind,c){RSRC.push({k:kind,x:c.x,z:c.z,r:RS_R,src:c.src,name:'',owner:-1,who:-1,cap:0,contest:0});};
+    ['w','f'].forEach(function(kind){
+      var L=C[kind].filter(function(c){return farB(c.x,c.z);}),i,n0=RSRC.length;
+      for(t=0;t<nb;t++){   // férový start: nejbližší dosažitelný zdroj do RS_NEAR, blíž vlastní základně než cizí
+        var cand=[];
+        for(i=0;i<L.length;i++){var c=L[i],d=dB(c.x,c.z,t),ok=d<=RS_NEAR&&sepOk(c.x,c.z,kind);
+          for(var u=0;u<nb&&ok;u++)if(u!==t&&dB(c.x,c.z,u)<d+150)ok=false;
+          if(ok)cand.push([d,i]);}
+        cand.sort(function(p,q){return p[0]-q[0]||p[1]-q[1];});
+        var best=null;
+        for(i=0;i<cand.length&&i<4&&!best;i++){var cc=L[cand[i][1]],pth=findPath(B[t][0],B[t][1],cc.x,cc.z,true,120000);if(pth&&pth.found)best=cc;}
+        if(!best)best=rsSynth(kind,B,t,farB,sepOk);
+        if(best)add(kind,best);
+      }
+      while(RSRC.length-n0<nPer){var bb=null,bs=-1;   // zbytek rovnoměrně: nejdál od už vybraných zdrojů stejného druhu
+        for(i=0;i<L.length;i++){var c2=L[i];if(!sepOk(c2.x,c2.z,kind))continue;var m=1e9;for(var j=n0;j<RSRC.length;j++)m=Math.min(m,Math.hypot(RSRC[j].x-c2.x,RSRC[j].z-c2.z));if(m>bs){bs=m;bb=c2;}}
+        if(!bb)break;add(kind,bb);}
+    });
+    RSRC.forEach(function(R){var base=R.k==='w'?(R.src==='flow'?'Čerpadlo':(R.src==='water'?'Vodárna':'Studna')):(R.src==='indus'?'Sklad PHM':'Benzinka'),sn=rsSecName(R.x,R.z),nm=base+' – '+sn,k=2;
+      while(RSRC.some(function(Q){return Q!==R&&Q.name===nm;}))nm=base+' – '+sn+' '+['II','III','IV','V'][Math.min(3,(k++)-2)];R.name=nm;});
+  }
+  rsVisBuild();
+}
+// pevné zdroje mise (start.rs: [{k:'w'|'f', x, z (celá mapa), name}]): přesně na daném místě, jen mírně posunuté na pevnou zem
+function rsFixed(L){
+  RSRC=[];
+  L.forEach(function(q){var x=cl(misLX(q.x),-HALF+60,HALF-60),z=cl(misLZ(q.z),-HALF+60,HALF-60),f=walkable(x,z)?[x,z]:findFree(x,z,6,60);
+    RSRC.push({k:q.k,x:f[0],z:f[1],r:RS_R,src:'mis',name:typeof q.name==='string'&&q.name?q.name.slice(0,40):((q.k==='w'?'Vodárna':'Sklad PHM')+' – '+rsSecName(f[0],f[1])),owner:-1,who:-1,cap:0,contest:0});});
+}
+// vytvoří zdroje pro nově začatou / načtenou hru podle skutečných základen (po misApply / po obnovení BASEP ze save).
+// Budovy dočasně zmizí z DYN (areaFree, findPath), aby výběr nezávisel na tom, co už stojí, a cache kandidátů zůstala čistá.
+function rsSetup(){
+  if(!RULES.res2){RSRC=[];rsVisBuild();return;}
+  var S=MISSEL&&MISSEL.start,i;
+  for(i=0;i<ents.length;i++)if(ents[i].b&&!ents[i].dead)markDyn(ents[i],-1);
+  if(S&&Array.isArray(S.rs)&&S.rs.length){rsFixed(S.rs);rsVisBuild();}else rsGen();
+  for(i=0;i<ents.length;i++)if(ents[i].b&&!ents[i].dead)markDyn(ents[i],1);
+}
+// save: rs = [[owner, cap, who, k, x, z, r, name]]; load je ověří (bez poloh = starší save → rsSetup)
+function rsSave(){return RSRC.map(function(R){return [R.owner,R.cap,R.who,R.k,+R.x.toFixed(1),+R.z.toFixed(1),R.r,R.name];});}
+function rsRestore(a){
+  var tm=function(v){return v===-1||v===0||v===1||v===2;},L=[];
+  if(!Array.isArray(a)||!a.length||a.length>16)return false;
+  for(var i=0;i<a.length;i++){var q=a[i];
+    if(!Array.isArray(q)||!tm(q[0])||!isNum(q[1])||!tm(q[2])||(q[3]!=='w'&&q[3]!=='f')||!isNum(q[4])||!isNum(q[5])||Math.abs(q[4])>HALF||Math.abs(q[5])>HALF||!isNum(q[6])||q[6]<30||q[6]>300||typeof q[7]!=='string'||q[7].length>60)return false;
+    L.push({k:q[3],x:q[4],z:q[5],r:q[6],src:'save',name:q[7],owner:q[0],who:q[2],cap:Math.max(0,Math.min(100,q[1])),contest:0});}
+  RSRC=L;rsVisBuild();return true;
+}
+// zdroj druhu k, v jehož zóně (r) leží bod; -1 = žádný (zóny stejného druhu se nepřekrývají)
+function rsNear(k,x,z){for(var i=0;i<RSRC.length;i++){var R=RSRC[i];if(R.k===k&&Math.abs(R.x-x)<=R.r&&Math.abs(R.z-z)<=R.r&&Math.hypot(R.x-x,R.z-z)<=R.r)return i;}return -1;}
+function rsYield(team,type,x,z){var i=rsNear(type==='pump'?'w':'f',x,z);return i>=0&&RSRC[i].owner===team?1:RES_EMERG;}
+// aktuální výkon pumpy / skladu (index zdroje se spočítá jednou, poloha budovy se nemění)
+function rsYieldE(e){if(e.rsi===undefined)e.rsi=rsNear(e.type==='pump'?'w':'f',e.x,e.z);return e.rsi>=0&&RSRC[e.rsi]&&RSRC[e.rsi].owner===e.team?1:RES_EMERG;}
+function rsSim(step){
+  var changed=false,rate=100/24,i,j,e,R;
+  for(i=0;i<RSRC.length;i++){R=RSRC[i];
+    var n0=0,n1=0,n2=0,old=R.owner;
+    for(j=0;j<ents.length;j++){e=ents[j];if(e.dead||e.b||e.def.air||e.team<0||e.team>2)continue;if(Math.abs(e.x-R.x)>RS_CAPR||Math.abs(e.z-R.z)>RS_CAPR)continue;
+      if(Math.hypot(e.x-R.x,e.z-R.z)<=RS_CAPR){if(e.team===0)n0++;else if(e.team===1)n1++;else n2++;}}
+    var pres=(n0?1:0)+(n1?1:0)+(n2?1:0);R.contest=pres>=2?1:0;
+    if(pres===1){var t=n0?0:(n1?1:2),k=Math.min(3,n0+n1+n2);
+      if(R.who===t||R.cap<=0){R.who=t;R.cap=Math.min(100,R.cap+rate*k*step);}
+      else{R.cap=Math.max(0,R.cap-rate*k*step);if(R.cap<=0){R.owner=-1;R.who=t;}}}
+    else if(!pres){if(R.owner>=0&&R.who===R.owner)R.cap=Math.min(100,R.cap+rate*.5*step);else if(R.owner<0)R.cap=Math.max(0,R.cap-rate*.5*step);}
+    if(R.cap>=100&&R.who>=0)R.owner=R.who;
+    if(R.owner!==old){changed=true;
+      if(R.owner===ME){auChime('capture');msg((R.k==='w'?'💧 ':'⛽ ')+'Zabrali jsme zdroj '+R.name+'. '+(R.k==='w'?'Čerpací stanice':'Palivové sklady')+' u něj jedou naplno.',3500);}
+      else if(old===ME){auChime('lost');msg('⚠ Ztratili jsme zdroj '+R.name,3500);}}
+  }
+  if(changed)rsPaint();
+  for(var tm=0;tm<3;tm++){   // nedostatek: jedna hláška při každém vyschnutí (jen pohled ME)
+    var df=rsDry(tm,'f'),dw=rsDry(tm,'w');
+    var nf=df&&!RSDRY[tm][1],nw=dw&&!RSDRY[tm][0];
+    if(tm===ME&&nf&&nw)msg('⚠ Došel benzín i voda: vozidla zpomalí a nejdou vyrábět, pěchota slábne. Zaber zdroje nebo postav sklad a pumpu.',6000);
+    else if(tm===ME&&nf)msg('⚠ Došel benzín: vozidla a letectvo jedou pomaleji a výroba vozidel stojí. Zaber benzínový zdroj nebo postav Palivový sklad.',6000);
+    else if(tm===ME&&nw)msg('⚠ Došla voda: pěchota je pomalejší a slabší. Zaber vodní zdroj nebo postav Čerpací stanici.',6000);
+    RSDRY[tm][0]=dw?1:0;RSDRY[tm][1]=df?1:0;
+  }
+}
+// ---- zobrazení zdrojů: kruhy na zemi (jeden sloučený mesh, barva vlastníka), zóny pro stavbu (jen při stavbě pumpy / skladu), ikony v překryvu a na minimapě
+var RSKC={w:'#4aa8ff',f:'#ff9a2a'};
+function rsRingGeo(list,R,w,cols){
+  var P=[],C=[],idx=[],n=56;
+  list.forEach(function(Q,qi){var b=P.length/3,c0=cols[qi];
+    for(var i=0;i<=n;i++){var a=i/n*Math.PI*2,c=Math.cos(a),s=Math.sin(a),x0=Q.x+c*(R-w/2),z0=Q.z+s*(R-w/2),x1=Q.x+c*(R+w/2),z1=Q.z+s*(R+w/2);
+      P.push(x0,H(x0,z0)+.7,z0,x1,H(x1,z1)+.7,z1);C.push(c0.r,c0.g,c0.b,c0.r,c0.g,c0.b);
+      if(i>0){var k=b+(i-1)*2;idx.push(k,k+2,k+1,k+1,k+2,k+3);}}});
+  var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(idx);
+  var m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.7,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true}));m.renderOrder=3;m.frustumCulled=false;scene.add(m);return m;
+}
+function rsVisBuild(){
+  if(typeof envReset==='function')envReset();   // podrost a skály: bezpečná zóna i kolem zdrojů (čistě vizuální)
+  if(RSVIS){RSVIS.forEach(function(m){if(!m)return;scene.remove(m);m.geometry.dispose();m.material.dispose();});RSVIS=null;}
+  if(!RSRC.length)return;
+  if(!RSCOL)RSCOL=new THREE.Color();
+  var cols=RSRC.map(function(){return new THREE.Color(0xf0e8d8);});
+  var zone=function(k){var L=RSRC.filter(function(R){return R.k===k;});if(!L.length)return null;var cz=L.map(function(){return new THREE.Color(k==='w'?0x4aa8ff:0xff9a2a);});var m=rsRingGeo(L,RS_R,3.2,cz);m.visible=false;m.material.opacity=.85;return m;};
+  RSVIS=[rsRingGeo(RSRC,RS_CAPR,2.2,cols),zone('w'),zone('f')];
+  rsPaint();
+}
+function rsPaint(){
+  if(!RSVIS||!RSVIS[0])return;
+  var a=RSVIS[0].geometry.attributes.color,per=a.count/RSRC.length;
+  RSRC.forEach(function(R,i){RSCOL.setHex(R.owner<0?0xf0e8d8:TC[R.owner]);for(var k=0;k<per;k++)a.setXYZ(i*per+k,RSCOL.r,RSCOL.g,RSCOL.b);});
+  a.needsUpdate=true;
+}
+// zóny pro stavbu: vidět jen s pumpou / skladem v ruce (po snímku, jen vizuál)
+function rsZoneFrame(){
+  if(!RSVIS)return;var k=placing?(placing.type==='pump'?'w':(placing.type==='depot'?'f':'')):'';
+  if(RSVIS[1])RSVIS[1].visible=k==='w';if(RSVIS[2])RSVIS[2].visible=k==='f';
+}
+function rsIcon(c,x,y,s,k,fill,edge){
+  c.beginPath();
+  if(k==='w'){c.moveTo(x,y-s);c.bezierCurveTo(x+s*.2,y-s*.5,x+s*.75,y-s*.1,x+s*.75,y+s*.3);c.arc(x,y+s*.3,s*.75,0,Math.PI,false);c.bezierCurveTo(x-s*.75,y-s*.1,x-s*.2,y-s*.5,x,y-s);}
+  else{c.moveTo(x-s*.7,y-s*.45);c.lineTo(x-s*.35,y-s*.85);c.lineTo(x+s*.7,y-s*.85);c.lineTo(x+s*.7,y+s);c.lineTo(x-s*.7,y+s);c.closePath();c.moveTo(x+s*.05,y-s*.85);c.lineTo(x+s*.05,y-s*1.15);c.lineTo(x+s*.5,y-s*1.15);c.lineTo(x+s*.5,y-s*.85);}
+  c.fillStyle=fill;c.fill();c.lineWidth=Math.max(1.5,s*.22);c.strokeStyle=edge;c.stroke();
+  if(k==='f'){c.beginPath();c.moveTo(x-s*.4,y-s*.2);c.lineTo(x+s*.4,y+s*.6);c.moveTo(x+s*.4,y-s*.2);c.lineTo(x-s*.4,y+s*.6);c.lineWidth=Math.max(1,s*.15);c.stroke();}
+}
+function rsOverlay(W,Hh){
+  for(var i=0;i<RSRC.length;i++){var R=RSRC[i],gy=H(R.x,R.z),s=toScreen(R.x,gy+12,R.z);if(s.z>1||s.x<-80||s.x>W+80||s.y<-40||s.y>Hh+40)continue;
+    var fill=R.owner<0?'#f3e2bd':TCS[R.owner];
+    octx.save();octx.shadowColor=RSKC[R.k];octx.shadowBlur=8;rsIcon(octx,s.x,s.y,10,R.k,fill,RSKC[R.k]);octx.restore();
+    if(cam.dist<1500){octx.font='600 10px '+HFONT;octx.textAlign='center';octx.lineWidth=3;octx.strokeStyle='rgba(30,16,6,.8)';octx.fillStyle=R.k==='w'?'#cfe6ff':'#ffe0bd';
+      octx.strokeText(R.name,s.x,s.y+24);octx.fillText(R.name,s.x,s.y+24);}
+    if(R.who>=0&&R.cap>0&&(R.cap<100||R.owner!==R.who))segBar(s.x-30,s.y+29,60,R.cap/100,TCS[R.who]);
+  }
+}
+function rsMini(c,S){
+  for(var i=0;i<RSRC.length;i++){var R=RSRC[i];rsIcon(c,(R.x+HALF)/(2*HALF)*S,(R.z+HALF)/(2*HALF)*S,12,R.k,R.owner<0?'#f3e2bd':TCS[R.owner],R.k==='w'?'#1d5fa8':'#a85a10');}
+}
 function resRates(team){var w=0,f=0,k=!HUMAN[team]?DIFF[diff].inc:1;for(var i=0;i<ents.length;i++){var e=ents[i];if(e.dead||e.team!==team||e.prog<1||!e.yld)continue;if(e.type==='pump')w+=e.yld*RES_Y*k;else f+=e.yld*RES_Y*k;}return [w,f];}
 function hasBuiltN(team,type){var n=0;for(var i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&e.team===team&&e.type===type)n++;}return n;}
 function hasBuilt(team,type){for(var i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&e.team===team&&e.type===type&&e.prog>=1)return true;}return false;}
@@ -4116,6 +4301,7 @@ function validSpot(team,type,x,z){
   if(HUMAN[team]&&!EXPS[team][fogIdx(x,z)])return false;
   if(type==='heliport')return sectorAt(x,z)===AIRS&&SECTORS[AIRS].owner===team;
   if(sectorOwnerAt(x,z)===team)return true;
+  if(RULES.res2&&(type==='pump'||type==='depot')){var ri=rsNear(type==='pump'?'w':'f',x,z);if(ri>=0&&RSRC[ri].owner===team)return true;}   // u drženého zdroje se smí stavět pumpa / sklad i mimo vlastní sektor
   for(i=0;i<ents.length;i++){var q=ents[i];if(!q.dead&&q.b&&q.team===team&&Math.hypot(q.x-x,q.z-z)<350)return true;}
   return false;
 }
@@ -4123,6 +4309,7 @@ var AINS={};
 // deterministické hledání místa pro čerpadlo / sklad: spirála od základny, přednost má plný výkon
 function aiResSpot(type,hq,n){
   var best=null;
+  if(RULES.res2){var k0=type==='pump'?'w':'f';for(var ri=0;ri<RSRC.length;ri++){var R=RSRC[ri];if(R.k!==k0||R.owner!==AIT)continue;var sp=rsSpotNear(type,R);if(sp)return sp;}}   // nové hry: u drženého zdroje (plný výkon)
   for(var k=0;k<160;k++){
     var a=(k+n*37)*2.39996,rr=45+k*2,x=hq.x+Math.cos(a)*rr,z=hq.z+Math.sin(a)*rr;
     if(!validSpot(AIT,type,x,z))continue;
@@ -4147,6 +4334,41 @@ function aiBuild(type,hq){
     if(validSpot(AIT,type,x,z)){resPay(AIT,type);spawn(type,AIT,x,z,true);return true;}
   }
   return false;
+}
+// místo pro pumpu / sklad v zóně zdroje R (spirála od středu, deterministicky)
+function rsSpotNear(type,R){
+  for(var k=0;k<70;k++){var a=k*2.39996,rr=14+k*1.3,x=R.x+Math.cos(a)*rr,z=R.z+Math.sin(a)*rr;
+    if(rr>R.r-DEF[type].r-2)break;
+    if(validSpot(AIT,type,x,z))return [x,z];}
+  return null;
+}
+// AI a zdroje (RULES.res2): nečinné jednotky jdou zabrat nejbližší zdroj, který AI nedrží (přednost má druh, kterého má málo),
+// u drženého zdroje bez pumpy / skladu ho postaví, a bez benzínu / vody bez jediné pumpy / skladu postaví nouzový (vyleze z nedostatku).
+function aiRes(fight,hq,mine,cnt){
+  if(!RULES.res2||!RSRC.length)return;
+  var lowW=water[AIT]<60,lowF=fuel[AIT]<60,best=-1,bs=1e9,i,R;
+  for(i=0;i<RSRC.length;i++){R=RSRC[i];if(R.owner===AIT&&R.cap>=100)continue;
+    var sc=Math.hypot(R.x-hq.x,R.z-hq.z)+(R.owner>=0&&R.owner!==AIT?350:0)-((R.k==='w'?lowW:lowF)?300:0);
+    if(sc<bs){bs=sc;best=i;}}
+  if(best>=0){R=RSRC[best];
+    var near=0,go=0,want=R.owner>=0&&R.owner!==AIT?5:2;   // cizí zdroj: větší oddíl
+    for(i=0;i<fight.length;i++){var u=fight[i];if(u.def.air)continue;if(Math.hypot(u.x-R.x,u.z-R.z)<RS_CAPR)near++;else if(u.order&&Math.hypot(u.order.x-R.x,u.order.z-R.z)<40)go++;}
+    if(near+go<want){
+      var idle=fight.filter(function(q){return !q.def.air&&!q.order&&!q.target;});
+      idle.sort(function(p,q){return Math.hypot(p.x-R.x,p.z-R.z)-Math.hypot(q.x-R.x,q.z-R.z)||p.id-q.id;});
+      for(i=0;i<idle.length&&near+go<want;i++){idle[i].order={type:'amove',x:R.x,z:R.z};go++;}
+    }
+  }
+  for(i=0;i<RSRC.length;i++){R=RSRC[i];if(R.owner!==AIT)continue;var ty=R.k==='w'?'pump':'depot';
+    if((cnt[ty]||0)>=5||AINS[AIT+ty+'r']>time||!canPay(AIT,ty,60))continue;
+    var rr=R,has=mine.some(function(e){return e.type===ty&&Math.hypot(e.x-rr.x,e.z-rr.z)<=rr.r;});
+    if(has)continue;
+    var sp=rsSpotNear(ty,R);
+    if(!sp){AINS[AIT+ty+'r']=time+30;continue;}
+    resPay(AIT,ty);spawn(ty,AIT,sp[0],sp[1],true);cnt[ty]=(cnt[ty]||0)+1;break;
+  }
+  if(fuel[AIT]<DEF.scout.f+3&&!cnt.depot&&canPay(AIT,'depot')&&!(AINS[AIT+'depot']>time)){if(!aiBuild('depot',hq))AINS[AIT+'depot']=time+20;}
+  if(water[AIT]<DEF.soldier.w+3&&!cnt.pump&&canPay(AIT,'pump')&&!(AINS[AIT+'pump']>time)){if(!aiBuild('pump',hq))AINS[AIT+'pump']=time+20;}
 }
 var AIORDER=[['barracks',0],['refinery',50],['power',70],['mg',90],['pump',100],['depot',110],['factory',150],['dorm',180],['mg',210],['radar',270],['pump',300],['rturret',330],['depot',340],['power',360],['repair',380],['barracks',430],['rturret',480],['dorm',500],['mg',540],['factory',620],['rturret',700],['power',760],['silo',900]];
 function aiTick(){
@@ -4195,7 +4417,8 @@ function aiTick(){
     if(!t)return;
     // nemá-li na vybranou jednotku suroviny, zkusí levnější náhradu (výroba se nezasekne)
     var alts=b.type==='barracks'?[t,'soldier']:(b.type==='factory'?[t,'tank','scout']:[t]);
-    for(var ai=0;ai<alts.length;ai++){if(canPay(AIT,alts[ai],40+resv)){aiTrain(b,alts[ai]);queued++;break;}}
+    for(var ai=0;ai<alts.length;ai++){var ad=DEF[alts[ai]];if(RULES.res2&&((ad.w&&water[AIT]-ad.w<3)||(ad.f&&fuel[AIT]-ad.f<3)))continue;   // res2: rezerva, ať AI nákupem nevyschne (pomalá pěchota a vozidla)
+      if(canPay(AIT,alts[ai],40+resv)){aiTrain(b,alts[ai]);queued++;break;}}
   });
   var ph=null,intr=null,phd=1e9;
   for(i=0;i<ents.length;i++){
@@ -4217,6 +4440,7 @@ function aiTick(){
     var dx=hq.x-best.x,dz=hq.z-best.z,l=Math.hypot(dx,dz)||1,fx=best.x+dx/l*30,fz=best.z+dz/l*30;
     if(Math.hypot(fx-u.x,fz-u.z)>45&&(!u.order||Math.hypot(u.order.x-fx,u.order.z-fz)>45))u.order={type:'move',x:fx,z:fz};
   });
+  aiRes(fight,hq,mine,cnt);   // zdroje vody a benzínu (jen RULES.res2)
   // zabírání sektorů nečinnými jednotkami
   fight.forEach(function(u){
     if(u.order||u.target||u.def.air)return;
@@ -4245,11 +4469,11 @@ function update(dt){
     e=list[i];if(e.dead)continue;
     if(e.b){
       if(e.prog<1){e.prog=Math.min(1,e.prog+dt/(e.def.bt||5));e.mesh.scale.y=.12+.88*e.prog;if(e.prog>=1)onBuilt(e);continue;}
-      if(e.type==='pump'||e.type==='depot'){if(e.yld===undefined)e.yld=resYieldAt(e.type,e.x,e.z);var ryw=dt*e.yld*RES_Y*(!HUMAN[e.team]?DIFF[diff].inc:1);if(e.type==='pump')water[e.team]+=ryw;else fuel[e.team]+=ryw;}
+      if(e.type==='pump'||e.type==='depot'){if(RULES.res2)e.yld=rsYieldE(e);else if(e.yld===undefined)e.yld=resYieldAt(e.type,e.x,e.z);var ryw=dt*e.yld*RES_Y*(!HUMAN[e.team]?DIFF[diff].inc:1);if(e.type==='pump')water[e.team]+=ryw;else fuel[e.team]+=ryw;}
       if(e.def.heal)healAround(e,dt);
       if(e.type==='silo')siloTick(e,dt);
       if(e.queue.length){
-        var q=e.queue[0];if(reqOk(e.team,q.type))q.t+=dt*PW[e.team].k*(FACT[e.team]==='syn'?1.15:1)*heroTrainK(e.team,q.type);
+        var q=e.queue[0];if(reqOk(e.team,q.type)&&!(DEF[q.type].f&&!DEF[q.type].b&&rsDry(e.team,'f')))q.t+=dt*PW[e.team].k*(FACT[e.team]==='syn'?1.15:1)*heroTrainK(e.team,q.type);
         if(q.t>=DEF[q.type].bt){e.queue.shift();spawnFrom(e,q.type);}
       }
       if(e.def.wpn){
@@ -4869,7 +5093,13 @@ function updateUI(){
   $('ore').textContent=Math.floor(credits[ME]);
   var rr=resRates(ME),wv=Math.floor(water[ME]),fv=Math.floor(fuel[ME]);
   if(wv!==lastWat){lastWat=wv;$('watv').textContent=wv;}if(fv!==lastFue){lastFue=fv;$('fuev').textContent=fv;}
-  $('watbox').title='Voda: +'+rr[0].toFixed(1)+' / s (čerpací stanice)';$('fuebox').title='Palivo: +'+rr[1].toFixed(1)+' / s (palivové sklady)';
+  var nw=0,mw=0,nf=0,mf=0,dw=rsDry(ME,'w'),df=rsDry(ME,'f');
+  for(var ri=0;ri<RSRC.length;ri++){var RQ=RSRC[ri];if(RQ.k==='w'){mw++;if(RQ.owner===ME)nw++;}else{mf++;if(RQ.owner===ME)nf++;}}
+  var rsk=rr[0].toFixed(1)+','+rr[1].toFixed(1)+','+nw+','+mw+','+nf+','+mf+','+dw+','+df;
+  if(rsk!==lastRsK){lastRsK=rsk;   // titulky a barva jen při změně
+    $('watbox').title='Voda: +'+rr[0].toFixed(1)+' / s (čerpací stanice'+(mw?', držíš '+nw+' z '+mw+' zdrojů':'')+')'+(dw?' – DOŠLA: pěchota slábne':'');
+    $('fuebox').title='Benzín: +'+rr[1].toFixed(1)+' / s (palivové sklady'+(mf?', držíš '+nf+' z '+mf+' zdrojů':'')+')'+(df?' – DOŠEL: vozidla zpomalí, výroba vozidel stojí':'');
+    $('watv').style.color=dw?'#ff6a5a':'';$('fuev').style.color=df?'#ff6a5a':'';}
   $('pop').textContent=popOf(ME)+' / '+popCap(ME);
   var FT=ME?0:1;   // soupeř v počítadle sektorů (ve hře jednoho hráče tým 1, v 1v1 ten druhý)
   if(SECTORS.length){$('sec').textContent=ownedCount(ME)+' / '+SECTORS.length+(ownedCount(FT)&&!(TOUCH||innerWidth<640)?' (nepř. '+ownedCount(FT)+')':'');
@@ -4956,6 +5186,7 @@ function drawOverlay(){
     octx.save();octx.fillStyle=fcol;octx.shadowColor=fcol;octx.shadowBlur=8;octx.beginPath();var dxq=sy.x-lw/2-4,dyq=sy.y-4;octx.moveTo(dxq,dyq-5);octx.lineTo(dxq+5,dyq);octx.lineTo(dxq,dyq+5);octx.lineTo(dxq-5,dyq);octx.closePath();octx.fill();octx.restore();
     if(Math.abs(S.cap)<100&&(S.cap!==0||S.contest)){var bw=70,f2=(S.cap+100)/200;segBar(sy.x-bw/2,sy.y+5,bw,f2,TCS[0]);}
   }
+  if(RSRC.length)rsOverlay(W,Hh);   // zdroje vody a benzínu
   // cukr – ikony při oddálení
   if(cam.dist>700)for(i=0;i<fields.length;i++){var fd=fields[i];if(fd.amt<=0||!fd.known)continue;var sf=toScreen(fd.x,H(fd.x,fd.z)+2,fd.z);if(sf.z>1)continue;octx.fillStyle='#fff';octx.strokeStyle='#37a';octx.lineWidth=2;octx.beginPath();octx.arc(sf.x,sf.y,5,0,6.3);octx.fill();octx.stroke();}
   if(drag&&(Math.abs(drag.x1-drag.x0)>5||Math.abs(drag.y1-drag.y0)>5)){
@@ -4982,6 +5213,7 @@ function drawMini(){
   c.drawImage(miniBg,0,0);c.imageSmoothingEnabled=true;c.globalAlpha=.8;c.drawImage(miniFog(),0,0,S,S);c.globalAlpha=1;if(ownCanvas){c.globalAlpha=.55;c.drawImage(ownCanvas,0,0,S,S);c.globalAlpha=1;}
   SECTORS.forEach(function(Q){var qx=(Q.x+HALF)/(2*HALF)*S,qz=(Q.z+HALF)/(2*HALF)*S;c.fillStyle=Q.owner<0?'#f3e2bd':TCS[Q.owner];c.strokeStyle='#000';c.lineWidth=1.5;c.fillRect(qx-1,qz-12,2.5,13);c.beginPath();c.moveTo(qx+1,qz-12);c.lineTo(qx+11,qz-8);c.lineTo(qx+1,qz-4);c.closePath();c.fill();c.stroke();});
   var X=function(v){return(v+HALF)/(2*HALF)*S;},i;
+  if(RSRC.length)rsMini(c,S);
   for(i=0;i<fields.length;i++){var f=fields[i];if(f.amt<=0||!f.known)continue;c.fillStyle='#fff';c.strokeStyle='#37a';c.lineWidth=2;c.beginPath();c.arc(X(f.x),X(f.z),5,0,6.3);c.fill();c.stroke();}
   for(i=0;i<ents.length;i++){
     var e=ents[i];if(e.dead||!shownP(e))continue;
@@ -5154,6 +5386,7 @@ function sectorUpdate(dt){
     if(S.owner>=0)credits[S.owner]+=1.2*step*(!HUMAN[S.owner]?DIFF[diff].inc:1);
   });
   if(changed)paintOwn();
+  if(RULES.res2&&RSRC.length)rsSim(step);   // zdroje vody a benzínu: zabírání stejně jako sektory
   for(var t=0;t<=NEN&&!SECOFF;t++){
     if(ownedCount(t)>=NEEDS){if(holdT[t]===0)msg(t===ME?'Držíš většinu sektorů! Vydrž '+Math.round(HOLD/60)+' minuty a vyhraješ.':'⚠ Soupeř drží většinu sektorů – za '+Math.round(HOLD/60)+' minuty vyhraje!',4500);holdT[t]+=step;if(holdT[t]>=HOLD){endGame(t===ME,'sectors');return;}}
     else holdT[t]=0;
@@ -5217,6 +5450,7 @@ function newGame(){
   var D=DIFF[diff];
   credits=[0,1,2].map(function(t){return HUMAN[t]?700:D.cred;});water=[150,150,150];fuel=[150,150,150];AINS={};time=0;nextWorm=240;aiT=0;aiWave=D.wave;AIWV=[0,D.wave,D.wave];paused=false;shake=0;holdT=[0,0,0];secT=0;SECOFF=false;
   var bp=pickBases();BASEP[0]=bp[0];BASEP[1]=bp[1];if(NEN>1)BASEP[2]=bp[2];
+  RULES.res2=!(MISSEL&&MISSEL.start&&MISSEL.start.res2===false);RSDRY=[[0,0],[0,0],[0,0]];RSRC=[];   // boj o vodu a benzín: nové hry (mise může vypnout start.res2:false); zdroje až po misApply
   var P=BASEP[0],E=BASEP[1],X=NEN>1?BASEP[2]:null;
   spawn('hq',0,P[0],P[1]);spawn('hq',1,E[0],E[1]);if(X)spawn('hq',2,X[0],X[1]);
   placeFields(P,E,X);
@@ -5230,6 +5464,8 @@ function newGame(){
   boxMode=false;amoveMode=false;['tbBox','tbAtk'].forEach(function(id){$(id).classList.remove('on');});
   setSel([]);$('banner').className='';setSpeed(1);
   applyMission();campApply();misApply();
+  if(!RSQUIET)rsSetup();else{RSRC=[];rsVisBuild();}   // podle skutečné základny (mise s start.hq ji přesouvá); načtení hry je nastaví samo
+  if(RULES.res2&&RSRC.length&&!RSQUIET&&!(MSTATE&&!MSTATE.base))msg('💧⛽ Voda a benzín jsou na mapě – drž zdroje, jinak jedeš z nouzových studní.',7000);
 }
 function hqDown(t){
   // konec hry: padne-li velitelství lidského týmu, nebo zbude jen jeden tým; výsledek (výhra / prohra) se zobrazí podle ME
@@ -5542,6 +5778,9 @@ function misCheck(d){
   function unit(u,where,neu){if(!Array.isArray(u)||!has.call(DEF,u[0])){E.push(where+': neznámý typ '+(u&&u[0]));return;}var k=neu?u[3]:u[4];if(k!==undefined){if(!misKeyOk(k))E.push(where+': špatný klíč '+k);else keys[k]=1;}}
   var S=d.start||{};(S.units||[]).forEach(function(u){unit(u,'start');});
   (S.lock||[]).forEach(function(t){if(!has.call(DEF,t))E.push('start.lock: neznámý typ '+t);});
+  if(S.res2!==undefined&&typeof S.res2!=='boolean')E.push('start.res2: čekám true / false');
+  if(S.rs!==undefined){if(!Array.isArray(S.rs)||S.rs.length>12)E.push('start.rs: čekám pole nejvýš 12 zdrojů');
+    else S.rs.forEach(function(q,i){if(!q||(q.k!=='w'&&q.k!=='f')||!isNum(q.x)||!isNum(q.z)||(q.name!==undefined&&(typeof q.name!=='string'||q.name.length>40)))E.push('start.rs '+i+': čekám {k:"w"|"f", x, z, name}');});}
   function pt(p){return Array.isArray(p)&&isNum(p[0])&&isNum(p[1]);}
   function blds(l,where){if(l!==undefined&&!Array.isArray(l)){E.push(where+': seznam budov není pole');return;}(l||[]).forEach(function(t){if(!has.call(DEF,t)||!DEF[t].b||t==='hq')E.push(where+': neznámá budova '+t);});}
   if(S.hero!==undefined){if(!pt(S.hero))E.push('start.hero: čekám [x,z]');keys.velitel=1;}
@@ -5811,7 +6050,7 @@ function hasSave(){try{return !!(localStorage.getItem('pp_save')||localStorage.g
 function snapshot(){
   var o={v:1,camp:CAMPI,diff:diff,fac:FACT,mission:mission,missionT:missionT,airHold:airHold,credits:credits,wat:water,fuel:fuel,time:time,nextWorm:nextWorm,aiT:aiT,aiWave:aiWave,aiw:AIWV,nen:NEN,win:[WOX,WOZ,HALF],tdead:DEAD,hero:HERO.map(function(q){return {lvl:q.lvl,xp:q.xp,pts:q.pts,rk:q.rk,tree:q.tree,gear:q.gear,cd:q.cd,resp:q.resp,rec:q.rec,kills:q.kills};}),base:BASEP,rally:enemyRally,enr:ENR,holdT:holdT,secoff:SECOFF,
     cam:[cam.x,cam.z,cam.dist,cam.yaw],
-    sec:SECTORS.map(function(S){return [S.owner,S.cap];}),
+    sec:SECTORS.map(function(S){return [S.owner,S.cap];}),res2:RULES.res2?1:undefined,rs:RULES.res2?rsSave():undefined,
     f:fields.map(function(f){return [f.x,f.z,f.max,f.amt];}),
     dead:[],e:[],eb:[],expl:rleEnc(EXPL)},nu=[];
   BINFO.forEach(function(b,i){if(b.dead)o.dead.push(i);});
@@ -5842,13 +6081,18 @@ function loadGame(key){
   if(!o||typeof o!=='object'||!Array.isArray(o.fac)||o.fac.length<1||!Array.isArray(o.f)||!Array.isArray(o.sec)||o.sec.length<SECTORS.length||!Array.isArray(o.e)||!Array.isArray(o.dead)||!Array.isArray(o.base)||!Array.isArray(o.cam)||o.cam.length<4||typeof o.expl!=='string'||!isNum(o.credits&&o.credits[0])||!isNum(o.time)||(o.hero!==undefined&&!Array.isArray(o.hero))){msg('Uložená hra je poškozená',4500);return false;}
   if(o.win&&!sameWin(o.win)){rebootTo(o.win,{load:key||'pp_save',ws:'vlastni'});return false;}
   MISSEL=misFromSave(o.mis);if(MISSEL)CAMPI=-1;C2RUN=!!(MISSEL&&o.c2===1&&CAMP2&&MISD.indexOf(MISSEL)>=0);   // mise ze stavebnice: newGame ji připraví, stav úkolů se obnoví níž (misRestore)
-  diff=o.diff||diff;menuFac=o.fac[0];newGame();
+  diff=o.diff||diff;menuFac=o.fac[0];RSQUIET=true;newGame();RSQUIET=false;
   FACT=o.fac;mission=o.mission||0;CAMPI=(o.camp!=null&&o.camp>=0&&CAMP&&!MISSEL)?o.camp:-1;missionT=o.missionT||0;airHold=o.airHold||0;wormK=mission===3?.45:1;
   ents.forEach(function(e){scene.remove(e.mesh);ugFree(e.mesh);if(e.b)markDyn(e,-1);});corpsesClear();ents=[];selection=[];pathQReset();sgReset();
   fields.forEach(disposeField);fields=[];
   o.f.forEach(function(f){makeField(f[0],f[1],f[2]);fields[fields.length-1].amt=f[3];});
   credits=o.credits;water=resLoad(o.wat);fuel=resLoad(o.fuel);time=o.time;nextWorm=o.nextWorm;aiT=o.aiT;aiWave=o.aiWave;NEN=o.nen||1;DEAD=Array.isArray(o.tdead)?o.tdead:[false,false,false];if(o.hero)o.hero.forEach(function(q,i){var hc=heroClean(q);if(HERO[i]&&hc){Object.assign(HERO[i],hc);HERO[i].ent=null;if(!Array.isArray(HERO[i].tree)){HERO[i].tree=[];HERO[i].pts=Math.min(10,HERO[i].lvl);}heroRecalc(i);}});AIWV=o.aiw||[0,o.aiWave,o.aiWave];BASEP[0]=o.base[0];BASEP[1]=o.base[1];if(o.base[2])BASEP[2]=o.base[2];enemyRally=o.rally;ENR=o.enr||[null,o.rally,{x:0,z:0}];while(credits.length<3)credits.push(0);holdT=o.holdT||[0,0,0];SECOFF=o.secoff===true;
   SECTORS.forEach(function(S,i){S.owner=o.sec[i][0];S.cap=o.sec[i][1];S.contest=0;});paintOwn();
+  RULES.res2=o.res2===1;   // starý save bez příznaku: dnešní pravidlo (výkon 1 / 0,5 podle okolí, bez zdrojů na mapě)
+  if(!RULES.res2||!rsRestore(o.rs)){rsSetup();   // zdroje ze save (poloha i vlastník); bez poloh podle obnovených základen a vlastníci ze save, sedí-li počet
+    if(RULES.res2&&Array.isArray(o.rs)&&o.rs.length===RSRC.length){var tmOk=function(v){return v===-1||v===0||v===1||v===2;};
+      o.rs.forEach(function(q,i){if(Array.isArray(q)&&tmOk(q[0])&&isNum(q[1])&&tmOk(q[2])){var R=RSRC[i];R.owner=q[0];R.cap=Math.max(0,Math.min(100,q[1]));R.who=q[2];}});rsPaint();}}
+  for(var rt=0;rt<3;rt++)RSDRY[rt]=[rsDry(rt,'w')?1:0,rsDry(rt,'f')?1:0];   // hláška o nedostatku se po načtení neopakuje
   LOADING=true;
   o.dead.forEach(function(i){if(BINFO[i]&&!BINFO[i].dead)destroyOSM(BINFO[i]);});
   var n=0;while(collapsing.length&&n++<12)updateCollapse(5);flushBuildings();
@@ -5937,6 +6181,7 @@ function helpHTML(){
   '<div class="hb"><h3>Cíl</h3><p>Znič nepřátelské velitelství, nebo drž aspoň <b>'+nd+' z '+ns+'</b> sektorů po dobu 3 minut. V kampani má každá mise vlastní cíl.</p></div>'+
   '<div class="hb"><h3>Ekonomika</h3><p>Sběrače vozí <b>cukr</b> z polí. Elektrárna napájí budovy, Ubikace a Kasárna zvedají limit jednotek. Každý sektor přidává příjem a dohled.</p></div>'+
   '<div class="hb"><h3>Sektory</h3><p>Mapa '+km+' × '+km+' km je rozdělená na '+ns+' čtvrtí s vlajkou. Postav k vlajce jednotky a zabereš ji. Stavět můžeš v celém svém sektoru.</p></div>'+
+  '<div class="hb"><h3>Voda a benzín</h3><p>Na mapě jsou zdroje vody (modrá kapka) a benzínu (oranžový kanystr). Zaber je jednotkami jako sektory a postav k nim <b>Čerpací stanici</b> nebo <b>Palivový sklad</b>: v kruhu drženého zdroje jedou naplno, jinde jen jako nouzová studna (čtvrtina). Bez benzínu vozidla zpomalí a nejdou vyrábět, bez vody je pěchota pomalejší a slabší. Platí to i pro nepřítele.</p></div>'+
   '<div class="hb"><h3>Letiště Točná</h3><p>Kdo drží jeho sektor, postaví Heliport a vyrábí bitevní vrtulníky. Proti nim pomůže PVO a raketometníci.</p></div>'+
   '<div class="hb"><h3>Velitel</h3><p>Naverbuj ho ve velitelství. Sbírá zkušenosti, na každé úrovni dostane bod do stromu dovedností (<kbd>K</kbd>) a na úrovních 3, 6 a 9 výbavu.</p></div>'+
   '<div class="hb"><h3>Hra pro dva</h3><p>V menu <b>Hra pro dva</b> založ hru a pošli soupeři odkaz. Až se připojí, spusť ji. Hrajete 1 proti 1 na stejné mapě, mezerník pozastaví hru pro oba (nejvýš 3× za hru). Odchod soupeře znamená tvoje vítězství.</p></div>'+
@@ -6381,6 +6626,7 @@ function stateHash(){
   h=hsW(h,BINFO.length);
   for(i=0;i<BINFO.length;i++){e=BINFO[i];if(e.dead||e.hp!==e.maxhp){h=hsW(h,i);h=hsW(h,e.dead?1:0);h=hsN(h,e.hp);}}
   for(i=0;i<SECTORS.length;i++){h=hsW(h,SECTORS[i].owner);h=hsN(h,SECTORS[i].cap);}
+  if(RULES.res2){h=hsW(h,RSRC.length);for(i=0;i<RSRC.length;i++){h=hsW(h,RSRC[i].owner);h=hsW(h,RSRC[i].who);h=hsN(h,RSRC[i].cap);}}
   for(t=0;t<2;t++){var hr=HERO[t];if(hr){h=hsN(h,hr.lvl);h=hsN(h,hr.xp);if(hr.cd)for(j=0;j<hr.cd.length;j++)h=hsN(h,hr.cd[j]);}
     var ex=EXPS[t],c=0;if(ex)for(j=0;j<ex.length;j++)if(ex[j])c=(Math.imul(c,31)+j)|0;h=hsW(h,c);}
   if(MSTATE)h=misHash(h);   // stav mise: úkoly, spouštěče, čas
@@ -6468,12 +6714,15 @@ function frame(now){
       var ptyp=placing.type;
       if(ptyp==='pump'||ptyp==='depot'){
         var pck=Math.round(g.x/6)+','+Math.round(g.z/6);
-        if(placing.ck!==pck){placing.ck=pck;placing.yl=resYieldAt(ptyp,g.x,g.z);if(pendingBuild)$('bdesc').textContent=helpText(ptyp)+(placing.yl>=1?' Tady: PLNÝ výkon.':' Tady: poloviční výkon.');}
+        if(RULES.res2){var pri=rsNear(ptyp==='pump'?'w':'f',g.x,g.z);pck+=','+pri+','+(pri>=0?RSRC[pri].owner:'');}
+        if(placing.ck!==pck){placing.ck=pck;
+          if(RULES.res2){placing.yl=rsYield(ME,ptyp,g.x,g.z);if(pendingBuild)$('bdesc').textContent=helpText(ptyp)+(pri<0?' Tady: NOUZOVÁ STUDNA (čtvrtinový výkon). Plný výkon jen v kruhu drženého zdroje.':(placing.yl>=1?' Tady: PLNÝ výkon ('+RSRC[pri].name+').':' Tady: '+RSRC[pri].name+' – zdroj zatím nedržíš, jen nouzový výkon. Zaber ho jednotkami.'));}
+          else{placing.yl=resYieldAt(ptyp,g.x,g.z);if(pendingBuild)$('bdesc').textContent=helpText(ptyp)+(placing.yl>=1?' Tady: PLNÝ výkon.':' Tady: poloviční výkon.');}}
       }
-      placing.ghost.material.color.setHex(placing.ok?(placing.yl===.5?0xffc040:0x3de6d3):0xff5a4a);
+      placing.ghost.material.color.setHex(placing.ok?(placing.yl<1?0xffc040:0x3de6d3):0xff5a4a);
     }
   }
-  visFrame(rdt);landmarksFrame(rdt);game6Frame(rdt);flushBuildings();treeLodFrame();envUFrame();propsFrame();flushTrees();fxFrame();auFrame(rdt);
+  rsZoneFrame();visFrame(rdt);landmarksFrame(rdt);game6Frame(rdt);flushBuildings();treeLodFrame();envUFrame();propsFrame();flushTrees();fxFrame();auFrame(rdt);
   // během načítání modelů v menu na velmi pomalém zařízení (snímek > 100 ms) se nevykresluje každý snímek: parsování a pečení (ugCpu) se střídá se snímky
   // a každý vykreslený snímek by ho zdržel o celou svou dobu. Za bitvy a na běžném stroji (snímek pod 100 ms) se vykresluje vždy.
   // Při přeskočení odhad doby snímku klesá, takže jeden pomalý snímek nevypne vykreslování na celou dobu načítání.
@@ -7693,7 +7942,7 @@ function heroFrame(gdt){
   }
   if(tick&&SRND()<.4)for(var t2=0;t2<=NEN;t2++)if(!HUMAN[t2])heroAI(t2);
 }
-function dmgOf(u){var m=u.def.dmg*(1+.12*(u.vet||0));if(u.buffT>time)m*=u.buffK||1;if(u.weakT>time)m*=.6;if(u.auraK)m*=u.auraK;return m;}
+function dmgOf(u){var m=u.def.dmg*(1+.12*(u.vet||0));if(!u.b&&!u.def.veh&&!u.def.air&&rsDry(u.team,'w'))m*=.8;if(u.buffT>time)m*=u.buffK||1;if(u.weakT>time)m*=.6;if(u.auraK)m*=u.auraK;return m;}
 // ---------- cílení schopností ----------
 function startHAim(i){
   var HS=HERO[ME],ab=hkit(ME).ab[i];cancelPlace();setCmd(null);cancelAim();hAim={i:i,R:abR(ab,HS.rk[i],'R'),rng:abR(ab,HS.rk[i],'range')};

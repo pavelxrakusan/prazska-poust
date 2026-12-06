@@ -4,7 +4,7 @@
 // Souřadnice jsou v souřadnicích celé mapy 8 × 8 km. Texty česky, briefing b smí obsahovat jen <b>.
 (function () {
 'use strict';
-(window.PP_MIS = window.PP_MIS || []).push({act:1,n:'Dějství I – Jižní fronta',ids:['vysadek','rokle','c0','hlidka','c1','libus','c2','c3','c4','c5'],mis:[
+(window.PP_MIS = window.PP_MIS || []).push({act:1,n:'Dějství I – Jižní fronta',ids:['vysadek','rokle','c0','hlidka','vodarna','c1','libus','c2','c3','c4','c5'],mis:[
  {id:'vysadek',n:'Výsadek u Chuchle',act:1,win:'chuchle',nen:1,el:1,
   b:'Vrtulník nás vysadil ve Velké Chuchli. Základna žádná, jen <b>velitel a čtyři vojáci</b>. Kolem závodiště jsou rozprášené naše hlídky: najdi je, přiber je k sobě a obsaď <b>křižovatku na Radotínské</b>. Tam vyroste nová základna.',
   start:{base:false,foe:false,cr:0,water:150,fuel:150,
@@ -97,6 +97,33 @@
    vlna2:'Od rokle jde další jejich oddíl. Míří na základnu!',
    s1:'Celá hlídka je doma. Štáb posílá 200 cukru na posily.',win:'Ranění jsou na základně. Dobrá práce.',lost:'Ranění padli. Hlídku jsme nezachránili.'},
   solve:[['amove','all',330,-830],['wait','obj','o1'],['wait','obj','o2'],['move','all',-480,-1250],['wait','end']]},
+ {id:'vodarna',n:'Vodárna',act:1,win:'klasik',nen:1,el:1,
+  b:'Sucho. Modřanům dochází <b>voda</b> a jediná funkční <b>vodárna pod Cholupickým vrchem</b> je v rukou nepřítele. <b>Vyžeň je</b> a vodárnu <b>drž</b>, dokud technici nenapustí <b>dvě cisterny</b>. Pak je <b>doprovoď na základnu</b>. Nepřítel o vodu nepřijde bez boje a pošle oddíly, aby cisterny zastavil.',
+  start:{foe:false,cr:400,water:40,fuel:150,hq:[-480,-1250,['barracks','factory']],
+   rs:[{k:'w',x:1110,z:-860,name:'Vodárna pod Cholupickým vrchem'},{k:'f',x:-250,z:-1400,name:'Sklad PHM Modřany'}],
+   units:[['hero',0,-420,-1170],['soldier',0,-405,-1160],['soldier',0,-395,-1175],['soldier',0,-410,-1190],['soldier',0,-425,-1150],['rocket',0,-390,-1150],['rocket',0,-380,-1165],
+    ['tank',0,-450,-1140],['tank',0,-465,-1160],['medic',0,-435,-1185],
+    ['soldier',1,1150,-850,'straz'],['soldier',1,1165,-840,'straz'],['soldier',1,1140,-835,'straz'],['rocket',1,1170,-860,'straz'],['tank',1,1120,-845,'straz']]},
+  obj:[
+   {id:'o1',t:'kill',n:'Vyžeň nepřítele z vodárny pod Cholupickým vrchem',who:'straz'},
+   {id:'o2',t:'hold',n:'Drž vodárnu, než technici napustí cisterny',x:1110,z:-860,r:80,T:60,hid:1},
+   {id:'o3',t:'escort',n:'Doprovoď cisterny na základnu (aspoň jednu)',who:'cist',x:-480,z:-1250,r:130,cnt:1,hid:1},
+   {id:'s1',t:'keep',n:'Vedlejší: neztrať ani jednu cisternu',who:'cist',cnt:2,until:'o3',side:1,hid:1}],
+  trig:[
+   {id:'t0',when:{t:'time',T:1},do:[{a:'radio',k:'start'}]},
+   {id:'t1',when:{t:'objDone',id:'o1'},do:[{a:'obj',id:'o2'},{a:'radio',k:'o1'},
+     {a:'spawn',units:[['soldier',1,1450,-250,'vlna1'],['soldier',1,1465,-240,'vlna1'],['soldier',1,1440,-235,'vlna1'],['rocket',1,1470,-260,'vlna1'],['scout',1,1480,-230,'vlna1']]},{a:'amove',who:'vlna1',x:1110,z:-860}]},
+   {id:'t2',when:{t:'objDone',id:'o2'},do:[{a:'radio',k:'o2'},{a:'spawn',units:[['apc',0,1090,-850,'cist'],['apc',0,1105,-835,'cist']]},{a:'obj',id:'o3'},{a:'obj',id:'s1'},
+     {a:'spawn',units:[['soldier',1,250,-1450,'prepad'],['soldier',1,265,-1440,'prepad'],['rocket',1,240,-1435,'prepad'],['rocket',1,270,-1460,'prepad']]},{a:'amove',who:'prepad',tgt:'cist'}]},
+   {id:'t3',when:{t:'objDone',id:'s1'},do:[{a:'radio',k:'s1'}]},
+   {id:'t4',when:{t:'objDone',id:'o3'},do:[{a:'radio',k:'win'},{a:'res',water:300},{a:'win'}]},
+   {id:'t5',when:{t:'objFail',id:'o3'},do:[{a:'radio',k:'lost'},{a:'lose'}]}],
+  radio:{start:'Tady štáb. Studny v Modřanech vysychají. Vodárnu pod Cholupickým vrchem drží jejich hlídka s tankem. Vezměte si ji.',
+   o1:'Vodárna je naše. Technici napouštějí cisterny, potřebují minutu klidu. Od Cholupic už jde jejich oddíl.',
+   o2:'Cisterny jsou plné! Doprovoďte je do Modřan. Pozor, u rokle na ně číhají.',
+   s1:'Obě cisterny dojely celé. Modřany mají vodu na týden.',
+   win:'Voda je doma. Štáb posílá 300 vody navíc.',lost:'Cisterny jsou ztracené. Modřany zůstaly na suchu.'},
+  solve:[['amove','all',1130,-850],['wait','obj','o1'],['amove','all',1110,-860],['wait','obj','o2'],['amove','all',-480,-1250],['wait','end']]},
  {id:'libus',n:'Spojení na Libuši',act:1,win:'libus',nen:1,el:1,
   b:'Spojení s Libuší je přerušené a naše výroba stojí: máme jen <b>pěchotu</b>. Na Libuši drží pozice naši spojenci s tanky. <b>Probij se k nim</b> přes zátaras u Jalového Dvora. Až se spojíte, předají nám <b>základnu s továrnou</b> a pak společně <b>zničíme jejich předsunutou základnu u Kalibárny</b>.',
   start:{base:false,foe:false,cr:0,water:150,fuel:150,hero:[1300,-2650],

@@ -281,6 +281,21 @@ def new_features(ctx, ok):
                and all(t in r['lock'] for t in ('factory', 'tank', 'apc', 'radar')) and 'barracks' not in r['lock'] and 'soldier' not in r['lock'], ok)
     ok = check('libus: nepřátelská předsunutá základna a spojenci k náboru', len(r['foeB']) == 3 and all(x.endswith(':predsun') for x in r['foeB']) and r['neut'] == 6, ok)
     pg.close()
+
+    # Dějství II – Benzín: snímky startu (panel úkolů) a klíčové jednotky na místě
+    for mid, key, n in (('doly', 'dul', 3), ('komorany', 'areal', 4), ('konvoj', 'konvoj', 3),
+                        ('posadka', 'pos', 6), ('zasobovani', 'stab', 4), ('bitva', 'pvo', 5)):   # + Dějství III
+        if mid not in META:
+            ok = check('mise %s v MISD' % mid, False, ok)
+            continue
+        pg = open_mission(ctx, mid, q='high')
+        pg.evaluate(LIB)
+        pg.evaluate("()=>{window.__game.paused=true}")
+        mis_shot(pg, mid)
+        r = pg.evaluate("(k)=>{const g=window.__game;return {key:window.__T.key(k).length,hero:window.__T.key('velitel').length,panel:document.getElementById('obj').textContent}}", key)
+        print('%s:' % mid, r)
+        ok = check('%s: start (%d× %s, velitel, panel úkolů)' % (mid, n, key), r['key'] == n and r['hero'] == 1 and len(r['panel']) > 10, ok)
+        pg.close()
     return ok
 
 
@@ -304,14 +319,18 @@ def run():
             chk:g.MISD.map(m=>[m.id,g.misCheck(m)]).filter(e=>e[1].length),acts:g.CAMP2ACTS.map(A=>[A.n,A.ids.slice()]),err:!!window.PP_MISERR,
             b:{mis:B.mis.map(m=>m.id+':'+m.n),acts:B.acts.map(A=>[A.n,A.ids.slice()]),err:B.err}};}""")
         print('PP_MIS:', r)
-        ok = check('PP_MIS: dějství I–III načtená (I = 4 mise), všechny mise v MISD, žádná chyba načtení',
-                   r['packs'] == [[1, 4, 10], [2, 0, 0], [3, 0, 0]] and r['ids'] == r['misd'] and not r['err'], ok)
+        ok = check('PP_MIS: dějství I–III načtená (I = 5 misí, II = 3 mise, III = 3 mise), všechny mise v MISD, žádná chyba načtení',
+                   r['packs'] == [[1, 5, 11], [2, 3, 3], [3, 3, 3]] and r['ids'] == r['misd'] and not r['err'], ok)
         ok = check('PP_MIS: všechny mise prošly misCheck', not r['chk'], ok)
-        ok = check('PP_MIS: menu kampaně má jen Dějství I a pořadí jako dřív',
-                   r['acts'] == [['Dějství I – Jižní fronta', ['vysadek', 'rokle', 'c0', 'hlidka', 'c1', 'libus', 'c2', 'c3', 'c4', 'c5']]], ok)
+        ok = check('PP_MIS: menu kampaně má Dějství I (pořadí jako dřív), Dějství II – Benzín a Dějství III – Bitva o Prahu',
+                   r['acts'] == [['Dějství I – Jižní fronta', ['vysadek', 'rokle', 'c0', 'hlidka', 'vodarna', 'c1', 'libus', 'c2', 'c3', 'c4', 'c5']],
+                                 ['Dějství II – Benzín', ['doly', 'komorany', 'konvoj']],
+                                 ['Dějství III – Bitva o Prahu', ['posadka', 'zasobovani', 'bitva']]], ok)
         ok = check('misBuild: neplatná mise, duplicitní id a neznámé položky vynechá, prázdné dějství skryje, chyby spočítá',
-                   r['b']['mis'] == ['vysadek:Výsadek u Chuchle', 'rokle:Noc v rokli', 'hlidka:Ztracená hlídka', 'libus:Spojení na Libuši', 'x1:X']
-                   and r['b']['acts'] == r['acts'] + [['Test II', ['x1']]] and r['b']['err'] >= 6, ok)
+                   r['b']['mis'] == ['vysadek:Výsadek u Chuchle', 'rokle:Noc v rokli', 'hlidka:Ztracená hlídka', 'vodarna:Vodárna', 'libus:Spojení na Libuši',
+                                       'doly:Písnické doly', 'komorany:Komořanský průmysl', 'konvoj:Konvoj přes Cholupice', 'x1:X',
+                                       'posadka:Ztracená posádka', 'zasobovani:Přerušené zásobování', 'bitva:Bitva o Prahu']
+                   and r['b']['acts'] == r['acts'][:2] + [['Test II', ['x1']]] + r['acts'][2:] and r['b']['err'] >= 6, ok)
         pg0.close()
         # chybějící soubor s misemi: hra naběhne bez dějství, postup kampaně se nepřepíše
         pgm = new_page(ctx)
@@ -320,8 +339,8 @@ def run():
         wait_js(pgm, "window.__game&&window.__game.MISD", 180)
         r = pgm.evaluate("()=>{const g=window.__game;const c2=g.c2SaveTry();return {n:g.MISD.length,acts:g.CAMP2ACTS.length,err:!!window.PP_MISERR,state:g.state,c2:c2};}")
         print('bez mise-1.js:', r)
-        ok = check('bez mise-1.js: hra běží, žádné mise ani dějství, chyba zapsaná, postup se neukládá',
-                   r['n'] == 0 and r['acts'] == 0 and r['err'] and r['c2'] is None, ok)
+        ok = check('bez mise-1.js: hra běží, mise dějství I chybí (zbylá dějství zůstanou), chyba zapsaná, postup se neukládá',
+                   r['n'] == 6 and r['acts'] == 2 and r['err'] and r['c2'] is None, ok)
         pgm.close()
         print('mise v MISD:', list(META))
         ok = check('každá mise v MISD má solve', all(m['solve'] for m in META.values()), ok)
