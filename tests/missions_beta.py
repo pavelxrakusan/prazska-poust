@@ -47,6 +47,7 @@ smoke.EXTRA += r"""__misBotI:(window.__misBot=function(d){
   var os=simTick;simTick=function(dt){os(dt);if(D.fin)return;var t=tickNo;if(D.bot)D.bot.tick();
     if(D.check.indexOf(t)>=0)D.cp[t]=stateHash();if(state!=='play'||t>=D.end){D.cp.end=[t,state,stateHash()];D.fin=1;}};
 },1),"""
+smoke.EXTRA += "c2SaveTry:function(){CAMP2=camp2New('pra');camp2Save(false);var r=localStorage.getItem('pp_camp2');CAMP2=null;return r;},"
 smoke.EXTRA += "__noRenderOpt:(window.__noRender=function(){renderFrame=function(){};},1),"
 from smoke import BASE, ROOT, TEST, OUT, serve, wait_js, click, SEED_JS
 from playwright.sync_api import sync_playwright
@@ -294,7 +295,34 @@ def run():
         wait_js(pg0, "window.__game&&window.__game.MISD", 180)
         for m in pg0.evaluate("()=>window.__game.MISD.map(m=>({id:m.id,win:m.win,nen:m.nen,hw:m.hw,solve:!!(m.solve&&m.solve.length)}))"):
             META[m['id']] = m
+        # mise ze souborů beta/mise-*.js (window.PP_MIS): všechny prošly misCheck, pořadí dějství v menu jako dřív
+        r = pg0.evaluate("""()=>{const g=window.__game,P=window.PP_MIS||[];
+          const fake=P.concat([{act:2,n:'Test II',ids:['x1','x2','vysadek','c0','nic'],mis:[{id:'x1',n:'X',obj:[{id:'o1',t:'survive',T:5}]},{id:'x2',n:'Zlá',obj:[]},{id:'x1',n:'Dup',obj:[{id:'o1',t:'survive',T:5}]}]},
+            {act:3,n:'Prázdné',ids:[],mis:[]},'nesmysl',{act:'x',ids:5}]);
+          const B=g.misBuild(fake);
+          return {packs:P.map(p=>[p.act,p.mis.length,p.ids.length]),ids:[].concat(...P.map(p=>p.mis.map(m=>m.id))),misd:g.MISD.map(m=>m.id),
+            chk:g.MISD.map(m=>[m.id,g.misCheck(m)]).filter(e=>e[1].length),acts:g.CAMP2ACTS.map(A=>[A.n,A.ids.slice()]),err:!!window.PP_MISERR,
+            b:{mis:B.mis.map(m=>m.id+':'+m.n),acts:B.acts.map(A=>[A.n,A.ids.slice()]),err:B.err}};}""")
+        print('PP_MIS:', r)
+        ok = check('PP_MIS: dějství I–III načtená (I = 4 mise), všechny mise v MISD, žádná chyba načtení',
+                   r['packs'] == [[1, 4, 10], [2, 0, 0], [3, 0, 0]] and r['ids'] == r['misd'] and not r['err'], ok)
+        ok = check('PP_MIS: všechny mise prošly misCheck', not r['chk'], ok)
+        ok = check('PP_MIS: menu kampaně má jen Dějství I a pořadí jako dřív',
+                   r['acts'] == [['Dějství I – Jižní fronta', ['vysadek', 'rokle', 'c0', 'hlidka', 'c1', 'libus', 'c2', 'c3', 'c4', 'c5']]], ok)
+        ok = check('misBuild: neplatná mise, duplicitní id a neznámé položky vynechá, prázdné dějství skryje, chyby spočítá',
+                   r['b']['mis'] == ['vysadek:Výsadek u Chuchle', 'rokle:Noc v rokli', 'hlidka:Ztracená hlídka', 'libus:Spojení na Libuši', 'x1:X']
+                   and r['b']['acts'] == r['acts'] + [['Test II', ['x1']]] and r['b']['err'] >= 6, ok)
         pg0.close()
+        # chybějící soubor s misemi: hra naběhne bez dějství, postup kampaně se nepřepíše
+        pgm = new_page(ctx)
+        pgm.route('**/mise-1.js', lambda rt: rt.abort())
+        pgm.goto(BASE + TEST.replace(os.sep, '/'))
+        wait_js(pgm, "window.__game&&window.__game.MISD", 180)
+        r = pgm.evaluate("()=>{const g=window.__game;const c2=g.c2SaveTry();return {n:g.MISD.length,acts:g.CAMP2ACTS.length,err:!!window.PP_MISERR,state:g.state,c2:c2};}")
+        print('bez mise-1.js:', r)
+        ok = check('bez mise-1.js: hra běží, žádné mise ani dějství, chyba zapsaná, postup se neukládá',
+                   r['n'] == 0 and r['acts'] == 0 and r['err'] and r['c2'] is None, ok)
+        pgm.close()
         print('mise v MISD:', list(META))
         ok = check('každá mise v MISD má solve', all(m['solve'] for m in META.values()), ok)
 
