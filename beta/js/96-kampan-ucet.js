@@ -311,8 +311,8 @@ function camp2Detail(id){   // detail mise na mapě: název, dějství, stav, br
 var FACN={pra:'Pražský odboj',poust:'Pouštní klany'};
 function openCamp(){showMenu('camp');}
 function renderCamp(){
-  var h='<div class="acct" id="acct">'+acctHTML()+'</div>';
-  if(!CAMP){
+  var acc='<div class="acct" id="acct">'+acctHTML()+'</div>',h='';   // s rozehranou kampaní je přihlášení až pod mapou (mapa + detail se vejdou do okna)
+  if(!CAMP){h+=acc;
     h+='<p>Vyber frakci pro novou kampaň. Později ji nejde změnit.</p><div class="facs cfac"><button class="fc" data-cn="pra"><b>Pražský odboj</b><span>Poručík Horák · odolné budovy · těžký tank</span></button><button class="fc" data-cn="poust"><b>Pouštní klany</b><span>Jarmila „Duna“ · rychlé jednotky · pouštní stíhač</span></button></div>';
   }else{
     var H0=CAMP2.hero,nx=camp2Next();
@@ -324,7 +324,7 @@ function renderCamp(){
       A.ids.forEach(function(id){var M=camp2Def(id);if(!M)return;var st=camp2St(id);if(id===nx)st='next';
         h+='<li class="'+st+'"><div class="cmh"><b>'+esc(M.n)+'</b><span>'+camp2StTxt(st,id)+'</span></div>'+(st!=='lock'&&st!=='alt'?'<p>'+camp2Html(M.b)+'</p><button class="tb" data-c2="'+esc(id)+'">'+(st==='done'?'Hrát znovu':'Hrát')+'</button>':'')+'</li>';});
       h+='</ol>';});
-    h+='</details><p class="cres"><button class="lnk" id="creset">Smazat postup a začít znovu</button></p>';
+    h+='</details>'+acc+'<p class="cres"><button class="lnk" id="creset">Smazat postup a začít znovu</button></p>';
   }
   $('mb').innerHTML=h;
 }

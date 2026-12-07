@@ -39,7 +39,7 @@
    s1:'Raněný je z nejhoršího venku. Štáb posílá na zásobování 150 cukru.',win:'Křižovatka je naše. Tady vyroste nová základna.',lost:'Velitel padl. Stahujte se.'},
   solve:[['amove','all',-2350,-2350],['wait','obj','o1'],['amove','all',-2440,-1960],['wait','obj','o2'],['amove','all',-2110,-1830],['wait','obj','o3'],['amove','all',-1960,-1610],['wait','end']]},
  {id:'rokle',n:'Noc v rokli',act:1,win:'libus',nen:1,el:1,tod:.84,
-  b:'Noc nad Modřanskou roklí. Jdeš <b>sám, jen velitel</b>. Na konci rokle pod Písnicí mají <b>sklad paliva</b>, ze kterého tankují celou frontu. Rokli procházejí <b>hlídky</b>: když tě uvidí, vyhlásí poplach a přijdou posily. Dojdi ke skladu, polož nálož a ustup k <b>Borovému rybníku</b>.',
+  b:'Noc nad Modřanskou roklí. Jdeš <b>sám, jen velitel</b>. Na konci rokle pod Písnicí mají <b>sklad paliva</b>, ze kterého tankují celou frontu. Rokli procházejí <b>hlídky</b>: když tě uvidí, vyhlásí poplach a přijdou posily. Dojdi ke skladu (na mapě ho označí <b>NÁLOŽ SEM</b>), postav se těsně k němu a <b>8 sekund vydrž stát</b>: nálož se položí sama, nic neklikej. Pak ustup k <b>Borovému rybníku</b>.',
   start:{base:false,foe:false,cr:0,water:150,fuel:150,hero:[20,-1890],
    units:[['soldier',1,400,-1830,'p1'],['soldier',1,415,-1822,'p1'],
     ['soldier',1,1000,-1700,'p2'],['soldier',1,1012,-1690,'p2'],
@@ -51,7 +51,7 @@
   obj:[
    {id:'o1',t:'reach',n:'Proplíž se roklí ke skladu paliva',who:'velitel',x:1490,z:-1575,r:90},
    {id:'s1',t:'stealth',n:'Vedlejší: nespusť poplach (hlídky vidí asi na 60 m)',until:'o2',side:1},
-   {id:'o2',t:'charge',n:'Polož nálož: zůstaň u skladu',who:'sklad',r:22,T:8,hid:1},
+   {id:'o2',t:'charge',n:'Polož nálož: stůj těsně u skladu, nic neklikej',who:'sklad',r:22,T:8,hid:1},
    {id:'o3',t:'reach',n:'Ustup k Borovému rybníku, tam čeká vyzvednutí',who:'velitel',x:1150,z:-2300,r:50,hid:1}],
   trig:[
    {id:'t0',when:{t:'time',T:1},do:[{a:'radio',k:'start'}]},
@@ -63,7 +63,7 @@
    {id:'t6',when:{t:'unitDead',id:'velitel'},do:[{a:'radio',k:'lost'},{a:'lose'}]}],
   radio:{start:'Štáb volá velitele. Rokle je tichá, ale jejich hlídky chodí dnem i nocí. Drž se při okraji, dno rokle hlídají.',
    alarm:'Spatřili tě! Vyhlásili poplach, od Písnice jdou posily. Nezastavuj se.',
-   o1:'Jsi u skladu. Polož nálož a chvíli vydrž, rozbuška potřebuje čas.',
+   o1:'Jsi u skladu. Postav se těsně k němu a osm sekund vydrž, nálož se položí sama. Hlídej si hlídku.',
    o2:'Sklad hoří! Teď rychle pryč, k Borovému rybníku. Za tebou se už někdo žene.',
    s1:'Nikdo tě neviděl. Čistá práce.',
    win:'Máme tě. Bez paliva se jejich tanky na pár dní zastaví.',lost:'Velitel se neozývá. Akce selhala.'},

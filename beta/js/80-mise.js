@@ -403,7 +403,7 @@ function misRestore(m){
 }
 // ---- UI mise (po snímku, mimo simulaci): panel úkolů #obj, rádio z RADQ (hláška + řeč / vysílačka) ----
 var MUIK='',MUIO={},MUID=null;
-function misObjTxt(o){var M=MSTATE,s=o.n||o.id;if((o.t==='hold'||o.t==='survive'||o.t==='charge')&&M.o[o.id]===1&&M.p[o.id]>0)s+=' ('+Math.floor(M.p[o.id])+' / '+(o.T||(o.t==='hold'?30:(o.t==='charge'?10:60)))+' s)';return s;}
+function misObjTxt(o){var M=MSTATE,s=o.n||o.id;if((o.t==='hold'||o.t==='survive'||o.t==='charge')&&M.o[o.id]===1&&(M.p[o.id]>0||(o.t==='charge'&&misMarkOk(o))))s+=' ('+Math.floor(M.p[o.id]||0)+' / '+(o.T||(o.t==='hold'?30:(o.t==='charge'?10:60)))+' s)';return s;}
 function misResHTML(){var M=MSTATE;if(!M)return '';var h='<ul class="mres">';(M.d.obj||[]).forEach(function(o){var v=M.o[o.id];if(!v)return;h+='<li>'+(v===2?'✔ ':(v===3?'✖ ':'… '))+esc(o.n||o.id)+'</li>';});return h+'</ul>';}
 function misSpeak(s){
   AU.duckT=performance.now()+2600;var v=voiceOn&&window.speechSynthesis?czVoice():null;
@@ -421,6 +421,47 @@ function misUI(){
     if(!v)return;h+='<div class="mo'+(o.side?' sd':'')+(v===2?' ok':(v===3?' ko':''))+'">'+(v===2?'✔ ':(v===3?'✖ ':'▸ '))+esc(misObjTxt(o))+'</div>';});
   if(key!==MUIK){MUIK=key;el.innerHTML=h;}
   el.classList.add('mis');el.style.display=state==='play'||state==='pause'?'block':'none';   // '' by vrátilo display:none ze stylu #obj
+}
+// ---- značky aktivních úkolů (jen vizuál po snímku, nic nemění ve stavu) ----
+// reach = kroužek CÍL na místě, charge/destroy = značka nad cíli, nálož = odpočet nad naší jednotkou, která ji pokládá.
+function misMarkOk(o){return o.t!=='charge'||(o.r||20)<=500;}   // charge s obřím r je skrytý trik mise (bez značky)
+var MISMK=[],MISMKA=-1;
+function misMarks(){   // [{x,z,k:'cil'|'nal'|'zni'}] pro aktivní hlavní úkoly; ZNIČ jen u cílů, které hráč vidí (mlha války), NÁLOŽ je místo z briefingu
+  var M=MSTATE,out=[];if(!M)return out;if(MISMKA===anim)return MISMK;MISMKA=anim;MISMK=out;
+  (M.d.obj||[]).forEach(function(o){if(M.o[o.id]!==1||o.side||!misMarkOk(o))return;
+    if(o.t==='reach'||o.t==='escort'||o.t==='rescue'||o.t==='hold'){if(o.x!==undefined)out.push({x:misLX(o.x),z:misLZ(o.z||0),k:'cil',r:o.r||40});return;}
+    if((o.t==='charge'||o.t==='destroy'||o.t==='kill')&&o.who){var n=0;
+      for(var i=0;i<ents.length&&n<6;i++){var e=ents[i];if(e.dead||e.team===0||e.team===NEUT||(e.mk!==o.who&&e.mg!==o.who)||(o.t!=='charge'&&!shownP(e)))continue;n++;out.push({x:e.x,z:e.z,k:o.t==='charge'?'nal':'zni',e:e,o:o});}}});
+  return out;
+}
+function misOverlay(W,Hh){
+  var M=MSTATE,mk=misMarks(),i,pul=.5+.5*Math.sin(anim*4);
+  octx.save();octx.textAlign='center';octx.font='700 12px '+HFONT;octx.lineWidth=3;
+  for(i=0;i<mk.length;i++){var m=mk[i],gy=m.e?eH(m.e)+(m.e.b?14:4):H(m.x,m.z)+6,s=toScreen(m.x,gy,m.z);
+    var off=s.z>1||s.x<-20||s.x>W+20||s.y<-20||s.y>Hh+20;
+    if(off){if(m.k==='nal'||m.k==='cil'){   // mimo obrazovku: šipka u okraje
+      var cx=W/2,cy=Hh/2,dx=s.x-cx,dy=s.y-cy;if(s.z>1){dx=-dx;dy=-dy;}var k=Math.min((W/2-36)/Math.max(1,Math.abs(dx)),(Hh/2-36)/Math.max(1,Math.abs(dy)));
+      var ax=cx+dx*k,ay=cy+dy*k,an=Math.atan2(dy,dx);octx.fillStyle='rgba(255,200,60,'+(.6+.4*pul)+')';octx.beginPath();octx.moveTo(ax+Math.cos(an)*14,ay+Math.sin(an)*14);octx.lineTo(ax+Math.cos(an+2.4)*10,ay+Math.sin(an+2.4)*10);octx.lineTo(ax+Math.cos(an-2.4)*10,ay+Math.sin(an-2.4)*10);octx.closePath();octx.fill();}
+      continue;}
+    var col=m.k==='zni'?'#ff6a40':'#ffc83c',rr=m.k==='cil'?Math.max(14,Math.min(90,m.r*ppuAt(m.x,gy,m.z))):12+3*pul;
+    holoRing(s.x,s.y+(m.k==='cil'?0:6),rr,col,anim*.7);
+    var lab=m.k==='cil'?'CÍL':(m.k==='nal'?'NÁLOŽ SEM':'ZNIČ');octx.strokeStyle='rgba(30,16,6,.85)';octx.fillStyle=col;
+    octx.strokeText('▼ '+lab,s.x,s.y-rr*.6-8-4*pul);octx.fillText('▼ '+lab,s.x,s.y-rr*.6-8-4*pul);
+  }
+  // odpočet nálože nad jednotkou, která stojí u cíle
+  (M.d.obj||[]).forEach(function(o){if(o.t!=='charge'||M.o[o.id]!==1||!misMarkOk(o)||!(M.p[o.id]>0))return;
+    var r=o.r||20,u=null,j,q;for(j=0;j<ents.length&&!u;j++){var e=ents[j];if(e.dead||e.team===0||(e.mk!==o.who&&e.mg!==o.who))continue;
+      for(var k=0;k<ents.length;k++){q=ents[k];if(q.dead||q.team!==0||q.b)continue;if(Math.hypot(q.x-e.x,q.z-e.z)<=r+(e.r||0)){u=q;break;}}}
+    if(!u)return;var T=o.T||10,p=Math.min(1,M.p[o.id]/T),su=toScreen(u.x,eH(u)+3,u.z);if(su.z>1)return;
+    var y=su.y-34,w=64;segBar(su.x-w/2,y,w,p,'#ffc83c');var t='💣 '+Math.max(0,Math.ceil(T-M.p[o.id]))+' s';
+    octx.strokeStyle='rgba(30,16,6,.9)';octx.fillStyle='#ffe7a8';octx.strokeText(t,su.x,y-6);octx.fillText(t,su.x,y-6);});
+  octx.restore();
+}
+function misMini(c,S){
+  var mk=misMarks(),X=function(v){return(v+HALF)/(2*HALF)*S;},pul=.5+.5*Math.sin(anim*4);
+  c.save();c.lineWidth=2.5;
+  mk.forEach(function(m){c.strokeStyle=m.k==='zni'?'#ff6a40':'#ffc83c';c.beginPath();c.arc(X(m.x),X(m.z),6+4*pul,0,6.3);c.stroke();});
+  c.restore();
 }
 // ---- ukládání ----
 function rleEnc(a){var s=[],v=a[0],n=0;for(var i=0;i<a.length;i++){if(a[i]===v&&n<65000)n++;else{s.push(v+':'+n);v=a[i];n=1;}}s.push(v+':'+n);return s.join(',');}
