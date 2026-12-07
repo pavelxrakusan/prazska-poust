@@ -29,7 +29,11 @@ const common = {
 };
 
 // THREE je globál jen v klasických scriptech (r128 z CDN); moduly ho importují.
+// *.core.js = jádro bety (beta/js/*.js spojené v pořadí zavaděče, tests/lint.py): klasický script ve sdíleném globálním rozsahu,
+// builtinGlobals hlídá kolize top-level jmen s vlastnostmi window (var name/status/top… by je přepsal).
 export default [
+  { files: ['**/*.core.js'], languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: { ...globals.browser } },
+    rules: { ...common.rules, 'no-redeclare': ['error', { builtinGlobals: true }] } },
   { files: ['**/*.script.js'], languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: { ...globals.browser, THREE: 'readonly' } }, rules: common.rules },
   { files: ['**/*.module.js'], languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: { ...globals.browser } }, rules: common.rules },
 ];

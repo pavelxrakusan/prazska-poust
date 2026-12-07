@@ -1,0 +1,119 @@
+'use strict';
+// Pražská poušť (beta) – jádro hry, část 99-start: předehřátí, init(data), výšky budov z IPR, načtení mapy a start.
+// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v beta/index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
+// ---------- předehřátí: modely a shadery před bitvou (výkon, vlna 2) ----------
+// assetsWait: „Začít bitvu“ (a automatický start po přenačtení) se povolí, až jsou modely jednotek a prostředí načtené, nejdéle ale po ASSETWAIT ms
+// (pak jako dřív: modely se dosadí za běhu). warmUp jednou vykreslí (normální cestou, se stíny a postprocessingem, takže vzniknou přesně ty varianty
+// programů, které hra použije) drobné vzorky všeho, co se v boji objeví poprvé: instancované a skinned jednotky, střely, rázové vlny, značky, rakety,
+// vraky, velitel, déšť a povodeň. Vzorky jsou zmenšené na milimetry a hned zmizí; materiály zůstávají (sdílené), takže programy se už neuvolní.
+var ASSETWAIT=8000,ASSETMAX=120000,WARMNEED=false;   // ASSETMAX: horní mez kontroly v assetsWait
+function warmPending(){if(WARMNEED&&assetsDone()){WARMNEED=false;try{warmUp();}catch(err){console.warn('Předehřátí shaderů selhalo:',err&&err.message);}}}   // volá newGame (start bitvy)
+function assetsDone(){var L=[window.__unitGlb,window.__envGlb],k,i;for(i=0;i<L.length;i++)for(k in L[i])if(L[i][k]==='loading')return false;return true;}
+function assetsWait(cb,ms){
+  var t0=performance.now(),fired=false;
+  function go(){fired=true;try{warmUp();}catch(err){console.warn('Předehřátí shaderů selhalo:',err&&err.message);}cb();}
+  if(!(ms>0)){cb();fired=true;}
+  setTimeout(function chk(){
+    var done=assetsDone(),el=performance.now()-t0;
+    if(!fired&&(done||el>ms))go();
+    else if(fired&&done){WARMNEED=true;return;}   // modely dorazily po limitu (nebo MP bez čekání): dohřeje se na začátku příští bitvy (newGame), ne hned (synchronní kompilace uprostřed menu nebo boje = zásek)
+    if(!done&&el>ASSETMAX){WARMNEED=true;console.warn('Modely se nenačetly do '+ASSETMAX/1000+' s, kontrola končí (dosadí se, až dorazí).');return;}   // něco visí (síť): časovač končí; stavy se nepřepisují na fail (pozdní model se dál dosadí, warmPending ho dohřeje v newGame, jen když je vše hotové)
+    if(!done)setTimeout(chk,100);
+  },0);   // první kontrola až po init (initPost): předehřátí musí jít přes composer
+}
+var WARMKEEP=[];   // materiály vzorku velitele z posledního warmUp: drží programy hvězdy a prstence (bez nich by je dispose uvolnil), při dalším warmUp se nahradí
+function warmUp(){
+  if(!renderer||!camera||!scene)return;
+  var G=new THREE.Group(),geo=new THREE.BoxGeometry(1,1,1),lg=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,1,0)]),f0=fx.length,tmp=[],hd=null,sk=null,i;
+  try{
+    var mesh=function(m,cast){if(!m)return;var o=new THREE.Mesh(geo,m);o.castShadow=o.receiveShadow=!!cast;G.add(o);};
+    mesh(UMAT,true);mesh(GMAT);mesh(WRECKM,true);mesh(HOLOMAT);mesh(SHOTM.arty);mesh(SHOTM.std);if(worm.ring)mesh(worm.ring.material);
+    [UMAT,GMAT,WRECKM,SHOTM.arty].forEach(function(m){var im=new THREE.InstancedMesh(geo,m,1);im.castShadow=im.receiveShadow=m===UMAT||m===WRECKM;   // instancované varianty: jednotky, majáky, vraky, střely
+     im.setMatrixAt(0,new THREE.Matrix4());G.add(im);tmp.push(im);});
+    G.add(new THREE.Line(lg,beamMat[0]));
+    if(!RAIN)rainInit();G.add(new THREE.LineSegments(lg,RAIN.material));
+    if(!FLOODM)floodFrame(0);if(FLOODM)mesh(FLOODM.material,true);
+    var MR=missileRes();G.add(missileMesh(true),missileMesh(false));G.add(new THREE.Mesh(MR.ring[0],MR.mr));
+    hd=new THREE.Group();heroDeco({mesh:hd});hd.scale.setScalar(1);hd.children.forEach(function(c){c.scale.multiplyScalar(1e-3);});G.add(hd);
+    if(UGT.soldier&&UGT.soldier.skin&&UGSU){sk=ugSkinModel('soldier',0);G.add(sk);}
+    ['soldier','rocket'].forEach(function(t){var V=vatOf(t);if(!V||t!=='soldier')return;   // VAT: předpéct snímky pěchoty z DEF a přeložit program (sdílený všemi typy)
+      var s=UGC[t+'_0_'],g=new THREE.BufferGeometry();if(!s)return;g.setAttribute('position',s.attributes.position);g.setAttribute('normal',s.attributes.normal);g.setAttribute('color',s.attributes.color);g.setIndex(s.index);
+      g.setAttribute('aVat',new THREE.InstancedBufferAttribute(new Float32Array(3),3));var im=new THREE.InstancedMesh(g,V.mat,1);im.customDepthMaterial=V.dm;im.castShadow=im.receiveShadow=true;im.setMatrixAt(0,new THREE.Matrix4());G.add(im);tmp.push(im);});
+    shockwave(cam.x,cam.z,1);marker(cam.x,cam.z,0x3de6d3);ringFx(cam.x,cam.z,1,0xffc94a);
+    for(i=f0;i<fx.length;i++)fx[i].o.scale.setScalar(1e-3);
+    G.scale.setScalar(1e-3);G.position.set(cam.x,H(cam.x,cam.z)+2,cam.z);
+    G.traverse(function(o){o.frustumCulled=false;});scene.add(G);
+    var p0=renderer.info.programs?renderer.info.programs.length:-1;
+    renderFrame();
+    window.__warm={programs:renderer.info.programs?renderer.info.programs.length:-1,added:renderer.info.programs?renderer.info.programs.length-p0:-1};
+  }finally{   // úklid i po výjimce: vzorky nesmí zůstat ve scéně ani v fx
+    scene.remove(G);
+    for(i=fx.length-1;i>=f0;i--){fxEnd(fx[i].o);fx.splice(i,1);}
+    if(hd){var keep=[];hd.children.forEach(function(c){if(c.geometry)c.geometry.dispose();if(c.material)keep.push(c.material);});   // textura hvězdy (HSTAR) je sdílená, neuvolňuje se
+      WARMKEEP.forEach(function(m){m.dispose();});WARMKEEP=keep;}
+    if(sk)ugFree(sk);tmp.forEach(function(im){im.dispose();});geo.dispose();lg.dispose();
+  }
+}
+function init(data){
+  readBoot();
+  var w0=BOOT.win||[0,0,2000];data=cropMap(data,w0[0],w0[1],w0[2]||2000);
+  TEX=LOWQ?2048:(data.half>2000?6144:4096);
+  MAPD=data;HALF=data.half;G=data.grid;NG=data.n;
+  decodeHeights();carveWater();fogInit();decalInit();
+  buildGroundCanvas();buildTerrainMesh();buildWater();carsInit();
+  buildNav();NAV0=NAV.slice();NAVF0=NAVF.slice();
+  var nb=buildBuildings(),nt=buildTrees();treeLodInit();
+  sectorInit();lampsInit();landmarksInit();TRK.mesh.material.uniforms.fogTex.value=fogTex;TRK.mesh.material.uniforms.fogHalf.value=HALF;
+  buildMiniBg();
+  if(BOOT.camp!=null&&CAMP){CAMPI=+BOOT.camp;menuFac=CAMP.fac;}
+  if(typeof BOOT.mis2==='string'&&misDef(BOOT.mis2)&&sameWin(misWin(misDef(BOOT.mis2)))){MISSEL=misDef(BOOT.mis2);CAMPI=-1;C2RUN=BOOT.c2===1&&!!CAMP2&&camp2Ids().indexOf(BOOT.mis2)>=0;if(C2RUN)menuFac=CAMP2.fac;}   // jiný výsek než mise: ignorovat   // mise ze stavebnice po přenačtení výseku
+  newGame();refreshPanel();
+  if(BOOT.ws&&$('win'))$('win').value=BOOT.ws;
+  if(BOOT.mis!=null)$('mis').value=BOOT.mis;if(BOOT.nen&&$('nen'))$('nen').value=BOOT.nen;
+  if(BOOT.diff){diff=BOOT.diff;document.querySelectorAll('[data-df]').forEach(function(q){q.className='tb'+(q.dataset.df===diff?' on':'');});}
+  if(BOOT.fac){menuFac=BOOT.fac;document.querySelectorAll('[data-fc]').forEach(function(q){q.className='fc'+(q.dataset.fc===menuFac?' on':'');});}
+  try{history.replaceState(null,'',location.pathname+location.search);}catch(_){}
+  // bitva jde spustit až po načtení modelů jednotek a prostředí (nejvýš ASSETWAIT ms, pak jako dřív) a po předehřátí shaderů (warmUp): první boj nic nekompiluje
+  var boot=BOOT;$('go').textContent='Načítám modely…';
+  assetsWait(function(){
+    MREADY=true;$('go').disabled=false;$('go').textContent='Začít bitvu';if(state==='menu'&&!boot.auto&&!boot.load)mtab(MTAB);
+    if(boot.load&&!MP.on){setTimeout(function(){if(loadGame(boot.load)){state='play';hideMenu();}},50);}
+    else if(boot.auto&&!MP.on){setTimeout(function(){newGame();state='play';hideMenu();},50);}
+  },MP.on?0:ASSETWAIT);
+  if(MP.on){hideMenu();setTimeout(mpBoot,0);}
+  window.__stats={tris:nb,trees:nt};
+  initPost();setPost(postOn);
+  requestAnimationFrame(frame);
+}
+// ---------- výšky budov z IPR (fáze 5) ----------
+// assets/map/heights.json (CC BY 4.0, IPR Praha) je vázaný na pořadí budov v map.json (hlavička: počet a sha256). Načítá se souběžně s mapou, čeká se na něj nejvýš HGT_WAIT ms.
+// Chybí-li, má jiný počet budov nebo se nestihne, zůstává dnešní odhad výšky. U odlehlých hodnot se výška IPR nepoužije (viz hgtApply).
+var HGT_WAIT=MPP?30000:3000;   // v multiplayeru jsou výšky povinné (ovlivňují HP budov), čeká se déle
+function hgtLoad(){   // vrací Promise, která se vždy splní: JSON, nebo null
+  var t0=performance.now();
+  return fetch('../assets/map/heights.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(v){v.__ms=Math.round(performance.now()-t0);return v;})
+    .catch(function(e){window.__heights={ok:false,why:String(e&&e.message)};console.warn('Výšky budov se nenačetly, zůstává odhad:',e&&e.message);return null;});
+}
+function hgtWait(hp){   // po dokončení mapy se na výšky čeká nejvýš HGT_WAIT ms
+  var tmo=new Promise(function(ok){setTimeout(function(){ok('timeout');},HGT_WAIT);});
+  return Promise.race([hp,tmo]).then(function(v){if(v==='timeout'){window.__heights={ok:false,why:'timeout'};console.warn('Výšky budov se nestihly načíst, zůstává odhad.');return null;}return v;});
+}
+// Přepíše b[1] (výška) tam, kde IPR dává výšku > 0 a rozumnou hodnotu; b[3]=1 značí výšku z IPR (šikmé střechy mají v IPR výšku blízko hřebene).
+function hgtApply(d,hd){
+  if(!hd)return;
+  if(hd.v!==1||!Array.isArray(hd.h)||hd.count!==d.b.length||hd.h.length!==d.b.length||!(hd.unit_m>0)){window.__heights={ok:false,why:'nesedí hlavička'};console.warn('heights.json neodpovídá map.json, zůstává odhad.');return;}
+  var st={ok:true,n:d.b.length,used:0,none:0,outl:0,min:1e9,max:0,ms:hd.__ms,sha:typeof hd.map_sha256==='string'?hd.map_sha256.slice(0,64):''};
+  for(var i=0;i<d.b.length;i++){
+    var b=d.b[i],v=hd.h[i]*hd.unit_m,est=b[1];
+    if(!(v>0)||!isFinite(v)){st.none++;continue;}
+    if(Math.abs(v-est)>20&&(v>3*est||est>3*v)){st.outl++;continue;}   // IPR se liší > 3x a > 20 m (komín, jeřáb, most nad budovou): ber odhad
+    v=Math.max(2.5,Math.min(100,v));
+    b[1]=Math.round(v*10)/10;b[3]=1;st.used++;if(v<st.min)st.min=v;if(v>st.max)st.max=v;
+  }
+  window.__heights=st;
+}
+var hgtP=hgtLoad();
+fetch('../map.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(d){return hgtWait(hgtP).then(function(hd){hgtApply(d,hd);return d;});}).then(init).catch(function(err){$('go').textContent='Mapu se nepodařilo načíst ('+err.message+')';menuBtns();});
+
+if(window.__ppHooks)window.__ppHooks();   // ladicí háčky window.__dbg / window.__game (beta/index.html, testy do nich vkládají vlastní)
+window.__ppLoaded.push('99-start');

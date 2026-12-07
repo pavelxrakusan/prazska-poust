@@ -37,7 +37,8 @@ def build_test_copy():
     s = open(os.path.join(ROOT, PAGE), encoding='utf-8').read()
     line = next(l for l in s.split('\n') if l.startswith('window.__dbg='))
     hook = line.replace('window.__game={', EXTRA, 1)
-    k = s.rindex('})();\n</script>')
+    # háček hned za řádek window.__dbg= (ostrá: konec IIFE scriptu; beta: funkce window.__ppHooks, kterou spouští js/99-start.js po načtení jádra)
+    k = s.index('\n' + line + '\n') + len(line) + 2
     s = s[:k] + hook + '\n' + s[k:]
     open(os.path.join(ROOT, TEST), 'w', encoding='utf-8').write(s)
 
@@ -186,6 +187,16 @@ def beta_checks(b, pg, url, errs):
     href = p2.evaluate("(()=>{const a=document.querySelector('#nogl2 a');return a?a.getAttribute('href'):null})()")
     print('odkaz na ostrou verzi (importmap):', href); ok &= href == '../'
     p2.close()
+    # (1c) jádro beta/js: chybějící soubor zastaví načítání a ukáže hlášku (bez čekání na pojistku 30 s)
+    if 'window.PPJS=' in open(os.path.join(ROOT, PAGE), encoding='utf-8').read():
+        p2 = b.new_page(viewport={'width': 1000, 'height': 600})
+        p2.route(BASE + '**', lambda r: r.fulfill(status=404, body='') if '/js/50-' in r.request.url else serve(r))
+        p2.goto(url)
+        wait_js(p2, "document.getElementById('nogl2')", 60)
+        st = p2.evaluate("({txt:document.getElementById('nogl2').textContent,n:(window.__ppLoaded||[]).length,game:!!window.__game})")
+        print('chybějící soubor jádra: hláška', st['txt'][:40], '| spuštěno souborů:', st['n'])
+        ok &= st['txt'].startswith('Hru se nepodařilo načíst') and st['n'] == 0 and not st['game']
+        p2.close()
     # (2) save vyrobený ostrou verzí (stejný origin = sdílený localStorage)
     p3 = pg.context.new_page()
     p3.add_init_script(SEED_JS)
@@ -210,6 +221,10 @@ def beta_checks(b, pg, url, errs):
         raise
     n = pg.evaluate("window.__game.ents.filter(e=>!e.dead).length")
     print('cizí save načten v betě, jednotek:', n); ok &= n > 5
+    if pg.evaluate("!!window.PPJS"):   # jádro beta/js: všechny soubory se spustily celé a v pořadí zavaděče
+        ld = pg.evaluate("({ppjs:window.PPJS,loaded:window.__ppLoaded})")
+        print('jádro beta/js: spuštěno %d/%d souborů v pořadí: %s' % (len(ld['loaded']), len(ld['ppjs']), ld['loaded'] == ld['ppjs']))
+        ok &= len(ld['ppjs']) > 0 and ld['loaded'] == ld['ppjs']
     # (3) opačný směr: save z bety (pg běží ve hře) se načte v ostré verzi
     saved_b = pg.evaluate("()=>{const r=window.__game.saveGame('pp_save');return r&&!!localStorage.getItem('pp_save')}")
     print('save z bety vytvořen:', saved_b); ok &= bool(saved_b)

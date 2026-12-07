@@ -89,11 +89,13 @@ def build_copy(page):
     s = open(os.path.join(ROOT, page), encoding='utf-8').read()
     line = next(l for l in s.split('\n') if l.startswith('window.__dbg='))
     hook = line.replace('window.__game={', EXTRA, 1)
-    k = s.rindex('})();\n</script>')
-    s = s[:k] + hook + '\n' + s[k:]
     # základny se losují Math.random() po rebootu stránky; pevné osetí těsně před výběrem => stejné v r128 i r187
-    assert 'function pickBases(){' in s
-    s = s.replace('function pickBases(){', 'function pickBases(){if(window.__SEEDFN)window.__SEEDFN();', 1)
+    if 'function pickBases(){' in s:   # ostrá verze: kód je ve stránce
+        s = s.replace('function pickBases(){', 'function pickBases(){if(window.__SEEDFN)window.__SEEDFN();', 1)
+    else:   # beta: jádro je v beta/js/*.js (sdílený globální rozsah), pickBases se obalí v háčku
+        hook = 'var _pb0=pickBases;pickBases=function(){if(window.__SEEDFN)window.__SEEDFN();return _pb0.apply(this,arguments);};' + hook
+    k = s.index('\n' + line + '\n') + len(line) + 2   # háček hned za řádek window.__dbg=
+    s = s[:k] + hook + '\n' + s[k:]
     test = os.path.join(os.path.dirname(page), '_test_%d.html' % os.getpid())
     open(os.path.join(ROOT, test), 'w', encoding='utf-8').write(s)
     return test
