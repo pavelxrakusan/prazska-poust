@@ -299,6 +299,18 @@ body.touch .hi{font-size:10px}
 #mb .cml{list-style:none;padding:0;margin:0;counter-reset:cm}#mb .cml li{counter-increment:cm;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px 10px;margin-bottom:7px;background:rgba(255,255,255,.03)}
 #mb .cml .cmh{display:flex;justify-content:space-between;gap:8px}#mb .cml .cmh b:before{content:counter(cm)'. ';opacity:.6}#mb .cml .cmh span{font-size:12px;opacity:.7}
 #mb .cml p{margin:4px 0 6px;font-size:13.5px}#mb .cml .done{border-color:rgba(255,201,74,.5)}#mb .cml .next{border-color:#8fe06a;box-shadow:0 0 12px rgba(143,224,106,.25)}#mb .cml .lock{opacity:.45}
+#mb .cml .alt{opacity:.4}#mb .cml .alt .cmh b{text-decoration:line-through}
+#mb .cmap{position:relative;width:100%;max-width:560px;aspect-ratio:1/1;margin:6px auto 4px;border:1px solid rgba(255,201,74,.35);border-radius:10px;overflow:hidden;background-color:#2a2418;touch-action:manipulation}
+#mb .cmap .cmimg{position:absolute;inset:0;background-repeat:no-repeat;filter:saturate(.45) sepia(.35) brightness(.62);pointer-events:none}
+#mb .cmap svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#mb .cmap line{stroke-width:2.2;vector-effect:non-scaling-stroke;stroke-linecap:round}#mb .cmap line.dn{opacity:.95}#mb .cmap line.op{stroke-dasharray:5 4;opacity:.85}#mb .cmap line.lk{stroke-dasharray:2 5;opacity:.5}#mb .cmap line.al{stroke-dasharray:2 6;opacity:.2}
+#mb .cmk{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;min-width:0;padding:0;margin:0;border-radius:50%;border:2px solid var(--ac,#ffc94a);background:rgba(20,16,10,.88);color:#f4ead2;font:700 12px/22px system-ui,sans-serif;text-align:center;cursor:pointer;z-index:1}
+#mb .cmk.done{background:var(--ac,#ffc94a);color:#1a140a}#mb .cmk.next,#mb .cmk.open{box-shadow:0 0 0 3px rgba(143,224,106,.55),0 0 12px rgba(143,224,106,.6)}#mb .cmk.lock{opacity:.55;border-style:dashed}#mb .cmk.alt{opacity:.3;text-decoration:line-through}
+#mb .cmk:after{content:'';position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:transparent}   /* dotyková plocha ~44 px */
+#mb .cmk.sel{outline:2px solid #fff;outline-offset:2px;z-index:2}
+#mb .cmleg{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;font-size:12.5px;opacity:.85;margin:2px 0 6px}#mb .cmleg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px;background:var(--ac)}
+#mb .cmd{border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:8px 10px;margin:4px 0 8px;background:rgba(255,255,255,.04)}#mb .cmd p{margin:4px 0 6px;font-size:13.5px}#mb .cmd .cmh{display:flex;justify-content:space-between;gap:8px}#mb .cmd .cmh span{font-size:12px;opacity:.75}#mb .cmd .cmc{color:#ffd65a}
+#mb .csq{font-size:13px;opacity:.85;margin:-4px 0 8px}#mb details.cmls{margin-top:6px}#mb details.cmls summary{cursor:pointer;opacity:.85;margin-bottom:6px}
+@media (max-width:520px){#mb .cmk{width:22px;height:22px;font-size:11px;line-height:18px}}
 #mb .cres{text-align:right;margin:8px 0 0}#mb .csync{font-size:13px;opacity:.8}
 #htree{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(10,6,3,.62)}
 #htree.on{display:flex}
@@ -575,7 +587,7 @@ var MPP=(function(){var h=location.hash,m=/[#&]mp=([^&]*)/.exec(h);if(!m)return 
   return {code:ok?m[1]:'',bad:!ok,host:/[#&]host=1(?:&|$)/.test(h),tr:t?t[1]:'p2p',trx:!!t,rb:/[#&]rb=1(?:&|$)/.test(h),as:/[#&]as=1(?:&|$)/.test(h)};})();
 if(MPP&&!MPP.bad&&window.PPMATH)window.PPMATH.install();
 // verze bety a stav multiplayeru (logika v sekci „multiplayer 1v1“; tady kvůli pořadí inicializace, menu je čte už při startu)
-var BUILD='v11.7-beta.6',MPPROTO=1,MPTURN=3,MPDELAY=2,MPHASHN=30,MPMAXC=32,MPMAXCH=48000,MPPAUSES=3,MPPAUSEMS=60000,MPDROP=20000,MPLOBBY=60000;
+var BUILD='v11.7-beta.7',MPPROTO=1,MPTURN=3,MPDELAY=2,MPHASHN=30,MPMAXC=32,MPMAXCH=48000,MPPAUSES=3,MPPAUSEMS=60000,MPDROP=20000,MPLOBBY=60000;
 var MP={on:!!MPP,play:false,phase:'',code:MPP?MPP.code:'',host:!!(MPP&&MPP.host),tr:MPP?MPP.tr:'',net:null,peer:null,cand:null,cfg:null,
   lastRx:0,lastTx:0,lastHello:0,lastPing:0,ping:-1,path:'',info:'',menu:false,hidT:0,L:null,over:false,hostId:null,candT:0,helloT:{},txN:0,relaySim:false,nick:'',foe:'',ready:false,rmMine:false,rmTheirs:false,rmGone:false,rmT:0};
 // ---------- benchmark #bench ----------
@@ -5994,6 +6006,7 @@ function misApply(){
   if(Array.isArray(S.hq))misBase(S.hq[0],S.hq[1],S.hq[2]);   // malá základna na místě mise (místo náhodné)
   if(Array.isArray(S.hero))misSpawn('hero',0,S.hero[0],S.hero[1],'velitel');   // velitel sám (klíč 'velitel')
   (S.units||[]).forEach(function(u){misSpawn(u[0],u[1],u[2],u[3],misKeyOk(u[4]),undefined,u[5]);});
+  if(C2RUN&&CAMP2){camp2IfChoice(d);camp2SqSpawn(d);}   // kampaň 2: start podle volby cesty a družina veteránů (jen z uloženého postupu, deterministicky)
   (d.rec||[]).forEach(function(g){M.rec[g.id]=0;(g.units||[]).forEach(function(u){misSpawn(u[0],NEUT,u[1],u[2],misKeyOk(u[3]),g.id,u[4]);});});
   SECOFF=!d.sec;holdT=[0,0,0];nextWorm=isNum(d.worm)?d.worm:1e9;
   // předehřátí: modely naverbovaných typů v barvě týmu 0 se upečou teď (start mise), ne až při náboru uprostřed hry; modely týmu 3 vznikly spawnem výš
@@ -6013,6 +6026,17 @@ function misCheck(d){
   var obj={},trg={},rec={},keys={},rad=d.radio&&typeof d.radio==='object'?d.radio:{};
   function unit(u,where,neu){if(!Array.isArray(u)||!has.call(DEF,u[0])){E.push(where+': neznámý typ '+(u&&u[0]));return;}var k=neu?u[3]:u[4];if(k!==undefined){if(!misKeyOk(k))E.push(where+': špatný klíč '+k);else keys[k]=1;}}
   var S=d.start||{};(S.units||[]).forEach(function(u){unit(u,'start');});
+  if(S.squad!==undefined&&typeof S.squad!=='boolean')E.push('start.squad: čekám true / false');
+  // start.ifChoice:{klíč volby:{id zvolené mise:{cr,water,fuel (přičte se), units:[…] (jako start.units), r: klíč hlášky}}} – jen v kampani 2 podle CAMP2.choice
+  if(S.ifChoice!==undefined){var IC=S.ifChoice;
+    if(!IC||typeof IC!=='object'||Array.isArray(IC))E.push('start.ifChoice: čekám objekt');
+    else Object.keys(IC).forEach(function(k){var V=IC[k];if(!misKeyOk(k))E.push('start.ifChoice: špatný klíč '+k);
+      if(!V||typeof V!=='object'||Array.isArray(V)){E.push('start.ifChoice '+k+': čekám objekt');return;}
+      Object.keys(V).forEach(function(o){var P=V[o],w='start.ifChoice '+k+'.'+o;
+        if(!misKeyOk(o)||!P||typeof P!=='object'||Array.isArray(P)){E.push(w+': čekám objekt');return;}
+        ['cr','water','fuel'].forEach(function(r){if(P[r]!==undefined&&!isNum(P[r]))E.push(w+': '+r+' není číslo');});
+        if(P.units!==undefined&&!Array.isArray(P.units))E.push(w+': units není pole');else (P.units||[]).forEach(function(u){unit(u,w);});
+        if(P.r!==undefined&&!has.call(rad,P.r))E.push(w+': chybí hláška '+P.r);});});}
   (S.lock||[]).forEach(function(t){if(!has.call(DEF,t))E.push('start.lock: neznámý typ '+t);});
   if(S.res2!==undefined&&typeof S.res2!=='boolean')E.push('start.res2: čekám true / false');
   if(S.rs!==undefined){if(!Array.isArray(S.rs)||S.rs.length>12)E.push('start.rs: čekám pole nejvýš 12 zdrojů');
@@ -6073,12 +6097,23 @@ function misBuild(P){
     if(has.call(seen,id)){warn('duplicitní id '+id+' (dějství '+A.act+'), vynechávám');return;}
     var E=misCheck(d);if(E.length){warn('mise '+id+' neprošla kontrolou, vynechávám: '+E.join('; '));return;}
     seen[id]=1;mis.push(d);});});
-  L.forEach(function(A){var ids=[];
+  var chk={},inch={};   // volby cesty: klíč → id možností
+  L.forEach(function(A){var ids=[],ch=[];
     A.ids.forEach(function(id){
       if(typeof id!=='string'||(!has.call(seen,id)&&CAMPCONV.indexOf(id)<0)){warn('dějství '+A.act+': neznámá mise '+id+', vynechávám');return;}
       if(has.call(used,id)){warn('dějství '+A.act+': mise '+id+' už je v menu, vynechávám');return;}
       used[id]=1;ids.push(id);});
-    if(ids.length)acts.push({n:A.n,ids:ids});});
+    // volba cesty A.choice:[{key, n, ids:[≥2 mise ze stavebnice za sebou v ids]}]: hraje se jedna, výhra ji zapíše do CAMP2.choice[key], ostatní se zavřou
+    if(A.choice!==undefined&&!Array.isArray(A.choice))warn('dějství '+A.act+': choice není pole, vynechávám');
+    (Array.isArray(A.choice)?A.choice:[]).forEach(function(g){
+      var k=g&&misKeyOk(g.key),gi=g&&Array.isArray(g.ids)?g.ids:[],pos=gi.map(function(id){return ids.indexOf(id);});
+      if(!k||has.call(chk,k)||gi.length<2||gi.length>4){warn('dějství '+A.act+': neplatná volba '+(g&&g.key)+', vynechávám');return;}
+      if(pos.some(function(p,i){return p<0||CAMPCONV.indexOf(gi[i])>=0||has.call(inch,gi[i])||(i>0&&p!==pos[i-1]+1);})){warn('volba '+k+': možnosti musí být mise ze stavebnice za sebou v dějství, vynechávám');return;}
+      chk[k]=gi.slice();gi.forEach(function(id){inch[id]=1;});ch.push({key:k,n:typeof g.n==='string'?g.n.slice(0,80):'',ids:gi.slice()});});
+    if(ids.length)acts.push({n:A.n,ids:ids,ch:ch});});
+  mis.forEach(function(d){var IC=d.start&&d.start.ifChoice;if(!IC)return;   // odkazy start.ifChoice na existující volby a jejich možnosti
+    Object.keys(IC).forEach(function(k){if(!has.call(chk,k)){warn('mise '+d.id+': ifChoice na neznámou volbu '+k);return;}
+      Object.keys(IC[k]).forEach(function(o){if(chk[k].indexOf(o)<0)warn('mise '+d.id+': ifChoice '+k+' na neznámou možnost '+o);});});});
   return {mis:mis,acts:acts,err:err};
 }
 // počty jednotek s klíčem k (mk nebo skupina mg, i posádka transportérů): MC.all živé, MC.own týmu 0, MC.inA týmu 0 v kruhu (x,z,r), MC.hp nejvyšší podíl HP u týmu 0
@@ -8316,12 +8351,15 @@ function camp2Valid(c){
   for(var i=0;i<c.done.length;i++)if(typeof c.done[i]!=='string'||ids.indexOf(c.done[i])<0||c.done.indexOf(c.done[i])!==i)return false;
   if(c.choice!==undefined){if(!c.choice||typeof c.choice!=='object'||Array.isArray(c.choice))return false;var ks=Object.keys(c.choice);if(ks.length>32)return false;
     for(i=0;i<ks.length;i++){var v=c.choice[ks[i]];if(ks[i].length>24||!(isNum(v)||(typeof v==='string'&&v.length<=24)))return false;}}
-  if(c.squad!==undefined){if(!Array.isArray(c.squad)||c.squad.length>40)return false;
-    for(i=0;i<c.squad.length;i++){var s=c.squad[i];if(!s||typeof s!=='object'||typeof s.t!=='string'||!has.call(DEF,s.t)||DEF[s.t].b||s.t==='hero'||!isNum(s.xp)||s.xp<0||!isNum(s.vet)||s.vet<0||s.vet>3||!isNum(s.hp)||s.hp<=0||s.hp>1)return false;}}
+  if(c.squad!==undefined&&(!Array.isArray(c.squad)||c.squad.length>40))return false;   // neplatní členové družiny a sq0 se jen vyfiltrují (camp2Clean), postup se kvůli nim neodmítá
   var h=c.hero;if(!campValid({done:[],fac:c.fac,hero:h}))return false;
   if(h.tree.length>64||h.gear.length>3)return false;
   return true;
 }
+function camp2SqOk(s){   // člen družiny: {t, xp, vet 0–3, hp podíl (0,1]}, jen jednotky (ne budovy, ne velitel)
+  return !!s&&typeof s==='object'&&typeof s.t==='string'&&Object.prototype.hasOwnProperty.call(DEF,s.t)&&!DEF[s.t].b&&s.t!=='hero'&&isNum(s.xp)&&s.xp>=0&&isNum(s.vet)&&s.vet>=0&&s.vet<=3&&isNum(s.hp)&&s.hp>0&&s.hp<=1;
+}
+function camp2Sq(a){return a.filter(camp2SqOk).slice(0,40).map(function(q){return {t:q.t,xp:q.xp,vet:Math.floor(q.vet),hp:q.hp};});}   // čistá kopie, neznámé typy a vadné členy vynechá
 function camp2Hero(h){return {lvl:Math.floor(h.lvl),xp:isNum(h.xp)?h.xp:0,pts:isNum(h.pts)?h.pts:0,tree:h.tree.filter(isNum).slice(0,64),gear:h.gear.filter(isNum).slice(0,3),kills:isNum(h.kills)?h.kills:0};}
 var C2BADK=['__proto__','constructor','prototype'];   // klíče, které se do čistého objektu nikdy nekopírují
 // čistá kopie jen se známými poli (vstupy z localStorage a cloudu), null = neplatné
@@ -8329,7 +8367,8 @@ function camp2Clean(c){
   if(!camp2Valid(c))return null;
   var o={v:2,fac:c.fac,done:c.done.slice(),choice:{},squad:[],hero:camp2Hero(c.hero),t:isNum(c.t)?c.t:0};
   if(c.choice)Object.keys(c.choice).forEach(function(k){if(C2BADK.indexOf(k)<0)o.choice[k]=c.choice[k];});
-  if(c.squad)o.squad=c.squad.map(function(q){return {t:q.t,xp:q.xp,vet:Math.floor(q.vet),hp:q.hp};});
+  if(c.squad)o.squad=camp2Sq(c.squad);
+  var z=c.sq0;if(z&&typeof z==='object'&&typeof z.id==='string'&&camp2Ids().indexOf(z.id)>=0&&Array.isArray(z.sq)&&z.sq.length<=40)o.sq0={id:z.id,sq:camp2Sq(z.sq)};   // jinak se sq0 tiše zahodí
   return o;
 }
 function camp1Clean(c){   // klasická kampaň (pp_camp / cloud) jen se známými poli
@@ -8337,8 +8376,9 @@ function camp1Clean(c){   // klasická kampaň (pp_camp / cloud) jen se známým
   c.done.forEach(function(i){if(i>=0&&i<CAMPD.length&&Math.floor(i)===i&&d.indexOf(i)<0)d.push(i);});
   return {v:1,fac:c.fac,done:d,hero:camp2Hero(c.hero),t:isNum(c.t)?c.t:0};
 }
-function camp2Merge(a,b){   // dvě zařízení: hotové mise a volby se sjednotí, velitel, frakce a družina z novějšího t
-  var nw=(b.t||0)>(a.t||0)?b:a,od=nw===a?b:a,o={v:2,fac:nw.fac,done:[],choice:{},squad:nw.squad.slice(),hero:camp2Hero(nw.hero),t:Math.max(a.t||0,b.t||0)};
+function camp2Merge(a,b){   // dvě zařízení: hotové mise a volby se sjednotí (při sporu volba z novějšího t), velitel, frakce, družina a její stav ze začátku mise (sq0) z novějšího t
+  var nw=(b.t||0)>(a.t||0)?b:a,od=nw===a?b:a,o={v:2,fac:nw.fac,done:[],choice:{},squad:camp2Sq(nw.squad),hero:camp2Hero(nw.hero),t:Math.max(a.t||0,b.t||0)};
+  if(nw.sq0)o.sq0={id:nw.sq0.id,sq:camp2Sq(nw.sq0.sq)};
   camp2Ids().forEach(function(id){if(a.done.indexOf(id)>=0||b.done.indexOf(id)>=0)o.done.push(id);});
   [od,nw].forEach(function(c){Object.keys(c.choice).forEach(function(k){if(C2BADK.indexOf(k)<0)o.choice[k]=c.choice[k];});});
   return o;
@@ -8384,19 +8424,72 @@ function campSave(sync){   // dnešní mise (c0…c5) zapisují do kampaně 2, p
   CAMP.done.forEach(function(i){var id=CAMPCONV[i];if(id&&CAMP2.done.indexOf(id)<0)CAMP2.done.push(id);});
   camp2Save(sync);campSync();
 }
-function camp2St(id){   // done | open (dostupná) | lock; dostupná = první v dějství (po dokončení předchozího dějství) nebo hotová předchozí
+// volba cesty (CAMP2ACTS[a].ch): skupina, do které mise patří; zvolená možnost (CAMP2.choice, u staršího postupu první hotová); krok splněný pro postup
+function camp2Grp(id){for(var a=0;a<CAMP2ACTS.length;a++){var C=CAMP2ACTS[a].ch||[];for(var i=0;i<C.length;i++)if(C[i].ids.indexOf(id)>=0)return C[i];}return null;}
+function camp2GrpK(k){for(var a=0;a<CAMP2ACTS.length;a++){var C=CAMP2ACTS[a].ch||[];for(var i=0;i<C.length;i++)if(C[i].key===k)return C[i];}return null;}
+function camp2Choice(k){
+  var g=camp2GrpK(k);if(!g||!CAMP2)return null;var v=CAMP2.choice[k];
+  if(typeof v==='string'&&g.ids.indexOf(v)>=0)return v;
+  for(var i=0;i<g.ids.length;i++)if(CAMP2.done.indexOf(g.ids[i])>=0)return g.ids[i];
+  return null;
+}
+function camp2Sat(id){if(CAMP2.done.indexOf(id)>=0)return true;var g=camp2Grp(id);return !!g&&g.ids.some(function(q){return CAMP2.done.indexOf(q)>=0;});}
+function camp2St(id){   // done | open (dostupná) | lock | alt (volba padla na jinou cestu); dostupná = první v dějství (po dokončení předchozího dějství) nebo hotová předchozí
   if(!CAMP2)return 'lock';if(CAMP2.done.indexOf(id)>=0)return 'done';
+  var g=camp2Grp(id),ch=g&&camp2Choice(g.key);if(ch&&ch!==id)return 'alt';
   var ci=camp2Classic(id);   // převedený postup (nějaká c* hotová): klasické mise podle starého pravidla, nové mise (Výsadek, Noc v rokli, …) souběžně podle pořadí dějství
   if(ci>=0&&CAMP2.done.some(function(q){return camp2Classic(q)>=0;}))return ci===0||CAMP2.done.indexOf(CAMPCONV[ci-1])>=0?'open':'lock';
   for(var a=0;a<CAMP2ACTS.length;a++){var L=CAMP2ACTS[a].ids,k=L.indexOf(id);if(k<0)continue;
-    if(k>0)return CAMP2.done.indexOf(L[k-1])>=0?'open':'lock';
+    var p=k-1;if(g)while(p>=0&&g.ids.indexOf(L[p])>=0)p--;   // možnosti volby mají společného předchůdce
+    if(p>=0)return camp2Sat(L[p])?'open':'lock';
     if(a===0)return 'open';
-    return CAMP2ACTS[a-1].ids.every(function(q){return CAMP2.done.indexOf(q)>=0;})?'open':'lock';}
+    return CAMP2ACTS[a-1].ids.every(camp2Sat)?'open':'lock';}
   return 'lock';
+}
+// start mise podle volby cesty: start.ifChoice[klíč][zvolená mise] = {cr, water, fuel (přičte se), units, r (hláška)}
+function camp2IfChoice(d){
+  var IC=d.start&&d.start.ifChoice;if(!IC)return;
+  Object.keys(IC).forEach(function(k){var v=camp2Choice(k),P=v&&Object.prototype.hasOwnProperty.call(IC[k],v)?IC[k][v]:null;if(!P)return;
+    if(isNum(P.cr))credits[0]=Math.max(0,credits[0]+P.cr);if(isNum(P.water))water[0]=Math.max(0,water[0]+P.water);if(isNum(P.fuel))fuel[0]=Math.max(0,fuel[0]+P.fuel);
+    (P.units||[]).forEach(function(u){misSpawn(u[0],u[1],u[2],u[3],misKeyOk(u[4]),undefined,u[5]);});
+    if(P.r&&!RSQUIET)misRadio(P.r);});   // po načtení uložené hry se hláška neopakuje
+}
+// ---------- trvalá družina (kampaň 2): velitel + až 6 jednotek s nejvíc XP přechází mezi misemi ze stavebnice ----------
+// Výhra uloží přeživší (CAMP2.squad), padlí zmizí. Start mise je přidá u startu, jen když mise má naše jednotky nebo základnu
+// (ne „velitel sám“) a jen typy, které mise nezamyká; ostatní se ponechají na další misi. CAMP2.sq0 = družina ze začátku
+// poslední spuštěné mise: opakování téže mise začíná z ní (prohra nic neztratí, ani po výhře se veteráni nezdvojí).
+var SQMAX=6;
+function camp2SqUse(d){var S=d.start||{};if(S.squad===false)return false;
+  return !!S.hq||(S.units||[]).some(function(u){return u[1]===0&&u[0]!=='hero'&&Object.prototype.hasOwnProperty.call(DEF,u[0])&&!DEF[u[0]].b;});}
+function camp2SqStart(d){   // družina pro start mise d (a zápis snímku sq0 při první spuštění; při načtení uložené hry se nezapisuje)
+  if(CAMP2.sq0&&CAMP2.sq0.id===d.id)return CAMP2.sq0.sq;
+  if(RSQUIET||CAMP2.done.indexOf(d.id)>=0)return camp2Sq(CAMP2.squad);   // loadGame (entity přijdou z uložené hry) nebo opakování hotové mise: snímek se nemění
+  CAMP2.sq0={id:d.id,sq:camp2Sq(CAMP2.squad)};camp2Save(false,true);
+  return CAMP2.sq0.sq;
+}
+function camp2SqSplit(d,sq){var use=camp2SqUse(d),lk=(d.start&&d.start.lock)||[],u=[],k=[];sq.forEach(function(q){(use&&lk.indexOf(q.t)<0&&u.length<SQMAX?u:k).push(q);});return {use:u,keep:k};}
+function camp2SqSpawn(d){
+  var S=d.start||{},P=camp2SqSplit(d,camp2SqStart(d)).use;if(!P.length)return;
+  var a=Array.isArray(S.hero)?S.hero:null;
+  if(!a)(S.units||[]).some(function(u){if(u[1]===0&&Object.prototype.hasOwnProperty.call(DEF,u[0])&&!DEF[u[0]].b){a=[u[2],u[3]];return true;}return false;});
+  if(!a&&Array.isArray(S.hq))a=S.hq;
+  var ax=a?misLX(a[0]):BASEP[0][0],az=a?misLZ(a[1]):BASEP[0][1];
+  P.forEach(function(q,i){var an=i*1.05+.4,x=cl(ax+Math.cos(an)*34,-HALF+40,HALF-40),z=cl(az+Math.sin(an)*34,-HALF+40,HALF-40);
+    var p=DEF[q.t].air?[x,z]:findFree(x,z,(DEF[q.t].r||3)+1,80),e=spawn(q.t,0,p[0],p[1]);
+    e.xp=q.xp;e.vet=q.vet;for(var v=0;v<q.vet;v++)e.maxhp+=e.maxhp*.12;e.hp=Math.max(1,e.maxhp*q.hp);e.mk='druzina';});
+}
+function camp2SqWin(d){   // nová družina po výhře: přeživší (i posádky transportérů) s XP, naverbovaní a členové družiny + nenasazení, seřazeno podle XP
+  var L=[],has=Object.prototype.hasOwnProperty,sq=CAMP2.sq0&&CAMP2.sq0.id===d.id?CAMP2.sq0.sq:CAMP2.squad;
+  function add(t,xp,vet,hf,keep){if(!has.call(DEF,t)||DEF[t].b||t==='hero')return;xp=isNum(xp)&&xp>0?xp:0;if(!(xp>0||keep))return;
+    L.push({t:t,xp:Math.round(xp*10)/10,vet:Math.max(0,Math.min(3,Math.floor(vet||0))),hp:Math.round(Math.max(.05,Math.min(1,isNum(hf)?hf:1))*100)/100});}
+  ents.forEach(function(e){if(e.dead||e.team!==0||e.b||e.osm)return;add(e.type,e.xp,e.vet,e.hp/e.maxhp,!!e.mg||e.mk==='druzina');
+    if(e.cargo)e.cargo.forEach(function(c){add(c.t,c.xp,c.v,c.mh>0?c.h/c.mh:1,!!c.mg||c.mk==='druzina');});});
+  camp2SqSplit(d,sq).keep.forEach(function(q){L.push({t:q.t,xp:q.xp,vet:q.vet,hp:q.hp});});
+  return L.map(function(q,i){return [q,i];}).sort(function(x,y){return y[0].xp-x[0].xp||x[1]-y[1];}).slice(0,SQMAX).map(function(q){return q[0];});
 }
 function camp2Next(){var L=camp2Ids();for(var i=0;i<L.length;i++)if(camp2St(L[i])==='open')return L[i];return null;}
 function camp2Play(id){   // tlačítko Hrát (menu, výsledek mise)
-  if(!CAMP2||!MREADY||MP.on||camp2St(id)==='lock')return;
+  var st=camp2St(id);if(!CAMP2||!MREADY||MP.on||st==='lock'||st==='alt')return;
   var i=camp2Classic(id);if(i>=0){campStart(i);return;}
   var d=MISD.find(function(m){return m.id===id;});if(!d)return;
   menuFac=CAMP2.fac;campView=false;misLoad(d,true);
@@ -8408,11 +8501,18 @@ function camp2End(win){   // konec mise ze stavebnice v kampani (voláno z endGa
   if(!C2RUN||!CAMP2||!MSTATE)return '';
   var id=MSTATE.d.id;
   if(!win)return '<p>Mise se nepovedla. Velitel se vrací se zkušenostmi z doby před misí. Zkus to znovu.</p>';
-  if(camp2Ids().indexOf(id)>=0&&CAMP2.done.indexOf(id)<0)CAMP2.done.push(id);
+  var rep=CAMP2.done.indexOf(id)>=0;   // opakování hotové mise: družina se nemění (nejde ztratit veterány ani sbírat XP)
+  if(camp2Ids().indexOf(id)>=0&&!rep)CAMP2.done.push(id);
+  C2SEL=null;   // mapa tažení vybere další dostupnou misi
+  var g=camp2Grp(id),cn='',cv=g&&CAMP2.choice[g.key];if(g&&!(typeof cv==='string'&&g.ids.indexOf(cv)>=0))CAMP2.choice[g.key]=id;   // volba cesty: první výhra ji zapíše
+  if(g&&camp2Choice(g.key)===id)cn=g.ids.filter(function(q){return q!==id&&CAMP2.done.indexOf(q)<0;}).map(function(q){var x=camp2Def(q);return x?x.n:q;}).join(', ');
+  if(!rep)CAMP2.squad=camp2SqWin(MSTATE.d);
   CAMP2.hero=camp2Hero(HERO[0]);camp2Save();campSync();
   var nx=camp2Next(),nd=nx&&camp2Def(nx);
-  return '<p><b>'+esc(MSTATE.d.n)+' – splněno.</b> '+esc(hkit(0).name)+' postupuje dál na úrovni <b>'+HERO[0].lvl+'</b>'+(HERO[0].pts?' a má <b>'+bodu(HERO[0].pts)+'</b> do stromu (K)':'')+'.</p>'+(nd?'<p>Další: <b>'+esc(nd.n)+'</b></p>':'<p><b>Kampaň dokončena!</b> Jižní Praha je tvoje.</p>')+'<p class="csync">'+syncLine()+'</p>';
+  return '<p><b>'+esc(MSTATE.d.n)+' – splněno.</b> '+esc(hkit(0).name)+' postupuje dál na úrovni <b>'+HERO[0].lvl+'</b>'+(HERO[0].pts?' a má <b>'+bodu(HERO[0].pts)+'</b> do stromu (K)':'')+'.</p>'+
+    (CAMP2.squad.length?'<p>Družina: '+camp2SqTxt(CAMP2.squad)+(rep?' (opakovaná mise, družina beze změny)':'')+'</p>':'')+(cn?'<p>Zvolená cesta: <b>'+esc(MSTATE.d.n)+'</b>. Jiná cesta ('+esc(cn)+') se zavírá natrvalo.</p>':'')+(nd?'<p>Další: <b>'+esc(nd.n)+'</b></p>':'<p><b>Kampaň dokončena!</b> Jižní Praha je tvoje.</p>')+'<p class="csync">'+syncLine()+'</p>';
 }
+function camp2SqTxt(a){return a.map(function(q){return esc(DEF[q.t].name)+(q.vet?' '+new Array(q.vet+1).join('★'):'');}).join(', ');}
 function camp2NextBtn(pri){var nx=camp2Next(),nd=nx&&camp2Def(nx);return nd?'<button class="cta'+(pri?' pri':'')+'" data-c2="'+esc(nx)+'">Pokračovat v kampani<small>'+esc(nd.n)+'</small></button>':'';}
 function campNext(){if(!CAMP)return 0;for(var i=0;i<CAMPD.length;i++)if(CAMP.done.indexOf(i)<0)return i;return CAMPD.length;}
 function campWin(i){var w=WINS[CAMPD[i].win]||WINS.klasik,hw=CAMPD[i].nen>1?3000:2000,L=4000-hw;return [Math.max(-L,Math.min(L,w[1])),Math.max(-L,Math.min(L,w[2])),hw];}
@@ -8447,6 +8547,58 @@ function campEnd(win){
   }else h='<p>Mise <b>'+M.n+'</b> se nepovedla. Velitel se vrací se zkušenostmi z doby před misí. Zkus to znovu.</p>';
   return h+'<p class="csync">'+syncLine()+'</p>';
 }
+// ---------- mapa tažení (kampaň 2): ortofoto jižní Prahy, body misí, čáry pořadí a volby cesty ----------
+var C2SEL=null,C2COL=['#ffc94a','#ff8a4a','#e05a5a','#7ab8ff'],C2ORTHO='../assets/map/ortho_2048.jpg';   // podklad mapy tažení (lokální osy mapy, řádek 0 = sever)
+function camp2StTxt(st,id){if(st==='done')return '✔ splněno';if(st==='lock')return 'zamčeno';if(st==='alt')return 'jiná cesta';return camp2Grp(id)?'volba cesty':'připraveno';}
+function camp2Pos(id){   // poloha mise v souřadnicích celé mapy: start velitele / první naší jednotky / základny, jinak střed výseku
+  var i=camp2Classic(id),w;if(i>=0){w=WINS[CAMPD[i]&&CAMPD[i].win]||WINS.klasik;return [w[1],w[2]];}
+  var d=misDef(id),S=d&&d.start||{},p=null;if(!d)return [0,0];
+  if(Array.isArray(S.hero))p=S.hero;
+  if(!p)(S.units||[]).some(function(u){if(u[1]===0&&isNum(u[2])&&isNum(u[3])){p=[u[2],u[3]];return true;}return false;});
+  if(!p&&Array.isArray(S.hq))p=S.hq;
+  if(!p){w=WINS[d.win]||WINS.klasik;p=[w[1],w[2]];}
+  return [p[0],p[1]];
+}
+function camp2MapPts(){   // body všech misí (stejné místo se rozestoupí po spirále), dějství a pořadové číslo
+  var P=[],n=0;
+  CAMP2ACTS.forEach(function(A,a){A.ids.forEach(function(id){n++;var b=camp2Pos(id),x=b[0],z=b[1],k=0;
+    while(k<24&&P.some(function(q){return Math.hypot(q.x-x,q.z-z)<380;})){k++;x=b[0]+Math.cos(k*2.4)*400*Math.sqrt(k);z=b[1]+Math.sin(k*2.4)*400*Math.sqrt(k);}
+    P.push({id:id,a:a,n:n,x:x,z:z});});});
+  return P;
+}
+function camp2MapHTML(){
+  var P=camp2MapPts();if(!P.length)return '';
+  var x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;P.forEach(function(q){x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);z0=Math.min(z0,q.z);z1=Math.max(z1,q.z);});
+  var sz=Math.min(8000,Math.max(x1-x0,z1-z0)+1400),cx=cl((x0+x1)/2,-4000+sz/2,4000-sz/2),cz=cl((z0+z1)/2,-4000+sz/2,4000-sz/2),bx=cx-sz/2,bz=cz-sz/2;
+  function px(v){return ((v-bx)/sz*100).toFixed(2);}function pz(v){return ((v-bz)/sz*100).toFixed(2);}
+  var by={},nx=camp2Next(),L='',M='';P.forEach(function(q){by[q.id]=q;});
+  if(!C2SEL||!by[C2SEL])C2SEL=nx||P[P.length-1].id;
+  function cls(id){var s=camp2St(id);return s==='done'?'dn':(s==='alt'?'al':(s==='lock'?'lk':'op'));}
+  function ln(a,b){var A=by[a],B=by[b],c=cls(b);if(cls(a)==='al')c='al';
+    L+='<line x1="'+px(A.x)+'" y1="'+pz(A.z)+'" x2="'+px(B.x)+'" y2="'+pz(B.z)+'" class="'+c+'" stroke="'+C2COL[B.a%C2COL.length]+'"/>';}
+  var prev=[];   // čáry pořadí: možnosti volby mají společného předchůdce i následníka
+  CAMP2ACTS.forEach(function(A){A.ids.forEach(function(id){var g=camp2Grp(id);
+    prev.forEach(function(p){ln(p,id);});
+    if(!g)prev=[id];else if(g.ids[g.ids.length-1]===id)prev=g.ids.slice();});});
+  P.forEach(function(q){var s=camp2St(q.id),M0=camp2Def(q.id),nm=esc(M0?M0.n:q.id);if(q.id===nx)s='next';
+    M+='<button class="cmk '+s+(q.id===C2SEL?' sel':'')+'" data-cmk="'+esc(q.id)+'" style="left:'+px(q.x)+'%;top:'+pz(q.z)+'%;--ac:'+C2COL[q.a%C2COL.length]+'" title="'+nm+'" aria-label="'+nm+'">'+(s==='done'?'✔':q.n)+'</button>';});
+  var bs=(800000/sz).toFixed(2),bpx=(sz>=8000?0:(bx+4000)/(8000-sz)*100).toFixed(2),bpz=(sz>=8000?0:(bz+4000)/(8000-sz)*100).toFixed(2);
+  var h='<div class="cmap" id="cmap"><div class="cmimg" style="background-image:url('+C2ORTHO+');background-size:'+bs+'% '+bs+'%;background-position:'+bpx+'% '+bpz+'%"></div>';
+  h+='<svg viewBox="0 0 100 100" preserveAspectRatio="none">'+L+'</svg>'+M+'</div><div class="cmleg">';
+  CAMP2ACTS.forEach(function(A,a){h+='<span><i style="--ac:'+C2COL[a%C2COL.length]+'"></i>'+esc(A.n)+'</span>';});
+  return h+'</div><div class="cmd" id="cmd">'+camp2Detail(C2SEL)+'</div>';
+}
+function camp2Detail(id){   // detail mise na mapě: název, dějství, stav, briefing, Hrát
+  var M=camp2Def(id);if(!M)return '';var st=camp2St(id),g=camp2Grp(id),an='';
+  CAMP2ACTS.forEach(function(A){if(A.ids.indexOf(id)>=0)an=A.n;});
+  var h='<div class="cmh"><b>'+esc(M.n)+'</b><span>'+esc(an)+' · '+camp2StTxt(st,id)+'</span></div>';
+  if(g){var ch=camp2Choice(g.key),oth=g.ids.filter(function(q){return q!==id;}).map(function(q){var x=camp2Def(q);return x?x.n:q;}).join(', ');
+    if(st==='alt'){var cd=camp2Def(ch);h+='<p class="cmc">Zvolil jsi jinou cestu: <b>'+esc(cd?cd.n:ch)+'</b>.</p>';}
+    else if(!ch)h+='<p class="cmc">'+esc(g.n||'Volba cesty.')+' Splněním této mise se druhá cesta ('+esc(oth)+') <b>zavře natrvalo</b> a další mise začne podle tvé volby.</p>';}
+  if(st==='lock')return h+'<p>Mise je zatím zamčená. Nejdřív dokonči předchozí.</p>';
+  if(st==='alt')return h;
+  return h+'<p>'+camp2Html(M.b)+'</p><button class="tb" data-c2="'+esc(id)+'">'+(st==='done'?'Hrát znovu':'Hrát')+'</button>';
+}
 // ---------- obrazovka kampaně ----------
 var FACN={pra:'Pražský odboj',poust:'Pouštní klany'};
 function openCamp(){showMenu('camp');}
@@ -8457,17 +8609,20 @@ function renderCamp(){
   }else{
     var H0=CAMP2.hero,nx=camp2Next();
     h+='<div class="chero"><div class="chp">'+campPortrait()+'</div><div><b>'+(HKIT[CAMP2.fac]||HKIT.pra).name+'</b> · '+FACN[CAMP2.fac]+'<br>Úroveň '+H0.lvl+' · dovednosti '+H0.tree.length+' · výbava '+H0.gear.filter(function(g){return g;}).length+'/3'+(H0.pts?' · <em>'+bodu(H0.pts)+'</em>':'')+'</div></div>';
+    if(CAMP2.squad.length)h+='<p class="csq">Družina: '+camp2SqTxt(CAMP2.squad)+'</p>';
+    h+=camp2MapHTML()+'<details class="cmls"><summary>Seznam misí</summary>';   // mapa tažení, pod ní záložní seznam
     CAMP2ACTS.forEach(function(A){
       h+='<h3 class="cact">'+esc(A.n)+'</h3><ol class="cml">';
       A.ids.forEach(function(id){var M=camp2Def(id);if(!M)return;var st=camp2St(id);if(id===nx)st='next';
-        h+='<li class="'+st+'"><div class="cmh"><b>'+esc(M.n)+'</b><span>'+(st==='done'?'✔ splněno':(st==='lock'?'zamčeno':'připraveno'))+'</span></div>'+(st!=='lock'?'<p>'+camp2Html(M.b)+'</p><button class="tb" data-c2="'+esc(id)+'">'+(st==='done'?'Hrát znovu':'Hrát')+'</button>':'')+'</li>';});
+        h+='<li class="'+st+'"><div class="cmh"><b>'+esc(M.n)+'</b><span>'+camp2StTxt(st,id)+'</span></div>'+(st!=='lock'&&st!=='alt'?'<p>'+camp2Html(M.b)+'</p><button class="tb" data-c2="'+esc(id)+'">'+(st==='done'?'Hrát znovu':'Hrát')+'</button>':'')+'</li>';});
       h+='</ol>';});
-    h+='<p class="cres"><button class="lnk" id="creset">Smazat postup a začít znovu</button></p>';
+    h+='</details><p class="cres"><button class="lnk" id="creset">Smazat postup a začít znovu</button></p>';
   }
   $('mb').innerHTML=h;
 }
 $('mb').addEventListener('click',function(ev){
   var b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.cmk){C2SEL=b.dataset.cmk;var d=$('cmd');if(d)d.innerHTML=camp2Detail(C2SEL);document.querySelectorAll('#mb .cmk').forEach(function(m){m.classList.toggle('sel',m.dataset.cmk===C2SEL);});if(d&&d.scrollIntoView)d.scrollIntoView({block:'nearest',behavior:'smooth'});return;}
   if(b.dataset.cn){CAMP2=camp2New(b.dataset.cn==='poust'?'poust':'pra');camp2Save();campSync();renderCamp();return;}
   if(b.dataset.c2){camp2Play(b.dataset.c2);return;}
   if(b.dataset.cm!=null){campStart(+b.dataset.cm);return;}

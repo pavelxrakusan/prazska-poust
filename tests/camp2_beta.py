@@ -75,8 +75,8 @@ def run():
         # 2: poškozená data
         bad = pg.evaluate("""()=>{const g=window.__game,ok=JSON.parse(JSON.stringify(g.CAMP2));
           const B=[null,[],{},'x',Object.assign({},ok,{v:1}),Object.assign({},ok,{fac:'syn'}),Object.assign({},ok,{done:['zzz']}),Object.assign({},ok,{done:['c0','c0']}),
-            Object.assign({},ok,{done:'c0'}),Object.assign({},ok,{hero:{lvl:11,tree:[],gear:[0,0,0]}}),Object.assign({},ok,{hero:null}),Object.assign({},ok,{squad:[{t:'hq',xp:0,vet:0,hp:1}]}),
-            Object.assign({},ok,{squad:[{t:'tank',xp:'x',vet:0,hp:1}]}),Object.assign({},ok,{choice:[]}),Object.assign({},ok,{t:'zitra'}),Object.assign({},ok,{hero:Object.assign({},ok.hero,{tree:new Array(200).fill(1)})})];
+            Object.assign({},ok,{done:'c0'}),Object.assign({},ok,{hero:{lvl:11,tree:[],gear:[0,0,0]}}),Object.assign({},ok,{hero:null}),Object.assign({},ok,{squad:'tank'}),
+            Object.assign({},ok,{squad:new Array(41).fill({t:'tank',xp:0,vet:0,hp:1})}),Object.assign({},ok,{choice:[]}),Object.assign({},ok,{t:'zitra'}),Object.assign({},ok,{hero:Object.assign({},ok.hero,{tree:new Array(200).fill(1)})})];
           return {good:g.camp2Valid(ok),bad:B.map(x=>g.camp2Valid(x))};}""")
         ok = check('camp2Valid: dobrý přijme, %d poškozených odmítne' % len(bad['bad']), bad['good'] is True and not any(bad['bad']), ok)
         good_raw = ls(pg, 'pp_camp2')

@@ -3,7 +3,9 @@
 // Mise nezávisí na boji o vodu a benzín ani na nové AI: nepřítel je jen z dat mise (foe:false), palivo dávají akce res.
 (function () {
 'use strict';
-(window.PP_MIS = window.PP_MIS || []).push({act:2,n:'Dějství II – Benzín',ids:['doly','komorany','konvoj'],mis:[
+// choice = volba cesty: hraje se jedna z možností (výhra ji zapíše do CAMP2.choice.benzin), druhá se zavře; Konvoj má podle ní jiný start (start.ifChoice).
+(window.PP_MIS = window.PP_MIS || []).push({act:2,n:'Dějství II – Benzín',ids:['doly','komorany','konvoj'],
+ choice:[{key:'benzin',n:'Odkud vezmeme benzín?',ids:['doly','komorany']}],mis:[
  {id:'doly',n:'Písnické doly',act:2,win:'libus',nen:1,el:1,
   b:'Libuš je naše, ale tanky stojí: <b>chybí benzín</b>. Nepřítel u Písnice čerpá palivo z <b>Písnických dolů</b> a plní jím celou frontu. Vyraz z Libuše, <b>znič těžní věže a sklady</b> v průmyslovém areálu. Nádrže u Písnice nech stát, pokud to půjde: <b>palivo se nám bude hodit</b>.',
   start:{foe:false,cr:900,water:200,fuel:300,hq:[2950,-1980,['barracks','factory','power']],hero:[2900,-1880],
@@ -70,7 +72,11 @@
   start:{base:false,foe:false,cr:0,water:150,fuel:150,hero:[3080,-690],
    units:[['apc',0,3100,-700,'konvoj'],['apc',0,3120,-690,'konvoj'],['apc',0,3140,-680,'konvoj'],
     ['tank',0,3060,-720,'dopr'],['tank',0,3060,-680,'dopr'],['tank',0,3160,-700,'dopr'],['scout',0,3040,-700,'dopr'],['aav',0,3170,-670,'dopr'],['mech',0,3150,-720,'dopr'],
-    ['soldier',0,3090,-730,'pech'],['soldier',0,3105,-735,'pech'],['soldier',0,3120,-730,'pech'],['rocket',0,3075,-740,'pech'],['rocket',0,3135,-740,'pech']]},
+    ['soldier',0,3090,-730,'pech'],['soldier',0,3105,-735,'pech'],['soldier',0,3120,-730,'pech'],['rocket',0,3075,-740,'pech'],['rocket',0,3135,-740,'pech']],
+   // volba cesty: doly = jejich palivo hoří, ale Komořany drží oni (zátaras u letiště); komorany = víc benzínu a tank navíc, doly jedou dál (tanky u Cholupic)
+   ifChoice:{benzin:{
+    doly:{fuel:100,r:'chd',units:[['soldier',1,640,40,'chz'],['soldier',1,655,55,'chz'],['soldier',1,625,60,'chz'],['rocket',1,650,25,'chz']]},
+    komorany:{fuel:250,r:'chk',units:[['tank',0,3040,-660,'dopr'],['tank',1,1760,-330,'chz'],['tank',1,1730,-300,'chz']]}}}},
   obj:[
    {id:'o1',t:'escort',n:'Doveď aspoň dvě cisterny na letiště Točná',who:'konvoj',x:300,z:150,r:90,cnt:2},
    {id:'s1',t:'keep',n:'Vedlejší: z konvoje nesmí padnout žádný vůz',who:'konvoj',cnt:3,until:'o1',side:1}],
@@ -87,6 +93,8 @@
    {id:'t6',when:{t:'objFail',id:'o1'},do:[{a:'radio',k:'lost'},{a:'lose'}]},
    {id:'t7',when:{t:'unitDead',id:'velitel'},do:[{a:'radio',k:'hero'},{a:'lose'}]}],
   radio:{start:'Tady štáb. Cisterny jsou plné, letiště Točná čeká. Jeďte přes Cholupice, nikde nezastavujte déle, než musíte.',
+   chd:'Písnické doly hoří, jejich tanky stojí bez benzínu. Komořany ale drží oni: u letiště čeká jejich pěchota.',
+   chk:'Komořanský benzín je náš: štáb posílá plné nádrže a tank navíc. Písnické doly ale těží dál, jejich tanky hlídají u Cholupic.',
    p1:'Přepad! Z polí jižně od silnice jde pěchota s raketomety. Kryjte cisterny!',
    p2:'V Cholupicích na vás čeká tank s pěchotou a od vrchu jede stíhač. Držte se pohromadě.',
    p3:'Poslední zátaras před letištěm. Prorazte, Točná už vás vidí.',

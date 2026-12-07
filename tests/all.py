@@ -35,7 +35,10 @@ def report(res):
     name, ok, sec, out = res
     print('%-34s %-8s %5.0f s' % (name, 'OK' if ok else 'SELHALO', sec))
     if not ok:
-        for line in out[-25:]:
+        tail = out[-25:]
+        for line in [l for l in out[:-25] if l.startswith(('CHYBA', 'FAIL', 'Traceback'))][:15]:   # selhané kontroly mimo konec výstupu
+            print('    ' + line)
+        for line in tail:
             print('    ' + line)
     else:
         for line in out:
@@ -73,6 +76,7 @@ def plan():
             allst.append((False, 'nové jednotky (opravář, zdravotník, ženista, odstřelovač, transportér) ' + p, ['tests/units_beta.py', '--page', p]))
             allst.append((False, 'mise (stavebnice, nábor, uložení, dohratelnost) ' + p, ['tests/missions_beta.py', '--page', p]))
             allst.append((False, 'kampaň 2 (pp_camp2, převod, cloud c2, menu) ' + p, ['tests/camp2_beta.py', '--page', p]))
+            allst.append((False, 'mapa tažení, volba cesty, družina ' + p, ['tests/campmap_beta.py', '--page', p]))
             allst.append((True, 'multiplayer 1v1 (lockstep) ' + p, ['tests/mp_beta.py', '--page', p]))
     return allst
 
