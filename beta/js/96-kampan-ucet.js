@@ -324,7 +324,7 @@ function renderCamp(){
       A.ids.forEach(function(id){var M=camp2Def(id);if(!M)return;var st=camp2St(id);if(id===nx)st='next';
         h+='<li class="'+st+'"><div class="cmh"><b>'+esc(M.n)+'</b><span>'+camp2StTxt(st,id)+'</span></div>'+(st!=='lock'&&st!=='alt'?'<p>'+camp2Html(M.b)+'</p><button class="tb" data-c2="'+esc(id)+'">'+(st==='done'?'Hrát znovu':'Hrát')+'</button>':'')+'</li>';});
       h+='</ol>';});
-    h+='</details>'+acc+'<p class="cres"><button class="lnk" id="creset">Smazat postup a začít znovu</button></p>';
+    h+='</details>'+acc+'<p class="cres"><button class="lnk" id="creset">Nová kampaň (smaže dosavadní postup)</button></p>';
   }
   $('mb').innerHTML=h;
 }
