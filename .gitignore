@@ -6,3 +6,13 @@ __pycache__/
 .claude/settings.local.json
 .cache/
 node_modules/
+
+# Soukromé: nastavení vývojového prostředí a poznámky (jen lokálně, repo je veřejné)
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.claude/
+.codex/
+.mcp.json
+docs/
+tests/test_guard.py

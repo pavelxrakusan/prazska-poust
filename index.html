@@ -4576,7 +4576,7 @@ function renderForum(){
   var h='';
   if(SB.s){var rp=FORUM.reply&&FORUM.rows?FORUM.rows.find(function(r){return r.id===FORUM.reply;}):null;
     h+='<div class="fform">'+(rp?'<div class="frto">Odpověď pro <b>'+esc(rp.nick)+'</b> <button class="lnk" data-frep="0">zrušit</button></div>':'<div class="fkinds">'+Object.keys(FKIND).map(function(k){return '<button class="tb'+(FORUM.kind===k?' on':'')+'" data-fkind="'+k+'">'+FKIND[k]+'</button>';}).join('')+'</div>')+
-    '<textarea id="ftext" maxlength="1500" rows="3" placeholder="'+(rp?'Tvoje odpověď…':'Co tě napadlo, co nefunguje, co by se hodilo…')+'"></textarea><div class="fsend"><span>Píšeš jako <b>'+esc(SB.s.nick||SB.s.email.split('@')[0])+'</b></span><button class="tb on" id="fpost">Odeslat</button></div><div class="ainf" id="finf"></div></div>';}
+    '<textarea id="ftext" maxlength="1500" rows="3" placeholder="'+(rp?'Tvoje odpověď…':'Co tě napadlo, co nefunguje, co by se hodilo…')+'"></textarea><div class="fsend"><span>Píšeš jako <b>'+esc(SB.s.nick||'Hráč')+'</b></span><button class="tb on" id="fpost">Odeslat</button></div><div class="ainf" id="finf"></div></div>';}
   else h+='<div class="acct" id="acct">'+acctHTML()+'</div><p class="note">Číst může každý, psát po přihlášení. Účet je stejný jako pro kampaň.</p>';
   if(FORUM.rows===null){h+='<p class="note">Načítám vzkazy…</p>';forumLoad();}
   else{
@@ -4590,8 +4590,8 @@ function renderForum(){
 function forumPost(){
   if(FORUM.busy||!SB.s)return;var t=($('ftext').value||'').trim();if(t.length<2){$('finf').textContent='Napiš aspoň pár slov.';return;}
   FORUM.busy=true;$('finf').textContent='Odesílám…';
-  sbFresh().then(function(){return sbReq('/rest/v1/messages',{m:'POST',auth:true,h:{Prefer:'return=minimal'},body:{nick:(SB.s.nick||SB.s.email.split('@')[0]).slice(0,24),kind:FORUM.kind,body:t.slice(0,1500),reply_to:FORUM.reply||null}});})
-  .then(function(){FORUM.busy=false;FORUM.reply=null;forumLoad();}).catch(function(e){FORUM.busy=false;var m=/rate_limit/.test(e.message)?'Moc vzkazů za sebou, zkus to za pár minut.':czErr(e.message);if($('finf'))$('finf').textContent=m;});
+  sbFresh().then(function(){return sbReq('/rest/v1/messages',{m:'POST',auth:true,h:{Prefer:'return=minimal'},body:{nick:(SB.s.nick||'Hráč').slice(0,24),kind:FORUM.kind,body:t.slice(0,1500),reply_to:FORUM.reply||null}});})
+  .then(function(){FORUM.busy=false;FORUM.reply=null;forumLoad();}).catch(function(e){FORUM.busy=false;var m=/rate_limit/.test(e.message)?'Moc vzkazů za sebou, zkus to za pár minut.':/nick_reserved/.test(e.message)?'Tahle přezdívka je vyhrazená, zvol si jinou.':czErr(e.message);if($('finf'))$('finf').textContent=m;});
 }
 $('mb').addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b||MTAB!=='forum')return;
   if(b.dataset.fkind){FORUM.kind=b.dataset.fkind;b.parentNode.querySelectorAll('.tb').forEach(function(x){x.classList.toggle('on',x===b);});return;}
