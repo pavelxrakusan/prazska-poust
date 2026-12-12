@@ -428,7 +428,7 @@ async function propsLoad(){
   await Promise.all(PROPV.map(async function(cfg){   // souběžně
     if(window.__propsGlb[cfg.f]==='skip')return;
     try{
-      var res=await fetch(new URL('./assets/models/props/'+cfg.f+'.glb',location.href).href);if(!res.ok)throw new Error('HTTP '+res.status);
+      await ppGate();var res=await fetch(new URL('./assets/models/props/'+cfg.f+'.glb',location.href).href,{priority:'low'});if(!res.ok)throw new Error('HTTP '+res.status);
       var ab=await res.arrayBuffer();await ugCpu(async function(){var gl=await loader.parseAsync(ab,'');await ugYield();PROPG[cfg.f]=propPrep(gl,cfg);natDispose(gl);});window.__propsGlb[cfg.f]='ok';
     }catch(err2){window.__propsGlb[cfg.f]='fail';console.warn('glTF prvek '+cfg.f+' se nenačetl, zůstává procedurální vzhled:',err2&&err2.message);}
   }));
@@ -576,7 +576,7 @@ function popCap(team){
 // ---------- barvy počasí ----------
 var RAINC=new THREE.Color(0x8a929c),DRYC=new THREE.Color(0xffd7a0),FLOODY=-999,FLOODM=null,WLV=null;
 // ---------- silo: střely ----------
-var MIS=[],RADS=[],CLOUDS=[],AIMR=null,aim=null,NUKE_R=170,SALVO_R=45,UPV=new THREE.Vector3(0,1,0),_dv=new THREE.Vector3();
+var MIS=[],RADS=[],CLOUDS=[],AIMR=null,aim=null,NUKE_R=170,SALVO_R=45,_dv=new THREE.Vector3();
 function siloTick(e,dt){var k=PW[e.team].k;if(e.cdN>0)e.cdN-=dt*k;if(e.cdS>0)e.cdS-=dt*k;}
 function siloReady(e,kind){return !!e&&e.type==='silo'&&!e.dead&&e.prog>=1&&(kind==='nuke'?e.cdN<=0:e.cdS<=0);}
 var MSH=null;   // sdílené geometrie a materiály raket (vytvoří se jednou, předehřeje je warmUp; žádné nové programy ani nahrávání geometrie při odpalu)

@@ -144,7 +144,7 @@ function buildTerrainMasks(){
 function loadTerrainTextures(){
   var t0=performance.now(),N=512,nor=(Q==='high');
   function url(s,k){return './assets/textures/'+s+'_'+k+(s==='concrete_floor_worn_001'?'.webp':'.jpg');}
-  function img(u){return new Promise(function(ok,no){var im=new Image();im.onload=function(){ok(im);};im.onerror=function(){no(new Error(u));};im.src=u;});}
+  function img(u){return new Promise(function(ok,no){var im=new Image();im.fetchPriority='low';im.onload=function(){ok(im);};im.onerror=function(){no(new Error(u));};im.src=u;});}
   var lut=new Float32Array(256);for(var i=0;i<256;i++){lut[i]=Math.pow(i/255,2.2);}   // stejné dekódování jako ve shaderu (pow 2,2), nespoléháme na hardwarové sRGB pole textur
   var cv=document.createElement('canvas');cv.width=cv.height=N;var cg=cv.getContext('2d',{willReadFrequently:true});
   function pix(im){cg.clearRect(0,0,N,N);cg.drawImage(im,0,0,N,N);return cg.getImageData(0,0,N,N).data;}
@@ -165,7 +165,7 @@ function loadTerrainTextures(){
 // Ortofoto ČÚZK (assets/map): high 4096², jinak 2048² (tint čte jen hrubé mipy, 4096 = ~85 MB GPU). Souřadnice: řádek 0 = sever (z = -4000), sloupec 0 = západ (x = -4000) v lokálních osách mapy; výsek mapy se posouvá o WOX/WOZ.
 function loadOrtho(){
   var t0=performance.now(),N=Q==='high'?4096:2048;
-  var im=new Image();
+  var im=new Image();im.fetchPriority='low';   // ortofoto jen zjemňuje barvu terénu: nesmí brzdit mapu a modely, bez kterých nejde začít
   im.onload=function(){
     var t=new THREE.Texture(im);t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;
     t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.anisotropy=2;t.needsUpdate=true;
@@ -261,7 +261,7 @@ function buildTerrainMesh(){
   for(var i=0;i<pos.count;i++)pos.setY(i,HT[i]);
   gg.computeVertexNormals();
   var nrm=gg.attributes.normal;for(i=0;i<nrm.count;i++){var nx=nrm.getX(i)*1.7,ny=nrm.getY(i),nz=nrm.getZ(i)*1.7,nl=Math.hypot(nx,ny,nz);nrm.setXYZ(i,nx/nl,ny/nl,nz/nl);}
-  buildTerrainMasks();loadTerrainTextures();loadOrtho();
+  buildTerrainMasks();afterModels(function(){loadTerrainTextures();loadOrtho();});   // textury a ortofoto (až 3,7 MB) se stahují až po modelech jednotek: začátek bitvy na nich nezávisí
   var tex=sTex(new THREE.CanvasTexture(groundCanvas));
   tex.anisotropy=renderer.capabilities.getMaxAnisotropy();tex.minFilter=THREE.LinearMipmapLinearFilter;
   var m=new THREE.Mesh(gg,terrainDetail(LOWQ?new THREE.MeshLambertMaterial({map:tex}):new THREE.MeshStandardMaterial({map:tex,roughness:1,metalness:0})));

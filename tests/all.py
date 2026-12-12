@@ -81,8 +81,16 @@ def plan():
     return allst
 
 
+# Orientační délka kroků v sekundách (poslední měření při -j 3): paralelní skupina spouští nejdelší kroky jako první, ať žádný dlouhý
+# krok nezačne až na konci a nenatáhne celou sadu. Jen pořadí spouštění a výpisu; kroky bez záznamu zůstanou v původním pořadí.
+HINT = {'tests/models_beta.py': 570, 'tests/missions_beta.py': 570, 'tests/bld_beta.py': 390, 'tests/economy_beta.py': 250, 'tests/victory_beta.py': 220}
+
+
 def main():
     allst = plan()
+    if JOBS > 1:
+        par = sorted([x for x in allst if not x[0]], key=lambda x: -HINT.get(x[2][0], 0))   # sorted je stabilní
+        allst = par + [x for x in allst if x[0]]
     if JOBS <= 1:   # dnešní chování: sekvenčně, původní pořadí
         groups = [('sekvenčně', [(n, c) for _, n, c in allst], 1)]
     else:

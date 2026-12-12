@@ -4,7 +4,29 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' https://ryfhbzotchnirkbtslzf.supabase.co wss://ryfhbzotchnirkbtslzf.supabase.co; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Pražská poušť — Modřany vs. Točná (1:1)</title>
+<meta name="description" content="Realtime strategie v prohlížeči: bitva o jižní Prahu ve skutečném měřítku 1 : 1. Kampaň ve třech dějstvích, rychlá bitva a hra pro dva. Zdarma, bez instalace.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://pavelxrakusan.github.io/prazska-poust/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="cs_CZ">
+<meta property="og:title" content="Pražská poušť – bitva o jižní Prahu">
+<meta property="og:description" content="Realtime strategie v kulisách Prahy 12 v měřítku 1 : 1. Hraj zdarma v prohlížeči.">
+<meta property="og:url" content="https://pavelxrakusan.github.io/prazska-poust/">
+<meta property="og:image" content="https://pavelxrakusan.github.io/prazska-poust/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1a120b">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<!-- importmap musí být před prvním modulepreload (jinak se bare "three" v addonech nevyřeší) -->
+<script type="importmap">
+{"imports":{"three":"./vendor/three-0.187.0/three.module.js","three/addons/":"./vendor/three-0.187.0/addons/"}}
+</script>
+<link rel="modulepreload" href="./vendor/three-0.187.0/three.core.js">
+<link rel="modulepreload" href="./vendor/three-0.187.0/three.module.js">
+<link rel="modulepreload" href="./vendor/three-0.187.0/addons/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="./vendor/three-0.187.0/addons/postprocessing/EffectComposer.js">
+<link rel="modulepreload" href="./vendor/three-0.187.0/addons/postprocessing/UnrealBloomPass.js">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#1a120b;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#f6e9d2;user-select:none;-webkit-user-select:none}
@@ -373,6 +395,11 @@ body.inmenu #top,body.inmenu #panel,body.inmenu #mini,body.inmenu #minifr,body.i
 .mn:focus-visible,.cta:focus-visible{outline:2px solid var(--tl);outline-offset:2px}
 #mstat{font-family:var(--hf);font-size:11px;letter-spacing:.12em;color:var(--tl);min-height:14px}
 #mstat:not(:empty)::before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--tl);box-shadow:0 0 8px var(--tl);animation:pwb 1s infinite}
+#lbar{height:3px;margin-top:-12px;background:rgba(255,236,200,.12);overflow:hidden}
+#lbar i{display:block;height:100%;width:0;background:var(--tl);box-shadow:0 0 8px var(--tl);transition:width .3s}
+#lbar.ind i{width:35%;transition:none;animation:lind 1.2s ease-in-out infinite}
+#lbar.off{display:none}
+@keyframes lind{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
 #mb .fform{border:1px solid var(--lnd);padding:10px 12px;margin-bottom:14px;background:rgba(255,236,200,.05)}
 #mb .fkinds{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#mb .fkinds .tb{padding:6px 10px;font-size:11.5px}
 #mb textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;background:#3a2716;color:#fff3dc;border:1px solid #c9a165;padding:8px;resize:vertical}
@@ -396,6 +423,7 @@ body.inmenu #top,body.inmenu #panel,body.inmenu #mini,body.inmenu #minifr,body.i
 #mside .src a.fc4{display:inline-block;margin-bottom:6px;font-family:var(--hf);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--sand);text-decoration:none;opacity:1}#mside .src a.fc4:hover{color:var(--tl)}
 #mb .mcopy{display:none;margin-top:18px;font-size:12px;opacity:.6}#mb .mcopy a{color:inherit}
 #mside .src{margin-top:auto;font-size:10.5px;line-height:1.5;opacity:.55}
+#mside .src a{color:inherit;text-decoration:underline}#mside .src a.fc4{text-decoration:none}
 #mpane{display:flex;flex-direction:column;min-height:0;overflow:auto;padding:30px 32px 26px;scrollbar-width:thin}
 #mhd{margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--lnd)}
 #mhd h2{all:unset;display:block;font-family:var(--hf);font-weight:800;font-size:26px;letter-spacing:.14em;text-transform:uppercase;color:#fff}
@@ -412,6 +440,7 @@ body.inmenu #top,body.inmenu #panel,body.inmenu #mini,body.inmenu #minifr,body.i
 .cta:hover{background:rgba(255,236,200,.16)}
 .cta.pri{background:rgba(255,246,228,.94);color:#3d220c;border-color:transparent;box-shadow:0 0 28px rgba(255,220,160,.3)}
 .cta.pri small{color:#6b4a26}.cta.pri:hover{background:#fff}
+.cta.vyc{position:relative;box-shadow:0 0 0 2px #ffc94a,0 0 26px rgba(255,201,74,.5)}.cta.vyc:before{content:"Začni tady";display:block;width:max-content;margin:0 0 7px;padding:2px 9px;background:#ffc94a;color:#3d220c;font-size:11px;letter-spacing:.12em;border-radius:3px}
 .hgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .hb{padding:10px 12px;border-left:2px solid var(--tl);background:rgba(255,236,200,.05)}
 .hb h3{margin:0 0 4px;font-family:var(--hf);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#fff}
@@ -441,19 +470,36 @@ body.inmenu #top,body.inmenu #panel,body.inmenu #mini,body.inmenu #minifr,body.i
 #card[data-tab=res] #mhd h2{font-size:34px}
 @media(max-width:900px),(max-height:520px){
  #modal{background:rgba(18,9,3,.86);align-items:stretch}
- #card{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);width:100%;height:100%;margin:0;clip-path:none}
+ #card{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);width:100%;height:100%;max-height:none;min-height:0;margin:0;clip-path:none}
  #mside{flex-direction:row;align-items:center;gap:12px;padding:8px calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left));border-right:0;border-bottom:1px solid var(--lnd);overflow-x:auto}
  .brand{flex:none}#card #mside .brand h1{font-size:14px;margin:0;letter-spacing:.12em}.brand p,.bmark,#mside .src{display:none}
  #mnav{flex-direction:row;gap:4px;flex:none}
  .mn{padding:8px 10px;font-size:11px;letter-spacing:.1em;white-space:nowrap;border-left:0;border-bottom:2px solid transparent}
  .mn small{display:none}.mn.on{border-bottom-color:var(--tl)}.mn.pri{margin:0}
  #mstat{flex:none}
+ #lbar{flex:none;width:64px;margin:0}
  #mb .mcopy{display:block}
+ body.touch #card{margin:0;padding:0}   /* dotyk: .touch #card (karta úvodní obrazovky z v10) má přednost před #card výše, takže bez tohoto zůstával okraj 8 px a vnitřní 16 px */
+ #lbar{position:fixed;left:0;right:0;top:0;width:auto;height:3px;margin:0;z-index:9}   /* pruh načítání přes celou šířku: boční řada se na malém displeji posouvá a stav v ní není vidět */
  #mpane{padding:14px calc(16px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
  #mhd{margin-bottom:10px;padding-bottom:8px}#mhd h2{font-size:19px}#mhd p{font-size:13px}
  .tiles{grid-template-columns:1fr 1fr 1fr;gap:6px}.tile{padding:8px}.tile span{font-size:11.5px}
  #mb .lead{font-size:14.5px;margin-bottom:12px}
 }
+@media(max-height:520px){   /* telefon na šířku: úvod bez dlaždic a podtitulků, ať jsou tlačítka Výcvik / Kampaň / Rychlá bitva vidět bez posouvání */
+ #card[data-tab=home] .tiles,#mhd p{display:none}
+ #mhd{margin-bottom:8px;padding-bottom:6px}#mhd h2{font-size:17px}
+ #mb .lead{font-size:13.5px;line-height:1.45;margin-bottom:6px}
+ .ctas{margin:8px 0 4px}.cta{padding:10px 14px}
+ #mpane{padding-top:8px}
+}
+@media(min-width:901px) and (max-height:820px){   /* notebook s malou výškou: postranní panel se musí vejít i s uvedením zdrojů dat */
+ #mside{gap:10px;padding:22px 18px 14px 24px}
+ #card .brand h1{font-size:22px;margin:6px 0 4px}
+ #mnav{gap:2px}.mn{padding:8px 12px 8px 14px}.mn small{margin-top:1px;font-size:11px}
+ #mside .src{font-size:10px;line-height:1.4}
+}
+@media(min-width:901px) and (max-height:640px){.mn small,.brand p{display:none}#mnav{gap:0}}
 /* kompaktnější herní konzole (desktop) */
 body:not(.touch) #panel{padding:8px 10px;gap:10px}
 body:not(.touch) #info{min-width:200px;max-width:250px;padding:6px 12px 6px 6px}
@@ -465,7 +511,22 @@ body:not(.touch) button.b .ic{font-size:22px}
 body:not(.touch) button.b .nm{font-size:9.5px;height:2.25em;letter-spacing:.03em}
 body:not(.touch) button.b .co{font-size:11px;margin-bottom:2px}
 body:not(.touch) button.b::after{bottom:3px}
-@media(max-width:600px){.tiles,.hgrid,#skirm #opts,#mb .cfac,#skirm .facs{grid-template-columns:1fr}}
+@media(max-width:600px){.tiles,.hgrid,#skirm #opts,#mb .cfac,#skirm .facs{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(3,1fr);margin-bottom:14px}.tile{padding:8px 6px}.tile b{font-size:13px;margin:0}.tile span{display:none}}
+/* ===== dotykové rozložení HUD (telefon, tablet): zóny se nepřekrývají. --tbb = spodek tlačítek vlevo nahoře, --pnb = výška spodního panelu (nastavuje hudVars v js/99-start.js) ===== */
+body.touch #banner{top:auto;bottom:var(--pnb,120px);max-width:92vw}   /* rádio a hlášky nad spodním panelem, ne přes ovládání nahoře */
+body.touch #herocard{left:calc(6px + env(safe-area-inset-left));top:var(--tbb,200px);min-width:0;padding:4px}
+body.touch #herocard .hcb{display:none}
+body.touch #obj.mis{left:calc(66px + env(safe-area-inset-left));top:var(--tbb,200px);min-width:0;max-width:min(340px,calc(100vw - 150px));font-size:12px;padding:5px 10px}
+body.touch #grpbar{left:calc(6px + env(safe-area-inset-left));top:calc(var(--tbb,200px) + 54px)}
+@media(max-height:520px){   /* telefon na šířku: nižší spodní panel, ať zbyde výhled na bojiště */
+ body.touch #panel{padding-top:4px;gap:3px}
+ body.touch #portrait{width:30px;height:30px;font-size:20px}
+ body.touch #info{padding:2px 8px}
+ body.touch button.b{width:64px;min-width:64px;padding:3px 2px}
+ body.touch button.b .ic{font-size:18px}
+ body.touch button.b .nm{font-size:9.5px}
+ body.touch button.b .co{font-size:10px;margin-bottom:0}
+}
 </style>
 </head>
 <body class="inmenu">
@@ -520,7 +581,7 @@ body:not(.touch) button.b::after{bottom:3px}
    <button class="mn" data-tab="forum">Vzkazy<small>připomínky, chyby, nápady</small></button>
    <button class="mn" data-tab="set">Nastavení<small>zvuk, grafika, ovládání</small></button>
   </nav>
-  <div id="mstat"></div>
+  <div id="mstat"></div><div id="lbar" class="ind"><i></i></div>
   <div class="src"><a class="fc4" href="https://www.airepublic.cz/" target="_blank" rel="noopener">© 2026 Pavel X. Rakušan</a><br>Mapa © přispěvatelé OpenStreetMap (ODbL)<br>Výškopis DMR 5G a ortofoto © ČÚZK (CC BY 4.0)<br>Výšky budov © IPR Praha (CC BY 4.0)<br>3D modely: Quaternius, kazuma (CC0); <a href="https://poly.pizza/m/DNbUoMtG3H" target="_blank" rel="noopener">Drone</a> © NateGazzard (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>) · <a href="https://github.com/pavelxrakusan/prazska-poust/blob/main/assets/LICENSES.md" target="_blank" rel="noopener">licence</a></div>
  </aside>
  <section id="mpane">
@@ -556,8 +617,21 @@ window.__ppLoadFail=function(){if(!window.__ppBoot)nogl2Msg(failTxt);};   // jen
 setTimeout(window.__ppLoadFail,30000);
 })();
 </script>
+<script>
+// Předčasný start stahování (souběžně s Three.js): kód hry, mapa a výšky budov. Dřív se mapa začala stahovat až po načtení Three.js a všech js,
+// takže se řetěz sčítal. Zavaděč níže a js/99-start.js si hotové sliby vezmou z window.__ppSrcP a window.__ppPre.
+const PPJS=window.PPJS=['00-zaklad','10-render','20-zvuk','30-teren','40-budovy-prostredi','50-jednotky-modely','60-simulace','65-update-ovladani','70-ui-mlha-sektory','75-pocasi-ai','80-mise','85-menu-mp','90-vizual-hud','94-velitel','96-kampan-ucet','99-start'];
+if(!window.__noGL2){
+  window.__ppSrcP=PPJS.map(function(n){var p=fetch('js/'+n+'.js',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('js/'+n+'.js: '+r.status);return r.text();});p.catch(function(){});return p;});
+  var _pm=fetch('./map.json',{priority:'high'}),_ph=fetch('./assets/map/heights.json',{priority:'high'});_pm.catch(function(){});_ph.catch(function(){});
+  window.__ppPre={map:_pm,hgt:_ph};
+  // brána pro méně naléhavá stahování (modely, prostředí, auta): otevře se, až je mapa celá stažená (nebo po 60 s), ať se o pásmo nepřou s mapou (ppGate v js/00-zaklad.js)
+  window.__ppGate=new Promise(function(r){window.__ppGateOpen=r;setTimeout(r,60000);});
+}
+</script>
 <script src="mp-math.js"></script>
 <script src="mp-net.js"></script>
+<script src="mise-0.js" onerror="window.PP_MISERR=1"></script>
 <script src="mise-1.js" onerror="window.PP_MISERR=1"></script>
 <script src="mise-2.js" onerror="window.PP_MISERR=1"></script>
 <script src="mise-3.js" onerror="window.PP_MISERR=1"></script>
@@ -568,9 +642,6 @@ window.__ppHooks=function(){
 'use strict';
 window.__dbg={get post(){return !!(postOn&&composer);},get renderer(){return renderer;},get scene(){return scene;},get camera(){return camera;},toS:function(e){return toScreen(e.x,eH(e)+1,e.z);},dbgRay:function(sx,sy){ray.setFromCamera({x:sx/innerWidth*2-1,y:-(sy/innerHeight)*2+1},camera);var h=ray.intersectObject(BMESH,false);return [h.length,h[0]&&h[0].faceIndex,h[0]&&TRI2B[h[0].faceIndex],TRI2B.length,BMESH.geometry.attributes.position.count];},get BINFO(){return BINFO;},osmDamage:function(b,a){osmDamage(b,a);},pickBuilding:function(x,y){return pickBuilding(x,y);},walkableV:function(x,z){return walkableV(x,z);}};window.__rinfo=function(){return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles};};window.__fogdbg=function(){var v=0,x=0;for(var k=0;k<VIS.length;k++){v+=VIS[k];x+=EXPL[k];}return {vis:v,expl:x,NF:NF,fogT:fogT,state:state};};window.__game={navFlags:function(x,z){var c=navCell(x,z);return c<0?-1:NAVF[c];},NAVINFO:function(x,z){var i=Math.floor((x+HALF)/CS),j=Math.floor((z+HALF)/CS);return [walkC(i,j)?1:0,walkV(i,j)?1:0];},get HALF(){return HALF;},get WX(){return WX;},fireSilo:function(k,e,x,z){return fireSilo(k,e,x,z)},g6:function(d){missilesUpdate(d);cloudsUpdate(d);radsUpdate(d);},get PW(){return PW;},popCap:popCap,get MIS(){return MIS;},misLoad:misLoad,misCheck:misCheck,misBuild:misBuild,get CAMP2ACTS(){return CAMP2ACTS;},get mis(){return MSTATE;},get MISD(){return MISD;},get radioLog(){return RADLOG;},get RADQ(){return RADQ;},NEUT:NEUT,get WOX(){return WOX;},get WOZ(){return WOZ;},get RADS(){return RADS;},get CARR(){return CARR;},saveGame:saveGame,loadGame:loadGame,get FACT(){return FACT;},get mission(){return mission;},gainXP:gainXP,get GRP(){return GRP;},step:function(dt,n){for(var i=0;i<n;i++){simTick(dt);spinFrame(dt);updateFx(dt);}fogSim();},get ents(){return ents;},get credits(){return credits;},get fields(){return fields;},get state(){return state;},get fps(){return fps;},cam:cam,worm:worm,setWorm:function(t){nextWorm=t;},spawn:spawn,sel:function(){return selection;},setSel:setSel,command:command,train:train,findPath:findPath,walkable:walkable,H:H,BASEP:BASEP,formation:formation,get SECTORS(){return SECTORS;},newGame:newGame,setDiff:function(d){diff=d;},get holdT(){return holdT;},get SECOFF(){return SECOFF;},get pathQ(){return pathQ;},issueCmd:issueCmd,execCmd:execCmd,flushCmds:flushCmds,setME:setME,get ME(){return ME;},get HUMAN(){return HUMAN;},get tickNo(){return tickNo;},get CMDQ(){return CMDQ;},stateHash:stateHash,get paused(){return paused;},set paused(v){paused=!!v;},mp:function(){var L=MP.L;return {ready:MP.ready,foe:MP.foe,nick:MP.nick,cand:!!MP.cand,code:MP.code,rmMine:MP.rmMine,rmTheirs:MP.rmTheirs,peer:MP.peer,hostId:MP.hostId,txN:MP.txN,relay:mpRelay(),on:MP.on,play:MP.play,phase:MP.phase,over:MP.over,host:MP.host,path:MP.path,ping:MP.ping,info:MP.info,me:ME,tick:tickNo,paused:paused,entered:L?L.entered:-1,sent:L?L.sent:-1,rNext:L?L.rNext:-1,hashN:L?L.hashN:0,hashOk:L?L.hashOk:-1,pauses:L?L.pauses.slice():null,waiting:!!(L&&L.waitSince)};},mpPause:function(){mpPauseReq();},mpTestEnd:function(t){hqDown(t);},mpTestRx:function(ms){MP.lastRx=performance.now()-ms;},mpDrop:function(){MP.left=true;if(MP.net)MP.net.close();},mpRelaySim:function(on){MP.relaySim=!!on;}};
 };
-</script>
-<script type="importmap">
-{"imports":{"three":"./vendor/three-0.187.0/three.module.js","three/addons/":"./vendor/three-0.187.0/addons/"}}
 </script>
 <script type="module" onerror="window.__ppLoadFail&&window.__ppLoadFail()">
 import * as THREE from 'three';
@@ -585,10 +656,10 @@ if(window.top!==window.self){try{window.top.location=window.self.location}catch(
 // a spustí v pevném pořadí PPJS všechny v jedné úloze (jako dřív jeden modul): žádný časovač ani síťová odpověď nepředběhne pozdější soubor.
 // Každý soubor končí window.__ppLoaded.push(jméno); když se některý nespustí celý, načítání skončí a ukáže se hláška __ppLoadFail.
 window.PPLIB={THREE,mergeGeometries,EffectComposer,RenderPass,ShaderPass,UnrealBloomPass};
-const PPJS=window.PPJS=['00-zaklad','10-render','20-zvuk','30-teren','40-budovy-prostredi','50-jednotky-modely','60-simulace','65-update-ovladani','70-ui-mlha-sektory','75-pocasi-ai','80-mise','85-menu-mp','90-vizual-hud','94-velitel','96-kampan-ucet','99-start'];
+const PPJS=window.PPJS;   // seznam souborů jádra je v předčasném skriptu výše (const PPJS=window.PPJS=[…])
 window.__ppLoaded=[];
 if(!window.__noGL2){
-  Promise.all(PPJS.map(function(n){return fetch('js/'+n+'.js',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('js/'+n+'.js: '+r.status);return r.text();});}))
+  Promise.all(window.__ppSrcP||PPJS.map(function(n){return fetch('js/'+n+'.js',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('js/'+n+'.js: '+r.status);return r.text();});}))
   .then(function(src){
     for(let i=0;i<PPJS.length;i++){
       const s=document.createElement('script');

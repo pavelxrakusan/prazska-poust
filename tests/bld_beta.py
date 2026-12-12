@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 import models_beta as mb
 import env_beta as eb
-from smoke import OUT, serve, wait_js
+from smoke import BASE, OUT, serve, wait_js
 from playwright.sync_api import sync_playwright
 
 errs = mb.errs
@@ -45,7 +45,7 @@ def run():
         b = p.chromium.launch(headless=True, executable_path=os.environ.get('CHROME') or None, args=os.environ.get('CHROME_ARGS', '').split() or None)
         ctx = b.new_context(viewport={'width': 1000, 'height': 620})
         pg = eb.page(ctx, serve, 'high')
-        mb.start_battle(pg)
+        mb.start_battle_fast(pg)
         st = pg.evaluate("()=>({props:window.__roofStats.props,roof:window.__roofStats,fac:window.__facStats})")
         print('high:', json.dumps(st))
         ok &= all(st['props'][k] > 0 for k in ('hala', 'panelak', 'obcan', 'dum'))
@@ -78,6 +78,9 @@ def run():
         print('dbgRay:', ray, 'čekáno budova', sp['i'])
         ok &= ray[0] > 0 and ray[2] == sp['i']
         pg.evaluate("(i)=>{const b=window.__dbg.BINFO[i];window.__game.paused=false;window.__dbg.osmDamage(b,1e7);}", sp['i'])
+        # zřícení se posouvá ve snímku (updateCollapse); místo čekání na pomalé snímky ho posuneme přímo (stejná funkce, 60 × 1/30 s);
+        # čekání na podmínku níž zůstává jako záloha
+        pg.evaluate("()=>{const g=window.__game;for(let k=0;k<60&&!window.__dbg.BINFO[%d].rubble;k++)g.updateCollapse(1/30);}" % sp['i'])
         # zřícení trvá 1,8 s herního času = 54 ticků; reálná smyčka v SwiftShaderu dá ~3 ticky na snímek a snímek trvá 4 s samostatně, 10–20 s při all.py -j 3
         wait_js(pg, "!!window.__dbg.BINFO[%d].rubble" % sp['i'], 360)
         col = pg.evaluate("""(i)=>{const b=window.__dbg.BINFO[i],pa=window.__game.bpos;let n=0,bad=0;
@@ -91,7 +94,9 @@ def run():
             pg = eb.page(ctx, serve, q)
             if flag:
                 pg.add_init_script("window.__noRoofProps=1")
-            mb.start_battle(pg)
+            # počet vrcholů BMESH vzniká už při načtení mapy (init), bitva není potřeba (ověřeno: stejné číslo před startem bitvy i po něm)
+            pg.goto(BASE + mb.TEST.replace(os.sep, '/'))
+            wait_js(pg, "document.getElementById('go').disabled===false&&window.__game&&window.__dbg.BINFO", 180)
             nv[(q, flag)] = pg.evaluate(NVERT)
             if q == 'low' and not flag:
                 st = pg.evaluate("()=>window.__roofStats.props")
@@ -113,7 +118,7 @@ if __name__ == '__main__':
     tp = os.path.join(smoke.ROOT, mb.TEST)
     h = open(tp, encoding='utf-8').read()
     i = h.rindex('window.__game={')
-    open(tp, 'w', encoding='utf-8').write(h[:i] + 'window.__game={get bpos(){return BMESH.geometry.attributes.position.array;},set time(v){time=v;},setFog:function(v){FOGOFF.value=v;},' + h[i + len('window.__game={'):])
+    open(tp, 'w', encoding='utf-8').write(h[:i] + 'window.__game={updateCollapse:updateCollapse,get bpos(){return BMESH.geometry.attributes.position.array;},set time(v){time=v;},setFog:function(v){FOGOFF.value=v;},' + h[i + len('window.__game={'):])
     res = False
     try:
         res = run()

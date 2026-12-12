@@ -589,7 +589,7 @@ window.__THREE=THREE;window.__ugModel=function(t,team){return UGT[t]?ugModel(t,t
 window.__ugInfo=function(t){var T=UGT[t];if(!T)return null;if(T.skin)return {dims:T.dims,piv:[0,0,0],scale:T.s,parts:1,tris:T.tris};var tr=0;T.parts.forEach(function(q){tr+=(q.idx?q.idx.length:q.n)/3;});return {dims:T.dims,piv:T.piv,scale:T.scale,parts:T.parts.length,tris:Math.round(tr)};};   // ladění/testy
 // GLB -> {buf: GLB bez textur, tex: {jméno materiálu: {w,h,d}}}; textury dekóduje sám (createImageBitmap), aby GLTFLoader nesahal na blob: URL
 async function ugFetch(url){
-  var res=await fetch(url);if(!res.ok)throw new Error('HTTP '+res.status);
+  await ppGate();var res=await fetch(url);if(!res.ok)throw new Error('HTTP '+res.status);
   var buf=await res.arrayBuffer(),dv=new DataView(buf);
   if(dv.getUint32(0,true)!==0x46546C67)throw new Error('není GLB');
   var jl=dv.getUint32(12,true),js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl)));
@@ -943,7 +943,7 @@ async function ugLoad(){
         if(!UGF[cfg.file])UGF[cfg.file]=(async function(f){var d=await ugFetch(new URL('./assets/models/'+f,location.href).href);return await ugCpu(async function(){return {gltf:await loader.parseAsync(d.buf,''),tex:d.tex};});})(cfg.file);   // jeden soubor = jedno načtení (scout/raider, truck/harv/arty/aav)
         var gf=await UGF[cfg.file];
         await ugCpu(function(){if(cfg.skinned)ugPrepSkin(type,cfg,gf.gltf);else ugPrep(type,cfg,gf.gltf,gf.tex);});
-        window.__unitGlb[type]='ok';window.__unitGlbSrc[type]=cfg.file.indexOf('units2/')===0?'units2':'old';ugSwap(type);break;
+        window.__unitGlb[type]='ok';window.__unitGlbSrc[type]=cfg.file.indexOf('units2/')===0?'units2':'old';ugSwap(type);if(type==='hero'&&typeof heroPortraitReset==='function')heroPortraitReset();break;
       }catch(err){
         UGT[type]=undefined;   // UGF[soubor] zůstává (i odmítnutý): ostatní typy ze stejného souboru ho nestahují znovu
         if(ti===tries.length-1){window.__unitGlb[type]='fail';console.warn('glTF model '+type+' se nenačetl, zůstává procedurální:',err&&err.message);}

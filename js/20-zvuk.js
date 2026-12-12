@@ -4,7 +4,7 @@
 // ================= zvuk (WebAudio – vše se generuje za běhu, žádné soubory) =================
 var AU={ctx:null,on:true,mus:true,last:{},inten:0,alertT:0,musOn:false,drums:false,beat:0,nextBeat:0,chord:0,chordT:0,melT:0,prev:{}};
 AU.vol={m:.85,s:1,mu:.55,v:.9};
-try{if(localStorage.getItem('pp_snd')==='0')AU.on=false;if(localStorage.getItem('pp_mus')==='0')AU.mus=false;var _v=JSON.parse(localStorage.getItem('pp_vol')||'null');if(_v)for(var _k in AU.vol)if(typeof _v[_k]==='number')AU.vol[_k]=Math.max(0,Math.min(1,_v[_k]));}catch(_){}
+try{if(localStorage.getItem('pp_snd')==='0')AU.on=false;if(localStorage.getItem('pp_mus')==='0')AU.mus=false;var _volCfg=JSON.parse(localStorage.getItem('pp_vol')||'null');if(_volCfg)for(var _k in AU.vol)if(typeof _volCfg[_k]==='number')AU.vol[_k]=Math.max(0,Math.min(1,_volCfg[_k]));}catch(_){}
 function auApplyVol(){if(!AU.ctx)return;var t=AU.ctx.currentTime;AU.master.gain.setTargetAtTime(AU.vol.m,t,.05);AU.sfx.gain.setTargetAtTime(AU.on?AU.vol.s:0,t,.05);}
 function auSetVol(k,v){AU.vol[k]=v;try{localStorage.setItem('pp_vol',JSON.stringify(AU.vol));}catch(_){}auApplyVol();}
 function auNoise(sec,brown){

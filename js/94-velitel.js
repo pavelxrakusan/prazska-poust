@@ -53,7 +53,9 @@ function heroPortrait(t){
     sc.add(new THREE.HemisphereLight(0xffe8c8,0x3a2a18,1.1*LIGHT_K.portHemi));var dl=new THREE.DirectionalLight(0xffd8a0,1.4*LIGHT_K.portDir);dl.position.set(1.2,2.4,2);sc.add(dl);
     var rim=new THREE.DirectionalLight(TC[t],.9*LIGHT_K.portRim);rim.position.set(-1.5,1.8,-1);sc.add(rim);
     var m=buildModel('hero',t);m.position.set(0,0,0);m.rotation.y=-.35;sc.add(m);
-    var bb=new THREE.Box3().setFromObject(m),hh=bb.max.y-bb.min.y,ty=bb.min.y+hh*.84;cam.position.set(hh*.12,ty+hh*.03,hh*.95);cam.lookAt(0,ty,0);
+    var bb=new THREE.Box3().setFromObject(m),hh=bb.max.y-bb.min.y,ty=bb.min.y+hh*.84;
+    if(m.userData.anim){hh=(UNITGLB.hero&&UNITGLB.hero.h)||1.86;ty=hh*.82;}   // skinned GLB: Box3 z kostí je nesmyslně velký (měřítko 100 na uzlu), výška modelu je v UNITGLB.hero.h, nohy v y=0
+    cam.position.set(hh*.12,ty+hh*.03,hh*1.02);cam.lookAt(0,ty,0);
     var prevT=renderer.getRenderTarget();renderer.setRenderTarget(rt);renderer.render(sc,cam);
     var px=new Uint8Array(S*S*4);renderer.readRenderTargetPixels(rt,0,0,S,S,px);renderer.setRenderTarget(prevT);rt.dispose();
     for(var pi=0;pi<px.length;pi++)if((pi&3)!==3)px[pi]=SRGB_LUT[px[pi]];   // RT je lineární (r187 do něj nekóduje sRGB), 2D canvas čeká sRGB
@@ -65,6 +67,7 @@ function heroPortrait(t){
   }catch(err){PORTR[key]='';}
   return PORTR[key];
 }
+function heroPortraitReset(){PORTR={};lastPK='';if(typeof selection!=='undefined'&&selection.length===1&&selection[0].hero)refreshPanel();}   // po načtení GLB velitele: portrét z procedurálního modelu se vykreslí znovu
 function portraitHTML(t){var u=heroPortrait(t);return u?'<img src="'+u+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">':ico('hero');}
 // ---------- hlášky ----------
 var HLINES={

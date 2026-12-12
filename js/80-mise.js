@@ -56,6 +56,7 @@ function applyMission(){
 // Souřadnice jsou v souřadnicích celé mapy 8 × 8 km (jako SEEDS), přepočet na výsek přes WOX/WOZ.
 // Úkoly t: reach {x,z,r,who?,cnt?} | kill {who | x,z,r} | destroy {who | type} | hold {x,z,r,T} | escort {who,x,z,r} | rescue {who,x,z,r,cnt?} | heal {who,pct,all?} | survive {T} | collect {res:'cr'|'water'|'fuel',amt}
 //   | charge {who,r,T} (nálož: jednotka týmu 0 do r m od cíle who T sekund → cíl vybuchne) | stealth {until} (bez poplachu do splnění úkolu until) | keep {who,cnt,until} (aspoň cnt jednotek who naživu do splnění until).
+//   | have {type,cnt?} (tým 0 má aspoň cnt dokončených budov / jednotek typu type) | hero {st:'learn'|'cast'} (velitel se naučil první dovednost / použil schopnost; výukové mise).
 //   who = klíč jednotky (e.mk) nebo skupiny náboru (e.mg); počítá se i posádka transportérů. Stav MSTATE.o[id]: 0 skryté, 1 aktivní, 2 splněné, 3 selhané.
 // Spouštěče when.t: objDone/objFail {id} | area {x,z,r,who?} | time {T} | unitDead {id} | own {s: jméno sektoru} | recruited {id} | trig {id} | alarm | all {w:[…]}; každý jen jednou (MSTATE.f).
 // Akce a: obj {id} | radio {k} | spawn {units} | recruit {ids} | unlock/lock {types} | base {x,z,b:['typ',…]} | res {cr,water,fuel} | amove {who, x,z | tgt: klíč (poloha jednotky)} | win | lose.
@@ -126,7 +127,7 @@ function misApply(){
 }
 function misNoBase(){return !!MSTATE&&!MSTATE.base;}   // mise bez základny (do akce base): stavební lišta se nenabízí
 // kontrola dat mise: každý odkaz (who, id, k, rec, obj, typy jednotek, kroky solve) existuje; vrací seznam chyb (prázdný = v pořádku)
-var MISOT={reach:1,kill:1,destroy:1,hold:1,escort:1,rescue:1,heal:1,survive:1,collect:1,charge:1,stealth:1,keep:1},MISWT={objDone:1,objFail:1,area:1,time:1,unitDead:1,own:1,recruited:1,trig:1,alarm:1,all:1},MISAT={obj:1,radio:1,spawn:1,recruit:1,unlock:1,lock:1,base:1,res:1,amove:1,win:1,lose:1};
+var MISOT={reach:1,kill:1,destroy:1,hold:1,escort:1,rescue:1,heal:1,survive:1,collect:1,charge:1,stealth:1,keep:1,have:1,hero:1},MISWT={objDone:1,objFail:1,area:1,time:1,unitDead:1,own:1,recruited:1,trig:1,alarm:1,all:1},MISAT={obj:1,radio:1,spawn:1,recruit:1,unlock:1,lock:1,base:1,res:1,amove:1,win:1,lose:1};
 function misCheck(d){
   var E=[],has=Object.prototype.hasOwnProperty;
   if(!d||typeof d!=='object')return ['mise není objekt'];
@@ -162,7 +163,9 @@ function misCheck(d){
   (d.obj||[]).forEach(function(o){if(!MISOT[o.t])E.push('obj '+o.id+': neznámý typ '+o.t);if(o.who!==undefined&&!keys[o.who])E.push('obj '+o.id+': neznámé who '+o.who);
     if((o.t==='charge'||o.t==='keep')&&o.who===undefined)E.push('obj '+o.id+': chybí who');
     if((o.t==='stealth'||o.t==='keep')&&!obj[o.until])E.push('obj '+o.id+': neznámý úkol until '+o.until);
-    if(o.t==='keep'&&!(o.cnt>0))E.push('obj '+o.id+': chybí cnt');});
+    if(o.t==='keep'&&!(o.cnt>0))E.push('obj '+o.id+': chybí cnt');
+    if(o.t==='have'&&!has.call(DEF,o.type))E.push('obj '+o.id+': neznámý typ '+o.type);
+    if(o.t==='hero'&&o.st!=='learn'&&o.st!=='cast')E.push('obj '+o.id+': st má být learn / cast');});
   if(d.pat!==undefined&&!Array.isArray(d.pat))E.push('pat: není pole');
   (Array.isArray(d.pat)?d.pat:[]).forEach(function(p,i){if(!p||!keys[p.who])E.push('pat '+i+': neznámé who '+(p&&p.who));
     if(!p||!Array.isArray(p.pts)||p.pts.length<2||!p.pts.every(pt))E.push('pat '+i+': trasa potřebuje aspoň 2 body [x,z]');
@@ -252,6 +255,8 @@ function misObj(o,dt){   // nový stav aktivního úkolu (1 = trvá, 2 = splněn
   case 'escort':case 'rescue':c=misCount(o.who,x,z,r);if(c.inA>=(o.cnt||1))return 2;return M.k[o.who]&&c.all<(o.cnt||1)?3:1;
   case 'heal':c=misCount(o.who,0,0,0);if(!c.all)return M.k[o.who]?3:1;if(o.all)return c.own===c.all&&c.lo*100>=(o.pct||90)?2:1;return c.own&&c.hp*100>=(o.pct||90)?2:1;
   case 'charge':return misCharge(o,dt);
+  case 'have':var hn=0;for(var hi=0;hi<ents.length;hi++){var he=ents[hi];if(!he.dead&&he.team===0&&he.type===o.type&&(!he.b||he.prog>=1))hn++;}return hn>=(o.cnt||1)?2:1;
+  case 'hero':var HS0=HERO[0];if(o.st==='learn')return HS0.tree.length>0?2:1;return (HS0.cd[0]>0||HS0.cd[1]>0||HS0.cd[2]>0)?2:1;
   case 'stealth':return M.o[o.until]===2?2:(M.al?3:1);   // splnění má přednost (poplach po náloži úkol neshodí)
   case 'keep':c=misCount(o.who,0,0,0);if(M.k[o.who]&&c.all<o.cnt)return 3;return M.o[o.until]===2?2:1;
   case 'survive':M.p[o.id]=(M.p[o.id]||0)+dt;return M.p[o.id]>=(o.T||60)?2:1;

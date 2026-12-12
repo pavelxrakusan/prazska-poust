@@ -616,7 +616,7 @@ async function envLoad(loader){   // souběžně (ne po jednom souboru)
   await Promise.all(ENVF.map(async function(cfg){
     if(window.__envGlb[cfg.f]!=='loading')return;
     try{
-      var res=await fetch(new URL('./assets/models/env/'+cfg.f+'.glb',location.href).href);if(!res.ok)throw new Error('HTTP '+res.status);
+      await ppGate();var res=await fetch(new URL('./assets/models/env/'+cfg.f+'.glb',location.href).href,{priority:'low'});if(!res.ok)throw new Error('HTTP '+res.status);
       var ab=await res.arrayBuffer();await ugCpu(async function(){var gl=await loader.parseAsync(ab,'');await ugYield();ENVG[cfg.f]=envPrep(gl,cfg);natDispose(gl);});window.__envGlb[cfg.f]='ok';if(cfg.t==='tree')ENVHAVE[cfg.kind]++;
     }catch(err){window.__envGlb[cfg.f]='fail';console.warn('glTF prostředí '+cfg.f+' se nenačetlo, zůstává dnešní vzhled:',err&&err.message);}
   }));
@@ -631,7 +631,7 @@ async function natLoad(){
   await Promise.all(NATV.map(async function(cfg){
     if(ENVHAVE[cfg.kind]){window.__natGlb[cfg.f]='skip';return;}   // nové modely stromů tohoto druhu mají přednost, Kenney je záloha
     try{
-      var res=await fetch(new URL('./assets/models/nature/'+cfg.f+'.glb',location.href).href);if(!res.ok)throw new Error('HTTP '+res.status);
+      await ppGate();var res=await fetch(new URL('./assets/models/nature/'+cfg.f+'.glb',location.href).href,{priority:'low'});if(!res.ok)throw new Error('HTTP '+res.status);
       var ab=await res.arrayBuffer();await ugCpu(async function(){var gl=await loader.parseAsync(ab,'');await ugYield();NATG[cfg.f]=natPrep(gl,cfg);natDispose(gl);});window.__natGlb[cfg.f]='ok';
     }catch(err2){window.__natGlb[cfg.f]='fail';console.warn('glTF strom '+cfg.f+' se nenačetl, zůstávají primitivní stromy:',err2&&err2.message);}
   }));

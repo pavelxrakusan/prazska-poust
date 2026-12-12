@@ -12,7 +12,6 @@ var BASEP=[[0,0],[0,0],[0,0]],enemyRally={x:0,z:0},ENR=[null,{x:0,z:0},{x:0,z:0}
 // Simulace nesmí číst ME (v multiplayeru má každý klient jiné ME, ale stejný stav). Neukládá se (ve hře jednoho hráče ME=0).
 var ME=0,HUMAN=[true,false,false],TNAME=['Modří','Červení','Žlutí'],TNAMEHQ=['Modré','Červené','Žluté'];
 function dist(a,b){return Math.hypot(a.x-b.x,a.z-b.z);}
-var POPCAP=40;
 function popOf(team){var n=0;for(var i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&!e.b&&e.team===team){n++;if(e.cargo)n+=e.cargo.length;}}return n;}   // posádka transportéru se počítá
 
 function markDyn(e,v){
@@ -37,19 +36,6 @@ function spawn(type,team,x,z,build){
   if(type==='hero')heroBind(e);
   if(d.cap)e.cargo=[];   // transportér: posádka (záznamy, ne entity ve světě)
   ents.push(e);if(SGOK)SGNEW.push(e);return e;
-}
-function makeField(x,z,amt){
-  var g=new THREE.Group(),i;
-  var disc=new THREE.Mesh(new THREE.CircleGeometry(26,32),new THREE.MeshBasicMaterial({color:0xeadfca,transparent:true,opacity:.55,depthWrite:false}));
-  disc.rotation.x=-Math.PI/2;disc.position.y=.6;g.add(disc);
-  var geo=new THREE.OctahedronGeometry(1,0);
-  for(i=0;i<70;i++){
-    var s=.5+Math.random()*1.4,a=Math.random()*6.28,rr=Math.sqrt(Math.random())*22;
-    var o=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:i%4?0xfbf8f0:0xbfe3ff,emissive:0x333333}));
-    o.scale.setScalar(s);o.position.set(Math.cos(a)*rr,s*.7+H(x+Math.cos(a)*rr,z+Math.sin(a)*rr)-H(x,z),Math.sin(a)*rr);o.rotation.set(Math.random(),Math.random()*3,Math.random());o.castShadow=true;g.add(o);
-  }
-  g.position.set(x,H(x,z),z);scene.add(g);
-  fields.push({x:x,z:z,r:22,amt:amt,max:amt,mesh:g,last:-1});
 }
 
 // ---------- FX ----------

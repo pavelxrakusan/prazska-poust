@@ -307,11 +307,16 @@ function camp2Detail(id){   // detail mise na mapě: název, dějství, stav, br
   if(st==='alt')return h;
   return h+'<p>'+camp2Html(M.b)+'</p><button class="tb" data-c2="'+esc(id)+'">'+(st==='done'?'Hrát znovu':'Hrát')+'</button>';
 }
+// ---------- výuková mise Výcvik (mise-0.js): mimo postup kampaně, nic neodemyká ani nezamyká ----------
+// Nový hráč = bez splněné mise kampaně a bez dohraného výcviku (pp_vycvik) → zvýrazněná položka „Začni tady“. Nikdy povinná.
+function vycvikNew(){try{if(localStorage.getItem('pp_vycvik')==='1')return false;}catch(e){}return !(CAMP2&&CAMP2.done&&CAMP2.done.length);}
+function vycvikBtn(pri){var n=vycvikNew();return '<button class="cta'+(n?' pri vyc':(pri?' pri':''))+'" data-vy="1">Výcvik<small>'+(n?'5 až 8 minut, vysvětlí ovládání krok za krokem':'krátká výuková mise, kdykoli si ji můžeš zopakovat')+'</small></button>';}
+function vycvikPlay(){if(!MREADY||MP.on||!misDef('vycvik'))return;menuFac=(CAMP2&&CAMP2.fac)||menuFac||'pra';campView=false;misLoad('vycvik');}
+function vycvikDone(){try{localStorage.setItem('pp_vycvik','1');}catch(e){}}
 // ---------- obrazovka kampaně ----------
-var FACN={pra:'Pražský odboj',poust:'Pouštní klany'};
 function openCamp(){showMenu('camp');}
 function renderCamp(){
-  var acc='<div class="acct" id="acct">'+acctHTML()+'</div>',h='';   // s rozehranou kampaní je přihlášení až pod mapou (mapa + detail se vejdou do okna)
+  var acc='<div class="acct" id="acct">'+acctHTML()+'</div>',h=misDef('vycvik')?'<div class="ctas">'+vycvikBtn(false)+'</div>':'';   // s rozehranou kampaní je přihlášení až pod mapou (mapa + detail se vejdou do okna)
   if(!CAMP){h+=acc;
     h+='<p>Vyber frakci pro novou kampaň. Později ji nejde změnit.</p><div class="facs cfac"><button class="fc" data-cn="pra"><b>Pražský odboj</b><span>Poručík Horák · odolné budovy · těžký tank</span></button><button class="fc" data-cn="poust"><b>Pouštní klany</b><span>Jarmila „Duna“ · rychlé jednotky · pouštní stíhač</span></button></div>';
   }else{
@@ -332,6 +337,8 @@ $('mb').addEventListener('click',function(ev){
   var b=ev.target.closest('button');if(!b)return;
   if(b.dataset.cmk){C2SEL=b.dataset.cmk;var d=$('cmd');if(d)d.innerHTML=camp2Detail(C2SEL);document.querySelectorAll('#mb .cmk').forEach(function(m){m.classList.toggle('sel',m.dataset.cmk===C2SEL);});if(d&&d.scrollIntoView)d.scrollIntoView({block:'nearest',behavior:'smooth'});return;}
   if(b.dataset.cn){CAMP2=camp2New(b.dataset.cn==='poust'?'poust':'pra');camp2Save();campSync();renderCamp();return;}
+  if(!MREADY&&!MP.on&&(b.dataset.vy||b.dataset.c2||b.dataset.cm!=null)){loadNote();return;}   // mapa a modely se ještě načítají: ať tlačítko neprojde bez odezvy
+  if(b.dataset.vy){vycvikPlay();return;}
   if(b.dataset.c2){camp2Play(b.dataset.c2);return;}
   if(b.dataset.cm!=null){campStart(+b.dataset.cm);return;}
   if(b.id==='creset'){if(b.dataset.ok){CAMP2=null;campSync();try{localStorage.removeItem('pp_camp2');localStorage.setItem('pp_camp2x','1');}catch(e){}sbPush(true);renderCamp();}else{b.dataset.ok=1;b.textContent='Opravdu smazat postup? Klikni znovu';}return;}

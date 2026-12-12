@@ -109,6 +109,17 @@ def start_battle(pg):
     pg.evaluate("()=>{window.__game.paused=true}")
 
 
+def start_battle_fast(pg):
+    """Jako start_battle, jen s méně obousměrnými voláními: při načítání hry je hlavní vlákno (SwiftShader) zaneprázdněné a každé
+    volání Playwrightu čeká na snímek (jednotky sekund). Obě DOM kliknutí (záložka rychlé bitvy, Začít bitvu) jdou v jednom evaluate
+    a místo pevných 2,5 s se čeká na stav 'play'."""
+    pg.goto(BASE + TEST.replace(os.sep, '/'))
+    wait_js(pg, "document.getElementById('go').disabled===false", 180)
+    pg.evaluate("()=>{document.querySelector('#mnav [data-tab=skirm]').click();document.getElementById('go').click();}")
+    wait_js(pg, "window.__game&&window.__game.state==='play'", 180)
+    pg.evaluate("()=>{window.__game.paused=true}")
+
+
 def run():
     ok = True
     with sync_playwright() as p:
@@ -117,7 +128,7 @@ def run():
 
         # 1) normální načtení
         pg = new_page(ctx, serve)
-        start_battle(pg)
+        start_battle_fast(pg)
         wait_js(pg, "Object.values(window.__unitGlb).length===%d&&Object.values(window.__unitGlb).every(v=>v==='ok')" % (len(TYPES) + len(INF) + len(NEW2) + len(ROLES)), 120)
         r = pg.evaluate("""(types)=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq');
           const a=g.spawn('tank',0,hq.x+40,hq.z+40),en=g.spawn('tank',1,hq.x+75,hq.z+50),h=g.spawn('htank',0,hq.x+60,hq.z+40);
@@ -207,6 +218,12 @@ def run():
                     and q['after'] == 'Idle_Gun' and q['death'] == 'Death' and q['corpse'] and q['inScene'] and q['clipTime'] > .3 and q['gone'])
             print('  %-8s %s' % (t, 'OK' if good else 'SELHALO'))
             ok &= good
+        # 5d, 6c) low na téže stránce (serve, pp_q=low): stromy zůstanou primitivní, lampy a ploty se nestahují, auta z glTF (dřív samostatné stránky)
+        r = pg.evaluate("()=>({st:Object.values(window.__natGlb),m:window.__treeLod().meshes})")
+        print('stromy low:', r); ok &= all(v == 'skip' for v in r['st']) and r['m'] == 0
+        wait_js(pg, "window.__propsGlb.car_sedan==='ok'&&window.__propsGlb.car_hatch==='ok'&&window.__propsGlb.car_suv==='ok'", 120)
+        r = pg.evaluate("()=>{const P=window.__props();return {glb:P.glb,procedural:P.procedural,lampSpots:P.lampSpots,fences:P.fences,lamps:P.lamps}}")
+        print('prvky low:', r); ok &= r['glb']['lamp'] == 'skip' and r['glb']['fence'] == 'skip' and not r['procedural'] and r['lampSpots'] == 0 and r['fences'] == 0 and r['lamps'] == 0
         pg.close()
 
         # 2) přepnutí jednotky vzniklé před načtením: požadavky na .glb se podrží, dokud test nespawnuje tank
@@ -217,7 +234,7 @@ def run():
                 return
             return serve(route)
         pg = new_page(ctx, hold)
-        start_battle(pg)
+        start_battle_fast(pg)
         r = pg.evaluate("""()=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq');const a=g.spawn('tank',0,hq.x+30,hq.z+30);a.mesh.rotation.y=1.1;
           return {glb:!!a.mesh.userData.glb,id:a.id,x:a.mesh.position.x,y:a.mesh.position.y,z:a.mesh.position.z,ry:a.mesh.rotation.y,st:window.__unitGlb.tank};}""")
         print('před načtením:', r, 'podržených požadavků:', len(held))
@@ -232,7 +249,7 @@ def run():
 
         # 2b) units2 vrací 404: každé vozidlo se vrátí na dřívější GLB (src = old), věž a rotory zůstanou
         pg = new_page(ctx, notfound_units2)
-        start_battle(pg)
+        start_battle_fast(pg)
         wait_js(pg, "Object.values(window.__unitGlb).length===%d&&Object.values(window.__unitGlb).every(v=>v!=='loading')" % (len(TYPES) + len(INF) + len(NEW2) + len(ROLES)), 120)
         r = pg.evaluate('''()=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq');const a=g.spawn('tank',0,hq.x+30,hq.z+30),h=g.spawn('heli',0,hq.x+50,hq.z+30);g.step(0.1,5);
           return {src:window.__unitGlbSrc,st:window.__unitGlb,glb:!!a.mesh.userData.glb,head:!!a.mesh.userData.head,spin:!!h.mesh.userData.spin&&!!h.mesh.userData.spin2};}''')
@@ -249,7 +266,7 @@ def run():
         warns = []
         pg = new_page(ctx, notfound)
         pg.on('console', lambda m: warns.append(m.text) if m.type == 'warning' else None)
-        start_battle(pg)
+        start_battle_fast(pg)
         wait_js(pg, "window.__unitGlb&&Object.values(window.__unitGlb).every(v=>v==='fail')", 60)
         r = pg.evaluate("""()=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq');const a=g.spawn('tank',0,hq.x+30,hq.z+30);g.step(0.1,30);
           return {glb:!!a.mesh.userData.glb,head:!!a.mesh.userData.head,state:window.__unitGlb};}""")
@@ -265,7 +282,7 @@ def run():
             q.add_init_script("try{localStorage.setItem('pp_q','high')}catch(e){}")
             return q
         pg = high_page(serve)
-        start_battle(pg)
+        start_battle_fast(pg)
         wait_js(pg, "Object.values(window.__envGlb).every(v=>v==='ok')&&Object.values(window.__natGlb).length===5&&Object.values(window.__natGlb).every(v=>v==='skip')", 120)   # fáze 9: nové modely mají přednost, Kenney se nenačítá
         r = pg.evaluate("""()=>{const L=window.__treeLod(),g=window.__game;if(!L.sample)return {err:'bez stromu'};
           g.cam.x=L.sample.x;g.cam.z=L.sample.z;L.refresh();const M=window.__treeLod();
@@ -278,28 +295,7 @@ def run():
         ok &= r2['in0'] and not r2['in1'] and r2['after'] >= r2['before'] - 4   # zničený strom z modelů zmizí (celkový počet nemusí klesnout: rozpočet trojúhelníků uvolní místo dalšímu stromu)
         pg.screenshot(path=os.path.join(OUT, 'model_trees.png'))
         ok &= normals_ok(pg, 'stromy')
-        pg.close()
-        pg = high_page(notfound_env)   # modely prostředí chybí: stromy se vrátí na Kenney Nature Kit
-        start_battle(pg)
-        wait_js(pg, "Object.values(window.__natGlb).length===5&&Object.values(window.__natGlb).every(v=>v==='ok')", 120)
-        r = pg.evaluate("""()=>{const L=window.__treeLod(),g=window.__game;if(!L.sample)return {err:'bez stromu'};g.cam.x=L.sample.x;g.cam.z=L.sample.z;L.refresh();const M=window.__treeLod();return {meshes:M.meshes,total:M.total,per:M.per,env:window.__envGlb};}""")
-        print('stromy Kenney (záloha):', r)
-        ok &= 'err' not in r and r['meshes'] == 5 and r['total'] > 0 and all(v == 'fail' for v in r['env'].values())
-        pg.close()
-        pg = high_page(notfound_nat)
-        start_battle(pg)
-        wait_js(pg, "Object.values(window.__natGlb).every(v=>v==='fail')", 60)
-        r = pg.evaluate("()=>{const L=window.__treeLod();return {meshes:L.meshes,total:L.total}}")
-        print('stromy fallback 404:', r); ok &= r['meshes'] == 0 and r['total'] == 0
-        pg.close()
-        pg = new_page(ctx, serve)   # low: soubory se nestahují, primitivní stromy
-        start_battle(pg)
-        r = pg.evaluate("()=>({st:Object.values(window.__natGlb),m:window.__treeLod().meshes})")
-        print('stromy low:', r); ok &= all(v == 'skip' for v in r['st']) and r['m'] == 0
-        pg.close()
-        # 6) drobné prvky z glTF (Kenney Car Kit + City Kit, fáze 4 úkol 4): auta (3 typy), lampy a ploty kolem kamery; na low jen auta, při 404 zůstane carGeo()
-        pg = high_page(serve)
-        start_battle(pg)
+        # 6) drobné prvky z glTF na téže stránce (high, serve; dřív samostatná stránka)
         wait_js(pg, "Object.values(window.__propsGlb).length===5&&Object.values(window.__propsGlb).every(v=>v==='ok')", 120)
         r = pg.evaluate("""()=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq'),P=window.__props(),n=P.near(hq.x,hq.z);
           if(!n.lamp||!n.fence)return {err:'bez lampy/plotu',n:n};
@@ -313,17 +309,21 @@ def run():
         pg.screenshot(path=os.path.join(OUT, 'model_props.png'))
         ok &= normals_ok(pg, 'prvky (auta, lampy, ploty)')
         pg.close()
-        pg = high_page(notfound_nat)
-        start_battle(pg)
+        pg = high_page(notfound_env)   # modely prostředí chybí: stromy se vrátí na Kenney Nature Kit
+        start_battle_fast(pg)
+        wait_js(pg, "Object.values(window.__natGlb).length===5&&Object.values(window.__natGlb).every(v=>v==='ok')", 120)
+        r = pg.evaluate("""()=>{const L=window.__treeLod(),g=window.__game;if(!L.sample)return {err:'bez stromu'};g.cam.x=L.sample.x;g.cam.z=L.sample.z;L.refresh();const M=window.__treeLod();return {meshes:M.meshes,total:M.total,per:M.per,env:window.__envGlb};}""")
+        print('stromy Kenney (záloha):', r)
+        ok &= 'err' not in r and r['meshes'] == 5 and r['total'] > 0 and all(v == 'fail' for v in r['env'].values())
+        pg.close()
+        pg = high_page(notfound_nat)   # všechny .glb vrací 404: stromy i prvky (dřív dvě stránky)
+        start_battle_fast(pg)
+        wait_js(pg, "Object.values(window.__natGlb).every(v=>v==='fail')", 60)
+        r = pg.evaluate("()=>{const L=window.__treeLod();return {meshes:L.meshes,total:L.total}}")
+        print('stromy fallback 404:', r); ok &= r['meshes'] == 0 and r['total'] == 0
         wait_js(pg, "Object.values(window.__propsGlb).every(v=>v==='fail')", 60)
         r = pg.evaluate("()=>{const P=window.__props();return {procedural:P.procedural,lampSpots:P.lampSpots,fences:P.fences,lamps:P.lamps,park2:P.park2,parkTri:P.parkTri}}")
         print('prvky fallback 404:', r); ok &= r['procedural'] and r['lampSpots'] == 0 and r['fences'] == 0 and r['lamps'] == 0 and r['park2'] == 0 and r['parkTri'] > 50
-        pg.close()
-        pg = new_page(ctx, serve)   # low: auta z glTF, lampy a ploty se nestahují
-        start_battle(pg)
-        wait_js(pg, "window.__propsGlb.car_sedan==='ok'&&window.__propsGlb.car_hatch==='ok'&&window.__propsGlb.car_suv==='ok'", 120)
-        r = pg.evaluate("()=>{const P=window.__props();return {glb:P.glb,procedural:P.procedural,lampSpots:P.lampSpots,fences:P.fences,lamps:P.lamps}}")
-        print('prvky low:', r); ok &= r['glb']['lamp'] == 'skip' and r['glb']['fence'] == 'skip' and not r['procedural'] and r['lampSpots'] == 0 and r['fences'] == 0 and r['lamps'] == 0
         pg.close()
         b.close()
     print('chyby v konzoli:', errs[:5]); ok &= not errs

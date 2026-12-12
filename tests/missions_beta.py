@@ -33,14 +33,20 @@ smoke.EXTRA += r"""__misBotI:(window.__misBot=function(d){
   var g=window.__game,i=0,last=null,lastT=-1e9,W=d.solve||[],t0=g.tickNo;
   function ids(who){var o=[];g.ents.forEach(function(e){if(!e.dead&&e.team===0&&!e.b&&(who==='all'||e.mk===who||e.mg===who))o.push(e.id);});return o;}
   function send(s){var u=ids(s[1]);if(u.length)g.issueCmd({c:s[0]==='move'?'mv':'am',ids:u,x:s[2]-g.WOX,z:s[3]-g.WOZ});}
+  var cmd=null,cmdT=0;function has(ty){return g.ents.some(function(e){return !e.dead&&e.team===0&&e.type===ty;});}
+  function doCmd(s){if(s[0]==='bd'){if(!has(s[1]))g.issueCmd({c:'bd',t:s[1],x:s[2]-g.WOX,z:s[3]-g.WOZ});}
+    else if(s[0]==='tr'){if(!has(s[1])&&!g.ents.some(function(e){return !e.dead&&e.team===0&&e.queue&&e.queue.length;}))g.issueCmd({c:'tr',t:s[1]});}
+    else if(s[0]==='ht'){g.issueCmd({c:'ht',n:s[1]});}
+    else if(s[0]==='hc'){var h=g.ents.find(function(e){return !e.dead&&e.team===0&&e.hero;});if(h)g.issueCmd({c:'hc',i:s[1],x:h.x+25,z:h.z});}}
   function ok(s){var m=g.mis;if(!m)return false;if(s[1]==='obj')return m.o[s[2]]===2;if(s[1]==='trig')return m.f[s[2]]===1;if(s[1]==='rec')return m.rec[s[2]]===1;if(s[1]==='time')return g.tickNo-t0>=s[2]*30;
     if(s[1]==='at')return g.ents.some(function(e){return !e.dead&&e.team===0&&(s[2]==='all'||e.mk===s[2]||e.mg===s[2])&&Math.hypot(e.x-(s[3]-g.WOX),e.z-(s[4]-g.WOZ))<=s[5];});
     return false;}
   return {get i(){return i;},tick:function(){
     if(!g.mis||g.state!=='play')return;var t=g.tickNo;
     while(i<W.length){var s=W[i];
+      if(s[0]==='bd'||s[0]==='tr'||s[0]==='ht'||s[0]==='hc'){cmd=s;cmdT=-1e9;i++;continue;}   // příkaz se opakuje po 60 ticích, dokud neprojde další wait
       if(s[0]==='move'||s[0]==='amove'){last=s;lastT=t;send(s);i++;continue;}
-      if(s[0]==='wait'){if(ok(s)){i++;continue;}if(last&&t-lastT>=450){lastT=t;send(last);}return;}
+      if(s[0]==='wait'){if(ok(s)){cmd=null;i++;continue;}if(cmd&&t-cmdT>=60){cmdT=t;doCmd(cmd);}if(last&&t-lastT>=450){lastT=t;send(last);}return;}
       i++;}
   }};
 },1),__misHookI:(window.__misHook=function(D){
@@ -231,12 +237,8 @@ LIBUS = """()=>{const g=window.__game,T=window.__T,m=g.mis,v=T.key('velitel')[0]
     foeB:g.ents.filter(e=>!e.dead&&e.team===1&&e.b).map(e=>e.type+':'+e.mk).sort(),neut:T.key('lib').length};}"""
 
 
-def new_features(ctx, ok):
-    pg = new_page(ctx)
-    pg.goto(BASE + TEST.replace(os.sep, '/'))
-    wait_js(pg, "window.__game&&window.__game.MISD", 180)
-    r = pg.evaluate(BAD_NEW)
-    pg.close()
+def new_features(ctx, ok, r):
+    """r = výsledek misCheck(BAD_NEW) z úvodní stránky pg0 (stejné volání jako dřív, jen bez zvláštního načtení stránky)."""
     print('misCheck (nové prvky):', len(r), r)
     ok = check('misCheck: chyby v nových prvcích odhaleny (hero, hq, tod, pat, stealth, keep, charge, tgt, base, wait at; %d chyb)' % len(r), len(r) >= 12, ok)
 
@@ -288,7 +290,7 @@ def new_features(ctx, ok):
         if mid not in META:
             ok = check('mise %s v MISD' % mid, False, ok)
             continue
-        pg = open_mission(ctx, mid, q='high')
+        pg = open_mission(ctx, mid, q='low')   # jen start mise a panel úkolů, kvalita na kontroly nemá vliv (nižší kvalita = rychlejší načtení i snímek)
         pg.evaluate(LIB)
         pg.evaluate("()=>{window.__game.paused=true}")
         mis_shot(pg, mid)
@@ -319,8 +321,8 @@ def run():
             chk:g.MISD.map(m=>[m.id,g.misCheck(m)]).filter(e=>e[1].length),acts:g.CAMP2ACTS.map(A=>[A.n,A.ids.slice()]),err:!!window.PP_MISERR,
             b:{mis:B.mis.map(m=>m.id+':'+m.n),acts:B.acts.map(A=>[A.n,A.ids.slice()]),err:B.err}};}""")
         print('PP_MIS:', r)
-        ok = check('PP_MIS: dějství I–III načtená (I = 5 misí, II = 3 mise, III = 3 mise), všechny mise v MISD, žádná chyba načtení',
-                   r['packs'] == [[1, 5, 11], [2, 3, 3], [3, 3, 3]] and r['ids'] == r['misd'] and not r['err'], ok)
+        ok = check('PP_MIS: dějství I–III načtená + pseudo-dějství 9 s výcvikem (I = 5 misí, II = 3 mise, III = 3 mise), všechny mise v MISD, žádná chyba načtení',
+                   r['packs'] == [[9, 1, 0], [1, 5, 11], [2, 3, 3], [3, 3, 3]] and r['ids'][0] == 'vycvik' and r['ids'][1:] + ['vycvik'] == r['misd'] and not r['err'], ok)
         ok = check('PP_MIS: všechny mise prošly misCheck', not r['chk'], ok)
         ok = check('PP_MIS: menu kampaně má Dějství I (pořadí jako dřív), Dějství II – Benzín a Dějství III – Bitva o Prahu',
                    r['acts'] == [['Dějství I – Jižní fronta', ['vysadek', 'rokle', 'c0', 'hlidka', 'vodarna', 'c1', 'libus', 'c2', 'c3', 'c4', 'c5']],
@@ -329,9 +331,11 @@ def run():
         ok = check('misBuild: neplatná mise, duplicitní id a neznámé položky vynechá, prázdné dějství skryje, chyby spočítá',
                    r['b']['mis'] == ['vysadek:Výsadek u Chuchle', 'rokle:Noc v rokli', 'hlidka:Ztracená hlídka', 'vodarna:Vodárna', 'libus:Spojení na Libuši',
                                        'doly:Písnické doly', 'komorany:Komořanský průmysl', 'konvoj:Konvoj přes Cholupice', 'x1:X',
-                                       'posadka:Ztracená posádka', 'zasobovani:Přerušené zásobování', 'bitva:Bitva o Prahu']
+                                       'posadka:Ztracená posádka', 'zasobovani:Přerušené zásobování', 'bitva:Bitva o Prahu', 'vycvik:Výcvik']
                    and r['b']['acts'] == r['acts'][:2] + [['Test II', ['x1']]] + r['acts'][2:] and r['b']['err'] >= 6, ok)
-        pg0.close()
+        bad_new = pg0.evaluate(BAD_NEW)   # čistá kontrola dat misí, stránka pg0 se pak znovu použije (bez dalšího načtení)
+        if NEW_ONLY or ONLY_SOLVE:
+            pg0.close()
         # chybějící soubor s misemi: hra naběhne bez dějství, postup kampaně se nepřepíše
         pgm = new_page(ctx)
         pgm.route('**/mise-1.js', lambda rt: rt.abort())
@@ -340,19 +344,20 @@ def run():
         r = pgm.evaluate("()=>{const g=window.__game;const c2=g.c2SaveTry();return {n:g.MISD.length,acts:g.CAMP2ACTS.length,err:!!window.PP_MISERR,state:g.state,c2:c2};}")
         print('bez mise-1.js:', r)
         ok = check('bez mise-1.js: hra běží, mise dějství I chybí (zbylá dějství zůstanou), chyba zapsaná, postup se neukládá',
-                   r['n'] == 6 and r['acts'] == 2 and r['err'] and r['c2'] is None, ok)
+                   r['n'] == 7 and r['acts'] == 2 and r['err'] and r['c2'] is None, ok)
         pgm.close()
         print('mise v MISD:', list(META))
         ok = check('každá mise v MISD má solve', all(m['solve'] for m in META.values()), ok)
 
         if NEW_ONLY:
-            ok = new_features(ctx, ok)
+            ok = new_features(ctx, ok, bad_new)
         elif not ONLY_SOLVE:
             # 1–3: formát, nábor, zámky (rychlá bitva, výsek klasik)
-            pg = new_page(ctx)
-            pg.goto(BASE + TEST.replace(os.sep, '/'))
+            pg = pg0   # úvodní stránka (čerstvě načtená, jen s čistými kontrolami dat) se znovu použije, ušetří jedno načtení
             wait_js(pg, "document.getElementById('go').disabled===false", 180)
-            click(pg, '#mnav [data-tab=skirm]'); click(pg, '#go'); pg.wait_for_timeout(1500)
+            # obě DOM kliknutí v jednom volání (při načítání hry každé volání čeká na pomalý snímek), místo pevných 1,5 s čekání na stav play
+            pg.evaluate("()=>{document.querySelector('#mnav [data-tab=skirm]').click();document.getElementById('go').click();}")
+            wait_js(pg, "window.__game.state==='play'", 120)
             pg.evaluate("()=>{window.__game.paused=true}")
             ok = check('rychlá bitva: žádná mise ze stavebnice (MSTATE null)', pg.evaluate("()=>window.__game.mis===null"), ok)
             pg.evaluate(LIB)
@@ -418,7 +423,7 @@ def run():
             print('start mise:', r)
             ok = check('start mise: původní základna neprozkoumaná, okolí velitele ano', (r['dist'] < 400 or r['expBase'] == 0) and r['expHero'] == 1, ok)
             ok = check('mise bez základny: stavební lišta skrytá, „Stavba zatím nedostupná“', r['row'] == 'none' and 'Stavba zatím nedostupná' in r['nob'] and r['nobD'] == '', ok)
-            r = pg.evaluate("""()=>{const g=window.__game,d=g.MISD[0],bot=window.__misBot(d);g.paused=true;let k=0;
+            r = pg.evaluate("""()=>{const g=window.__game,d=g.MISD.find(m=>m.id==='vysadek'),bot=window.__misBot(d);g.paused=true;let k=0;
               for(;k<30*240&&g.state==='play'&&g.mis.o.o2!==1;k++){bot.tick();g.step(1/30,1);}
               for(let j=0;j<60;j++){bot.tick();g.step(1/30,1);}   // kousek dál: jednotky na cestě
               const hv=g.ents.find(e=>!e.dead&&e.mk==='velitel');if(hv){g.cam.x=hv.x;g.cam.z=hv.z+20;g.cam.dist=260;}   // snímek: kamera u velitele
@@ -451,7 +456,7 @@ def run():
             p4.on('pageerror', lambda e: errs.append('ostrá verze: ' + str(e)))
             p4.goto(BASE + 'index.html#boot=' + quote(json.dumps({'win': mis_win('vysadek'), 'fac': 'pra', 'mis': '0', 'nen': '1', 'diff': 'normal'})))
             wait_js(p4, "document.getElementById('go').disabled===false", 180)
-            click(p4, '#ld')
+            p4.evaluate("()=>document.getElementById('ld').click()")   # DOM klik bez čekání na snímek
             wait_js(p4, "window.__game&&window.__game.state==='play'", 120)
             p4.evaluate("()=>{window.__game.step(1/30,90)}")
             n = p4.evaluate("window.__game.ents.filter(e=>!e.dead).length")
@@ -485,11 +490,11 @@ def run():
                     ok = check('determinismus mise rokle: hlídky chodí po trase (%d)' % res['A']['pat'], res['A']['pat'] >= 4, ok)
 
             # 7: nové prvky stavebnice (hlídky a poplach, nálož, velitel sám, noc, malá základna, záchrana transportérem, zámky) + snímky startu misí
-            ok = new_features(ctx, ok)
+            ok = new_features(ctx, ok, bad_new)
 
         # 6: dohratelnost (bot podle solve)
         mids = list(META)
-        for mid in ([] if NEW_ONLY else ONLY_MIS if ONLY_MIS else (mids if ALL else mids[:1])):
+        for mid in ([] if NEW_ONLY else ONLY_MIS if ONLY_MIS else (mids if ALL else [m for m in ('vysadek', 'vycvik') if m in mids])):
             t0 = _time.time()
             pg = open_mission(ctx, mid)
             r = solve_run(pg, mid, 25 * 60)

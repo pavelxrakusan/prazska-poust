@@ -2,11 +2,14 @@
 // Pražská poušť (beta) – jádro hry, část 85-menu-mp: vzkazy, nastavení, hlavní menu, multiplayer 1v1, pevný krok simulace (frame).
 // Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
 // ---------- vzkazy (jednoduché fórum) ----------
-var FORUM={rows:null,err:'',reply:null,busy:false,kind:'pripominka'},FKIND={pripominka:'Připomínka',chyba:'Chyba',napad:'Nápad',jine:'Jiné'};
+var FORUM={rows:null,err:'',reply:null,busy:false,kind:'pripominka',mod:false,modU:null},FKIND={pripominka:'Připomínka',chyba:'Chyba',napad:'Nápad',jine:'Jiné'};
 function fAgo(ts){var d=(Date.now()-new Date(ts).getTime())/1000;if(d<60)return 'teď';if(d<3600)return 'před '+Math.floor(d/60)+' min';if(d<86400)return 'před '+Math.floor(d/3600)+' h';var D=new Date(ts);return D.getDate()+'. '+(D.getMonth()+1)+'. '+D.getFullYear();}
-function forumLoad(){FORUM.err='';sbReq('/rest/v1/messages?select=id,user_id,nick,kind,body,reply_to,created_at&order=created_at.desc&limit=150').then(function(r){FORUM.rows=r||[];if(MTAB==='forum')renderForum();}).catch(function(e){FORUM.err=/Failed to fetch|NetworkError|Load failed/i.test(e.message)?'Vzkazy se teď nedají načíst – chybí připojení k internetu.':czErr(e.message);FORUM.rows=FORUM.rows||[];if(MTAB==='forum')renderForum();});}
-function fMsg(m,isRep){var mine=SB.s&&m.user_id===SB.s.uid;
-  return '<div class="fm'+(isRep?' rep':'')+'"><div class="fmh"><b>'+esc(m.nick)+'</b>'+(isRep?'':'<span class="fk k-'+esc(m.kind)+'">'+esc(FKIND[m.kind])+'</span>')+'<span class="ft">'+fAgo(m.created_at)+'</span>'+(mine?'<button class="lnk" data-fdel="'+esc(m.id)+'">smazat</button>':'')+'</div><p>'+esc(m.body).replace(/\n/g,'<br>')+'</p>'+(isRep?'':'<button class="lnk" data-frep="'+esc(m.id)+'">Odpovědět</button>')+'</div>';}
+function forumLoad(){FORUM.err='';forumMod();sbReq('/rest/v1/messages?select=id,user_id,nick,kind,body,reply_to,created_at,mod&order=created_at.desc&limit=150').then(function(r){FORUM.rows=r||[];if(MTAB==='forum')renderForum();}).catch(function(e){FORUM.err=/Failed to fetch|NetworkError|Load failed/i.test(e.message)?'Vzkazy se teď nedají načíst – chybí připojení k internetu.':czErr(e.message);FORUM.rows=FORUM.rows||[];if(MTAB==='forum')renderForum();});}
+// moderátor (autor hry, tabulka moderators): smí mazat cizí vzkazy; server to hlídá RLS, tady jen ukazujeme tlačítko
+function forumMod(){var u=SB.s?SB.s.uid:null;if(u===FORUM.modU)return;FORUM.modU=u;FORUM.mod=false;if(!u)return;
+  sbFresh().then(function(){return sbReq('/rest/v1/rpc/is_moderator',{m:'POST',auth:true,body:{}});}).then(function(r){FORUM.mod=r===true;if(FORUM.mod&&MTAB==='forum'&&FORUM.rows)renderForum();}).catch(function(){FORUM.mod=false;FORUM.modU=null;});}
+function fMsg(m,isRep){var mine=SB.s&&(m.user_id===SB.s.uid||FORUM.mod);
+  return '<div class="fm'+(isRep?' rep':'')+'"><div class="fmh"><b>'+esc(m.nick)+'</b>'+(m.mod===true?'<span class="fk" style="background:#c98a2c;color:#20140a">autor hry</span>':'')+(isRep?'':'<span class="fk k-'+esc(m.kind)+'">'+esc(FKIND[m.kind])+'</span>')+'<span class="ft">'+fAgo(m.created_at)+'</span>'+(mine?'<button class="lnk" data-fdel="'+esc(m.id)+'">smazat</button>':'')+'</div><p>'+esc(m.body).replace(/\n/g,'<br>')+'</p>'+(isRep?'':'<button class="lnk" data-frep="'+esc(m.id)+'">Odpovědět</button>')+'</div>';}
 function renderForum(){
   var h='';
   if(SB.s){var rp=FORUM.reply&&FORUM.rows?FORUM.rows.find(function(r){return r.id===FORUM.reply;}):null;
@@ -53,8 +56,11 @@ function homeHTML(){
   var h='<p class="lead">Vltava se scvrkla a z jižní Prahy zbyl vyprahlý písek. Jediné, co tu má cenu, je <b>modřanský cukr</b>. Kdo ovládne Točnou, ovládne nebe – a pod Komořany se probouzí obří červ.</p>';
   h+='<div class="tiles"><div class="tile"><b>1 : 1</b><span>Skutečné domy, ulice, lesy a výškopis Prahy 12</span></div><div class="tile"><b>'+(SEEDS?SEEDS.length:14)+' čtvrtí</b><span>Zabírej sektory, těž cukr a stav kdekoli ve svém území</span></div><div class="tile"><b>Velitel</b><span>Hrdina se strom dovedností, výbavou a vlastním hlasem</span></div></div>';
   h+='<div class="ctas">';
-  if(CAMP2){h+=camp2NextBtn(true)||'<button class="cta pri" data-t="camp">Kampaň dokončena<small>zahraj si mise znovu</small></button>';}
-  else h+='<button class="cta pri" data-t="camp">Začít kampaň<small>doporučeno pro začátek</small></button>';
+  var vyn=misDef('vycvik')&&vycvikNew();   // nový hráč: Výcvik je první a zvýrazněný („Začni tady“), kampaň hned za ním
+  if(vyn)h+=vycvikBtn(true);
+  if(CAMP2){h+=camp2NextBtn(!vyn)||'<button class="cta'+(vyn?'':' pri')+'" data-t="camp">Kampaň dokončena<small>zahraj si mise znovu</small></button>';}
+  else h+='<button class="cta'+(vyn?'':' pri')+'" data-t="camp">Začít kampaň<small>'+(vyn?'až budeš chtít':'doporučeno pro začátek')+'</small></button>';
+  if(misDef('vycvik')&&!vyn)h+=vycvikBtn(false);
   h+='<button class="cta" data-t="skirm">Rychlá bitva<small>vlastní nastavení</small></button></div>';
   h+='<p class="mcopy">© 2026 <a href="https://www.airepublic.cz/" target="_blank" rel="noopener">Pavel X. Rakušan</a> · mapa © OpenStreetMap, výškopis a ortofoto © ČÚZK, výšky budov © IPR Praha (CC BY 4.0) · modely: Quaternius, kazuma (CC0); <a href="https://poly.pizza/m/DNbUoMtG3H" target="_blank" rel="noopener">Drone</a> © NateGazzard (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>) · <a href="https://github.com/pavelxrakusan/prazska-poust/blob/main/assets/LICENSES.md" target="_blank" rel="noopener">licence</a></p>';
   return h;
@@ -120,7 +126,7 @@ $('mb').addEventListener('click',function(ev){var b=ev.target.closest('button');
   if(b.dataset.tog){var o=$(b.dataset.tog);if(o){o.click();b.classList.toggle('on',/\bon\b/.test(o.className));}return;}
 });
 $('sv').addEventListener('click',function(){var ok=saveGame('pp_save');$('ms').textContent=ok?'Hra uložena.':'Uložení se nepodařilo (úložiště prohlížeče je plné nebo zakázané).';menuBtns();});
-$('ld').addEventListener('click',function(){if(!MREADY||MP.on)return;if(loadGame('pp_save')){state='play';hideMenu();paused=false;msg('Hra načtena',1800);}else $('ms').textContent='Žádná uložená hra.';});
+$('ld').addEventListener('click',function(){if(MP.on)return;if(!MREADY){loadNote();return;}if(loadGame('pp_save')){state='play';hideMenu();paused=false;msg('Hra načtena',1800);}else $('ms').textContent='Žádná uložená hra.';});
 document.querySelectorAll('[data-fc]').forEach(function(b){b.addEventListener('click',function(){menuFac=b.dataset.fc;document.querySelectorAll('[data-fc]').forEach(function(q){q.className='fc'+(q===b?' on':'');});});});
 setInterval(function(){if(state==='play'&&!LOADING&&time>20)saveGame('pp_auto');},90000);
 menuBtns();
@@ -610,7 +616,8 @@ function frame(now){
   // během načítání modelů v menu na velmi pomalém zařízení (snímek > 100 ms) se nevykresluje každý snímek: parsování a pečení (ugCpu) se střídá se snímky
   // a každý vykreslený snímek by ho zdržel o celou svou dobu. Za bitvy a na běžném stroji (snímek pod 100 ms) se vykresluje vždy.
   // Při přeskočení odhad doby snímku klesá, takže jeden pomalý snímek nevypne vykreslování na celou dobu načítání.
-  if(state!=='play'&&UGQ.n>0&&RFMS>100&&now-RFAT<RFMS*2){RFMS*=.85;}else{var rf0=performance.now();renderFrame();RFMS=performance.now()-rf0;RFAT=now;}
+  // na nízké kvalitě (telefon, slabý notebook) se kulisa za hlavním menu vykresluje nejvýš ~11× za vteřinu: menu je skoro celé zakryté a baterie i GPU patří načítání
+  if(state==='menu'&&LOWQ&&now-RFAT<90){/* přeskočit */}else if(state!=='play'&&UGQ.n>0&&RFMS>100&&now-RFAT<RFMS*2){RFMS*=.85;}else{var rf0=performance.now();renderFrame();RFMS=performance.now()-rf0;RFAT=now;}
   drawOverlay();
   miniT+=rdt;if(miniT>.15){miniT=0;drawMini();}
   uiT+=rdt;if(uiT>.2){uiT=0;updateUI();}

@@ -44,7 +44,9 @@ def new_page(ctx):
 def start_battle(pg, hero_t=None):
     pg.goto(BASE + TEST.replace(os.sep, '/'))
     wait_js(pg, "document.getElementById('go').disabled===false", 180)
-    click(pg, '#mnav [data-tab=skirm]'); click(pg, '#go'); pg.wait_for_timeout(2500)
+    # obě DOM kliknutí v jednom volání (při načítání hry čeká každé volání na pomalý snímek SwiftShaderu) a místo pevných 2,5 s čekání na stav play
+    pg.evaluate("()=>{document.querySelector('#mnav [data-tab=skirm]').click();document.getElementById('go').click();}")
+    wait_js(pg, "window.__game&&window.__game.state==='play'", 180)
     # start přes menu nechá hru chvíli běžet v reálném čase (počet ticků závisí na zátěži); nová hra se zastavením ve stejném volání začne na ticku 0
     # hero_t: rozjetý časovač velitele z doby před newGame (dřív se nenuloval a otisk pak závisel na zátěži stroje)
     if hero_t is not None:

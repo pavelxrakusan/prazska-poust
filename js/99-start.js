@@ -6,15 +6,33 @@
 // (pak jako dřív: modely se dosadí za běhu). warmUp jednou vykreslí (normální cestou, se stíny a postprocessingem, takže vzniknou přesně ty varianty
 // programů, které hra použije) drobné vzorky všeho, co se v boji objeví poprvé: instancované a skinned jednotky, střely, rázové vlny, značky, rakety,
 // vraky, velitel, déšť a povodeň. Vzorky jsou zmenšené na milimetry a hned zmizí; materiály zůstávají (sdílené), takže programy se už neuvolní.
+// ---------- ukazatel průběhu načítání (jen vzhled menu, nic z toho se nedotýká simulace) ----------
+// loadProg(podíl 0..1, text): pruh pod nabídkou (#lbar), text v #mstat a na tlačítku Začít bitvu. Podíl nikdy neklesá. Etapy: kód 0–8 %, stahování mapy
+// 8–50 %, příprava mapy 55–60 %, modely 60–93 %, překlad shaderů 95 %, hotovo. paintThen nechá prohlížeč nejdřív vykreslit nový text (init a warmUp
+// blokují vlákno na vteřiny), a když je karta na pozadí a rAF neběží, spustí se po 150 ms stejně.
+var LPROG=0,LPT=0;
+function loadProg(f,t,force){
+  if(MREADY)return;var now=performance.now();if(!force&&now-LPT<60)return;LPT=now;
+  if(f>LPROG)LPROG=f;
+  var b=$('lbar');if(b){b.classList.remove('ind');b.firstChild.style.width=Math.round(LPROG*100)+'%';}
+  $('go').textContent=t+'… '+Math.round(LPROG*100)+' %';menuBtns();
+}
+function paintThen(fn){var d=false;function go(){if(d)return;d=true;fn();}requestAnimationFrame(function(){setTimeout(go,0);});setTimeout(go,150);}
+function loadNote(){msg('Hra se ještě načítá ('+Math.round(LPROG*100)+' %), chvilku strpení.',2200);}
+function loadDone(){var b=$('lbar');if(b)b.classList.add('off');}
 var ASSETWAIT=8000,ASSETMAX=120000,WARMNEED=false;   // ASSETMAX: horní mez kontroly v assetsWait
 function warmPending(){if(WARMNEED&&assetsDone()){WARMNEED=false;try{warmUp();}catch(err){console.warn('Předehřátí shaderů selhalo:',err&&err.message);}}}   // volá newGame (start bitvy)
+// afterModels(fn): spustí fn, až jsou modely jednotek a prostředí načtené (nebo selhaly), nejpozději po 20 s. Pro stahování, které start bitvy nepotřebuje.
+function afterModels(fn){var t0=performance.now();(function chk(){if(assetsDone()||performance.now()-t0>20000){fn();return;}setTimeout(chk,150);})();}
+function assetsFrac(){var L=[window.__unitGlb,window.__envGlb],k,i,n=0,d=0;for(i=0;i<L.length;i++)for(k in L[i]){n++;if(L[i][k]!=='loading')d++;}return n?d/n:1;}
 function assetsDone(){var L=[window.__unitGlb,window.__envGlb],k,i;for(i=0;i<L.length;i++)for(k in L[i])if(L[i][k]==='loading')return false;return true;}
 function assetsWait(cb,ms){
   var t0=performance.now(),fired=false;
-  function go(){fired=true;try{warmUp();}catch(err){console.warn('Předehřátí shaderů selhalo:',err&&err.message);}cb();}
+  function go(){fired=true;loadProg(.95,'Překládám shadery',true);paintThen(function(){try{warmUp();}catch(err){console.warn('Předehřátí shaderů selhalo:',err&&err.message);}if(assetsDone())WARMNEED=false;cb();});}   // warmUp i start menu až po vykreslení textu
   if(!(ms>0)){cb();fired=true;}
   setTimeout(function chk(){
     var done=assetsDone(),el=performance.now()-t0;
+    if(!fired&&!done)loadProg(.6+.33*assetsFrac(),'Načítám modely');
     if(!fired&&(done||el>ms))go();
     else if(fired&&done){WARMNEED=true;return;}   // modely dorazily po limitu (nebo MP bez čekání): dohřeje se na začátku příští bitvy (newGame), ne hned (synchronní kompilace uprostřed menu nebo boje = zásek)
     if(!done&&el>ASSETMAX){WARMNEED=true;console.warn('Modely se nenačetly do '+ASSETMAX/1000+' s, kontrola končí (dosadí se, až dorazí).');return;}   // něco visí (síť): časovač končí; stavy se nepřepisují na fail (pozdní model se dál dosadí, warmPending ho dohřeje v newGame, jen když je vše hotové)
@@ -76,7 +94,7 @@ function init(data){
   // bitva jde spustit až po načtení modelů jednotek a prostředí (nejvýš ASSETWAIT ms, pak jako dřív) a po předehřátí shaderů (warmUp): první boj nic nekompiluje
   var boot=BOOT;$('go').textContent='Načítám modely…';
   assetsWait(function(){
-    MREADY=true;$('go').disabled=false;$('go').textContent='Začít bitvu';if(state==='menu'&&!boot.auto&&!boot.load)mtab(MTAB);
+    MREADY=true;loadDone();$('go').disabled=false;$('go').textContent='Začít bitvu';if(state==='menu'&&!boot.auto&&!boot.load)mtab(MTAB);
     if(boot.load&&!MP.on){setTimeout(function(){if(loadGame(boot.load)){state='play';hideMenu();}},50);}
     else if(boot.auto&&!MP.on){setTimeout(function(){newGame();state='play';hideMenu();},50);}
   },MP.on?0:ASSETWAIT);
@@ -91,7 +109,7 @@ function init(data){
 var HGT_WAIT=MPP?30000:3000;   // v multiplayeru jsou výšky povinné (ovlivňují HP budov), čeká se déle
 function hgtLoad(){   // vrací Promise, která se vždy splní: JSON, nebo null
   var t0=performance.now();
-  return fetch('./assets/map/heights.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(v){v.__ms=Math.round(performance.now()-t0);return v;})
+  return (window.__ppPre&&window.__ppPre.hgt||fetch('./assets/map/heights.json',{priority:'high'})).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(v){v.__ms=Math.round(performance.now()-t0);return v;})
     .catch(function(e){window.__heights={ok:false,why:String(e&&e.message)};console.warn('Výšky budov se nenačetly, zůstává odhad:',e&&e.message);return null;});
 }
 function hgtWait(hp){   // po dokončení mapy se na výšky čeká nejvýš HGT_WAIT ms
@@ -113,7 +131,35 @@ function hgtApply(d,hd){
   window.__heights=st;
 }
 var hgtP=hgtLoad();
-fetch('./map.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(d){return hgtWait(hgtP).then(function(hd){hgtApply(d,hd);return d;});}).then(init).catch(function(err){$('go').textContent='Mapu se nepodařilo načíst ('+err.message+')';menuBtns();});
+// mapa se začala stahovat už v hlavičce stránky (window.__ppPre, index.html); čte se po částech kvůli ukazateli průběhu (MAPRAW = velikost po rozbalení, jen odhad pro procenta)
+var MAPRAW=3560000;
+function mapFetch(){
+  return (window.__ppPre&&window.__ppPre.map||fetch('./map.json',{priority:'high'})).then(function(r){
+    if(!r.ok)throw new Error(r.status);
+    if(!r.body||!r.body.getReader||typeof TextDecoder==='undefined')return r.json().then(function(d){if(window.__ppGateOpen)window.__ppGateOpen();return d;});
+    var rd=r.body.getReader(),ch=[],n=0;
+    return (function pump(){return rd.read().then(function(x){
+      if(x.done){if(window.__ppGateOpen)window.__ppGateOpen();var all=new Uint8Array(n),o=0,q;for(q=0;q<ch.length;q++){all.set(ch[q],o);o+=ch[q].length;}return JSON.parse(new TextDecoder().decode(all));}
+      ch.push(x.value);n+=x.value.length;loadProg(.08+.42*Math.min(1,n/MAPRAW),'Stahuji mapu');return pump();});})();
+  });
+}
+loadProg(.08,'Načítám mapu',true);
+mapFetch().then(function(d){loadProg(.5,'Načítám výšky budov',true);return hgtWait(hgtP).then(function(hd){hgtApply(d,hd);return d;});})
+  .then(function(d){loadProg(.55,'Připravuji mapu',true);return new Promise(function(ok){paintThen(function(){ok(d);});});}).then(init)
+  .catch(function(err){if(window.__ppGateOpen)window.__ppGateOpen();loadDone();$('go').textContent='Mapu se nepodařilo načíst ('+err.message+')';menuBtns();});
+// menu je použitelné hned (Jak hrát, Nastavení, Vzkazy…): úvodní stránka se vykreslí, ještě než dorazí mapa; start hry čeká na MREADY
+if(!MPP&&!/(?:^|[#&])(?:boot|bench|mp)=?/.test(location.hash)&&state==='menu')mtab(MTAB);
+
+// ---------- dotykové rozložení HUD: výšky pro CSS (jen vzhled; viz index.html, „dotykové rozložení HUD“) ----------
+function hudVars(){
+  if(!TOUCH)return;
+  var t=$('tbar'),p=$('panel'),st=document.documentElement.style;
+  if(t){var b=t.getBoundingClientRect();if(b.height>0)st.setProperty('--tbb',Math.round(b.bottom+6)+'px');}
+  if(p){var q=p.getBoundingClientRect();if(q.height>0)st.setProperty('--pnb',Math.round(innerHeight-q.top+8)+'px');}
+}
+window.addEventListener('resize',hudVars);
+if(typeof ResizeObserver!=='undefined'){var HUDRO=new ResizeObserver(hudVars);if($('panel'))HUDRO.observe($('panel'));if($('tbar'))HUDRO.observe($('tbar'));}
+hudVars();
 
 if(window.__ppHooks)window.__ppHooks();   // ladicí háčky window.__dbg / window.__game (index.html, testy do nich vkládají vlastní)
 window.__ppLoaded.push('99-start');

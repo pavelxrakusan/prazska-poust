@@ -49,7 +49,9 @@ def new_page(ctx, url_route=serve, mobile=False):
 def start_battle(pg):
     pg.goto(BASE + TEST.replace(os.sep, '/'))
     wait_js(pg, "document.getElementById('go').disabled===false", 180)
-    click(pg, '#mnav [data-tab=skirm]'); click(pg, '#go'); pg.wait_for_timeout(2500)
+    # obě DOM kliknutí v jednom volání (při načítání hry čeká každé volání na pomalý snímek SwiftShaderu) a místo pevných 2,5 s čekání na stav play
+    pg.evaluate("()=>{document.querySelector('#mnav [data-tab=skirm]').click();document.getElementById('go').click();}")
+    wait_js(pg, "window.__game&&window.__game.state==='play'", 180)
     pg.evaluate("()=>{window.__game.paused=true}")
 
 
