@@ -46,6 +46,26 @@ def cover(img, base, box=None):
     return sum(1 for p in (d.get_flattened_data() if hasattr(d, "get_flattened_data") else d.getdata()) if p[0] + p[1] + p[2] > 40)
 
 
+def frames(pg, n=12):
+    """Počká na n vykreslených snímků (počítadlo v hl()); pevný čas při zátěži nestačí, snímek v SwiftShaderu trvá i sekundy."""
+    f0 = pg.evaluate("()=>window.__vf|0")
+    wait_js(pg, "(window.__vf|0)>=%d" % (f0 + n), 180)
+
+
+def settled(pg, name, box, tries=30):
+    """Snímá, dokud se dva snímky po sobě neshodují (kamera dojela); vrací poslední snímek a zbylý šum."""
+    prev = shot(pg, name)
+    noise = 10 ** 9
+    for _ in range(tries):
+        frames(pg, 8)
+        cur = shot(pg, name)
+        noise = cover(cur, prev, box)
+        if noise < 20:
+            return cur, noise
+        prev = cur
+    return prev, noise
+
+
 def run():
     ok = True
     with sync_playwright() as p:
@@ -80,13 +100,13 @@ def run():
           const ids=[],objs=[gr];for(let i=0;i<8;i++){const t=i%2?'rocket':'soldier',tm=i<4?0:1;const e=g.spawn(t,tm,B.x+(i%4-1.5)*2.4,B.z+(tm?1.6:-1.6));e.face=2.9;e.mesh.rotation.y=2.9;e.ix0=undefined;ids.push(e.id);objs.push(e.mesh);}
           window.__vobjs=objs;window.__vids=ids;
           window.__vhide=()=>sc.children.forEach(c=>{if(!c.isLight&&!objs.includes(c)&&!(c.isInstancedMesh&&c.userData.b&&c.userData.b.m===c)&&!c.isCamera)c.visible=false;});
-          const hl=()=>{window.__vhide();requestAnimationFrame(hl);};hl();   // prostředí přidává dlaždice za běhu: skrývat každý snímek
+          const hl=()=>{window.__vhide();window.__vf=(window.__vf|0)+1;requestAnimationFrame(hl);};hl();   // prostředí přidává dlaždice za běhu: skrývat každý snímek
           window.__vsc=s=>ids.forEach(id=>{const e=g.ents.find(x=>x.id===id);if(e)e.mesh.scale.setScalar(s);});
           g.cam.x=B.x;g.cam.z=B.z;g.cam.dist=30;g.time=300;g.step(0.01,1);window.__vhide();}""")
         res = {}
         for nm, v, sc in (('base', 1, 0), ('skin', 0, 1), ('vat', 1, 1)):
             pg.evaluate("([v,s])=>{window.__vatDist=v;window.__vsc(s);window.__vhide()}", [v, sc])
-            pg.wait_for_timeout(1500)
+            frames(pg)
             res[nm] = shot(pg, nm)
             print(nm, pg.evaluate("()=>window.__ui()"))
         cs, cv = cover(res['skin'], res['base']), cover(res['vat'], res['base'])
@@ -97,12 +117,9 @@ def run():
 
         # z dálky: výchozí vzdálenost VAT, kamera 160 m
         pg.evaluate("()=>{window.__vatDist=undefined;window.__vsc(0);window.__game.cam.dist=160;window.__vhide()}")
-        pg.wait_for_timeout(4000)   # kamera se k nové vzdálenosti dojíždí plynule
-        fb = shot(pg, 'far_base')
-        pg.wait_for_timeout(1500)
-        noise = cover(shot(pg, 'far_base2'), fb, BOX)   # ustálená scéna: dva prázdné snímky po sobě
+        fb, noise = settled(pg, 'far_base', BOX)   # kamera k nové vzdálenosti dojíždí plynule: snímat, dokud se dva prázdné snímky po sobě neshodují
         pg.evaluate("()=>{window.__vsc(1);window.__vhide()}")
-        pg.wait_for_timeout(1500)
+        frames(pg)
         ff = shot(pg, 'far')
         u = pg.evaluate("()=>window.__ui()")
         cf = cover(ff, fb, BOX)

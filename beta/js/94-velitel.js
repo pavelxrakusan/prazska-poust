@@ -150,7 +150,7 @@ function heroTrainK(t,type){var M=HMOD[t];if(!M||!heroOf(t))return 1;var d=DEF[t
 function heroNear(u,R){var h=heroOf(u.team);return !!h&&Math.hypot(h.x-u.x,h.z-u.z)<=R;}
 function xpMul(u){var M=HMOD[u.team];return (M&&M.xpAura>1&&heroNear(u,160))?M.xpAura:1;}
 var HGL=[3,6,9],HERO=[],HFX=[],hAim=null,HAIMR=null,heroT=0,lastHC='',lastPK='';
-function heroReset(){HERO=[0,1,2].map(function(){return {lvl:1,xp:0,pts:1,rk:[0,0,0],tree:[],gear:[0,0,0],cd:[0,0,0],resp:0,rec:false,ent:null,kills:0};});HMOD=[null,null,null];HFX=[];hAim=null;if(HAIMR)HAIMR.visible=false;lastHC='';treeSig='';}
+function heroReset(){HERO=[0,1,2].map(function(){return {lvl:1,xp:0,pts:1,rk:[0,0,0],tree:[],gear:[0,0,0],cd:[0,0,0],resp:0,rec:false,ent:null,kills:0};});HMOD=[null,null,null];HFX=[];heroT=0;/* rytmus aur a AI velitele (SRND) od nuly, jinak záleží na tom, jak dlouho hra běžela před newGame: desync, neopakovatelné testy */hAim=null;if(HAIMR)HAIMR.visible=false;lastHC='';treeSig='';}
 var treeSig='',treeOn=false;
 heroReset();
 function hkit(t){return HKIT[FACT[t]]||HKIT.pra;}

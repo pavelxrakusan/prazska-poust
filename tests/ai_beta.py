@@ -41,11 +41,14 @@ def new_page(ctx):
     return pg
 
 
-def start_battle(pg):
+def start_battle(pg, hero_t=None):
     pg.goto(BASE + TEST.replace(os.sep, '/'))
     wait_js(pg, "document.getElementById('go').disabled===false", 180)
     click(pg, '#mnav [data-tab=skirm]'); click(pg, '#go'); pg.wait_for_timeout(2500)
     # start přes menu nechá hru chvíli běžet v reálném čase (počet ticků závisí na zátěži); nová hra se zastavením ve stejném volání začne na ticku 0
+    # hero_t: rozjetý časovač velitele z doby před newGame (dřív se nenuloval a otisk pak závisel na zátěži stroje)
+    if hero_t is not None:
+        pg.evaluate("(v)=>{window.heroT=v}", hero_t)
     pg.evaluate("()=>{window.__game.newGame();window.__game.paused=true}")
 
 
@@ -105,7 +108,7 @@ def run():
 
         # 5) determinismus: stejný začátek dvakrát
         pg = new_page(ctx)
-        start_battle(pg)
+        start_battle(pg, hero_t=0.17)
         pg.evaluate(SETUP)
         a, la = s5, log5
         b2 = pg.evaluate(STEP, 30)
@@ -113,9 +116,10 @@ def run():
         print('determinismus:', a['hash'], b2['hash'], len(la), len(lb))
         ok = check('stejný začátek = stejný otisk stavu i plány AI (5 min)', a['hash'] == b2['hash'] and la == lb and len(la) > 0, ok)
 
-        # 4) obléhání: 6 věží v dohledu AI
+        # 4) obléhání: 6 věží v dohledu AI (bez počasí: bouře snižuje dohled o 35 % a v t≈250 s podle semínka zrovna je)
         pg.evaluate("()=>{window.__game.newGame();window.__game.paused=true}")
         r = pg.evaluate("""()=>{const g=window.__game;g.step(0.1,2500);
+          Object.assign(g.WX,{k:0,target:0,rt:0,dt:0,next:1e9});
           const hq=g.ents.find(e=>e.team===1&&e.type==='hq'),B=g.BASEP[0],dx=B[0]-hq.x,dz=B[1]-hq.z,l=Math.hypot(dx,dz),cx=hq.x+dx/l*650,cz=hq.z+dz/l*650,tw=[];
           const t0=['mg','rturret','mg','rturret','mg','rturret'];
           for(let k=0;k<6;k++){const a=k*1.05,x=cx+Math.cos(a)*45,z=cz+Math.sin(a)*45;tw.push(g.spawn(t0[k],0,x,z));}
@@ -123,7 +127,7 @@ def run():
           g.spawn("scout",1,cx-dx/l*310,cz-dz/l*310).order={type:"hold"};
           const n0=g.AIP[1].log.length;g.AIP[1].next=0;g.step(0.1,15);
           const L=g.AIP[1].log.slice(n0),main=L.filter(x=>['siege','assault','feint'].includes(x.tac));
-          return {t:Math.round(g.time),tw:tw.filter(e=>!e.dead).length,known:tw.filter(e=>(e.aisn|0)&2).length,L:L.map(x=>x.t+':'+x.tac),main:main.map(x=>x.tac),want:g.AIP[1].wantArty,
+          return {wx:Math.round(g.WX.k*100)/100,t:Math.round(g.time),tw:tw.filter(e=>!e.dead).length,known:tw.filter(e=>(e.aisn|0)&2).length,L:L.map(x=>x.t+':'+x.tac),main:main.map(x=>x.tac),want:g.AIP[1].wantArty,
             ops:g.AIP[1].ops.filter(o=>o.tac==='siege').map(o=>o.u.map(u=>u.type))};}""")
         print('obléhání:', r)
         ok = check('AI zná aspoň 4 z 6 věží hráče (vidí je průzkumník)', r['known'] >= 4, ok)
