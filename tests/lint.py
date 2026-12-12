@@ -1,16 +1,16 @@
 """Lint herního kódu (ESLint) s baseline známých nálezů.
 
 Spuštění v kontejneru:
-    docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/lint.py [--page beta/index.html] [--update-baseline]
+    docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/lint.py [--page index.html] [--update-baseline]
 
 Vytáhne inline <script> bloky ze stránky do .cache/lint/ tak, že čísla řádků sedí s HTML
 (zbytek souboru nahradí prázdnými řádky), spustí ESLint (eslint.config.mjs) a porovná nálezy
 s tests/lint_baseline.json. Selže jen na NOVÝCH nálezech, staré dluhy neblokují práci.
-U bety zkontroluje i datové soubory misí beta/mise-*.js (klasické scripty, nálezy s předponou souboru)
-a jádro hry beta/js/*.js: soubory v pořadí zavaděče (PPJS v beta/index.html) a háčky window.__ppHooks ze stránky se spojí
+U bety zkontroluje i datové soubory misí mise-*.js (klasické scripty, nálezy s předponou souboru)
+a jádro hry js/*.js: soubory v pořadí zavaděče (PPJS v index.html) a háčky window.__ppHooks ze stránky se spojí
 do jednoho scriptu (sdílený globální rozsah = kolize jmen napříč soubory, nedefinované proměnné, kolize s vlastnostmi window).
 Nálezy v jádře mají jméno souboru a řádek v něm; klíč baseline je jako u stránky (bez předpony), takže přesun kódu mezi soubory baseline nemění.
-Navíc hlídá: každý soubor beta/js je v PPJS a naopak, začíná 'use strict'; a končí window.__ppLoaded.push(jméno), ochranu v damage().
+Navíc hlídá: každý soubor js je v PPJS a naopak, začíná 'use strict'; a končí window.__ppLoaded.push(jméno), ochranu v damage().
 """
 import glob, json, os, re, shutil, subprocess, sys
 
@@ -30,7 +30,7 @@ def extract(page):
         attrs, body = m.group(1), m.group(2)
         if 'importmap' in attrs or 'application/json' in attrs:
             continue
-        if 'window.__ppHooks=function(){' in body:   # háčky jádra bety: lintují se spolu s beta/js (sdílené globály)
+        if 'window.__ppHooks=function(){' in body:   # háčky jádra bety: lintují se spolu s js (sdílené globály)
             continue
         kind = 'module' if 'module' in attrs else 'script'
         before = html[:m.start(2)]
@@ -39,11 +39,11 @@ def extract(page):
         name = os.path.join(OUTDIR, '%s.%d.%s.js' % (page.replace('/', '_'), n, kind))
         open(name, 'w', encoding='utf-8').write(line_pad + col_pad + body)
         files.append((name, page))
-    # beta: jádro hry beta/js/*.js (klasické scripty ve sdíleném globálním rozsahu) spojené do jednoho souboru + háčky ze stránky
-    if page.replace(os.sep, '/').startswith('beta/'):
+    # beta: jádro hry js/*.js (klasické scripty ve sdíleném globálním rozsahu) spojené do jednoho souboru + háčky ze stránky
+    if True:
         files.append(core(page, html))
     # beta: datové soubory misí (klasické scripty před modulem, window.PP_MIS)
-    if page.replace(os.sep, '/').startswith('beta/'):
+    if True:
         for src in sorted(glob.glob(os.path.join(ROOT, os.path.dirname(page), 'mise-*.js'))):
             rel = os.path.relpath(src, ROOT).replace(os.sep, '/')
             name = os.path.join(OUTDIR, '%s.script.js' % rel.replace('/', '_'))
@@ -57,7 +57,7 @@ PROBLEMS = []   # nálezy mimo ESLint (struktura jádra bety)
 
 
 def core(page, html):
-    """Spojí beta/js/*.js v pořadí PPJS a háčky window.__ppHooks ze stránky do jednoho klasického scriptu."""
+    """Spojí js/*.js v pořadí PPJS a háčky window.__ppHooks ze stránky do jednoho klasického scriptu."""
     m = re.search(r"const PPJS=window\.PPJS=\[([^\]]*)\]", html)
     names = re.findall(r"'([\w-]+)'", m.group(1)) if m else []
     jsdir = os.path.join(os.path.dirname(page), 'js')
@@ -98,7 +98,7 @@ def core(page, html):
 
 def key(msg, page, src_path=None):
     # stabilní klíč nálezu: pravidlo + zpráva + text řádku (ne číslo řádku, to se posouvá); u jiného souboru než stránky předpona souboru
-    # (jádro bety beta/js/*.js se počítá jako stránka: klíč bez předpony, přesun kódu mezi soubory jádra baseline nemění)
+    # (jádro bety js/*.js se počítá jako stránka: klíč bez předpony, přesun kódu mezi soubory jádra baseline nemění)
     src_path = src_path or page
     src = open(os.path.join(ROOT, src_path), encoding='utf-8').read().split('\n')
     line = src[msg['line'] - 1].strip() if 0 < msg.get('line', 0) <= len(src) else ''

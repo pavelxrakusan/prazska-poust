@@ -1,6 +1,6 @@
 'use strict';
 // Pražská poušť (beta) – jádro hry, část 30-teren: terén H(x,z), textura terénu, skutečné textury povrchů, ortofoto.
-// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v beta/index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
+// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
 // ================= terrain =================
 function H(x,z){
   var gx=cl((x+HALF)/G,0,NG-1.001),gz=cl((z+HALF)/G,0,NG-1.001);
@@ -143,7 +143,7 @@ function buildTerrainMasks(){
 }
 function loadTerrainTextures(){
   var t0=performance.now(),N=512,nor=(Q==='high');
-  function url(s,k){return '../assets/textures/'+s+'_'+k+(s==='concrete_floor_worn_001'?'.webp':'.jpg');}
+  function url(s,k){return './assets/textures/'+s+'_'+k+(s==='concrete_floor_worn_001'?'.webp':'.jpg');}
   function img(u){return new Promise(function(ok,no){var im=new Image();im.onload=function(){ok(im);};im.onerror=function(){no(new Error(u));};im.src=u;});}
   var lut=new Float32Array(256);for(var i=0;i<256;i++){lut[i]=Math.pow(i/255,2.2);}   // stejné dekódování jako ve shaderu (pow 2,2), nespoléháme na hardwarové sRGB pole textur
   var cv=document.createElement('canvas');cv.width=cv.height=N;var cg=cv.getContext('2d',{willReadFrequently:true});
@@ -174,7 +174,7 @@ function loadOrtho(){
     window.__ortho={ok:true,size:N,ms:Math.round(performance.now()-t0)};
   };
   im.onerror=function(){window.__ortho={ok:false,why:'load',size:N};console.warn('Ortofoto se nenačetlo, zůstává základní vzhled terénu.');};
-  im.src='../assets/map/ortho_'+N+'.jpg';
+  im.src='./assets/map/ortho_'+N+'.jpg';
 }
 var DET=null;
 function makeDetailTex(){

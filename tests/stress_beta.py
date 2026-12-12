@@ -1,15 +1,15 @@
 """Beta: zátěžový test (mnoho jednotek, prozkoumaná mapa, načítání, shadery, posun kamery). NENÍ v all.py.
 
     docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/stress_beta.py
-Volby: --page (výchozí beta/index.html; „před“: beta/_stress_base.html, kopie zamčeného stavu, necommitovat)  --tag  --scenes 50,150,300,500  --ticks 300  --sweep-frames 300  --skip-load  --skip-scenes  --skip-sweep  --seed N
+Volby: --page (výchozí index.html; „před“: _stress_base.html, kopie zamčeného stavu, necommitovat)  --tag  --scenes 50,150,300,500  --ticks 300  --sweep-frames 300  --skip-load  --skip-scenes  --skip-sweep  --seed N
 
-Výstup: tests/out/beta/stress.json a .cache/sdd/perf/stress-report.md (tabulky; odhad úzkých míst se do reportu dopisuje ručně).
+Výstup: tests/out/hra/stress.json a .cache/sdd/perf/stress-report.md (tabulky; odhad úzkých míst se do reportu dopisuje ručně).
 Hru nemění; háčky (simTick, updateFx, findFree, EXPS, ...) se vkládají jen do testovací kopie stránky (EXTRA jako ve smoke.py).
 Docker = SwiftShader: absolutní časy vykreslení nic neříkají, počty draw callů a poměry ano. Čas simulace je čistě CPU.
 """
 import os, sys, json, time as _time, statistics as st, math, collections
 if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta/index.html']
+    sys.argv += ['--page', 'index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 smoke.EXTRA += ("get VISS(){return VISS},get EXPS(){return EXPS},get NF(){return NF},simTick:simTick,updateFx:updateFx,findFree:findFree,"
@@ -29,7 +29,7 @@ def arg(name, default):
 SCENES = [int(x) for x in arg('--scenes', '50,150,300,500').split(',')]
 TICKS = int(arg('--ticks', '300'))
 SWEEP_N = int(arg('--sweep-frames', '300'))
-# štítek výstupu: měření „před“ běží na kopii beta/_stress_base.html (volba --page), výstup stress_base.json / stress-report_base.md
+# štítek výstupu: měření „před“ běží na kopii _stress_base.html (volba --page), výstup stress_base.json / stress-report_base.md
 TAG = arg('--tag', '_base' if '_stress_base' in smoke.PAGE else '')
 
 # ---------------------------------------------------------------- JS ve stránce

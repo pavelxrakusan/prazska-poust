@@ -1,6 +1,6 @@
 'use strict';
 // Pražská poušť (beta) – jádro hry, část 70-ui-mlha-sektory: SVG ikony, překryv, mlha války, sektory čtvrtí, průběh hry (newGame).
-// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v beta/index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
+// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
 // ===== UI: vlastní SVG ikony =====
 var ICO={
  hero:'<path d="M20 3l4.6 10.4L36 14.6l-8.6 7.6 2.6 11.2L20 27.6 10 33.4l2.6-11.2L4 14.6l11.4-1.2z"/>',

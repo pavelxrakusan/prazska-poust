@@ -1,6 +1,6 @@
 'use strict';
 // Pražská poušť (beta) – jádro hry, část 96-kampan-ucet: kampaň, kampaň 2, družina, mapa tažení, účet a cloud (Supabase).
-// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v beta/index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
+// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
 // ================= KAMPAŇ + ÚČET HRÁČE =================
 var CAMPD=[
  {n:'Jiskra v Chuchli',win:'chuchle',mode:4,need:4,nen:1,el:1,cr:200,
@@ -43,7 +43,7 @@ function heroClean(q){
 // CAMP je pro ně jen pohled na CAMP2 (campSync), campSave zapisuje zpět do CAMP2 a pp_camp2. Mise ze stavebnice (MISD) se spouští přes misLoad(d,true) (C2RUN).
 // Cloud: progress.data = klasická kampaň (jak ji zná ostrá verze) + volitelné pole c2. Ostrá verze při uložení c2 zahodí → beta při sbPull bez c2 nechá lokální a nahraje ho znovu.
 var CAMPCONV=['c0','c1','c2','c3','c4','c5'];
-// dějství a mise z beta/mise-N.js (misBuild); při chybě načtení nebo v datech (PP_MISERR) se postup kampaně neukládá (camp2Save, sbPush), aby se neztratil
+// dějství a mise z mise-N.js (misBuild); při chybě načtení nebo v datech (PP_MISERR) se postup kampaně neukládá (camp2Save, sbPush), aby se neztratil
 var MISB=misBuild(window.PP_MIS),CAMP2ACTS=MISB.acts;MISD=MISB.mis;if(MISB.err)window.PP_MISERR=1;
 var CAMP2=null,CAMP1=null,C2RUN=false,SBC2X=null;   // SBC2X: c2 z cloudu ve formátu v>2 (beta ho jen vrací beze změny)
 function camp2Ids(){var o=[];CAMP2ACTS.forEach(function(A){o.push.apply(o,A.ids);});return o;}
@@ -256,7 +256,7 @@ function campEnd(win){
   return h+'<p class="csync">'+syncLine()+'</p>';
 }
 // ---------- mapa tažení (kampaň 2): ortofoto jižní Prahy, body misí, čáry pořadí a volby cesty ----------
-var C2SEL=null,C2COL=['#ffc94a','#ff8a4a','#e05a5a','#7ab8ff'],C2ORTHO='../assets/map/ortho_2048.jpg';   // podklad mapy tažení (lokální osy mapy, řádek 0 = sever)
+var C2SEL=null,C2COL=['#ffc94a','#ff8a4a','#e05a5a','#7ab8ff'],C2ORTHO='./assets/map/ortho_2048.jpg';   // podklad mapy tažení (lokální osy mapy, řádek 0 = sever)
 function camp2StTxt(st,id){if(st==='done')return '✔ splněno';if(st==='lock')return 'zamčeno';if(st==='alt')return 'jiná cesta';return camp2Grp(id)?'volba cesty':'připraveno';}
 function camp2Pos(id){   // poloha mise v souřadnicích celé mapy: start velitele / první naší jednotky / základny, jinak střed výseku
   var i=camp2Classic(id),w;if(i>=0){w=WINS[CAMPD[i]&&CAMPD[i].win]||WINS.klasik;return [w[1],w[2]];}

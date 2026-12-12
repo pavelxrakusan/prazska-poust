@@ -1,6 +1,6 @@
 'use strict';
 // Pražská poušť (beta) – jádro hry, část 85-menu-mp: vzkazy, nastavení, hlavní menu, multiplayer 1v1, pevný krok simulace (frame).
-// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v beta/index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
+// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
 // ---------- vzkazy (jednoduché fórum) ----------
 var FORUM={rows:null,err:'',reply:null,busy:false,kind:'pripominka'},FKIND={pripominka:'Připomínka',chyba:'Chyba',napad:'Nápad',jine:'Jiné'};
 function fAgo(ts){var d=(Date.now()-new Date(ts).getTime())/1000;if(d<60)return 'teď';if(d<3600)return 'před '+Math.floor(d/60)+' min';if(d<86400)return 'před '+Math.floor(d/3600)+' h';var D=new Date(ts);return D.getDate()+'. '+(D.getMonth()+1)+'. '+D.getFullYear();}
@@ -83,7 +83,7 @@ function mtab(t){
   MTAB=t;$('card').dataset.tab=t;campView=t==='camp';
   document.querySelectorAll('#mnav [data-tab]').forEach(function(b){b.classList.toggle('on',b.dataset.tab===t);});
   var sk=t==='skirm';$('skirm').style.display=sk?'':'none';$('mb').style.display=sk?'none':'';
-  if(t==='home'){$('mt').textContent='Vítej, veliteli';$('ms').textContent='BETA – Three.js r187 · Realtime strategie v kulisách Prahy 12 v měřítku 1 : 1';$('mb').innerHTML=homeHTML();}
+  if(t==='home'){$('mt').textContent='Vítej, veliteli';$('ms').textContent='Realtime strategie v kulisách Prahy 12 v měřítku 1 : 1';$('mb').innerHTML=homeHTML();}
   else if(t==='help'){$('mt').textContent='Jak hrát';$('ms').textContent='Pravidla v kostce';$('mb').innerHTML=helpHTML();}
   else if(t==='camp'){$('mt').textContent='Kampaň';$('ms').textContent='Mise po Praze 12 seřazené do dějství. Velitel si nese úroveň, strom dovedností a výbavu z mise do mise.';renderCamp();}
   else if(t==='forum'){$('mt').textContent='Vzkazy';$('ms').textContent='Napiš, co tě ve hře baví, štve nebo chybí. Autor hry to čte.';FORUM.rows=null;renderForum();}
@@ -155,7 +155,7 @@ function qAutoFrame(rdt){
 }
 var last=performance.now(),uiT=0,miniT=0,fps=0,fpsN=0,fpsT=0;
 // ---------- multiplayer 1v1: síť, handshake, lockstep (fáze 8, úkol 5) ----------
-// Transport (BroadcastChannel / Supabase Realtime / WebRTC) je v beta/mp-net.js (window.PPNET), deterministická Math v beta/mp-math.js (window.PPMATH).
+// Transport (BroadcastChannel / Supabase Realtime / WebRTC) je v mp-net.js (window.PPNET), deterministická Math v mp-math.js (window.PPMATH).
 // Lockstep: tah = MPTURN ticků (100 ms), povely z tahu E se provedou v prvním ticku tahu E (posílají se MPDELAY tahů předem).
 // Simulace nevstoupí do tahu, dokud nemá tahové zprávy obou hráčů. Simulace z tohoto bloku nic nečte: povely jdou přes cmdPush,
 // pauza platí od hranice tahu podle tahových zpráv (stejně u obou). Vše ostatní (čas, síť, ping) je jen UI.

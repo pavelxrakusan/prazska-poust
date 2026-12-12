@@ -1,6 +1,6 @@
 'use strict';
 // Pražská poušť (beta) – jádro hry, část 65-update-ovladani: update(dt), kamera, výběr a ovládání, povely issueCmd/execCmd, dotykové ovládání.
-// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v beta/index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
+// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
 // ---------- update ----------
 var UPD_US=[];
 function unitPush(a,b){

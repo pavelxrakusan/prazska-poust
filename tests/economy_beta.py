@@ -1,4 +1,4 @@
-"""Beta: druhá a třetí surovina, voda a palivo (fáze 6). Jen beta/index.html, běží v pp-dev:
+"""Beta: druhá a třetí surovina, voda a palivo (fáze 6). Jen index.html, běží v pp-dev:
 
     docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/economy_beta.py
 
@@ -11,11 +11,11 @@ Kontroly:
   5. starý save bez nových polí (a s poškozenými) se načte s výchozími 150 / 150;
   6. save s čerpadlem a skladem se načte v ostré verzi (index.html);
   7. AI do 4 minut postaví čerpadlo i sklad a neuvázne (po 10 minutách má armádu, suroviny nejsou NaN);
-  8. snímky HUD (desktop, mobil) a obou budov do tests/out/beta/economy_*.png (a kopie do .cache/sdd/suroviny/).
+  8. snímky HUD (desktop, mobil) a obou budov do tests/out/hra/economy_*.png (a kopie do .cache/sdd/suroviny/).
 """
 import os, sys, json, shutil
 if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta/index.html']
+    sys.argv += ['--page', 'index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 smoke.EXTRA += ("get water(){return water},get fuel(){return fuel},setRes:function(w,f){water[0]=w;fuel[0]=f},"

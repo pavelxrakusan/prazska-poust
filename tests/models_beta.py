@@ -1,4 +1,4 @@
-"""Beta: načítání glTF modelů jednotek (fáze 3). Jen beta/index.html, běží v pp-dev:
+"""Beta: načítání glTF modelů jednotek (fáze 3). Jen index.html, běží v pp-dev:
 
     docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/models_beta.py
 
@@ -10,11 +10,11 @@ Kontroly:
   3. fallback: soubory vrací 404, hra běží dál s procedurálním modelem, v konzoli je jen console.warn (žádné console.error kromě
      samotného 404 prohlížeče).
   4. pěchota (soldier, rocket, hero): 1 skinned mesh, vlastní AnimationMixer na jednotku, sdílené klipy, Idle_Gun/Walk/Run/střelba/Death podle chování, mrtvola zmizí, fallback na procedurální nohy.
-Snímek tanku: tests/out/beta/model_tank.png.
+Snímek tanku: tests/out/hra/model_tank.png.
 """
 import os, sys, time
 if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta/index.html']
+    sys.argv += ['--page', 'index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 from smoke import BASE, ROOT, TEST, OUT, serve, wait_js, click

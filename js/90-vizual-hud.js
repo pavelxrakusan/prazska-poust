@@ -1,6 +1,6 @@
 'use strict';
 // Pražská poušť (beta) – jádro hry, část 90-vizual-hud: vizuál v4/v5 (holo, stopy, světla, noc, minimapa, krystaly, vraky), Modřany, drobné prvky z glTF, v6 (energie, silo, počasí, ovládání), HUD.
-// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v beta/index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
+// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
 // ---------- načtení ----------
 // ================= VIZUÁL v4: holo prvky, stopy, světla, noc, minimapa =================
 function teamHolo(e){return e.team===ME?HOLO_T:(e.team===NEUT?HOLO_N:HOLO_E);}   // barva výběru: vlastní / neutrální (nábor) / nepřítel
@@ -428,7 +428,7 @@ async function propsLoad(){
   await Promise.all(PROPV.map(async function(cfg){   // souběžně
     if(window.__propsGlb[cfg.f]==='skip')return;
     try{
-      var res=await fetch(new URL('../assets/models/props/'+cfg.f+'.glb',location.href).href);if(!res.ok)throw new Error('HTTP '+res.status);
+      var res=await fetch(new URL('./assets/models/props/'+cfg.f+'.glb',location.href).href);if(!res.ok)throw new Error('HTTP '+res.status);
       var ab=await res.arrayBuffer();await ugCpu(async function(){var gl=await loader.parseAsync(ab,'');await ugYield();PROPG[cfg.f]=propPrep(gl,cfg);natDispose(gl);});window.__propsGlb[cfg.f]='ok';
     }catch(err2){window.__propsGlb[cfg.f]='fail';console.warn('glTF prvek '+cfg.f+' se nenačetl, zůstává procedurální vzhled:',err2&&err2.message);}
   }));

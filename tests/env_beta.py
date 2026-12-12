@@ -1,4 +1,4 @@
-"""Beta: prostředí z glTF (fáze 9, úkol 2): stromy Quaternius, keře, tráva, kameny a skály. Jen beta/index.html, běží v pp-dev:
+"""Beta: prostředí z glTF (fáze 9, úkol 2): stromy Quaternius, keře, tráva, kameny a skály. Jen index.html, běží v pp-dev:
 
     docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/env_beta.py
 
@@ -7,11 +7,11 @@ Kontroly:
      stejné místo dá dvakrát stejné počty (deterministické rozmístění), nic na vodě/cestě/budově (kontrola přes navigační příznaky), snímky env_*.png;
   2. low: načtou se jen velké skály (ostatní 'skip'), keře a tráva se nekreslí;
   3. fallback: soubory vrací 404, hra běží dál, žádné console.error, žádné env meshe.
-Snímky: tests/out/beta/env_*.png.
+Snímky: tests/out/hra/env_*.png.
 """
 import os, sys, json
 if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta/index.html']
+    sys.argv += ['--page', 'index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 import models_beta as mb

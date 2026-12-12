@@ -1,4 +1,4 @@
-"""Beta: stavebnice misí (MISD, misTick, rádio, nábor, zamčené typy, uložení, determinismus, dohratelnost). Jen beta/index.html, běží v pp-dev:
+"""Beta: stavebnice misí (MISD, misTick, rádio, nábor, zamčené typy, uložení, determinismus, dohratelnost). Jen index.html, běží v pp-dev:
 
     docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/missions_beta.py          # vše, dohratelnost jen ukázkové mise
     ... python tests/missions_beta.py --all      # dohratelnost všech misí v MISD (bot podle solve)
@@ -15,7 +15,7 @@ Kontroly:
      hlášky už spuštěných spouštěčů se nezopakují; save načte i ostrá verze,
   5. determinismus: ukázková mise se stejnými povely bota při 60 fps (high) a 30 fps (low) = stejný stateHash v kontrolních ticích,
   6. dohratelnost: bot podle MISD[i].solve dohraje misi (vítězství) do limitu herního času.
-Snímek: tests/out/beta/mis_vysadek.png (panel úkolů).
+Snímek: tests/out/hra/mis_vysadek.png (panel úkolů).
 """
 import os, sys, json, time as _time
 from urllib.parse import quote
@@ -24,7 +24,7 @@ ONLY_SOLVE = '--only-solve' in sys.argv
 NEW_ONLY = '--new-only' in sys.argv   # jen kontroly nových prvků stavebnice (7) a snímky misí
 ONLY_MIS = sys.argv[sys.argv.index('--mis') + 1].split(',') if '--mis' in sys.argv else None   # jen vybrané mise (dohratelnost), např. --mis rokle,libus
 if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta/index.html']
+    sys.argv += ['--page', 'index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 smoke.EXTRA += ("get water(){return water},get fuel(){return fuel},validSpot:validSpot,kill:kill,expAt:function(t,x,z){var k=fogIdx(x,z);return k<0?-1:EXPS[t][k];},")
@@ -310,7 +310,7 @@ def run():
         wait_js(pg0, "window.__game&&window.__game.MISD", 180)
         for m in pg0.evaluate("()=>window.__game.MISD.map(m=>({id:m.id,win:m.win,nen:m.nen,hw:m.hw,solve:!!(m.solve&&m.solve.length)}))"):
             META[m['id']] = m
-        # mise ze souborů beta/mise-*.js (window.PP_MIS): všechny prošly misCheck, pořadí dějství v menu jako dřív
+        # mise ze souborů mise-*.js (window.PP_MIS): všechny prošly misCheck, pořadí dějství v menu jako dřív
         r = pg0.evaluate("""()=>{const g=window.__game,P=window.PP_MIS||[];
           const fake=P.concat([{act:2,n:'Test II',ids:['x1','x2','vysadek','c0','nic'],mis:[{id:'x1',n:'X',obj:[{id:'o1',t:'survive',T:5}]},{id:'x2',n:'Zlá',obj:[]},{id:'x1',n:'Dup',obj:[{id:'o1',t:'survive',T:5}]}]},
             {act:3,n:'Prázdné',ids:[],mis:[]},'nesmysl',{act:'x',ids:5}]);
@@ -400,7 +400,9 @@ def run():
             ok = check('misCheck: chybná mise odhalena (%d chyb)' % len(r['bad']), len(r['bad']) >= 12, ok)
             # nová rychlá bitva: mise zmizí
             pg.evaluate("()=>{document.getElementById('go').click();window.__game.paused=true;}")
-            r = pg.evaluate("()=>{document.getElementById('mis').value='1';document.getElementById('go').click();const g=window.__game;g.paused=true;g.step(1/30,5);const o=document.getElementById('obj');return [g.mission,o.style.display,o.className,o.textContent];}")
+            pg.evaluate("()=>{document.getElementById('mis').value='1';document.getElementById('go').click();}")
+            wait_js(pg, "window.__game.state==='play'", 120)   # start bitvy může pod zátěží proběhnout až v dalším snímku; lištu kreslí missionTick jen ve stavu play
+            r = pg.evaluate("()=>{const g=window.__game;g.paused=true;g.step(1/30,5);const o=document.getElementById('obj');return [g.mission,o.style.display,o.className,o.textContent];}")
             print('mise 1 (stará):', r)
             ok = check('lišta úkolů staré mise 1 je vidět (display block, bez třídy mis)', r[0] == 1 and r[1] == 'block' and 'mis' not in r[2] and 'Obrana' in r[3], ok)
             pg.evaluate("()=>{document.getElementById('mis').value='0';document.getElementById('go').click();window.__game.paused=true;}")

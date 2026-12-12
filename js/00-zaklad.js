@@ -1,10 +1,10 @@
 'use strict';
 // Pražská poušť (beta) – jádro hry, část 00-zaklad: základ: $, cl, multiplayer z adresy, verze BUILD, seedovaná náhoda SRND, benchmark #bench.
-// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v beta/index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
+// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
 const THREE=window.PPLIB.THREE,mergeGeometries=window.PPLIB.mergeGeometries,EffectComposer=window.PPLIB.EffectComposer,RenderPass=window.PPLIB.RenderPass,ShaderPass=window.PPLIB.ShaderPass,UnrealBloomPass=window.PPLIB.UnrealBloomPass;   // Three.js a addony z modulu zavaděče
 var $=function(id){return document.getElementById(id);};
 var cl=function(v,a,b){return Math.max(a,Math.min(b,v));};
-// Multiplayer z adresy: #mp=<kód>[&host=1][&tr=bc|rt|p2p] (po přenačtení výseku navíc boot=… a rb=1). Deterministická Math (beta/mp-math.js)
+// Multiplayer z adresy: #mp=<kód>[&host=1][&tr=bc|rt|p2p] (po přenačtení výseku navíc boot=… a rb=1). Deterministická Math (mp-math.js)
 // se zapne hned při startu stránky, aby i příprava mapy (navigace, budovy) počítala stejně ve všech prohlížečích. Ve hře jednoho hráče se nic nemění.
 var MPTR0=(/[#&]tr=(bc|rt|p2p)(?:&|$)/.exec(location.hash)||[])[1]||'';   // vynucený transport z adresy i bez #mp (menu ho předá do nové hry; hlavně pro testy)
 var MPP=(function(){var h=location.hash,m=/[#&]mp=([^&]*)/.exec(h);if(!m)return null;var t=/[#&]tr=(bc|rt|p2p)(?:&|$)/.exec(h);
@@ -12,7 +12,7 @@ var MPP=(function(){var h=location.hash,m=/[#&]mp=([^&]*)/.exec(h);if(!m)return 
   return {code:ok?m[1]:'',bad:!ok,host:/[#&]host=1(?:&|$)/.test(h),tr:t?t[1]:'p2p',trx:!!t,rb:/[#&]rb=1(?:&|$)/.test(h),as:/[#&]as=1(?:&|$)/.test(h)};})();
 if(MPP&&!MPP.bad&&window.PPMATH)window.PPMATH.install();
 // verze bety a stav multiplayeru (logika v sekci „multiplayer 1v1“; tady kvůli pořadí inicializace, menu je čte už při startu)
-var BUILD='v11.7-beta.13',MPPROTO=1,MPTURN=3,MPDELAY=2,MPHASHN=30,MPMAXC=32,MPMAXCH=48000,MPPAUSES=3,MPPAUSEMS=60000,MPDROP=20000,MPLOBBY=60000;
+var BUILD='v12.0',MPPROTO=1,MPTURN=3,MPDELAY=2,MPHASHN=30,MPMAXC=32,MPMAXCH=48000,MPPAUSES=3,MPPAUSEMS=60000,MPDROP=20000,MPLOBBY=60000;
 var MP={on:!!MPP,play:false,phase:'',code:MPP?MPP.code:'',host:!!(MPP&&MPP.host),tr:MPP?MPP.tr:'',net:null,peer:null,cand:null,cfg:null,
   lastRx:0,lastTx:0,lastHello:0,lastPing:0,ping:-1,path:'',info:'',menu:false,hidT:0,L:null,over:false,hostId:null,candT:0,helloT:{},txN:0,relaySim:false,nick:'',foe:'',ready:false,rmMine:false,rmTheirs:false,rmGone:false,rmT:0};
 // ---------- benchmark #bench ----------

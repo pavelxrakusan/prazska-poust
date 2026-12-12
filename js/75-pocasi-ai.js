@@ -1,6 +1,6 @@
 'use strict';
 // Pražská poušť (beta) – jádro hry, část 75-pocasi-ai: den/noc, písečná bouře, provoz, voda; chytřejší AI; velitel AI.
-// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v beta/index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
+// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
 // ================= stage 3: den/noc, písečná bouře, provoz, voda =================
 var DAYLEN=1500,WX={k:0,target:0,next:170,left:0,wx:.8,wz:.35,rt:0,dt:0,r:0,dr:0,flood:0};
 var SKC={dH:new THREE.Color(0xeec597),dZ:new THREE.Color(0x93a4ae),sH:new THREE.Color(0xe88c55),sZ:new THREE.Color(0x5a4a6a),nH:new THREE.Color(0x2a2236),nZ:new THREE.Color(0x0c0a16),st:new THREE.Color(0xc0905a)};

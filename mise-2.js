@@ -1,4 +1,4 @@
-// Pražská poušť (beta): mise Dějství II – Benzín. Jen data pro stavebnici misí (MISD v beta/index.html), formát jako beta/mise-1.js.
+// Pražská poušť (beta): mise Dějství II – Benzín. Jen data pro stavebnici misí (MISD v index.html), formát jako mise-1.js.
 // Souřadnice jsou v souřadnicích celé mapy 8 × 8 km. Texty česky, briefing b smí obsahovat jen <b>.
 // Mise nezávisí na boji o vodu a benzín ani na nové AI: nepřítel je jen z dat mise (foe:false), palivo dávají akce res.
 (function () {

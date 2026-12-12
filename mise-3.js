@@ -1,4 +1,4 @@
-// Pražská poušť (beta): mise Dějství III – Bitva o Prahu. Jen data pro stavebnici misí (MISD v beta/index.html), formát jako beta/mise-1.js.
+// Pražská poušť (beta): mise Dějství III – Bitva o Prahu. Jen data pro stavebnici misí (MISD v index.html), formát jako mise-1.js.
 // Souřadnice jsou v souřadnicích celé mapy 8 × 8 km. Texty česky, briefing b smí obsahovat jen <b>.
 // Nepřítel je jen z dat mise (foe:false, bez nepřátelského velitelství, takže ho neřídí AI základny); slábnutí nepřítele a vlny řídí spouštěče.
 // Bot (solve) při útoku na opevněné místo nechává velitele vzadu (move velitel po amove all), ať nepadne první.

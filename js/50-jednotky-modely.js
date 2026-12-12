@@ -1,6 +1,6 @@
 'use strict';
 // Pražská poušť (beta) – jádro hry, část 50-jednotky-modely: jednotky DEF, modely MODELS, glTF modely, instancované jednotky, VAT, skinned pěchota.
-// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v beta/index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
+// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
 // ================= jednotky =================
 var MULT={rifle:{inf:1,veh:.3,bld:.25,air:0},mg:{inf:1.15,veh:.35,bld:.25,air:0},rocket:{inf:.35,veh:1.5,bld:1.1,air:.6},cannon:{inf:.6,veh:1.1,bld:1,air:0},arty:{inf:1.1,veh:.8,bld:1.3,air:0},aa:{inf:0,veh:0,bld:0,air:1.6},hrocket:{inf:.75,veh:1.35,bld:.9,air:0},hero:{inf:1.15,veh:.55,bld:.45,air:.35},hero2:{inf:1.15,veh:1.15,bld:.8,air:.35},hero3:{inf:1.15,veh:1.1,bld:.7,air:1.2},snipe:{inf:1.5,veh:.15,bld:.1,air:0},pistol:{inf:.9,veh:.15,bld:.1,air:0}};
 var DEF={
@@ -940,7 +940,7 @@ async function ugLoad(){
       var cfg=tries[ti];
       try{
         if(cfg.skinned&&!UGSU)throw new Error('SkeletonUtils chybí');
-        if(!UGF[cfg.file])UGF[cfg.file]=(async function(f){var d=await ugFetch(new URL('../assets/models/'+f,location.href).href);return await ugCpu(async function(){return {gltf:await loader.parseAsync(d.buf,''),tex:d.tex};});})(cfg.file);   // jeden soubor = jedno načtení (scout/raider, truck/harv/arty/aav)
+        if(!UGF[cfg.file])UGF[cfg.file]=(async function(f){var d=await ugFetch(new URL('./assets/models/'+f,location.href).href);return await ugCpu(async function(){return {gltf:await loader.parseAsync(d.buf,''),tex:d.tex};});})(cfg.file);   // jeden soubor = jedno načtení (scout/raider, truck/harv/arty/aav)
         var gf=await UGF[cfg.file];
         await ugCpu(function(){if(cfg.skinned)ugPrepSkin(type,cfg,gf.gltf);else ugPrep(type,cfg,gf.gltf,gf.tex);});
         window.__unitGlb[type]='ok';window.__unitGlbSrc[type]=cfg.file.indexOf('units2/')===0?'units2':'old';ugSwap(type);break;
@@ -1097,5 +1097,5 @@ function corpsesUpdate(dt){
   }
 }
 function corpsesClear(){CORPSES.forEach(function(c){scene.remove(c.m);ugFree(c.m);});CORPSES=[];}
-setTimeout(ugLoad,0);setTimeout(natLoad,0);setTimeout(function(){propsLoad();},0);   // propsLoad je v pozdějším souboru jádra (beta/js), při načtení ještě neexistuje
+setTimeout(ugLoad,0);setTimeout(natLoad,0);setTimeout(function(){propsLoad();},0);   // propsLoad je v pozdějším souboru jádra (js), při načtení ještě neexistuje
 window.__ppLoaded.push('50-jednotky-modely');

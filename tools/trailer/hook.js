@@ -1,5 +1,5 @@
-// Háčky pro render trailerů. Vkládá se na konec IIFE v kopii beta/index.html (jako EXTRA v tests/smoke.py),
-// takže vidí vnitřní proměnné hry. Originál beta/index.html se nemění.
+// Háčky pro render trailerů. Vkládá se na konec IIFE v kopii index.html (jako EXTRA v tests/smoke.py),
+// takže vidí vnitřní proměnné hry. Originál index.html se nemění.
 window.__tr = (function () {
   var T = {ev: [], cur: null, hidden: true};
   var vt = function () { return window.__vt ? window.__vt() : 0; };

@@ -1,13 +1,13 @@
-"""Beta: snímky všech jednotek zblízka v týmu 0 a 1 (fáze 10) + přehled bitvy. Jen beta/index.html, běží v pp-dev:
+"""Beta: snímky všech jednotek zblízka v týmu 0 a 1 (fáze 10) + přehled bitvy. Jen index.html, běží v pp-dev:
 
     docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/units_shots.py
 
-Výstup: tests/out/beta/units_<typ>.png (tým 0 vlevo, tým 1 vpravo), units_inf.png (pěchota a role), units_battle.png (přehled).
+Výstup: tests/out/hra/units_<typ>.png (tým 0 vlevo, tým 1 vpravo), units_inf.png (pěchota a role), units_battle.png (přehled).
 Nic nehodnotí, jen selže na chybě v konzoli nebo na nenačteném modelu.
 """
 import os, sys
 if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta/index.html']
+    sys.argv += ['--page', 'index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 from smoke import BASE, ROOT, TEST, OUT, serve, wait_js, click

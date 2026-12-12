@@ -1,4 +1,4 @@
-"""Beta: test determinismu simulace (lockstep multiplayer, fáze 8, úkol 1). Jen beta/index.html.
+"""Beta: test determinismu simulace (lockstep multiplayer, fáze 8, úkol 1). Jen index.html.
 
     docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/determinism_beta.py
     ... python tests/determinism_beta.py --same        # kontrola testu: dva běhy se stejnou kadencí a kvalitou MUSÍ dát stejný otisk
@@ -27,13 +27,13 @@ Kontrolní otisky ve zvolených časech ukážou, kdy se běhy poprvé rozejdou.
 Návratový kód 0 = shoda, 1 = neshoda, 2 = neplatný test (chyba v konzoli, chybí pokrytí).
 Běh C/D (1v1 dva lidé, HUMAN=[true,true,false], tým 1 bez AI, skriptované povely obou týmů; C 60 fps high ME=0, D 30 fps low ME=1, výchozí 300 s):
 volby --mp-secs, --no-mp (jen A/B), --mp-only (jen C/D). Tým 0 jde přes issueCmd, tým 1 přes cmdPush(1, tick+1, povel).
-Volby: --page (výchozí beta/index.html), --seed, --secs (výchozí 300), --same, --render (nevypínat vykreslování; v Dockeru velmi pomalé).
+Volby: --page (výchozí index.html), --seed, --secs (výchozí 300), --same, --render (nevypínat vykreslování; v Dockeru velmi pomalé).
 Vykreslení (renderFrame) se jinak vypíná, simulace na něm nezávisí a softwarové WebGL by tisíce snímků nestihlo.
 Poznámka: virtuální performance.now je uvnitř snímku konstantní; reálný časový rozpočet cest už hra nepoužívá (PATHS_PER_TICK).
 """
 import os, sys, json, hashlib, time as _time
 if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta/index.html']
+    sys.argv += ['--page', 'index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 smoke.EXTRA += ("get water(){return water},get fuel(){return fuel},resPay:resPay,resDeny:resDeny,validSpot:validSpot,")

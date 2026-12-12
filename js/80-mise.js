@@ -1,6 +1,6 @@
 'use strict';
 // Pražská poušť (beta) – jádro hry, část 80-mise: povýšení, skupiny, mise, ukládání; stavebnice misí MISD.
-// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v beta/index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
+// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
 // ================= stage 1: povýšení, skupiny, mise, ukládání =================
 var VETXP=[10,26,50];
 function gainXP(u,v){
@@ -62,7 +62,7 @@ function applyMission(){
 // Simulace: misTick v pevném kroku (simTick po update), jen deterministický stav; rádio jen zapíše do RADQ, hlášku a řeč dělá misUI po snímku.
 // Pozn.: stav mise je MSTATE (ne MIS: tak se jmenují rakety sila).
 var NEUT=3,MISX={},MISSEL=null,MSTATE=null,RADQ=[],RADLOG=[],MISKEYRE=/^[a-z0-9_]{1,24}$/i;
-var MISD=[];   // mise ze stavebnice: data jsou v beta/mise-N.js (jedno dějství = jeden soubor, window.PP_MIS), naplní je misBuild níž
+var MISD=[];   // mise ze stavebnice: data jsou v mise-N.js (jedno dějství = jeden soubor, window.PP_MIS), naplní je misBuild níž
 function misDef(id){if(typeof id!=='string')return null;for(var i=0;i<MISD.length;i++)if(MISD[i].id===id)return MISD[i];return Object.prototype.hasOwnProperty.call(MISX,id)?MISX[id]:null;}
 function misWin(d){var w=WINS[d.win]||WINS.klasik,hw=d.hw===3000||d.nen===2?3000:2000,L=4000-hw;return [Math.max(-L,Math.min(L,w[1])),Math.max(-L,Math.min(L,w[2])),hw];}
 // spuštění mise (id z MISD nebo objekt pro testy); jiný výsek = přenačtení stránky přes #boot {mis2:id}
@@ -190,7 +190,7 @@ function misCheck(d){
     if(st[0]==='wait'&&st[1]==='rec'&&!rec[st[2]])E.push('solve '+i+': neznámá skupina '+st[2]);});
   return E;
 }
-// sestavení misí a dějství z datových souborů beta/mise-N.js: P = window.PP_MIS = [{act, n, ids:[pořadí v menu vč. c0–c5], mis:[mise]}]
+// sestavení misí a dějství z datových souborů mise-N.js: P = window.PP_MIS = [{act, n, ids:[pořadí v menu vč. c0–c5], mis:[mise]}]
 // vrací {mis, acts, err}; neplatné dějství, neplatná mise (misCheck), duplicitní id a neznámá položka v ids se vynechá (console.warn, err++),
 // dějství bez položek se nezobrazí. Volá se jednou při načtení (CAMP2ACTS), CAMPCONV musí být už definované.
 function misBuild(P){

@@ -1,4 +1,4 @@
-"""Beta: velitel AI (kampaň, etapa 5): taktiky, směry útoku, rozpínání a nájezdy na zásobování. Jen beta/index.html, běží v pp-dev:
+"""Beta: velitel AI (kampaň, etapa 5): taktiky, směry útoku, rozpínání a nájezdy na zásobování. Jen index.html, běží v pp-dev:
 
     docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/ai_beta.py
 
@@ -14,7 +14,7 @@ Kontroly (rychlá bitva, střední obtížnost, semínko 12345, hráč nic nedě
 import os, sys, json
 from urllib.parse import quote
 if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta/index.html']
+    sys.argv += ['--page', 'index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 smoke.EXTRA += ("get AIP(){return AIP},get RSRC(){return RSRC},get EXPS(){return EXPS},fogIdx:fogIdx,kill:kill,get DIFF(){return DIFF},")

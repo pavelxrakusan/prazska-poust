@@ -1,12 +1,5 @@
 {
  "index.html": {
-  "calls": 138,
-  "tris": 5157300,
-  "sim_ms": 106,
-  "ents": 23,
-  "seed": 12345
- },
- "beta/index.html": {
   "calls": 86,
   "tris": 5913047,
   "sim_ms": 141,

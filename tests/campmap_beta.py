@@ -1,4 +1,4 @@
-"""Beta: mapa tažení kampaně 2, volba cesty a trvalá družina (etapa 7). Jen beta/index.html, běží v pp-dev:
+"""Beta: mapa tažení kampaně 2, volba cesty a trvalá družina (etapa 7). Jen index.html, běží v pp-dev:
 
     docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/campmap_beta.py
 
@@ -15,11 +15,11 @@ Kontroly:
   7. uložení a cloud: pp_camp2 s squad/choice/sq0 projde camp2Valid, camp2Merge bere družinu a sq0 z novějšího t, volby sjednotí,
      poškozené sq0 odmítne,
   8. mobil (390 × 844, dotyk): mapa se vejde, body jsou uvnitř, klepnutí na bod přepne detail.
-Snímky: tests/out/beta/campmap.png, campmap_mobile.png, campmap_detail.png.
+Snímky: tests/out/hra/campmap.png, campmap_mobile.png, campmap_detail.png.
 """
 import os, sys, json, time as _time
 if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta/index.html']
+    sys.argv += ['--page', 'index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 smoke.EXTRA += ("get CAMP2(){return CAMP2;},get C2RUN(){return C2RUN;},camp2Valid:camp2Valid,camp2Clean:camp2Clean,camp2Merge:camp2Merge,camp2St:camp2St,"

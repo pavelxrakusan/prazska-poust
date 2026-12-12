@@ -1,6 +1,6 @@
 'use strict';
 // Pražská poušť (beta) – jádro hry, část 60-simulace: stav, FX, mřížka entit, boj, pohyb, podpůrné jednotky, červ, AI, voda a palivo, zdroje.
-// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v beta/index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
+// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
 // ================= stav =================
 var ents=[],fields=[],fx=[],selection=[],nextId=1;
 var credits=[700,600],water=[150,150,150],fuel=[150,150,150],time=0,anim=0,paused=false,state='menu',speed=1;

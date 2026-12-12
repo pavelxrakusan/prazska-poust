@@ -1,12 +1,12 @@
 """Beta: test multiplayeru 1v1 (fáze 8, úkol 5): síť přes BroadcastChannel, lockstep, kontrola shody, pauza, odpojení
-a deterministická Math. Jen beta/index.html.
+a deterministická Math. Jen index.html.
 
     docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/mp_beta.py
     ... --secs 100      # herní čas bitvy (výchozí 100 s)
     ... --lobby         # jen scénář lobby (krok 9)
 
 Postup:
-  1. Deterministická Math (beta/mp-math.js): porovnání s nativní Math na náhodných vstupech (rozsahy podle funkce)
+  1. Deterministická Math (mp-math.js): porovnání s nativní Math na náhodných vstupech (rozsahy podle funkce)
      a speciálních hodnotách (NaN, ±Inf, ±0, meze). Rozdíl smí být nejvýš 2 ulp nebo 1e-15 relativně, speciální hodnoty přesně.
      Na stránce bez #mp musí zůstat nativní Math.
   2. Dvě stránky v jednom kontextu prohlížeče (BroadcastChannel): hostitel #boot={win:Zbraslav}&mp=KÓD&host=1&tr=bc,
@@ -24,13 +24,13 @@ Postup:
      a tah s 1000 ids ukončí hru („Spojení ukončeno“), kód místnosti kratší než 8 znaků → hláška.
   9. Lobby (úkol 6): Hra pro dva v menu → Založit hru (kód ≥ 12 znaků v odkazu) → druhá stránka otevře odkaz → přezdívky s HTML jako text →
      Zrušit hosta → znovu → hostitel klikne Spustit (do té doby hra nezačne) → shodné otisky → konec → Odveta (nová místnost -r2, shodné otisky);
-     snímky tests/out/beta/mp_lobby*.png (1280 px a 360 px, panel se musí vejít).
+     snímky tests/out/hra/mp_lobby*.png (1280 px a 360 px, panel se musí vejít).
   Starší scénáře startují hostitele s &as=1 (hra začne hned po připojení, bez kliknutí).
 Návratový kód 0 = OK, 1 = chyba.
 """
 import os, sys, json, time as _time
 if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta/index.html']
+    sys.argv += ['--page', 'index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 from smoke import BASE, ROOT, TEST, serve
@@ -156,7 +156,7 @@ def lobby_test(ctx):
     """Lobby (úkol 6): menu → Založit hru → odkaz → druhá stránka → přezdívky jako text → Zrušit hosta → znovu → Spustit → hra → konec → Odveta."""
     import re
     ok = True
-    outd = os.path.join(ROOT, 'tests', 'out', 'beta'); os.makedirs(outd, exist_ok=True)
+    outd = os.path.join(ROOT, 'tests', 'out', 'hra'); os.makedirs(outd, exist_ok=True)
     NA, NB = '<b>x</b>', '<i>y</i>&amp;'
     a = ctx.new_page(); setup(a, 'LA', 'high')
     a.goto(BASE + TEST.replace(os.sep, '/') + '#tr=bc')

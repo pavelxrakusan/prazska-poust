@@ -1,4 +1,4 @@
-"""Beta: propracovanější budovy (fáze 9, úkol 3): střešní prvky (hala, panelák, občanská, komíny domů) a detail fasády. Jen beta/index.html, běží v pp-dev:
+"""Beta: propracovanější budovy (fáze 9, úkol 3): střešní prvky (hala, panelák, občanská, komíny domů) a detail fasády. Jen index.html, běží v pp-dev:
 
     docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/bld_beta.py
 
@@ -9,11 +9,11 @@ Kontroly:
   4. zřícení budovy s prvky (osmDamage + kroky): všechny vrcholy v0..v1 skončí na base-6 (nic nevisí ve vzduchu),
   5. dbgRay namířený na střešní prvek vrátí správnou budovu,
   6. chyby v konzoli (kompilace shaderu apod.) test shodí,
-  7. snímky zblízka ve dne a v noci: tests/out/beta/bld_<typ>_<den|noc>.png.
+  7. snímky zblízka ve dne a v noci: tests/out/hra/bld_<typ>_<den|noc>.png.
 """
 import os, sys, json
 if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta/index.html']
+    sys.argv += ['--page', 'index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 import models_beta as mb

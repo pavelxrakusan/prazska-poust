@@ -8,7 +8,7 @@ Spuštění (z kořene repozitáře):
 Test si udělá kopii index.html s testovacími háčky (window.__game rozšíří
 o interní funkce), servíruje repozitář přes Playwright (page.route, bez lokálního portu) a projde: menu, rychlou bitvu,
 velitele + strom dovedností, misi kampaně a 2 minuty simulace s AI.
-Snímky obrazovky ukládá do tests/out/index/ nebo tests/out/beta/ (podle stránky).
+Snímky obrazovky ukládá do tests/out/hra/ nebo tests/out/hra/ (podle stránky).
 """
 import mimetypes, os, re, sys, json
 from urllib.parse import urlparse, unquote
@@ -20,11 +20,11 @@ _bp = os.environ.get('PLAYWRIGHT_BROWSERS_PATH')
 if _bp and _bp != '0' and not os.path.isabs(_bp):
     os.environ['PLAYWRIGHT_BROWSERS_PATH'] = os.path.join(ROOT, _bp)
 BASE = 'http://pp.test/'   # fiktivní adresa, soubory servíruje přímo Playwright (žádný lokální port)
-# testovaná stránka: index.html (ostrá hra) nebo --page beta/index.html (testovací verze)
+# testovaná stránka: index.html (hra)
 PAGE = sys.argv[sys.argv.index('--page') + 1] if '--page' in sys.argv else 'index.html'
 # kopie s háčky vedle stránky (kvůli relativním cestám), jméno podle PID, aby si souběžné běhy nepřepisovaly soubor
 TEST = os.path.join(os.path.dirname(PAGE), '_test_%d.html' % os.getpid())
-OUT = os.path.join(ROOT, 'tests', 'out', 'beta' if PAGE.replace(os.sep, '/').startswith('beta/') else 'index')   # beta nepřepíše snímky ostré verze
+OUT = os.path.join(ROOT, 'tests', 'out', 'hra')   # beta nepřepíše snímky ostré verze
 os.makedirs(OUT, exist_ok=True)
 
 EXTRA = ("window.__game={get HERO(){return HERO;},heroXP:function(t,v){heroXP(t,v)},"
@@ -152,14 +152,14 @@ def perf_check(page, perf):
     return ok
 
 
-BETA = PAGE.replace(os.sep, '/').startswith('beta/')
+BETA = True
 NOGL2_JS = ("(()=>{const o=HTMLCanvasElement.prototype.getContext;"
             "HTMLCanvasElement.prototype.getContext=function(t,...a){if(t==='webgl2')return null;return o.call(this,t,...a)};})();")
 NOIMPORTMAP_JS = "(()=>{HTMLScriptElement.supports=()=>false;})();"
 
 
 def beta_checks(b, pg, url, errs):
-    """Jen beta: (1) bez WebGL2 se zobrazí hláška a hra nenastartuje, (2) uložená hra z ostré verze se v betě načte."""
+    """(1) bez WebGL2 se zobrazí hláška a hra nenastartuje, (2) save ze stránky bez testovacích háčků se načte v testovací kopii a naopak."""
     ok = True
     # (1) bez WebGL2
     p2 = b.new_page(viewport={'width': 1000, 'height': 600})
@@ -169,10 +169,10 @@ def beta_checks(b, pg, url, errs):
     wait_js(p2, "document.getElementById('nogl2')", 60)
     txt = p2.evaluate("document.getElementById('nogl2').textContent")
     print('bez WebGL2:', txt)
-    ok &= txt.startswith('Tvůj prohlížeč nepodporuje WebGL2.') and 'původní verzi' in txt
+    ok &= txt.startswith('Tvůj prohlížeč nepodporuje WebGL2.') and 'původní verzi' not in txt
     ok &= p2.evaluate("!window.__game") is True
     href = p2.evaluate("(()=>{const a=document.querySelector('#nogl2 a');return a?a.getAttribute('href'):null})()")
-    print('odkaz na ostrou verzi:', href); ok &= href == '../'
+    print('odkaz v hlášce (nemá být):', href); ok &= href is None
     p2.close()
     # (1b) bez podpory importmap (HTMLScriptElement.supports -> false)
     p2 = b.new_page(viewport={'width': 1000, 'height': 600})
@@ -185,9 +185,9 @@ def beta_checks(b, pg, url, errs):
     ok &= 'importmap' in txt
     ok &= p2.evaluate("!window.__game") is True
     href = p2.evaluate("(()=>{const a=document.querySelector('#nogl2 a');return a?a.getAttribute('href'):null})()")
-    print('odkaz na ostrou verzi (importmap):', href); ok &= href == '../'
+    print('odkaz v hlášce bez importmap (nemá být):', href); ok &= href is None
     p2.close()
-    # (1c) jádro beta/js: chybějící soubor zastaví načítání a ukáže hlášku (bez čekání na pojistku 30 s)
+    # (1c) jádro js: chybějící soubor zastaví načítání a ukáže hlášku (bez čekání na pojistku 30 s)
     if 'window.PPJS=' in open(os.path.join(ROOT, PAGE), encoding='utf-8').read():
         p2 = b.new_page(viewport={'width': 1000, 'height': 600})
         p2.route(BASE + '**', lambda r: r.fulfill(status=404, body='') if '/js/50-' in r.request.url else serve(r))
@@ -221,9 +221,9 @@ def beta_checks(b, pg, url, errs):
         raise
     n = pg.evaluate("window.__game.ents.filter(e=>!e.dead).length")
     print('cizí save načten v betě, jednotek:', n); ok &= n > 5
-    if pg.evaluate("!!window.PPJS"):   # jádro beta/js: všechny soubory se spustily celé a v pořadí zavaděče
+    if pg.evaluate("!!window.PPJS"):   # jádro js: všechny soubory se spustily celé a v pořadí zavaděče
         ld = pg.evaluate("({ppjs:window.PPJS,loaded:window.__ppLoaded})")
-        print('jádro beta/js: spuštěno %d/%d souborů v pořadí: %s' % (len(ld['loaded']), len(ld['ppjs']), ld['loaded'] == ld['ppjs']))
+        print('jádro js: spuštěno %d/%d souborů v pořadí: %s' % (len(ld['loaded']), len(ld['ppjs']), ld['loaded'] == ld['ppjs']))
         ok &= len(ld['ppjs']) > 0 and ld['loaded'] == ld['ppjs']
     # (3) opačný směr: save z bety (pg běží ve hře) se načte v ostré verzi
     saved_b = pg.evaluate("()=>{const r=window.__game.saveGame('pp_save');return r&&!!localStorage.getItem('pp_save')}")

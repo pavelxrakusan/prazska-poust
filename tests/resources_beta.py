@@ -1,4 +1,4 @@
-"""Beta: boj o vodu a benzín (kampaň, etapa 4): zdroje jako místa s vlastníkem. Jen beta/index.html, běží v pp-dev:
+"""Beta: boj o vodu a benzín (kampaň, etapa 4): zdroje jako místa s vlastníkem. Jen index.html, běží v pp-dev:
 
     docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/resources_beta.py
 
@@ -12,11 +12,11 @@ Kontroly:
      mise se start.rs mají pevné zdroje, mise se start.hq počítají zdroje od skutečné základny;
   5. nedostatek: bez benzínu tank a vrtulník ×0,6, výroba tanku stojí (hláška), po doplnění se obnoví; bez vody pěšák ×0,8 rychlost i poškození;
   6. AI bez vody a benzínu (a bez pump a skladů) se z nedostatku dostane a do 8 min herního času drží aspoň 1 zdroj;
-  7. snímky tests/out/beta/res_map.png (zdroje na mapě + minimapa), res_overview.png (oddálená mapa), res_build.png (zvýraznění při stavbě pumpy).
+  7. snímky tests/out/hra/res_map.png (zdroje na mapě + minimapa), res_overview.png (oddálená mapa), res_build.png (zvýraznění při stavbě pumpy).
 """
 import os, sys, json
 if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta/index.html']
+    sys.argv += ['--page', 'index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 smoke.EXTRA += ("get water(){return water},get fuel(){return fuel},get RSRC(){return RSRC},get RULES(){return RULES},get RSDRY(){return RSDRY},"

@@ -1,6 +1,6 @@
 'use strict';
 // Pražská poušť (beta) – jádro hry, část 99-start: předehřátí, init(data), výšky budov z IPR, načtení mapy a start.
-// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v beta/index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
+// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
 // ---------- předehřátí: modely a shadery před bitvou (výkon, vlna 2) ----------
 // assetsWait: „Začít bitvu“ (a automatický start po přenačtení) se povolí, až jsou modely jednotek a prostředí načtené, nejdéle ale po ASSETWAIT ms
 // (pak jako dřív: modely se dosadí za běhu). warmUp jednou vykreslí (normální cestou, se stíny a postprocessingem, takže vzniknou přesně ty varianty
@@ -91,7 +91,7 @@ function init(data){
 var HGT_WAIT=MPP?30000:3000;   // v multiplayeru jsou výšky povinné (ovlivňují HP budov), čeká se déle
 function hgtLoad(){   // vrací Promise, která se vždy splní: JSON, nebo null
   var t0=performance.now();
-  return fetch('../assets/map/heights.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(v){v.__ms=Math.round(performance.now()-t0);return v;})
+  return fetch('./assets/map/heights.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(v){v.__ms=Math.round(performance.now()-t0);return v;})
     .catch(function(e){window.__heights={ok:false,why:String(e&&e.message)};console.warn('Výšky budov se nenačetly, zůstává odhad:',e&&e.message);return null;});
 }
 function hgtWait(hp){   // po dokončení mapy se na výšky čeká nejvýš HGT_WAIT ms
@@ -113,7 +113,7 @@ function hgtApply(d,hd){
   window.__heights=st;
 }
 var hgtP=hgtLoad();
-fetch('../map.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(d){return hgtWait(hgtP).then(function(hd){hgtApply(d,hd);return d;});}).then(init).catch(function(err){$('go').textContent='Mapu se nepodařilo načíst ('+err.message+')';menuBtns();});
+fetch('./map.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(d){return hgtWait(hgtP).then(function(hd){hgtApply(d,hd);return d;});}).then(init).catch(function(err){$('go').textContent='Mapu se nepodařilo načíst ('+err.message+')';menuBtns();});
 
-if(window.__ppHooks)window.__ppHooks();   // ladicí háčky window.__dbg / window.__game (beta/index.html, testy do nich vkládají vlastní)
+if(window.__ppHooks)window.__ppHooks();   // ladicí háčky window.__dbg / window.__game (index.html, testy do nich vkládají vlastní)
 window.__ppLoaded.push('99-start');

@@ -1,5 +1,5 @@
-// Pražská poušť (beta): mise Dějství I – Jižní fronta. Jen data pro stavebnici misí (MISD v beta/index.html).
-// Formát mise a seznam úkolů, spouštěčů a akcí je popsaný u bloku „stavebnice misí“ v beta/index.html. Jedno dějství = jeden soubor.
+// Pražská poušť (beta): mise Dějství I – Jižní fronta. Jen data pro stavebnici misí (MISD v index.html).
+// Formát mise a seznam úkolů, spouštěčů a akcí je popsaný u bloku „stavebnice misí“ v js/80-mise.js. Jedno dějství = jeden soubor.
 // ids = pořadí v menu kampaně (včetně klasických misí c0–c5), mis = mise ze stavebnice. Neplatná mise (misCheck) se při načtení vynechá.
 // Souřadnice jsou v souřadnicích celé mapy 8 × 8 km. Texty česky, briefing b smí obsahovat jen <b>.
 (function () {

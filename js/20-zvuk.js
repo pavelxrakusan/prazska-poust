@@ -1,6 +1,6 @@
 'use strict';
 // Pražská poušť (beta) – jádro hry, část 20-zvuk: zvuk (WebAudio, vše syntetizované za běhu).
-// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v beta/index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
+// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
 // ================= zvuk (WebAudio – vše se generuje za běhu, žádné soubory) =================
 var AU={ctx:null,on:true,mus:true,last:{},inten:0,alertT:0,musOn:false,drums:false,beat:0,nextBeat:0,chord:0,chordT:0,melT:0,prev:{}};
 AU.vol={m:.85,s:1,mu:.55,v:.9};

@@ -6,7 +6,7 @@
 Volby: -j N (výchozí 3) = nezávislé kroky souběžně, kroky měřící výkon/časování (smoke, env, mp) vždy samostatně až po nich;
 -j 1 = sekvenčně jako dřív; --dry = jen vypíše skupiny a pořadí.
 
-Stránky: index.html a beta/index.html (pokud existuje). Pořadí: lint (sekundy) → smoke.
+Stránka: index.html (hra; dřív beta/). Pořadí: lint (sekundy) → smoke.
 Hlídač hranic (tests/test_guard.py) se spouští na Macu: python3 tests/test_guard.py
 """
 import os, subprocess, sys, time
@@ -19,7 +19,7 @@ if '-h' in sys.argv or '--help' in sys.argv:
     print(__doc__)
     sys.exit(0)
 JOBS = int(sys.argv[sys.argv.index('-j') + 1]) if '-j' in sys.argv else 3
-PAGES = ['index.html'] + (['beta/index.html'] if os.path.exists(os.path.join(ROOT, 'beta', 'index.html')) else [])
+PAGES = ['index.html']
 if '--page' in sys.argv:
     PAGES = [sys.argv[sys.argv.index('--page') + 1]]
 
@@ -63,7 +63,7 @@ def plan():
     for p in PAGES:
         allst.append((True, 'smoke ' + p + (' (rychlý)' if FAST else ''), ['tests/smoke.py', '--page', p] + (['--quick'] if FAST else [])))
     for p in PAGES:
-        if p.replace(os.sep, '/').startswith('beta/'):
+        if True:
             allst.append((False, 'modely glTF ' + p, ['tests/models_beta.py', '--page', p]))
             allst.append((False, 'pěchota z dálky (VAT) ' + p, ['tests/vat_beta.py', '--page', p]))
             allst.append((False, 'ekonomika (voda, palivo) ' + p, ['tests/economy_beta.py', '--page', p]))

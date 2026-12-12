@@ -1,6 +1,6 @@
 'use strict';
 // Pražská poušť (beta) – jádro hry, část 40-budovy-prostredi: budovy, zničitelné budovy, stromy, prostředí z glTF, podrost a skály, navigační mřížka.
-// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v beta/index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
+// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
 // ---------- budovy ----------
 var BCOL={
   0:[[0xf1e6cf,0xe9dcc0,0xf3ecd8,0xe8d5a8,0xf4d98a,0xe8b88a,0xd9e2c0,0xcfe0ea,0xf2c9bd,0xf0d9b5]],
@@ -616,7 +616,7 @@ async function envLoad(loader){   // souběžně (ne po jednom souboru)
   await Promise.all(ENVF.map(async function(cfg){
     if(window.__envGlb[cfg.f]!=='loading')return;
     try{
-      var res=await fetch(new URL('../assets/models/env/'+cfg.f+'.glb',location.href).href);if(!res.ok)throw new Error('HTTP '+res.status);
+      var res=await fetch(new URL('./assets/models/env/'+cfg.f+'.glb',location.href).href);if(!res.ok)throw new Error('HTTP '+res.status);
       var ab=await res.arrayBuffer();await ugCpu(async function(){var gl=await loader.parseAsync(ab,'');await ugYield();ENVG[cfg.f]=envPrep(gl,cfg);natDispose(gl);});window.__envGlb[cfg.f]='ok';if(cfg.t==='tree')ENVHAVE[cfg.kind]++;
     }catch(err){window.__envGlb[cfg.f]='fail';console.warn('glTF prostředí '+cfg.f+' se nenačetlo, zůstává dnešní vzhled:',err&&err.message);}
   }));
@@ -631,7 +631,7 @@ async function natLoad(){
   await Promise.all(NATV.map(async function(cfg){
     if(ENVHAVE[cfg.kind]){window.__natGlb[cfg.f]='skip';return;}   // nové modely stromů tohoto druhu mají přednost, Kenney je záloha
     try{
-      var res=await fetch(new URL('../assets/models/nature/'+cfg.f+'.glb',location.href).href);if(!res.ok)throw new Error('HTTP '+res.status);
+      var res=await fetch(new URL('./assets/models/nature/'+cfg.f+'.glb',location.href).href);if(!res.ok)throw new Error('HTTP '+res.status);
       var ab=await res.arrayBuffer();await ugCpu(async function(){var gl=await loader.parseAsync(ab,'');await ugYield();NATG[cfg.f]=natPrep(gl,cfg);natDispose(gl);});window.__natGlb[cfg.f]='ok';
     }catch(err2){window.__natGlb[cfg.f]='fail';console.warn('glTF strom '+cfg.f+' se nenačetl, zůstávají primitivní stromy:',err2&&err2.message);}
   }));

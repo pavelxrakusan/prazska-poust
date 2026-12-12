@@ -16,3 +16,5 @@ AGENTS.md
 .mcp.json
 docs/
 tests/test_guard.py
+_trailer_*.html
+_stress_base*.html

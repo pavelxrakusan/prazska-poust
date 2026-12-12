@@ -1,4 +1,4 @@
-"""Beta: kampaň 2 (pp_camp2, převod starého pp_camp, cloud c2, menu kampaně se spuštěním mise ze stavebnice). Jen beta/index.html, běží v pp-dev:
+"""Beta: kampaň 2 (pp_camp2, převod starého pp_camp, cloud c2, menu kampaně se spuštěním mise ze stavebnice). Jen index.html, běží v pp-dev:
 
     docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/camp2_beta.py
 
@@ -10,11 +10,11 @@ Kontroly:
      postup z ostré verze po převodu se doplní, převedený hráč není blokovaný Výsadkem, camp2Clean odstraní __proto__ a cizí klíče,
   4. menu kampaně ukazuje dějství a „Výsadek u Chuchle“, Hrát = přenačtení výseku s mis2 + c2, mise běží s velitelem z kampaně,
      výhra zapíše done a nabídne „Pokračovat v kampani“ (další mise c3); pp_camp pořád beze změny.
-Snímek: tests/out/beta/camp2_menu.png.
+Snímek: tests/out/hra/camp2_menu.png.
 """
 import os, sys, json, time as _time
 if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta/index.html']
+    sys.argv += ['--page', 'index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 smoke.EXTRA += ("get CAMP2(){return CAMP2;},get CAMP1(){return CAMP1;},get C2RUN(){return C2RUN;},camp2Valid:camp2Valid,camp2Load:camp2Load,"

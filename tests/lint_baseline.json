@@ -1,18 +1,10 @@
 {
  "index.html": [
-  "no-dupe-keys | Duplicate key 'gear'. | gear:'<path d=\"M17 3h6l1 4.5 3.6 1.5 4-2.4 4.2 4.2-2.4 4 1.5 3.6 4.5 1v6l-4.5 1-1.5 3.6 2.4 4-4.2 4.2-4-2.4-3.6 1.5-1 4.5h-6l-1-4.5-3.6-1.5-4 2.4-4.2-4.2 2.4-4L",
-  "no-redeclare | 'FACN' is already defined. | var FACN={pra:'Pražský odboj',poust:'Pouštní klany'};",
-  "no-redeclare | 'POPCAP' is already defined. | var POPCAP=40;",
-  "no-redeclare | 'UPV' is already defined. | var MIS=[],RADS=[],CLOUDS=[],AIMR=null,aim=null,NUKE_R=170,SALVO_R=45,UPV=new THREE.Vector3(0,1,0),_dv=new THREE.Vector3();",
-  "no-redeclare | '_v' is already defined. | var _v=new THREE.Vector3();",
-  "no-redeclare | 'makeField' is already defined. | function makeField(x,z,amt){"
- ],
- "beta/index.html": [
-  "no-dupe-keys | Duplicate key 'gear'. | gear:'<path d=\"M17 3h6l1 4.5 3.6 1.5 4-2.4 4.2 4.2-2.4 4 1.5 3.6 4.5 1v6l-4.5 1-1.5 3.6 2.4 4-4.2 4.2-4-2.4-3.6 1.5-1 4.5h-6l-1-4.5-3.6-1.5-4 2.4-4.2-4.2 2.4-4L",
-  "no-redeclare | 'FACN' is already defined. | var FACN={pra:'Pražský odboj',poust:'Pouštní klany'};",
-  "no-redeclare | 'POPCAP' is already defined. | var POPCAP=40;",
-  "no-redeclare | 'UPV' is already defined. | var MIS=[],RADS=[],CLOUDS=[],AIMR=null,aim=null,NUKE_R=170,SALVO_R=45,UPV=new THREE.Vector3(0,1,0),_dv=new THREE.Vector3();",
-  "no-redeclare | '_v' is already defined. | var _v=new THREE.Vector3();",
-  "no-redeclare | 'makeField' is already defined. | function makeField(x,z,amt){"
+  "js/60-simulace.js: no-redeclare | 'POPCAP' is already defined. | var POPCAP=40;",
+  "js/65-update-ovladani.js: no-redeclare | '_v' is already defined. | var _v=new THREE.Vector3();",
+  "js/70-ui-mlha-sektory.js: no-dupe-keys | Duplicate key 'gear'. | gear:'<path d=\"M17 3h6l1 4.5 3.6 1.5 4-2.4 4.2 4.2-2.4 4 1.5 3.6 4.5 1v6l-4.5 1-1.5 3.6 2.4 4-4.2 4.2-4-2.4-3.6 1.5-1 4.5h-6l-1-4.5-3.6-1.5-4 2.4-4.2-4.2 2.4-4L",
+  "js/90-vizual-hud.js: no-redeclare | 'UPV' is already defined. | var MIS=[],RADS=[],CLOUDS=[],AIMR=null,aim=null,NUKE_R=170,SALVO_R=45,UPV=new THREE.Vector3(0,1,0),_dv=new THREE.Vector3();",
+  "js/90-vizual-hud.js: no-redeclare | 'makeField' is already defined. | function makeField(x,z,amt){",
+  "js/96-kampan-ucet.js: no-redeclare | 'FACN' is already defined. | var FACN={pra:'Pražský odboj',poust:'Pouštní klany'};"
  ]
 }

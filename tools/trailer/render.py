@@ -1,4 +1,4 @@
-"""Render trailerů Pražské pouště: deterministicky snímek po snímku z beta/index.html (Three.js r187).
+"""Render trailerů Pražské pouště: deterministicky snímek po snímku z index.html (Three.js r187).
 
 POUŽITÍ (vše v kontejneru pp-dev, každý příkaz samostatně, začínat `docker`):
 
@@ -14,7 +14,7 @@ Volby renderu: --shots id1,id2 (jen vybrané záběry; stav jiných záběrů se
 --probe '{json}' nebo --probe @soubor.json (průzkum mapy a měření, viz probe.py). Výběr kamer a míst: tools/trailer/plan.py (souřadnice, předkontrola kamery proti budovám).
 
 JAK TO FUNGUJE
-- Stránku servíruje page.route (žádný port), beta/index.html se zkopíruje do _trailer_<pid>.html s háčky z tools/trailer/hook.js
+- Stránku servíruje page.route (žádný port), index.html se zkopíruje do _trailer_<pid>.html s háčky z tools/trailer/hook.js
   (originál se nemění, kopie se vždy smaže).
 - Čas je virtuální (tools/trailer/clock.js): requestAnimationFrame / performance.now / Date.now řídí skript. Jedno volání
   __pump(33,33 ms) = přesně jeden snímek hry a jeden render. Video je plynulé bez ohledu na rychlost softwarového WebGL.
@@ -38,8 +38,8 @@ from playwright.sync_api import sync_playwright
 BASE = 'http://pp.test/'
 HERE = os.path.join(ROOT, 'tools', 'trailer')
 CACHE = os.path.join(ROOT, '.cache', 'trailer')
-PAGE = 'beta/index.html'
-TEST = 'beta/_trailer_%d.html' % os.getpid()
+PAGE = 'index.html'
+TEST = '_trailer_%d.html' % os.getpid()
 
 
 def arg(name, default=None):
@@ -57,7 +57,7 @@ def build_copy():
     if not os.path.exists(snap) or '--resnap' in sys.argv:   # jednorázový snímek bety z pevného commitu (--commit SHA), aby změny v betě render nerozbily
         os.makedirs(CACHE, exist_ok=True)
         sha = arg('--commit', '29b026e')
-        open(snap, 'wb').write(subprocess.run(['git', 'show', '%s:beta/index.html' % sha], capture_output=True, cwd=ROOT).stdout)
+        open(snap, 'wb').write(subprocess.run(['git', 'show', '%s:index.html' % sha], capture_output=True, cwd=ROOT).stdout)
     s = open(snap, encoding='utf-8').read()
     hook = open(os.path.join(HERE, 'hook.js'), encoding='utf-8').read()
     k = s.rindex('})();\n</script>')

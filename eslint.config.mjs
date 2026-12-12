@@ -1,4 +1,4 @@
-// Lint pro scripty vytažené z index.html / beta/index.html (tests/lint.py).
+// Lint pro scripty vytažené z index.html (tests/lint.py).
 // Hlídá pasti z CLAUDE.md: kolize jmen (no-redeclare), lokální H, nedefinované proměnné.
 import globals from 'globals';
 
@@ -29,7 +29,7 @@ const common = {
 };
 
 // THREE je globál jen v klasických scriptech (r128 z CDN); moduly ho importují.
-// *.core.js = jádro bety (beta/js/*.js spojené v pořadí zavaděče, tests/lint.py): klasický script ve sdíleném globálním rozsahu,
+// *.core.js = jádro bety (js/*.js spojené v pořadí zavaděče, tests/lint.py): klasický script ve sdíleném globálním rozsahu,
 // builtinGlobals hlídá kolize top-level jmen s vlastnostmi window (var name/status/top… by je přepsal).
 export default [
   { files: ['**/*.core.js'], languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: { ...globals.browser } },

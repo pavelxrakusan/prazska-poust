@@ -1,4 +1,4 @@
-"""Beta: po vítězství obsazením sektorů lze pokračovat do zničení nepřítele. Jen beta/index.html, běží v pp-dev:
+"""Beta: po vítězství obsazením sektorů lze pokračovat do zničení nepřítele. Jen index.html, běží v pp-dev:
 
     docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/victory_beta.py
 
@@ -13,7 +13,7 @@ Cesty: jednotka s rozpracovaným dlouhým hledáním cesty (PSRCH) dostane stop 
 """
 import os, sys, json
 if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta/index.html']
+    sys.argv += ['--page', 'index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 smoke.EXTRA += ("get SECOFF(){return SECOFF},campFake:function(){CAMP=campNew('pra');CAMPI=0;},"

@@ -1,6 +1,6 @@
 'use strict';
 // Pražská poušť (beta) – jádro hry, část 94-velitel: VELITEL: vzhled, portrét, hlášky, strom dovedností, schopnosti, UI.
-// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v beta/index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
+// Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
 // ================= VELITEL: vzhled, portrét, hlášky =================
 MODELS.heroPra=function(p,k){ // poručík – důstojnický kabát, baret, dalekohled
   p.node('legL',-.11,.95,0).node('legR',.11,.95,0);

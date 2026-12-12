@@ -1,4 +1,4 @@
-"""Beta: pěchota z dálky z předpečených snímků animace (VAT). Jen beta/index.html, běží v pp-dev:
+"""Beta: pěchota z dálky z předpečených snímků animace (VAT). Jen index.html, běží v pp-dev:
 
     docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/vat_beta.py
 
@@ -8,11 +8,11 @@ Kontroly (vojáci soldier a rocket, kvalita high):
      na < 2 cm. To hlídá chybu, kdy se při pečení nepřepočítaly matice kostí (všechny snímky = bind póza / nesmysl) i chybnou
      práci s bindMatrix / bindMatrixInverse;
   2. snímek: stejní vojáci vykreslení skinned (window.__vatDist=0) a z VAT (=1) mají nenulový obrys a podobnou plochu (poměr 0,6–1,6);
-     z dálky (kamera 160 m, výchozí vzdálenost VAT) jsou instance VAT vidět. Snímky tests/out/beta/vatt_*.png.
+     z dálky (kamera 160 m, výchozí vzdálenost VAT) jsou instance VAT vidět. Snímky tests/out/hra/vatt_*.png.
 """
 import io, os, sys
 if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta/index.html']
+    sys.argv += ['--page', 'index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 smoke.EXTRA += 'get VISS(){return VISS},get EXPS(){return EXPS},'
