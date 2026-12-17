@@ -165,7 +165,7 @@ def run():
         ok = check('mise start.rs: pevné zdroje na místě (název, poloha ±60 m)', len(m['fix']) == 2 and m['fix'][0]['name'] == 'Testovací vodárna' and abs(m['fix'][0]['dx']) <= 60 and abs(m['fix'][0]['dz']) <= 60 and m['fix'][1]['name'], ok)
         ok = check('misCheck odhalí špatné start.rs', any('start.rs' in e for e in m['chk']), ok)
         ok = check('mise se start.hq: voda i benzín 400–900 m od skutečné základny', all(399 <= v <= 901 for v in m['near'].values()), ok)
-        pg.evaluate("()=>{['pp_rs','pp_rs_old','pp_save','pp_auto'].forEach(k=>localStorage.removeItem(k))}")
+        pg.evaluate(smoke.skjs("()=>{['pp_rs','pp_rs_old','pp_save','pp_auto'].forEach(k=>localStorage.removeItem(k))}"))
 
         # 5) nedostatek benzínu a vody
         d = pg.evaluate("""()=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq'),o={};

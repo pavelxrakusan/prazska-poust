@@ -113,7 +113,7 @@ def run():
           return {before,wat:o.wat,fuel:o.fuel,inE:types.filter(t=>t==='pump'||t==='depot').length,eb:(o.eb||[]).map(s=>s.t).sort(),hasEb:Array.isArray(o.eb)};}""")
         print('save:', r)
         ok &= r['wat'][0] == 77.5 and r['fuel'][0] == 33.25 and r['inE'] == 0 and r['eb'] == ['depot', 'pump'] and r['before'] == 2
-        pg.evaluate("()=>{localStorage.setItem('pp_save',localStorage.getItem('pp_ec'))}")
+        pg.evaluate(smoke.skjs("()=>{localStorage.setItem('pp_save',localStorage.getItem('pp_ec'))}"))
         r2 = pg.evaluate("""()=>{const g=window.__game;g.setRes(1,2);const okL=g.loadGame('pp_ec');
           return {okL,w:g.water[0],f:g.fuel[0],n:g.ents.filter(e=>!e.dead&&e.team===0&&(e.type==='pump'||e.type==='depot')).length};}""")
         print('load:', r2)
@@ -145,7 +145,7 @@ def run():
         wait_js(p4, "window.__game&&window.__game.state==='play'", 120)
         n = p4.evaluate("window.__game.ents.filter(e=>!e.dead).length")
         print('ostrá verze načetla save s čerpadlem a skladem, entit:', n); ok &= n > 5
-        p4.evaluate("localStorage.removeItem('pp_save');localStorage.removeItem('pp_auto');localStorage.removeItem('pp_ec')")
+        p4.evaluate(smoke.skjs("localStorage.removeItem('pp_save');localStorage.removeItem('pp_auto');localStorage.removeItem('pp_ec')"))
         p4.close()
 
         # 7) AI

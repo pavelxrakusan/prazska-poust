@@ -153,7 +153,10 @@ function mapStart(){
   var bm=typeof BOOT.mis2==='string'?misDef(BOOT.mis2):null;if(bm&&bm.win)bw=misWin(bm);   // mise ze stavebnice určuje výsek sama (#boot může nést výsek ve starých souřadnicích)
   loadProg(.2,'Stavím výřez mapy z dat DMR 5G, RÚIAN a OSM',true);
   if(window.__ppGateOpen)window.__ppGateOpen();
-  return m2Load(bw).catch(function(e){MAP2.on=false;MAP2.err=String(e&&e.message||e);console.warn('Nová data mapy se nenačetla, hraje se na staré mapě:',MAP2.err);hgtP=hgtLoad();return mapLegacy();});
+  return m2Load(bw).catch(function(e){MAP2.on=false;MAP2.err=String(e&&e.message||e);console.warn('Nová data mapy se nenačetla, hraje se na staré mapě:',MAP2.err);hgtP=hgtLoad();
+    document.querySelectorAll('#win .v2o').forEach(function(o){o.remove();});Object.keys(MAP2PL).forEach(function(k){delete WINS[k];});   // místa jen z nových dat
+    var w=BOOT.win;if(w&&!(Array.isArray(w)&&w.length>=2&&Math.abs(w[0])<=4000-(w[2]||2000)&&Math.abs(w[1])<=4000-(w[2]||2000)))delete BOOT.win;   // svět W2 mimo rozsah staré mapy
+    return mapLegacy();});
 }
 mapStart().then(function(d){loadProg(.55,'Připravuji mapu',true);return new Promise(function(ok){paintThen(function(){ok(d);});});}).then(init)
   .catch(function(err){if(window.__ppGateOpen)window.__ppGateOpen();loadDone();$('go').textContent='Mapu se nepodařilo načíst ('+err.message+')';menuBtns();});

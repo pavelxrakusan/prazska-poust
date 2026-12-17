@@ -472,7 +472,8 @@ function misMini(c,S){
 // ---- ukládání ----
 function rleEnc(a){var s=[],v=a[0],n=0;for(var i=0;i<a.length;i++){if(a[i]===v&&n<65000)n++;else{s.push(v+':'+n);v=a[i];n=1;}}s.push(v+':'+n);return s.join(',');}
 function rleDec(str,out){var p=0;str.split(',').forEach(function(t){var a=t.split(':'),v=+a[0],n=+a[1];for(var i=0;i<n;i++)out[p++]=v;});}
-function hasSave(){try{return !!(localStorage.getItem('pp_save')||localStorage.getItem('pp_auto'));}catch(e){return false;}}
+function SK(k){return k==='pp_auto'?'pp2_auto':k==='pp_save'?'pp2_save':k;}   // beta2 ukládá pod vlastní klíče, kořenová hra (pp_save/pp_auto, jiné souřadnice) zůstane nedotčená
+function hasSave(){try{return !!(localStorage.getItem(SK('pp_save'))||localStorage.getItem(SK('pp_auto')));}catch(e){return false;}}
 function snapshot(){
   var o={v:1,wm:MAP2.on?2:1,camp:CAMPI,diff:diff,fac:FACT,mission:mission,missionT:missionT,airHold:airHold,credits:credits,wat:water,fuel:fuel,time:time,nextWorm:nextWorm,aiT:aiT,aiWave:aiWave,aiw:AIWV,nen:NEN,win:[WOX,WOZ,HALF],tdead:DEAD,hero:HERO.map(function(q){return {lvl:q.lvl,xp:q.xp,pts:q.pts,rk:q.rk,tree:q.tree,gear:q.gear,cd:q.cd,resp:q.resp,rec:q.rec,kills:q.kills};}),base:BASEP,rally:enemyRally,enr:ENR,holdT:holdT,secoff:SECOFF,
     cam:[cam.x,cam.z,cam.dist,cam.yaw],
@@ -497,11 +498,11 @@ var EBNEW={mech:1,medic:1,engi:1,sniper:1,apc:1},SAVEEB={pump:1,depot:1,mech:1,m
 function resLoad(a){var r=[150,150,150];if(Array.isArray(a))for(var i=0;i<3;i++)if(isNum(a[i])&&a[i]>=0)r[i]=a[i];return r;}
 function saveGame(key){
   if(window.__benchOn||MP.on)return false;   // v multiplayeru se neukládá
-  try{localStorage.setItem(key||'pp_save',JSON.stringify(snapshot()));return true;}catch(e){return false;}
+  try{localStorage.setItem(SK(key||'pp_save'),JSON.stringify(snapshot()));return true;}catch(e){return false;}
 }
 function loadGame(key){
   envReset();
-  var raw=null,o;try{raw=localStorage.getItem(key||'pp_save')||localStorage.getItem('pp_auto');}catch(e){}
+  var raw=null,o;try{raw=localStorage.getItem(SK(key||'pp_save'))||localStorage.getItem(SK('pp_auto'));}catch(e){}
   if(!raw)return false;
   try{o=JSON.parse(raw);}catch(e){o=null;}
   if(!o||typeof o!=='object'||!Array.isArray(o.fac)||o.fac.length<1||!Array.isArray(o.f)||!Array.isArray(o.sec)||o.sec.length<SECTORS.length||!Array.isArray(o.e)||!Array.isArray(o.dead)||!Array.isArray(o.base)||!Array.isArray(o.cam)||o.cam.length<4||typeof o.expl!=='string'||!isNum(o.credits&&o.credits[0])||!isNum(o.time)||(o.hero!==undefined&&!Array.isArray(o.hero))){msg('Uložená hra je poškozená',4500);return false;}

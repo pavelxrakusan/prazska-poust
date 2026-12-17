@@ -26,6 +26,10 @@ PAGE = sys.argv[sys.argv.index('--page') + 1] if '--page' in sys.argv else 'inde
 TEST = os.path.join(os.path.dirname(PAGE), '_test_%d.html' % os.getpid())
 # stránka, která v testech uložení načte save testované stránky („ostrá verze“): kořenová hra; beta2 s novými daty má jiné souřadnice výseku
 # (svět S-JTSK, beta2/js/36-mapa2.js), její save kořenová hra nepřečte, proto beta2 načítá svůj save sama (testovací kopie)
+def SK(k):   # beta2 ukládá pod pp2_*, kořenová hra pod pp_*
+    return k.replace('pp_', 'pp2_', 1) if PAGE.startswith('beta2/') and k in ('pp_save', 'pp_auto') else k
+def skjs(js):   # JS text se zápisy do localStorage: v beta2 přeložit pp_save/pp_auto na pp2_*
+    return js.replace("'pp_save'", "'pp2_save'").replace("'pp_auto'", "'pp2_auto'") if PAGE.startswith('beta2/') else js
 SAVE_PAGE = TEST.replace(os.sep, '/') if PAGE.startswith('beta2/') else 'index.html'
 
 
@@ -237,6 +241,8 @@ def beta_checks(b, pg, url, errs):
     click(p3, '#mnav [data-tab=skirm]'); click(p3, '#go')
     wait_js(p3, "window.__game&&window.__game.state==='play'&&window.__game.ents.length>5", 180)
     saved = p3.evaluate("()=>{const r=window.__game.saveGame('pp_save');return r&&!!localStorage.getItem('pp_save')}")
+    if PAGE.startswith('beta2/'):   # beta2 čte jen pp2_save: kopie savu kořenové hry slouží k ověření odmítnutí staré mapy
+        p3.evaluate("()=>{localStorage.setItem('pp2_save',localStorage.getItem('pp_save'));localStorage.removeItem('pp_save')}")
     p3.close()
     print('save z ostré verze vytvořen:', saved); ok &= bool(saved)
     pg.goto(url)
@@ -259,7 +265,10 @@ def beta_checks(b, pg, url, errs):
         print('jádro js: spuštěno %d/%d souborů v pořadí: %s' % (len(ld['loaded']), len(ld['ppjs']), ld['loaded'] == ld['ppjs']))
         ok &= len(ld['ppjs']) > 0 and ld['loaded'] == ld['ppjs']
     # (3) opačný směr: save z bety (pg běží ve hře) se načte v ostré verzi
-    saved_b = pg.evaluate("()=>{const r=window.__game.saveGame('pp_save');return r&&!!localStorage.getItem('pp_save')}")
+    saved_b = pg.evaluate("()=>{const r=window.__game.saveGame('pp_save');return r&&!!localStorage.getItem('%s')}" % SK('pp_save'))
+    if PAGE.startswith('beta2/'):   # kořenový klíč zůstal nedotčený
+        pr = pg.evaluate("()=>localStorage.getItem('pp_save')===null&&localStorage.getItem('pp_auto')===null")
+        print('beta2 nezapisuje pp_save/pp_auto:', pr); ok &= bool(pr)
     print('save z bety vytvořen:', saved_b); ok &= bool(saved_b)
     pg.goto('about:blank')  # pg přestane renderovat bitvu, ať softwarové WebGL nezpomaluje p4
     p4 = pg.context.new_page()
@@ -274,7 +283,7 @@ def beta_checks(b, pg, url, errs):
     wait_js(p4, "window.__game&&window.__game.state==='play'", 90)
     n2 = p4.evaluate("window.__game.ents.filter(e=>!e.dead).length")
     print('save z bety načten v %s, jednotek:' % ('ostré verzi' if SAVE_PAGE == 'index.html' else SAVE_PAGE), n2); ok &= n2 > 5
-    p4.evaluate("localStorage.removeItem('pp_save');localStorage.removeItem('pp_auto')")
+    p4.evaluate("localStorage.removeItem('%s');localStorage.removeItem('%s')" % (SK('pp_save'), SK('pp_auto')))
     p4.close()
     return ok
 
@@ -393,7 +402,7 @@ def run():
         print('výkon:', json.dumps(perf))
         ok &= perf_check(PAGE, perf)
         # benchmark #bench (krátký běh #bench=4): doběhne, vrátí rozumná čísla a nic neuloží
-        pg.evaluate("localStorage.removeItem('pp_auto');localStorage.removeItem('pp_save')")
+        pg.evaluate("localStorage.removeItem('%s');localStorage.removeItem('%s')" % (SK('pp_auto'), SK('pp_save')))
         pg.goto('about:blank')   # hra na této stránce by si za 90 s sama uložila pp_auto
         pb = ctx.new_page()
         pb.set_default_timeout(120000)
@@ -410,8 +419,8 @@ def run():
         if BETA:  # textury terénu (assets/textures) se musí opravdu načíst, selhání je jen console.warn
             tt = pb.evaluate("window.__terTex||null")
             print('textury terénu:', json.dumps(tt)); ok &= bool(tt and tt.get('ok'))
-        sv = pb.evaluate("[localStorage.getItem('pp_auto'),localStorage.getItem('pp_save')]")
-        print('bench neukládá:', sv == [None, None]); ok &= sv == [None, None]
+        sv = pb.evaluate("[localStorage.getItem('%s'),localStorage.getItem('%s'),localStorage.getItem('pp_auto'),localStorage.getItem('pp_save')]" % (SK('pp_auto'), SK('pp_save')))
+        print('bench neukládá:', sv == [None] * 4); ok &= sv == [None] * 4
         pb.screenshot(path=f'{OUT}/05_bench.png')
         pb.evaluate("localStorage.removeItem('pp_camp')")   # čistý stav pro kampaň níž
         pb.close()

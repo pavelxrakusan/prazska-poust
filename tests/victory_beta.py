@@ -118,22 +118,22 @@ def run():
         ok = check('6500 ticků přes HOLD hru neukončí, většina sektorů zůstává', r['state'] == 'play' and sum(s['hold']) == 0 and s['n'] >= 7, ok)
         # save / load
         pg.evaluate("()=>window.__game.saveGame('pp_save')")
-        raw = pg.evaluate("()=>JSON.parse(localStorage.getItem('pp_save'))")
+        raw = pg.evaluate(smoke.skjs("()=>JSON.parse(localStorage.getItem('pp_save'))"))
         ok = check('save má secoff:true', raw.get('secoff') is True, ok)
         ok = check('před loadem SECOFF je true', pg.evaluate("()=>window.__game.SECOFF") is True, ok)
-        pg.evaluate("()=>{const o=JSON.parse(localStorage.getItem('pp_save'));o.secoff=false;localStorage.setItem('pp_save',JSON.stringify(o));document.getElementById('ld').click();}")
+        pg.evaluate(smoke.skjs("()=>{const o=JSON.parse(localStorage.getItem('pp_save'));o.secoff=false;localStorage.setItem('pp_save',JSON.stringify(o));document.getElementById('ld').click();}"))
         s = pg.evaluate("()=>({off:window.__game.SECOFF,state:window.__game.state})")
         ok = check('load bez secoff:true → false', s['off'] is False and s['state'] == 'play', ok)
-        pg.evaluate("()=>{const o=JSON.parse(localStorage.getItem('pp_save'));delete o.secoff;localStorage.setItem('pp_save',JSON.stringify(o));document.getElementById('ld').click();}")
+        pg.evaluate(smoke.skjs("()=>{const o=JSON.parse(localStorage.getItem('pp_save'));delete o.secoff;localStorage.setItem('pp_save',JSON.stringify(o));document.getElementById('ld').click();}"))
         ok = check('starý save bez pole → false', pg.evaluate("()=>window.__game.SECOFF") is False, ok)
         # načtení se secoff true
-        pg.evaluate("()=>{const o=JSON.parse(localStorage.getItem('pp_save'));o.secoff=true;localStorage.setItem('pp_save',JSON.stringify(o));document.getElementById('ld').click();}")
+        pg.evaluate(smoke.skjs("()=>{const o=JSON.parse(localStorage.getItem('pp_save'));o.secoff=true;localStorage.setItem('pp_save',JSON.stringify(o));document.getElementById('ld').click();}"))
         ok = check('load se secoff:true → true', pg.evaluate("()=>window.__game.SECOFF") is True, ok)
         # newGame() ve stejné stránce po SECOFF=true
-        pg.evaluate("()=>{const o=JSON.parse(localStorage.getItem('pp_save'));o.secoff=true;localStorage.setItem('pp_save',JSON.stringify(o));document.getElementById('ld').click();}")
+        pg.evaluate(smoke.skjs("()=>{const o=JSON.parse(localStorage.getItem('pp_save'));o.secoff=true;localStorage.setItem('pp_save',JSON.stringify(o));document.getElementById('ld').click();}"))
         pg.evaluate("()=>window.__game.newGame()")
         ok = check('newGame() po SECOFF=true → false', pg.evaluate("()=>window.__game.SECOFF") is False, ok)
-        pg.evaluate("()=>{const o=JSON.parse(localStorage.getItem('pp_save'));o.secoff=true;localStorage.setItem('pp_save',JSON.stringify(o));document.getElementById('ld').click();}")
+        pg.evaluate(smoke.skjs("()=>{const o=JSON.parse(localStorage.getItem('pp_save'));o.secoff=true;localStorage.setItem('pp_save',JSON.stringify(o));document.getElementById('ld').click();}"))
         # zničení velitelství nepřítele
         pg.evaluate("()=>window.__game.mpTestEnd(1)")
         m = pg.evaluate(MB)

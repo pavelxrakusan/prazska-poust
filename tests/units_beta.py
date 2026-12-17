@@ -232,7 +232,7 @@ def run():
 
         r = pg.evaluate(SAVE)
         print('save:', r)
-        raw = pg.evaluate("()=>JSON.parse(localStorage.getItem('pp_save'))")
+        raw = pg.evaluate(smoke.skjs("()=>JSON.parse(localStorage.getItem('pp_save'))"))
         et = sorted(set(s['t'] for s in raw['e']))
         qt = sorted(set(q[0] for s in raw['e'] for q in s['q']))
         ebt = sorted(set(s['t'] for s in raw.get('eb', [])))
@@ -261,7 +261,7 @@ def run():
         p4.evaluate("()=>{window.__game.step(1/30,300)}")
         print('ostrá verze načetla save, entit:', n)
         ok = check('ostrá verze načte save s novými jednotkami', n > 5, ok)
-        p4.evaluate("localStorage.removeItem('pp_save');localStorage.removeItem('pp_auto')")
+        p4.evaluate(smoke.skjs("localStorage.removeItem('pp_save');localStorage.removeItem('pp_auto')"))
         p4.close()
 
         # AI

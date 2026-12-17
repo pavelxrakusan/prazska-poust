@@ -254,7 +254,7 @@ def new_features(ctx, ok, r):
     ok = check('rokle: hlídka p1 prošla aspoň 2 různé body trasy (e.pt: %s)' % r['nPts'], len(r['nPts']) == 2 and min(r['nPts']) >= 2, ok)
     ok = check('rokle: spatření → poplach, vedlejší úkol selhal, hláška, posily jdou na velitele', r['al'] == 1 and r['s1'] == 3 and 'alarm' in r['log']
                and len(r['posily']) == 4 and all(o == 'amove' for o in r['posily']) and all(o == 'amove' for o in r['patAm']), ok)
-    r = pg.evaluate(ROKLE_LD)
+    r = pg.evaluate(smoke.skjs(ROKLE_LD))
     print('rokle po načtení:', r)
     ok = check('rokle: poplach se uloží a obnoví (al, s1)', r['mis'] and r['al'] == 1 and r['s1'] == 3 and r['al2'] == 1 and r['state'] == 'play', ok)
     pg.close()
@@ -438,7 +438,7 @@ def run():
             panel = pg.evaluate("()=>{const o=document.getElementById('obj');return [o.className,o.style.display,o.textContent]}")
             print('panel úkolů:', panel)
             ok = check('panel úkolů #obj: název mise, splněný a aktivní úkol', 'mis' in panel[0] and panel[1] == 'block' and 'Výsadek u Chuchle' in panel[2] and 'stájí' in panel[2], ok)
-            raw = pg.evaluate("()=>JSON.parse(localStorage.getItem('pp_save'))")
+            raw = pg.evaluate(smoke.skjs("()=>JSON.parse(localStorage.getItem('pp_save'))"))
             ok = check('save: pole mis (id, o, f, rec, nu) a žádný tým 3 v e/eb', raw.get('mis', {}).get('id') == 'vysadek' and len(raw['mis'].get('nu', [])) == len(r['neut'])
                        and all(s['m'] != 3 for s in raw['e'] + raw.get('eb', [])), ok)
             r2 = pg.evaluate("""()=>{const g=window.__game;g.paused=false;document.getElementById('ld').click();g.paused=true;
@@ -464,7 +464,7 @@ def run():
             p4.evaluate("()=>{window.__game.step(1/30,90)}")
             n = p4.evaluate("window.__game.ents.filter(e=>!e.dead).length")
             ok = check('ostrá verze načte save z mise (entit %d)' % n, n >= 5, ok)
-            p4.evaluate("localStorage.removeItem('pp_save');localStorage.removeItem('pp_auto')")
+            p4.evaluate(smoke.skjs("localStorage.removeItem('pp_save');localStorage.removeItem('pp_auto')"))
             p4.close()
 
             # 5: determinismus dvou kadencí (virtuální hodiny, bot uvnitř ticku): ukázková mise a mise s hlídkami (Noc v rokli)
