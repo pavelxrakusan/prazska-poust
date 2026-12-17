@@ -431,6 +431,8 @@ function roofProps(g, rings, R, i, P, rp, fc, flat, E, hs) {
   }
 }
 
+// kódy RÚIAN budov nahrazených modely dominant (35-svet-dominanty): op 'cfg' jednou po vytvoření workeru; geometrie se nestaví, rastr střech zůstává
+let SKIP = new Set();
 async function opBld(m) {
   const buf = await (await fetch(m.url)).arrayBuffer();
   const t = await G.PPBuildingsDecode.decodeTile(buf);
@@ -441,7 +443,7 @@ async function opBld(m) {
   const bb = new Float32Array(n * 6);
   const sum = new Float32Array(OVR * OVR * 4), DRB = 256;
   const g1 = m.lev >= 1 ? new Geo(false) : null, g2 = m.lev >= 2 ? new Geo(true) : null;
-  let tris = 0;
+  let tris = 0, skip = null;
   for (let i = 0; i < n; i++) {
     const rs = t.ringsOf(i), F = 150 + R.foot[i] * 0.1, E = F + R.eave[i] * 0.1, Rr = F + R.ridge[i] * 0.1;
     const rings = [];
@@ -456,6 +458,7 @@ async function opBld(m) {
     const hs = hh(R.kod[i], 77, 13), fc = bclass(R, i), sl = (R.roof[i] >= 1 && R.roof[i] <= 4) || (R.roof[i] === 5 && R.ridge[i] - R.eave[i] >= 12);
     const rc = roofCol(R, i, fc, sl, hs >>> 3), lr = lin(rc[0]), lg = lin(rc[1]), lb = lin(rc[2]), bs = DRB / OVR;
     scanFill(rings, DRB, (row, a, b) => { for (let x = a; x <= b; x++) { const o = 4 * (((row / bs) | 0) * OVR + ((x / bs) | 0)); sum[o] += lr; sum[o + 1] += lg; sum[o + 2] += lb; sum[o + 3] += 1; } });
+    if (SKIP.size && SKIP.has(R.kod[i])) { (skip || (skip = new Uint8Array(n)))[i] = 1; continue; }   // dominanta: kreslí ji model
     if (g2) bldGeom(g2, true, rings, R, i, F, E, Rr, t);
     if (g1) {
       if (R.area[i] < 12 && !g2) continue;
@@ -471,9 +474,10 @@ async function opBld(m) {
   const tel = new Array(n); for (let i = 0; i < n; i++) tel[i] = t.tel(i);
   const ringLen = t.ringLen.slice(), ringEnd = t.ringEnd.slice();
   tr.push(xy.buffer, bb.buffer, ov.buffer, ringLen.buffer, ringEnd.buffer);
+  if (skip) tr.push(skip.buffer);
   const G1 = g1 && g1.out(tr), G2 = g2 && g2.out(tr);
   if (G1) tris += G1.idx.length / 3; if (G2) tris += G2.idx.length / 3;
-  return [{ n, rec, tel, xy, bb, ov, ringLen, ringEnd, g1: G1, g2: G2, tris }, tr];
+  return [{ n, rec, tel, xy, bb, ov, ringLen, ringEnd, g1: G1, g2: G2, tris, skip }, tr];
 }
 
 // ---------- OSM: plochy, silnice, tratě, voda, mosty, budovy navíc ----------
@@ -815,7 +819,7 @@ async function opBattle(m) {
   for (let k = 0; k < hF.length; k++) if (hF[k] !== hF[k]) { miss++; hF[k] = k > 0 && hF[k - 1] === hF[k - 1] ? hF[k - 1] : 200; }
   tr.push(hF.buffer);
   // --- budovy RÚIAN: záznamy, půdorysy a geometrie (indexovaná, rozsahy vrcholů a trojúhelníků po budovách)
-  const full = m.q !== 'low', g = new Geo(true);
+  const full = m.q !== 'low', g = new Geo(true), bskip = new Set(m.skip || []);   // dominanty ve výřezu: záznam zůstává (simulace), geometrii kreslí model
   const rec = {}; for (const k of PICK) rec[k] = [];
   const tel = [], cxs = [], czs = [], rOff = [0], rLen = [], xy = [], vr = [], trr = [];
   const blds = await Promise.all(m.bld.map(t => fetchDec(t.url, b => G.PPBuildingsDecode.decodeTile(b)).catch(() => null)));
@@ -832,7 +836,7 @@ async function opBattle(m) {
       for (const q of rs) { const r = new Array(q.count * 2); for (let k = 0; k < q.count; k++) { r[2 * k] = t.verts[2 * (q.start + k)] - ox; r[2 * k + 1] = t.verts[2 * (q.start + k) + 1] - oz; } rings.push(r); }
       const F = 150 + R.foot[i] * 0.1, E = F + R.eave[i] * 0.1, Rr = F + R.ridge[i] * 0.1;
       const v0 = g.nv, t0 = g.i.n / 3;
-      bldGeom(g, full, rings, R, i, F, E, Rr, t);
+      if (!bskip.has(R.kod[i])) bldGeom(g, full, rings, R, i, F, E, Rr, t);
       const pa = g.p.a; for (let v = v0; v < g.nv; v++) { pa[3 * v] += dx; pa[3 * v + 2] += dz; }
       vr.push(v0, g.nv); trr.push(t0, g.i.n / 3);
       for (const k of PICK) rec[k].push(R[k][i]);
@@ -889,6 +893,7 @@ export { scanFill, triangulate, clipHP, roofPlanes, bldGeom, Geo };
 if (typeof WorkerGlobalScope !== 'undefined' && G instanceof WorkerGlobalScope) {
   G.onmessage = function (e) {
     const m = e.data, t0 = performance.now();
+    if (m && m.op === 'cfg') { SKIP = new Set(m.skip || []); return; }   // nastavení bez odpovědi
     run(m).then(([res, tr]) => { res.id = m.id; res.ok = true; res.ms = performance.now() - t0; G.postMessage(res, tr); })
       .catch(err => G.postMessage({ id: m.id, ok: false, why: String(err && err.message || err) }));
   };

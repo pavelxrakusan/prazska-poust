@@ -431,9 +431,10 @@ function flushBuildings(){
 }
 function pickBuilding(sx,sy){
   ray.setFromCamera({x:sx/innerWidth*2-1,y:-(sy/innerHeight)*2+1},camera);
-  var hits=ray.intersectObject(BMESH,false);
-  for(var i=0;i<hits.length;i++){var b=BINFO[TRI2B[hits[i].faceIndex]];if(b&&!b.dead){var k=fogIdx(b.x,b.z);if(k>=0&&EXPL[k])return b;}}
-  return null;
+  var hits=ray.intersectObject(BMESH,false),lm=typeof m2LmPick==='function'?m2LmPick(ray):null,k;   // beta2: model dominanty (36-mapa2) zastupuje své budovy RÚIAN
+  if(lm){k=fogIdx(lm.b.x,lm.b.z);if(k<0||!EXPL[k])lm=null;}
+  for(var i=0;i<hits.length;i++){if(lm&&hits[i].distance>lm.dist)break;var b=BINFO[TRI2B[hits[i].faceIndex]];if(b&&!b.dead){k=fogIdx(b.x,b.z);if(k>=0&&EXPL[k])return b;}}
+  return lm?lm.b:null;
 }
 function areaDamage(x,z,R,amt){bldNear(x,z,R,function(b){var d=Math.max(0,Math.hypot(b.x-x,b.z-z)-b.r*.6);if(d<R)osmDamage(b,amt*(1-d/R*.6));});}
 // lámání stromů vozidly

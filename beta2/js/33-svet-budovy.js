@@ -63,7 +63,7 @@ var W2B=(function(){
       MAN=m;var tiles={};m.tiles.forEach(function(t){tiles[t[0]+'_'+t[1]]={n:t[2],bytes:t[3],sha:t[4]};});
       mats();
       LAYER=W2.addLayer({id:'budovy',tiles:tiles,share:.55,ymax:120,margin:60,pre:600,w:1,attr:'Budovy: RÚIAN © ČÚZK, CC BY 4.0; výšky budov data base © IPR Praha, CC BY 4.0 (odvozeno)',
-        lev:lev,levB:levB,
+        lev:lev,levB:levB,ready:function(){return typeof W2LM==='undefined'||W2LM.settled();},   // dlaždice až po manifestu dominant (worker musí znát nahrazené budovy)
         msg:function(t,l){return {op:'bld',lev:l,url:new URL(BASE+'L1/'+t.tx+'_'+t.tz+'.bin?h='+String(t.meta.sha).slice(0,12),location.href).href,q:Q};},
         result:result,show:show,drop:drop});
       api.layer=LAYER;return LAYER;
@@ -74,7 +74,7 @@ var W2B=(function(){
     W2.lu.put('ub',t.tx,t.tz,m.ov);
     if(l<1||(!m.g1&&!m.g2)){if(!t.o)return 0;return t.mem;}
     var o=t.o;if(o)disposeMeshes(o);
-    o=t.o={n:m.n,rec:m.rec,tel:m.tel,xy:m.xy,bb:m.bb,ringLen:m.ringLen,ringEnd:m.ringEnd,ms:null,mf:null};
+    o=t.o={n:m.n,rec:m.rec,tel:m.tel,xy:m.xy,bb:m.bb,ringLen:m.ringLen,ringEnd:m.ringEnd,skip:m.skip||null,ms:null,mf:null};   // skip: budovy nahrazené dominantou (nekreslí se, nevybírají)
     var mem=m.xy.byteLength+m.bb.byteLength+m.n*80;
     if(m.g1){o.ms=mkMesh(t,mkGeo(m.g1),MATS);mem+=o.ms.geometry.userData.bytes;}
     if(m.g2){o.mf=mkMesh(t,mkGeo(m.g2),MATF);mem+=o.mf.geometry.userData.bytes;}
@@ -109,7 +109,7 @@ var W2B=(function(){
     var O=_ray.ray.origin,D=_ray.ray.direction,best=null,bt=1e18;
     for(var k in LAYER.T){var t=LAYER.T[k],o=t.o;if(!o||t.sl<1)continue;
       var ox=O.x-t.x0,oy=O.y,oz=O.z-t.z0,bb=o.bb,ix=1/D.x,iy=1/D.y,iz=1/D.z;
-      for(var i=0;i<o.n;i++){var b=6*i;
+      for(var i=0;i<o.n;i++){var b=6*i;if(o.skip&&o.skip[i])continue;
         var t1=(bb[b]-ox)*ix,t2=(bb[b+2]-ox)*ix,tn=Math.min(t1,t2),tf=Math.max(t1,t2);
         t1=(bb[b+4]-oy)*iy;t2=(bb[b+5]-oy)*iy;tn=Math.max(tn,Math.min(t1,t2));tf=Math.min(tf,Math.max(t1,t2));
         t1=(bb[b+1]-oz)*iz;t2=(bb[b+3]-oz)*iz;tn=Math.max(tn,Math.min(t1,t2));tf=Math.min(tf,Math.max(t1,t2));
@@ -155,7 +155,10 @@ var W2B=(function(){
     if(!hit){$('w2info').className='hide';return null;}
     var r=record(hit.t,hit.i);SEL={t:hit.t,i:hit.i,line:outline(hit.t,hit.i),rec:r};panel(r);return r;
   }
-  api.pickAt=function(sx,sy){return select(pick(sx,sy));};
+  api.pickAt=function(sx,sy){   // bližší zásah vyhrává: budova RÚIAN, nebo model dominanty (35-svet-dominanty, vlastní panel)
+    var h=pick(sx,sy),l=typeof W2LM!=='undefined'?W2LM.pick(sx,sy):null;
+    if(l&&(!h||l.dist<h.dist)){select(null);return W2LM.select(l);}
+    if(typeof W2LM!=='undefined')W2LM.select(null);return select(h);};
   api.selected=function(){return SEL?SEL.rec:null;};
   api.matSimple=function(){mats();return MATS;};api.setup=setup;api.lev=lev;api.QD=QD;api.select=select;
   // klik bez tažení = výběr (tažení posouvá kameru v 32-svet)

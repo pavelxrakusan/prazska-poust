@@ -371,7 +371,8 @@ var W2=(function(){
   // na snímek společný s terénem), paměť nad rozpočet uvolní nejdéle neviděné dlaždice (LRU). Rastr přehledu zůstává (je malý).
   var LQ={low:{vwk:1,vpar:2,mem:160<<20,detail:12,sh:0},mid:{vwk:2,vpar:3,mem:420<<20,detail:24,sh:1024},high:{vwk:2,vpar:4,mem:900<<20,detail:48,sh:2048}}[Q]||{vwk:2,vpar:3,mem:420<<20,detail:24,sh:1024};
   var LAYS=[],VW=[],vwI=0,VJ={},VQ=[],VRES=[],vin=0,vid=0,VST={jobs:0,wms:0,wmax:0,ams:0,amax:0,fail:0};
-  function vworker(){if(!VW.length)for(var i=0;i<LQ.vwk;i++){var w=new Worker('js/workers/vector-worker.js',{type:'module'});w.onmessage=vMsg;w.onerror=function(e){console.warn('W2 vrstvy: worker',e.message);};VW.push(w);}return VW[(vwI++)%VW.length];}
+  var VCFG=null;   // nastavení workerů vrstev (op 'cfg', bez odpovědi): např. kódy RÚIAN budov nahrazených dominantami (35-svet-dominanty); nový worker ho dostane jako první zprávu
+  function vworker(){if(!VW.length)for(var i=0;i<LQ.vwk;i++){var w=new Worker('js/workers/vector-worker.js',{type:'module'});w.onmessage=vMsg;w.onerror=function(e){console.warn('W2 vrstvy: worker',e.message);};if(VCFG)w.postMessage(VCFG);VW.push(w);}return VW[(vwI++)%VW.length];}
   function vMsg(e){var m=e.data,j=VJ[m.id];delete VJ[m.id];vin--;if(j)VRES.push([j,m]);}
   function addLayer(L){
     L.T={};L.mem=0;L.calls=0;L.tris=0;L.on=L.on!==false;
@@ -429,7 +430,8 @@ var W2=(function(){
     }
   }
   var ATTR0='Výškopis: DMR 5G © ČÚZK, CC BY 4.0 (převzorkováno)';
-  function attrib(){var a=[ATTR0];LAYS.forEach(function(L){if(L.on&&L.attr&&a.indexOf(L.attr)<0)a.push(L.attr);});var el=$('w2src');if(el)el.textContent=a.join(' · ');}
+  var XATTR={};   // atribuce mimo vrstvy (dominanty): klíč → text, jen když je obsah vidět
+  function attrib(){var a=[ATTR0];LAYS.forEach(function(L){if(L.on&&L.attr&&a.indexOf(L.attr)<0)a.push(L.attr);});for(var k in XATTR)if(XATTR[k]&&a.indexOf(XATTR[k])<0)a.push(XATTR[k]);var el=$('w2src');if(el)el.textContent=a.join(' · ');}
   // ---------- stíny budov a stromů (vlastní stínová mapa, jen mid/high a blízké pohledy) ----------
   var SHL=[],SHD={rt:null,cam:null,S:0,n:0};
   var _sT=new THREE.Vector3(),_sX=new THREE.Vector3(),_sY=new THREE.Vector3();
@@ -596,6 +598,7 @@ var W2=(function(){
     U.uHemiS.value.set(hemi.color.r,hemi.color.g,hemi.color.b).multiplyScalar(hemi.intensity);U.uHemiG.value.set(hemi.groundColor.r,hemi.groundColor.g,hemi.groundColor.b).multiplyScalar(hemi.intensity);
     U.uSkyC.value.set(SKYH.r,SKYH.g,SKYH.b);U.uTime.value=performance.now()/1000;
     select();layersFrame();dispatch();vDispatch();var a0=performance.now();activate();vActivate(a0,3);if(FR%30===0){evictLRU();vEvict();}
+    api.hooks.bframe.forEach(function(f){f();});
     var st=api.stats;st.calls=calls;st.tris=Math.round(tris);st.tau=Math.round(tau*100)/100;
   };
   api.batStats=function(){var o={on:BAT.on,terCalls:calls,terTris:Math.round(tris),layers:{}},n=calls;LAYS.forEach(function(L){o.layers[L.id]={calls:L.calls,tris:L.tris};n+=L.calls;});o.calls=n;return o;};
@@ -603,7 +606,9 @@ var W2=(function(){
   api.hCam=hCam;api.clampCam=clampCam;api.debugBg=debugBg;api.nodeCount=function(){return Object.keys(N).length;};
   api.toWorld=function(E,Nn){return {x:E-api.E0,z:-(Nn-api.N0)};};api.toSJTSK=function(x,z){return {E:x+api.E0,N:api.N0-z};};
   api.idle=function(){return PQ.length===0&&inflight===0&&RES.length===0&&VQ.length===0&&vin===0&&VRES.length===0;};
-  api.hooks={enter:[],exit:[],frame:[],battle:[]};api.addLayer=addLayer;api.layers=LAYS;api.shCast=function(m){SHL.push(m);};api.attrib=attrib;
+  api.hooks={enter:[],exit:[],frame:[],battle:[],bframe:[]};api.addLayer=addLayer;api.layers=LAYS;api.shCast=function(m){SHL.push(m);};api.attrib=attrib;
+  api.attrX=function(k,t){t=t||null;if(XATTR[k]===t)return;XATTR[k]=t;attrib();};
+  api.vcfg=function(m){VCFG=Object.assign({op:'cfg'},m);VW.forEach(function(w){w.postMessage(VCFG);});};
   api.lu={put:luPut,det:luDet,free:luDetFree,bld:luBld};api.lq=LQ;api.vstats=VST;
   api.scene=function(){return SCN;};api.uniforms=function(){return SHU;};api.frustum=_fr;api.frame=function(){return FR;};
   api.tileNode=function(tx,tz){return N[key(3,tx,tz)]||null;};
@@ -613,6 +618,7 @@ var W2=(function(){
   api.layerStats=function(){var o={};LAYS.forEach(function(L){var s={tiles:0,built:0,rd:0,shown:0,inView:0,want:0,mem:Math.round(L.mem/1048576),calls:L.calls,tris:L.tris};
     for(var k in L.T){var t=L.T[k];s.tiles++;if(t.o)s.built++;if(t.rd)s.rd++;if(t.sl>=0)s.shown++;if(t.vis)s.inView++;if(t.want>=1)s.want++;}o[L.id]=s;});return o;};
   api.drawn=function(){return DRAWN.length;};
+  api.camPos=camPos;api.batWin=function(){return BAT.on?BAT.cw:null;};   // poloha kamery ve světě; okno bitvy ve světě [x0,z0,x1,z1] (jen když je okolí bitvy připojené)
   return api;
 })();
 window.__w2=W2;

@@ -71,12 +71,14 @@ function m2Load(win){
         urls:[ipr[k]?m2Url('trees/ipr/L1/'+k+'.pvt',ipr[k]):null,osq[k]?m2Url('trees/osm/L1/'+k+'.pvt',osq[k]):null],osm:ar[k]?m2Url('osm/L1/'+k+'.pvt',ar[k]):null};});
       trees.sort(function(p,q){return p.tz-q.tz||p.tx-q.tx;});}
     MAP2.stats.tiles={ter:ter.length,bld:bld.length,osm:osm.length,trees:trees.length};
-    return new Promise(function(ok,no){
+    // dominanty (35-svet-dominanty) ve výřezu: modely se načtou předem, jejich budovy RÚIAN worker nepostaví (záznamy pro simulaci zůstanou)
+    return W2LM.forWindow(X0,Z0,X1,Z1).then(function(lm){MAP2.lm=lm;MAP2.lmSet=new Set(lm.skip);MAP2.stats.landmarks=lm.list.map(function(L){return L.id;});
+     return new Promise(function(ok,no){
       var wk=new Worker('js/workers/vector-worker.js',{type:'module'});
       wk.onmessage=function(e){wk.terminate();if(e.data&&e.data.ok)ok({w:w,r:e.data});else no(new Error('worker: '+(e.data&&e.data.why)));};
       wk.onerror=function(e){wk.terminate();no(new Error('worker: '+(e.message||'chyba')));};
-      wk.postMessage({id:1,op:'battle',cx:cx,cz:cz,half:hw,q:Q,ter:ter,bld:bld,osm:osm,trees:trees});
-    });
+      wk.postMessage({id:1,op:'battle',cx:cx,cz:cz,half:hw,q:Q,ter:ter,bld:bld,osm:osm,trees:trees,skip:lm.skip});
+     });});
   }).then(function(o){var d=m2Assemble(o.w,o.r);MAP2.stats.ms=Math.round(performance.now()-t0);MAP2.stats.workerMs=Math.round(o.r.ms||0);return d;});
 }
 // RÚIAN využití → typ budovy hry (BTNAMES: 0 rodinný dům, 1 bytový dům, 2 hala, 3 garáž/kůlna, 4 veřejná budova, 5 kostel, 6 zámek)
@@ -160,6 +162,7 @@ function m2RoofProps(B){
   function pOk(p,x,z,r){return pip(x,z,p)&&pip(x+r,z,p)&&pip(x-r,z,p)&&pip(x,z+r,p)&&pip(x,z-r,p);}
   for(i=0;i<B.n;i++){
     var ty=B.typ[i];if(ty!==0&&ty!==1&&ty!==2&&ty!==4)continue;
+    if(MAP2.lmSet&&MAP2.lmSet.has(R.kod[i]))continue;   // budova nahrazená modelem dominanty (nekreslí se)
     var fl=R.roof[i]===0,F=150+R.foot[i]*.1,top=F+R.eave[i]*.1,area=R.area[i];
     if(ty!==0&&!fl)continue;if(ty===0&&(fl||R.ridge[i]<=R.eave[i]+5))continue;
     var vo=0;for(k=0;k<B.rOff[i];k++)vo+=B.rLen[k];n=B.rLen[B.rOff[i]];
@@ -227,7 +230,37 @@ function buildBuildings2(){
   }
   var m=new THREE.Mesh(g,bldMaterial(DET));
   m.castShadow=true;m.receiveShadow=true;scene.add(m);BMESH=m;initBuildingData();
+  m2LmBuild();
   return B.idx.length/3;
+}
+// ---------- dominanty ve výřezu (35-svet-dominanty): jedna sloučená síť lod0, materiál bitvy (stíny, mlha války), jen vizuál ----------
+// Budovy RÚIAN, které model nahrazuje, zůstávají v BINFO (navigace, HP, výběr, stateHash beze změny), jen nemají geometrii (b.lm = index dominanty).
+// Výběr: paprsek proti modelu → budova dominanty pod zásahem (m2LmPick, volá pickBuilding ve 40).
+function m2LmBuild(){
+  var lm=MAP2.lm,el=$('lmsrc');MAP2.lmB={};MAP2.lmMesh=null;
+  if(el)el.hidden=!(lm&&lm.list.length);
+  if(!lm||!lm.list.length)return;
+  var byK={},R=MAP2.B.rec;lm.list.forEach(function(L){L.rep.forEach(function(k){byK[k]=L.i;});});
+  BINFO.forEach(function(b,i){if(b.ru===undefined)return;var li=byK[R.kod[b.ru]];if(li===undefined)return;b.lm=li;(MAP2.lmB[li]||(MAP2.lmB[li]=[])).push(i);});
+  var nv=0,ni=0;lm.list.forEach(function(L){nv+=L.g.lod0.nv;ni+=L.g.lod0.idx.length;});
+  var P=new Float32Array(nv*3),Nn=new Float32Array(nv*3),C=new Float32Array(nv*3),A=new Float32Array(nv),I=new Uint32Array(ni),v0=0,i0=0;
+  lm.list.forEach(function(L){var g=L.g.lod0,dx=L.o[0]-WOX,dy=L.o[1],dz=L.o[2]-WOZ,k;
+    for(k=0;k<g.nv;k++){P[3*(v0+k)]=g.pos[3*k]+dx;P[3*(v0+k)+1]=g.pos[3*k+1]+dy;P[3*(v0+k)+2]=g.pos[3*k+2]+dz;A[v0+k]=L.i;}
+    Nn.set(g.nrm,3*v0);C.set(g.col,3*v0);for(k=0;k<g.idx.length;k++)I[i0+k]=g.idx[k]+v0;v0+=g.nv;i0+=g.idx.length;});
+  var gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.BufferAttribute(P,3));gg.setAttribute('normal',new THREE.BufferAttribute(Nn,3));
+  gg.setAttribute('color',new THREE.BufferAttribute(C,3));gg.setAttribute('aId',new THREE.BufferAttribute(A,1));gg.setIndex(new THREE.BufferAttribute(I,1));
+  gg.computeBoundingSphere();gg.computeBoundingBox();
+  var m=new THREE.Mesh(gg,fogPatch(new THREE.MeshLambertMaterial({vertexColors:true})));m.name='dominanty';
+  m.castShadow=true;m.receiveShadow=true;m.matrixAutoUpdate=false;m.updateMatrix();scene.add(m);MAP2.lmMesh=m;
+  MAP2.stats.lmTris=ni/3;
+}
+function m2LmPick(r){
+  var m=MAP2.lmMesh;if(!m)return null;
+  var hs=r.intersectObject(m,false);if(!hs.length)return null;
+  var h=hs[0],li=m.geometry.attributes.aId.getX(h.face.a),ids=MAP2.lmB[li];if(!ids)return null;
+  var x=h.point.x,z=h.point.z,best=null,bd=1e18;
+  for(var k=0;k<ids.length;k++){var b=BINFO[ids[k]];if(b.dead)continue;if(pip(x,z,b.p))return {b:b,dist:h.distance};var d=Math.hypot(b.x-x,b.z-z);if(d<bd){bd=d;best=b;}}
+  return best?{b:best,dist:h.distance}:null;
 }
 function m2Cl(name,v){var c=MAP2.man&&MAP2.man.bld.codelists[name];return c&&c[String(v)]||null;}
 function m2BName(i){var R=MAP2.B.rec,t=MAP2.B.typ[i];return t===5?'Kostel':t===6?'Zámek':(m2Cl('vyuziti',R.vyuziti[i])||BTNAMES[t]).replace(/^./,function(c){return c.toUpperCase();});}
@@ -242,12 +275,13 @@ function m2SelInfo(){
   var box=$('w2info');if(!box)return;
   if(i<0){document.body.classList.remove('w2bsel');box.className='hide';return;}
   var r=m2Rec(i),num=function(v,dd){return (Math.round(v*Math.pow(10,dd||0))/Math.pow(10,dd||0)).toLocaleString('cs-CZ');},tp=r.typ_so===1?'č. p.':r.typ_so===2?'č. ev.':'číslo';
-  var rows=[['Číslo domovní',r.tel?tp+' '+r.tel:'bez čísla'],['Nadzemní podlaží',r.podlazi||'neuvedeno'],['Panelový dům',r.panel?'ano':'ne'],['Konstrukce',m2Cl('konstrukce',r.konstrukce)||'neuvedeno'],
+  var lmL=e&&e.lm!==undefined&&MAP2.lm?MAP2.lm.list.find(function(L){return L.i===e.lm;}):null;
+  var rows=(lmL?[['Dominanta',lmL.name]]:[]).concat([['Číslo domovní',r.tel?tp+' '+r.tel:'bez čísla'],['Nadzemní podlaží',r.podlazi||'neuvedeno'],['Panelový dům',r.panel?'ano':'ne'],['Konstrukce',m2Cl('konstrukce',r.konstrukce)||'neuvedeno'],
     ['Rok dokončení',r.rok||'neuvedeno'],['Počet bytů',r.byty===null?'neuvedeno':r.byty],['Zastavěná plocha',r.zastavena?num(r.zastavena)+' m²':'neuvedeno (půdorys '+num(r.area)+' m²)'],
-    ['Výška okapu',num(r.eave,1)+' m nad patou'],['Střecha',(m2Cl('roof',r.roof)||'?')+(r.slope?', sklon '+r.slope+'°':'')],['Kód RÚIAN',r.kod]];
+    ['Výška okapu',num(r.eave,1)+' m nad patou'],['Střecha',(m2Cl('roof',r.roof)||'?')+(r.slope?', sklon '+r.slope+'°':'')],['Kód RÚIAN',r.kod]]);
   var h='<b>'+esc(r.vyuzitiText||'Budova (využití neuvedeno)')+'</b><table>';
   rows.forEach(function(q){h+='<tr><td>'+esc(q[0])+'</td><td>'+esc(String(q[1]))+'</td></tr>';});
-  h+='</table><div class="src">RÚIAN © ČÚZK, CC BY 4.0; výšky data base © IPR Praha, CC BY 4.0, odvozeno; DMR 5G © ČÚZK</div>';
+  h+='</table><div class="src">RÚIAN © ČÚZK, CC BY 4.0; výšky data base © IPR Praha, CC BY 4.0, odvozeno; DMR 5G © ČÚZK'+(lmL?'; model: '+esc(lmL.attribution):'')+'</div>';
   $('w2infob').innerHTML=h;box.className='';document.body.classList.add('w2bsel');
 }
 // ---------- sektory mimo domácí výřez: doplnit z popisků dat (deterministicky) ----------

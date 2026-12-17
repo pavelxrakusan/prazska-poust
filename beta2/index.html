@@ -581,7 +581,7 @@ body.touch #grpbar{left:calc(6px + env(safe-area-inset-left));top:calc(var(--tbb
    <button class="mn" data-tab="set">Nastavení<small>zvuk, grafika, ovládání</small></button>
   </nav>
   <div id="mstat"></div><div id="lbar" class="ind"><i></i></div>
-  <div class="src"><a class="fc4" href="https://www.airepublic.cz/" target="_blank" rel="noopener">© 2026 Pavel X. Rakušan</a><br>Mapa © přispěvatelé OpenStreetMap (ODbL)<br>Výškopis DMR 5G a ortofoto © ČÚZK (CC BY 4.0)<br>Výšky budov © IPR Praha (CC BY 4.0)<br>3D modely: Quaternius, kazuma (CC0); <a href="https://poly.pizza/m/DNbUoMtG3H" target="_blank" rel="noopener">Drone</a> © NateGazzard (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>) · <a href="https://github.com/pavelxrakusan/prazska-poust/blob/main/assets/LICENSES.md" target="_blank" rel="noopener">licence</a></div>
+  <div class="src"><a class="fc4" href="https://www.airepublic.cz/" target="_blank" rel="noopener">© 2026 Pavel X. Rakušan</a><br>Mapa © přispěvatelé OpenStreetMap (ODbL)<br>Výškopis DMR 5G a ortofoto © ČÚZK (CC BY 4.0)<br>Výšky budov © IPR Praha (CC BY 4.0)<span id="lmsrc" hidden><br>Dominanty: data base © IPR Praha, CC BY 4.0; © přispěvatelé OpenStreetMap, ODbL</span><br>3D modely: Quaternius, kazuma (CC0); <a href="https://poly.pizza/m/DNbUoMtG3H" target="_blank" rel="noopener">Drone</a> © NateGazzard (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>) · <a href="https://github.com/pavelxrakusan/prazska-poust/blob/main/assets/LICENSES.md" target="_blank" rel="noopener">licence</a></div>
  </aside>
  <section id="mpane">
   <header id="mhd"><h2 id="mt">Pražská poušť</h2><p id="ms"></p></header>
@@ -622,7 +622,7 @@ setTimeout(window.__ppLoadFail,30000);
 <script>
 // Předčasný start stahování (souběžně s Three.js): kód hry, mapa a výšky budov. Dřív se mapa začala stahovat až po načtení Three.js a všech js,
 // takže se řetěz sčítal. Zavaděč níže a js/99-start.js si hotové sliby vezmou z window.__ppSrcP a window.__ppPre.
-const PPJS=window.PPJS=['00-zaklad','10-render','20-zvuk','30-teren','32-svet','33-svet-budovy','34-svet-vrstvy','36-mapa2','40-budovy-prostredi','50-jednotky-modely','60-simulace','65-update-ovladani','70-ui-mlha-sektory','75-pocasi-ai','80-mise','85-menu-mp','90-vizual-hud','94-velitel','96-kampan-ucet','99-start'];
+const PPJS=window.PPJS=['00-zaklad','10-render','20-zvuk','30-teren','32-svet','33-svet-budovy','34-svet-vrstvy','35-svet-dominanty','36-mapa2','40-budovy-prostredi','50-jednotky-modely','60-simulace','65-update-ovladani','70-ui-mlha-sektory','75-pocasi-ai','80-mise','85-menu-mp','90-vizual-hud','94-velitel','96-kampan-ucet','99-start'];
 if(!window.__noGL2){
   window.__ppSrcP=PPJS.map(function(n){var p=fetch('js/'+n+'.js',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('js/'+n+'.js: '+r.status);return r.text();});p.catch(function(){});return p;});
   // stará mapa (map.json + heights.json) jen v režimu #legacy; bitva beta2 staví výřez z beta2/data (js/36-mapa2.js)
