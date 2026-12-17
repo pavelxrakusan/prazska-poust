@@ -18,3 +18,6 @@ docs/
 tests/test_guard.py
 _trailer_*.html
 _stress_base*.html
+
+# Generovaná data terénu beta2 (pipeline/build/terrain.py), jen lokálně
+beta2/data/
