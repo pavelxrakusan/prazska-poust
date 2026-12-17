@@ -18,6 +18,28 @@
 // Vykreslení: uzel se rozdělí, když chyba dat (edata) nebo velikost vzorku v pixelech na obrazovce přesáhne práh; připravení potomci
 // kreslí svůj kvadrant, rodič zbytek (maska kvadrantů v shaderu). Krok mřížky (1, 2, 4… vzorky) podle promítnuté chyby, plynulé morfování
 // výšek ke kroku 2s, sukně proti trhlinám. Výšky se čtou v shaderu (texelFetch), geometrie je sdílená, za běhu se žádná nestaví.
+// Sdílené kusy shaderů Mapy Prahy (terén 32, budovy 33, silnice/voda/stromy 34):
+// W2LU_GLSL: rastr ploch po dlaždicích L1 – přehled 20 m/px přes celou obálku (uLuO plochy+silnice, uLuU střechy budov), detail 2,5 m/px
+//   v poli textur (uLuD, vrstva z indexu uLuI: R = vrstva+1, G = 255 když dlaždice kreslí budovy geometrií, pak se rastr střech nekreslí).
+//   Hodnoty jsou lineární a premultiplikované (a = síla tónu), takže lineární filtrování nedělá tmavé lemy.
+// W2SH_GLSL: vlastní stínová mapa (ortho kamera ve směru slunce, hloubka v DepthTexture), bilineární PCF ze 4 vzorků, okraj výřezu plynule bez stínu.
+var W2LU_GLSL=['uniform sampler2D uLuO;uniform sampler2D uLuU;uniform sampler2D uLuI;uniform highp sampler2DArray uLuD;uniform vec4 uLuB;uniform vec4 uLuK;',
+  'vec4 w2Lu(vec2 xz,float mpp,out vec4 ub){',
+  ' vec2 ou=(xz-uLuB.xy)/uLuB.zw;float inb=uLuK.x*step(0.0,ou.x)*step(0.0,ou.y)*step(ou.x,1.0)*step(ou.y,1.0);',
+  ' vec4 t=texture2D(uLuO,ou);vec4 u=texture2D(uLuU,ou);',
+  ' vec2 tc=(xz-uLuB.xy)/1280.0;ivec2 ti=clamp(ivec2(floor(tc)),ivec2(0),ivec2(uLuK.zw)-1);vec2 ind=texelFetch(uLuI,ti,0).rg*255.0;',
+  ' ub=u*min(1.9,0.95/max(u.a,0.01))*(1.0-step(127.0,ind.g))*inb;',   // pokrytí střechami zesílené (bloky domů z výšky čitelné)
+  ' if(ind.r>0.5&&mpp<3.2&&inb>0.5){vec4 d=texture(uLuD,vec3(fract(tc),ind.r-1.0));t=mix(t,d,1.0-smoothstep(1.6,3.2,mpp));}',
+  ' return t*inb;}'].join('\n');
+var W2SH_GLSL=['uniform sampler2D uShT;uniform mat4 uShM;uniform vec4 uShP;',
+  'float w2Sh(vec3 wp,vec3 n,float nl){',
+  ' if(uShP.x<0.5||nl<=0.0)return 1.0;',
+  ' vec4 c=uShM*vec4(wp+n*uShP.y*1.3,1.0);vec3 s=c.xyz/c.w*0.5+0.5;',
+  ' if(s.x<0.0||s.y<0.0||s.x>1.0||s.y>1.0||s.z>1.0)return 1.0;',
+  ' float e=uShP.z;vec2 tc=s.xy/e-0.5;vec2 f=fract(tc);vec2 b=(floor(tc)+0.5)*e;float z=s.z-uShP.w;',
+  ' float a=step(z,texture2D(uShT,b).r),bb=step(z,texture2D(uShT,b+vec2(e,0.0)).r),cc=step(z,texture2D(uShT,b+vec2(0.0,e)).r),dd=step(z,texture2D(uShT,b+vec2(e)).r);',
+  ' float sh=mix(mix(a,bb,f.x),mix(cc,dd,f.x),f.y);vec2 q=abs(s.xy-0.5)*2.0;',
+  ' return 0.2+0.8*mix(sh,1.0,smoothstep(0.8,1.0,max(q.x,q.y)));}'].join('\n');   // stín nikdy úplně bez slunce (rozptyl), shora zůstanou ulice čitelné
 var W2MAPA=/(?:^|[#&])mapa(?:&|$)/.test(location.hash);   // režim Mapa Prahy z adresy (init v 99-start hash maže, proto se čte hned)
 var W2=(function(){
   var ND=65535,BASE='data/terrain/';
@@ -165,7 +187,8 @@ var W2=(function(){
     ' vec4 mv=modelViewMatrix*vec4(aGrid.x*uInfo.x,y,aGrid.y*uInfo.x,1.0);',   // poloha relativně k dlaždici, modelView v dvojité přesnosti z CPU: bez chvění
     ' vDepth=-mv.z;gl_Position=projectionMatrix*mv;}'].join('\n');
   var FS=['uniform sampler2D uNt;uniform float uMask;uniform vec3 uSunD;uniform vec3 uSunC;uniform vec3 uHemiS;uniform vec3 uHemiG;uniform vec3 uFogC;uniform vec2 uFog;uniform vec3 uRiv;uniform float uRivL[64];uniform vec3 uSkyC;',
-    'uniform sampler2D detTex;uniform highp sampler2DArray tDiff;uniform vec3 tMean[6];uniform float uTexOn;',
+    'uniform sampler2D detTex;uniform highp sampler2DArray tDiff;uniform vec3 tMean[6];uniform float uTexOn;uniform float uRivK;',
+    W2LU_GLSL,W2SH_GLSL,
     'varying vec3 vW;varying vec2 vUv;varying vec2 vL;varying float vOk;varying float vDepth;',
     'const vec3 LW=vec3(0.2126,0.7152,0.0722);',
     '#ifdef W2_TEX',
@@ -199,9 +222,10 @@ var W2=(function(){
     '  if(tw.z>0.02)acc+=tw.z*lay(P.xy,dPx.xy,dPy.xy,rk);',
     '  col*=mix(1.0,acc,fd);}',
     '#endif',
-    ' float wv=0.0;if(uRiv.z>0.5){float fi=clamp((vW.z-uRiv.x)/uRiv.y,0.0,62.999);int ri=int(fi);float lv=max(uRivL[ri],uRivL[ri+1]);wv=(1.0-smoothstep(lv+0.3,lv+1.4,h))*(1.0-smoothstep(0.03,0.12,sl));}',   // Vltava zatím jen podle výšky: hladina z profilu (W2 ji měří z L0), pod ní voda
+    ' {vec4 ub;vec4 lt=w2Lu(vW.xz,mpp,ub);float lv=clamp(dot(col,LW)/dot(sand,LW),0.55,1.6);col=col*(1.0-lt.a)+lt.rgb*lv;col=col*(1.0-ub.a)+ub.rgb*lv;}',   // plochy z OSM (les, park, pole…) a v dálce střechy budov (rastr přehledu)
+    ' float wv=0.0;if(uRiv.z*uRivK>0.5){float fi=clamp((vW.z-uRiv.x)/uRiv.y,0.0,62.999);int ri=int(fi);float lv=max(uRivL[ri],uRivL[ri+1]);wv=(1.0-smoothstep(lv+0.3,lv+1.4,h))*(1.0-smoothstep(0.03,0.12,sl));}',   // Vltava zatím jen podle výšky: hladina z profilu (W2 ji měří z L0), pod ní voda
     ' vec3 vd=normalize(cameraPosition-vW);float fr=0.04+0.96*pow(1.0-max(vd.y,0.0),5.0);',
-    ' float nl=max(dot(n,uSunD),0.0);vec3 irr=uSunC*nl+mix(uHemiG,uHemiS,0.5*n.y+0.5);',
+    ' float nl=max(dot(n,uSunD),0.0);vec3 irr=uSunC*nl*w2Sh(vW,n0,nl)+mix(uHemiG,uHemiS,0.5*n.y+0.5);',
     ' vec3 c=col*irr*0.3183099;if(wv>0.0)c=mix(c,mix(vec3(0.020,0.038,0.045)*(uHemiS.g+uSunC.g*0.25),uSkyC,fr*0.85),wv*0.92);',
     ' c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));',
     ' gl_FragColor=vec4(c,1.0);',
@@ -212,7 +236,10 @@ var W2=(function(){
     if(!DET)DET=makeDetailTex();
     SHU={uSunD:{value:new THREE.Vector3()},uSunC:{value:new THREE.Vector3()},uHemiS:{value:new THREE.Vector3()},uHemiG:{value:new THREE.Vector3()},
       uFogC:{value:new THREE.Vector3()},uFog:{value:new THREE.Vector2(1e5,2e5)},uRiv:{value:new THREE.Vector3(-25600,640,0)},uRivL:{value:new Float32Array(64)},uSkyC:{value:new THREE.Vector3()},
-      detTex:{value:DET},tDiff:TERU.tDiff,tMean:TERU.tMean,uTexOn:TERU.uTexOn};
+      detTex:{value:DET},tDiff:TERU.tDiff,tMean:TERU.tMean,uTexOn:TERU.uTexOn,uRivK:{value:1},uTime:{value:0},
+      uLuO:{value:null},uLuU:{value:null},uLuI:{value:null},uLuD:{value:null},uLuB:{value:new THREE.Vector4(0,0,1,1)},uLuK:{value:new THREE.Vector4(0,0,0,0)},
+      uShT:{value:null},uShM:{value:new THREE.Matrix4()},uShP:{value:new THREE.Vector4(0,0,1,0)}};
+    luBlank();
     SCN=new THREE.Scene();SCN.background=scene.background;GRP=new THREE.Group();SCN.add(GRP);
     SKY2=new THREE.Mesh(skyDome.geometry,skyDome.material);SKY2.frustumCulled=false;SKY2.renderOrder=-10;SCN.add(SKY2);
     // okolí za obálkou dat: písečná rovina pod terénem (díry NODATA a okraj dat)
@@ -281,6 +308,143 @@ var W2=(function(){
     });
   }
   function unpin(){for(var k in N){var nd=N[k];if(nd.li>2)nd.pin=false;}}
+  // ---------- rastr ploch (přehled a detail) ----------
+  var LU={b:null,ov:null,ub:null,ind:null,arr:null,NL:0,free:[],own:[],pend:[],indDirty:false};
+  function luBlank(){
+    function t1(fmt,n){var t=new THREE.DataTexture(new Uint8Array(n),1,1,fmt,THREE.UnsignedByteType);t.needsUpdate=true;return t;}
+    SHU.uLuO.value=SHU.uLuU.value=t1(THREE.RGBAFormat,4);SHU.uLuI.value=t1(THREE.RGFormat,2);SHU.uShT.value=t1(THREE.RGBAFormat,4);
+    var a=new THREE.DataArrayTexture(new Uint8Array(4),1,1,1);a.needsUpdate=true;SHU.uLuD.value=a;
+  }
+  function luInit(){
+    if(LU.b)return;
+    var x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(var k in N){var nd=N[k];if(nd.li!==3)continue;x0=Math.min(x0,nd.tx);z0=Math.min(z0,nd.tz);x1=Math.max(x1,nd.tx);z1=Math.max(z1,nd.tz);}
+    var nx=x1-x0+1,nz=z1-z0+1,W=nx*64,Hh=nz*64;LU.b={tx0:x0,tz0:z0,nx:nx,nz:nz};
+    function big(){var t=new THREE.DataTexture(new Uint8Array(W*Hh*4),W,Hh,THREE.RGBAFormat,THREE.UnsignedByteType);t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.mipmapsAutoUpdate=false;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.anisotropy=Q==='low'?1:4;t.needsUpdate=true;return t;}
+    LU.ov=big();LU.ub=big();
+    LU.ind=new THREE.DataTexture(new Uint8Array(nx*nz*2),nx,nz,THREE.RGFormat,THREE.UnsignedByteType);LU.ind.minFilter=LU.ind.magFilter=THREE.NearestFilter;LU.ind.generateMipmaps=false;LU.ind.unpackAlignment=1;LU.ind.needsUpdate=true;
+    LU.NL=LQ.detail;LU.arr=new THREE.DataArrayTexture(new Uint8Array(512*512*4*LU.NL),512,512,LU.NL);LU.arr.minFilter=LU.arr.magFilter=THREE.LinearFilter;LU.arr.generateMipmaps=false;LU.arr.wrapS=LU.arr.wrapT=THREE.ClampToEdgeWrapping;LU.arr.needsUpdate=true;
+    for(var i=LU.NL-1;i>=0;i--)LU.free.push(i);
+    [LU.ov,LU.ub,LU.ind,LU.arr].forEach(function(t){try{renderer.initTexture(t);}catch(_){}});
+    LU.ov.image.data=null;LU.ub.image.data=null;LU.arr.image.data=null;   // obsah žije na GPU, dál jen dílčí kopie (copyTextureToTexture)
+    SHU.uLuO.value=LU.ov;SHU.uLuU.value=LU.ub;SHU.uLuI.value=LU.ind;SHU.uLuD.value=LU.arr;
+    SHU.uLuB.value.set(x0*1280,z0*1280,nx*1280,nz*1280);SHU.uLuK.value.set(1,0,nx,nz);
+  }
+  function luIdx(tx,tz){if(!LU.b)return -1;var i=tx-LU.b.tx0,j=tz-LU.b.tz0;return i<0||j<0||i>=LU.b.nx||j>=LU.b.nz?-1:j*LU.b.nx+i;}
+  // přehled (64×64 RGBA na dlaždici): kind 'ov' plochy a silnice, 'ub' střechy budov
+  function luPut(kind,tx,tz,data){if(luIdx(tx,tz)<0||!data)return;LU.pend.push([kind==='ub'?LU.ub:LU.ov,tx-LU.b.tx0,tz-LU.b.tz0,data]);}
+  var _pv=new THREE.Vector2(),_pv3=new THREE.Vector3();
+  function luFlush(){
+    if(LU.indDirty){LU.ind.needsUpdate=true;LU.indDirty=false;}
+    if(!LU.pend.length)return;
+    var last={};for(var i=0;i<LU.pend.length;i++)last[LU.pend[i][0].uuid]=i;
+    for(i=0;i<LU.pend.length;i++){var q=LU.pend[i],src=new THREE.DataTexture(q[3],64,64,THREE.RGBAFormat,THREE.UnsignedByteType);
+      q[0].mipmapsAutoUpdate=last[q[0].uuid]===i;   // mipmapy jen po poslední kopii do dané textury v tomto snímku
+      renderer.copyTextureToTexture(src,q[0],null,_pv.set(q[1]*64,q[2]*64));q[0].mipmapsAutoUpdate=false;}
+    LU.pend.length=0;
+  }
+  // detail (512×512 RGBA) do volné vrstvy pole; plno = vystěhovat vrstvu s nejstarším „viděno“ (owner.seen), jen když je starší než nový
+  function luDet(t,data){
+    if(luIdx(t.tx,t.tz)<0||!LU.arr)return false;
+    if(t.det>=0)return true;
+    var L=LU.free.pop();
+    if(L===undefined){var bi=-1,bs=1e18;for(var i=0;i<LU.NL;i++){var o=LU.own[i];if(o&&o.seen<bs){bs=o.seen;bi=i;}}if(bi<0||bs>=FR-2)return false;luDetFree(LU.own[bi]);L=LU.free.pop();}
+    var src=new THREE.DataTexture(data,512,512,THREE.RGBAFormat,THREE.UnsignedByteType);
+    renderer.copyTextureToTexture(src,LU.arr,null,_pv3.set(0,0,L));
+    LU.own[L]=t;t.det=L;LU.ind.image.data[luIdx(t.tx,t.tz)*2]=L+1;LU.indDirty=true;return true;
+  }
+  function luDetFree(t){if(!t||t.det===undefined||t.det<0)return;var L=t.det;LU.own[L]=null;LU.free.push(L);t.det=-1;var k=luIdx(t.tx,t.tz);if(k>=0){LU.ind.image.data[k*2]=0;LU.indDirty=true;}}
+  function luBld(tx,tz,on){var k=luIdx(tx,tz);if(k<0)return;var v=on?255:0;if(LU.ind.image.data[k*2+1]!==v){LU.ind.image.data[k*2+1]=v;LU.indDirty=true;}}
+  // ---------- vektorové vrstvy po dlaždicích L1 (33-svet-budovy, 34-svet-vrstvy) ----------
+  // Sdílený mechanismus: vrstva = {id, tiles:{'tx_tz':meta}, share (podíl rozpočtu paměti), ymax (m nad terénem pro obálku), pre (m, předčítání mimo pohled),
+  //   lev(d) → −1 nic | 0 jen rastr přehledu | 1 střední LOD | 2 blízká LOD, msg(t,lev) → zpráva pro vector-worker (bez id),
+  //   result(t,res) → postaví objekty a vrátí paměť dlaždice v B, show(t,lev) (lev −1 = skrýt), drop(t) uvolní objekty, attr = atribuce}.
+  // Dlaždice: st 0 nic, 1 ve frontě, 2 ve workeru, 3 hotová (bl = postavená LOD, rd = rastr přehledu už je v textuře), 4 chyba; seen = snímek, kdy byla v pohledu.
+  // Požadavek podle vzdálenosti (3D k obálce dlaždice) a viditelnosti, priorita blízké a detailnější první; výsledky se zpracují po kouscích (rozpočet ms
+  // na snímek společný s terénem), paměť nad rozpočet uvolní nejdéle neviděné dlaždice (LRU). Rastr přehledu zůstává (je malý).
+  var LQ={low:{vwk:1,vpar:2,mem:160<<20,detail:12,sh:0},mid:{vwk:2,vpar:3,mem:420<<20,detail:24,sh:1024},high:{vwk:2,vpar:4,mem:900<<20,detail:48,sh:2048}}[Q]||{vwk:2,vpar:3,mem:420<<20,detail:24,sh:1024};
+  var LAYS=[],VW=[],vwI=0,VJ={},VQ=[],VRES=[],vin=0,vid=0,VST={jobs:0,wms:0,wmax:0,ams:0,amax:0,fail:0};
+  function vworker(){if(!VW.length)for(var i=0;i<LQ.vwk;i++){var w=new Worker('js/workers/vector-worker.js',{type:'module'});w.onmessage=vMsg;w.onerror=function(e){console.warn('W2 vrstvy: worker',e.message);};VW.push(w);}return VW[(vwI++)%VW.length];}
+  function vMsg(e){var m=e.data,j=VJ[m.id];delete VJ[m.id];vin--;if(j)VRES.push([j,m]);}
+  function addLayer(L){
+    L.T={};L.mem=0;L.calls=0;L.tris=0;L.on=L.on!==false;
+    for(var k in L.tiles){var p=k.split('_');L.T[k]={k:k,tx:+p[0],tz:+p[1],x0:+p[0]*1280,z0:+p[1]*1280,meta:L.tiles[k],st:0,bl:-1,rd:false,want:-1,ql:-1,rq:0,pri:0,seen:-1e9,mem:0,o:null,sl:-1,vis:false,d:1e9,det:-1};}
+    LAYS.push(L);luInit();attrib();return L;
+  }
+  var _lb=new THREE.Box3();
+  function tileBox(L,t){
+    var nd=N[key(3,t.tx,t.tz)]||N[key(2,Math.floor(t.tx/2),Math.floor(t.tz/2))],y0=nd&&nd.maxH>=nd.minH?nd.minH:150,y1=nd&&nd.maxH>=nd.minH?nd.maxH:400;
+    var m=L.margin||0;_lb.min.set(t.x0-m,y0-10,t.z0-m);_lb.max.set(t.x0+1280+m,y1+(L.ymax||10),t.z0+1280+m);return _lb;
+  }
+  function layersFrame(){
+    var p=camera.position;SHL.length=0;
+    for(var li=0;li<LAYS.length;li++){var L=LAYS[li];L.calls=0;L.tris=0;
+      for(var k in L.T){var t=L.T[k];
+        if(!L.on){if(t.sl>=0){L.show(t,-1);t.sl=-1;}continue;}
+        var b=tileBox(L,t),dx=Math.max(b.min.x-p.x,0,p.x-b.max.x),dy=Math.max(b.min.y-p.y,0,p.y-b.max.y),dz=Math.max(b.min.z-p.z,0,p.z-b.max.z),d=Math.sqrt(dx*dx+dy*dy+dz*dz);
+        var inv=_fr.intersectsBox(b),lw=L.lev(d),want=inv||d<(L.pre||0)?lw:-1;
+        t.d=d;t.want=want;t.vis=inv;
+        if(want>=0&&t.st!==4&&!(want===0&&t.rd)&&t.bl<want){
+          if(t.st===1){t.rq=FR;if(want>t.ql)t.ql=want;t.pri=(want>=1?1e6:0)-d*(L.w||1);}
+          else if(t.st!==2&&(!L.ready||L.ready(t,want))){t.st=1;t.ql=want;t.rq=FR;t.pri=(want>=1?1e6:0)-d*(L.w||1);VQ.push(t);t.L=L;}
+        }
+        var sl=inv&&t.o?Math.min(want<0?t.bl:want,t.bl):-1;
+        if(want<0&&inv&&t.o&&L.keepFar===false)sl=-1;
+        L.show(t,sl);t.sl=sl;
+        if(inv&&t.o)t.seen=FR;
+      }
+    }
+  }
+  function vDispatch(){
+    if(!VQ.length)return;
+    if(VQ.length>1)VQ.sort(function(a,b){return b.pri-a.pri;});
+    for(var i=0;i<VQ.length&&vin<LQ.vpar;){
+      var t=VQ[i];
+      if(FR-t.rq>60){VQ.splice(i,1);t.st=t.bl>=0||t.rd?3:0;continue;}   // už ji nikdo nechce
+      VQ.splice(i,1);t.st=2;vin++;var id=++vid;VJ[id]={t:t,L:t.L,lev:t.ql};
+      var m=t.L.msg(t,t.ql);m.id=id;vworker().postMessage(m);
+    }
+  }
+  function vActivate(t0,budget){
+    while(VRES.length&&performance.now()-t0<budget){
+      var r=VRES.shift(),j=r[0],m=r[1],t=j.t,L=j.L,a0=performance.now();
+      if(!m.ok){t.st=4;VST.fail++;console.warn('W2 vrstva',L.id,t.k,'se nepostavila:',m.why);continue;}
+      var mem=L.result(t,m,j.lev)||0;L.mem+=mem-t.mem;t.mem=mem;t.rd=true;if(t.o)t.bl=Math.max(t.bl,j.lev);t.st=3;
+      var am=performance.now()-a0;VST.jobs++;VST.wms+=m.ms||0;VST.wmax=Math.max(VST.wmax,m.ms||0);VST.ams+=am;VST.amax=Math.max(VST.amax,am);
+    }
+    luFlush();
+  }
+  function vEvict(){
+    for(var li=0;li<LAYS.length;li++){var L=LAYS[li],B=LQ.mem*(L.share||.3);if(L.mem<=B)continue;
+      var c=[];for(var k in L.T){var t=L.T[k];if(t.o&&t.st===3&&!t.vis&&FR-t.seen>30)c.push(t);}
+      c.sort(function(a,b){return a.seen-b.seen||b.d-a.d;});
+      for(var i=0;i<c.length&&L.mem>B*.85;i++){var t2=c[i];L.drop(t2);luDetFree(t2);L.mem-=t2.mem;t2.mem=0;t2.o=null;t2.bl=-1;t2.st=0;t2.sl=-1;}
+    }
+  }
+  var ATTR0='Výškopis: DMR 5G © ČÚZK, CC BY 4.0 (převzorkováno)';
+  function attrib(){var a=[ATTR0];LAYS.forEach(function(L){if(L.on&&L.attr&&a.indexOf(L.attr)<0)a.push(L.attr);});var el=$('w2src');if(el)el.textContent=a.join(' · ');}
+  // ---------- stíny budov a stromů (vlastní stínová mapa, jen mid/high a blízké pohledy) ----------
+  var SHL=[],SHD={rt:null,cam:null,S:0,n:0};
+  var _sT=new THREE.Vector3(),_sX=new THREE.Vector3(),_sY=new THREE.Vector3();
+  function shadowPass(){
+    var U=SHU.uShP.value,lim=Q==='high'?2600:1500;
+    if(!LQ.sh||cam.dist>lim||!SHL.length){U.x=0;return;}
+    if(!SHD.rt){var n=LQ.sh;if(renderer.capabilities.maxTextureSize<n)n=1024;var dt=new THREE.DepthTexture(n,n);dt.type=THREE.UnsignedIntType;dt.minFilter=dt.magFilter=THREE.NearestFilter;
+      SHD.rt=new THREE.WebGLRenderTarget(n,n,{depthTexture:dt,depthBuffer:true,format:THREE.RedFormat,type:THREE.UnsignedByteType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,generateMipmaps:false});
+      SHD.cam=new THREE.OrthographicCamera(-1,1,1,-1,10,9000);SHD.cam.layers.set(2);SHD.n=n;}
+    var S=Math.min(2400,180*Math.pow(1.25,Math.ceil(Math.log(Math.max(1,(cam.dist*1.25+200)/180))/Math.log(1.25)-1e-6)));
+    var sc=SHD.cam;if(S!==SHD.S){SHD.S=S;sc.left=-S;sc.right=S;sc.top=S;sc.bottom=-S;sc.updateProjectionMatrix();}
+    var gy=hCam(cam.x,cam.z),fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw),fwd=S*.35*Math.cos(cam.pitch);
+    _sT.set(cam.x+fx*fwd,gy,cam.z+fz*fwd);
+    _sX.set(SUNDIR.z,0,-SUNDIR.x);var lx=_sX.length();
+    if(lx>1e-4){_sX.multiplyScalar(1/lx);_sY.crossVectors(SUNDIR,_sX);var tl=2*S/SHD.n,ddx=_sT.dot(_sX),ddy=_sT.dot(_sY);_sT.addScaledVector(_sX,Math.round(ddx/tl)*tl-ddx).addScaledVector(_sY,Math.round(ddy/tl)*tl-ddy);}
+    sc.position.set(_sT.x+SUNDIR.x*4000,_sT.y+SUNDIR.y*4000,_sT.z+SUNDIR.z*4000);sc.up.set(0,1,0);if(Math.abs(SUNDIR.y)>.99)sc.up.set(0,0,-1);sc.lookAt(_sT);sc.updateMatrixWorld();
+    var sw=[];for(var i=0;i<SHL.length;i++){var m=SHL[i];if(!m.visible||!m.userData.shMat)continue;sw.push([m,m.material]);m.material=m.userData.shMat;m.layers.enable(2);}
+    var bg=SCN.background;SCN.background=null;
+    renderer.setRenderTarget(SHD.rt);renderer.clear();renderer.render(SCN,sc);renderer.setRenderTarget(null);
+    SCN.background=bg;for(i=0;i<sw.length;i++){sw[i][0].material=sw[i][1];sw[i][0].layers.disable(2);}
+    SHU.uShT.value=SHD.rt.depthTexture;SHU.uShM.value.multiplyMatrices(sc.projectionMatrix,sc.matrixWorldInverse);
+    U.set(1,2*S/SHD.n,1/SHD.n,.8/(9000-10));
+  }
   // ---------- režim Mapa Prahy ----------
   var CAM0={x:-500,z:-150,dist:3200,yaw:0,pitch:.8};   // nad Modřany a Točnou
   function enter(){
@@ -289,13 +453,14 @@ var W2=(function(){
     save={x:cam.x,z:cam.z,dist:cam.dist,yaw:cam.yaw,pitch:cam.pitch,pt:cam.pt,pa:cam.pa,top:cam.top,sv:cam.sv,DMAX:DMAX};
     DMAX=40000;camSet(CAM0.x,CAM0.z,CAM0.dist,CAM0.yaw,CAM0.pitch);
     try{history.replaceState(null,'',location.pathname+location.search+'#mapa');}catch(_){}
-    init().then(function(){if(api.on)requestAnimationFrame(loop);}).catch(function(){msg('Terén Prahy se nepodařilo načíst (chybí data/terrain, vyrob je pipeline).',6000);});
+    init().then(function(){if(api.on){api.hooks.enter.forEach(function(f){try{f();}catch(e){console.error('W2 vrstvy:',e);}});requestAnimationFrame(loop);}}).catch(function(){msg('Terén Prahy se nepodařilo načíst (chybí data/terrain, vyrob je pipeline).',6000);});
   }
   function exit(){
     if(!api.on)return;api.on=false;
     document.body.classList.remove('w2on');
     if(save){DMAX=save.DMAX;cam.x=save.x;cam.z=save.z;cam.dist=save.dist;cam.yaw=save.yaw;cam.pitch=save.pitch;cam.pt=save.pt;cam.pa=save.pa;cam.top=save.top;cam.sv=save.sv;}
     camera.near=1;camera.far=14000;camera.updateProjectionMatrix();
+    api.hooks.exit.forEach(function(f){f();});
     octx.clearRect(0,0,innerWidth,innerHeight);
     try{history.replaceState(null,'',location.pathname+location.search);}catch(_){}
     showMenu('home');
@@ -304,12 +469,12 @@ var W2=(function(){
   function loop(now){
     if(!api.on)return;requestAnimationFrame(loop);
     var dt=Math.min(.1,Math.max(0,(now-(lastT||now))/1000));lastT=now;
-    frame2(dt);
+    frame2(dt,now);
   }
   function hCam(x,z){var h=heightAt(x,z);return h===h?h:250;}
   function clampCam(){var b=api.bounds;if(!b)return;cam.x=cl(cam.x,b[0],b[2]);cam.z=cl(cam.z,b[1],b[3]);}
   var _c=new THREE.Color();
-  function frame2(dt){
+  function frame2(dt,now2){
     var f0=performance.now();FR++;
     updateCam(dt);
     // mlha a hloubka scény podle výšky a náklonu kamery (shora slabší); far až za konec mlhy
@@ -321,9 +486,12 @@ var W2=(function(){
     U.uHemiS.value.set(hemi.color.r,hemi.color.g,hemi.color.b).multiplyScalar(hemi.intensity);U.uHemiG.value.set(hemi.groundColor.r,hemi.groundColor.g,hemi.groundColor.b).multiplyScalar(hemi.intensity);
     U.uSkyC.value.set(SKYH.r,SKYH.g,SKYH.b);
     PLANE.material.color.copy(scene.fog.color).lerp(_c.setRGB(.42,.30,.16),.55);
-    select();dispatch();activate();if(FR%30===0)evictLRU();
+    U.uTime.value=now2/1000;
+    select();layersFrame();dispatch();vDispatch();var a0=performance.now();activate();vActivate(a0,4);if(FR%30===0){evictLRU();vEvict();}
+    api.hooks.frame.forEach(function(f){f(dt);});
     SKY2.position.copy(camera.position);
     var info=renderer.info;info.autoReset=false;info.reset();
+    shadowPass();
     if(postOn&&composer){var rp=composer.passes[0],s0=rp.scene;rp.scene=SCN;try{composer.render();}finally{rp.scene=s0;}}
     else renderer.render(SCN,camera);
     var st=api.stats;st.glCalls=info.render.calls;st.glTris=info.render.triangles;info.autoReset=true;
@@ -353,6 +521,8 @@ var W2=(function(){
     var t='LOD   vidět  v paměti\n';LV.forEach(function(L,i){t+=(L.id+'    ').slice(0,6)+('     '+CNT[i][0]).slice(-5)+('         '+CNT[i][1]).slice(-9)+'\n';});
     t+='cache   '+st.cacheMB+' MB / '+(QC.mem>>20)+' MB\nfronta  '+q+'  ve workeru '+inflight+'\n';
     t+='terén   '+calls+' draw callů, '+(tris/1e6).toFixed(2)+' M trojúhelníků\ncelkem  '+st.glCalls+' draw callů, '+(st.glTris/1e6).toFixed(2)+' M trojúh.\n';
+    LAYS.forEach(function(L){var b=0,n=0,v=0;for(var k in L.T){n++;if(L.T[k].o)b++;if(L.T[k].sl>=0)v++;}t+=(L.id+'       ').slice(0,8)+b+'/'+n+' dlaždic, kreslí '+v+', '+L.calls+' dc, '+(L.tris/1e6).toFixed(2)+' M, '+(L.mem/1048576).toFixed(0)+' MB\n';});
+    t+='vrstvy  fronta '+VQ.length+', ve workeru '+vin+', worker ø '+(VST.jobs?Math.round(VST.wms/VST.jobs):0)+' ms, stavba ø '+(VST.jobs?(VST.ams/VST.jobs).toFixed(2):0)+' / max '+VST.amax.toFixed(1)+' ms\n';
     t+='práh    '+st.tau+' px (kvalita '+Q+')\ndlaždice worker ø '+st.workerMsAvg+' / max '+st.workerMsMax+' ms, nahrání ø '+st.uploadMsAvg+' / max '+st.uploadMsMax+' ms\n';
     t+='kamera  x '+Math.round(cam.x)+' z '+Math.round(cam.z)+' výška '+Math.round(cam.dist)+' m, náklon '+Math.round(cam.pitch*57.3)+'°\nsnímek  '+st.ms.toFixed(1)+' ms (CPU)';
     $('w2dbg').textContent=t;
@@ -391,7 +561,16 @@ var W2=(function(){
   api.init=init;api.ensure=ensure;api.unpin=unpin;api.heightAt=heightAt;api.heightAtLod=heightAtLod;api.enter=enter;api.exit=exit;
   api.hCam=hCam;api.clampCam=clampCam;api.debugBg=debugBg;api.nodeCount=function(){return Object.keys(N).length;};
   api.toWorld=function(E,Nn){return {x:E-api.E0,z:-(Nn-api.N0)};};api.toSJTSK=function(x,z){return {E:x+api.E0,N:api.N0-z};};
-  api.idle=function(){return PQ.length===0&&inflight===0&&RES.length===0;};
+  api.idle=function(){return PQ.length===0&&inflight===0&&RES.length===0&&VQ.length===0&&vin===0&&VRES.length===0;};
+  api.hooks={enter:[],exit:[],frame:[]};api.addLayer=addLayer;api.layers=LAYS;api.shCast=function(m){SHL.push(m);};api.attrib=attrib;
+  api.lu={put:luPut,det:luDet,free:luDetFree,bld:luBld};api.lq=LQ;api.vstats=VST;
+  api.scene=function(){return SCN;};api.uniforms=function(){return SHU;};api.frustum=_fr;api.frame=function(){return FR;};
+  api.tileNode=function(tx,tz){return N[key(3,tx,tz)]||null;};
+  // URL dlaždic terénu pro výšky ve workeru vrstev: L1 a 4 potomci L3 (kde jsou)
+  api.terUrls=function(tx,tz){var u=function(li,x,z){var nd=N[key(li,x,z)];return nd?new URL(BASE+'L'+LV[li].lod+'/'+x+'_'+z+'.dem?h='+(nd.sha||'').slice(0,12),location.href).href:null;};
+    return {l1:u(3,tx,tz),l3:[0,1,2,3].map(function(j){return u(4,2*tx+(j&1),2*tz+(j>>1));})};};
+  api.layerStats=function(){var o={};LAYS.forEach(function(L){var s={tiles:0,built:0,rd:0,shown:0,inView:0,want:0,mem:Math.round(L.mem/1048576),calls:L.calls,tris:L.tris};
+    for(var k in L.T){var t=L.T[k];s.tiles++;if(t.o)s.built++;if(t.rd)s.rd++;if(t.sl>=0)s.shown++;if(t.vis)s.inView++;if(t.want>=1)s.want++;}o[L.id]=s;});return o;};
   api.drawn=function(){return DRAWN.length;};
   return api;
 })();
