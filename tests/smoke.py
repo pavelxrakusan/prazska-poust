@@ -24,7 +24,7 @@ BASE = 'http://pp.test/'   # fiktivní adresa, soubory servíruje přímo Playwr
 PAGE = sys.argv[sys.argv.index('--page') + 1] if '--page' in sys.argv else 'index.html'
 # kopie s háčky vedle stránky (kvůli relativním cestám), jméno podle PID, aby si souběžné běhy nepřepisovaly soubor
 TEST = os.path.join(os.path.dirname(PAGE), '_test_%d.html' % os.getpid())
-OUT = os.path.join(ROOT, 'tests', 'out', 'hra')   # beta nepřepíše snímky ostré verze
+OUT = os.path.join(ROOT, 'tests', 'out', 'hra' if not os.path.dirname(PAGE) else 'hra_' + os.path.dirname(PAGE).replace('/', '_'))   # beta nepřepíše snímky ostré verze
 os.makedirs(OUT, exist_ok=True)
 
 EXTRA = ("window.__game={get HERO(){return HERO;},heroXP:function(t,v){heroXP(t,v)},"
@@ -138,6 +138,9 @@ SCENE_DIAG_JS = """()=>{const d=window.__dbg;if(!d||!d.scene)return null;
 def perf_check(page, perf):
     """Porovná výkon s tests/perf_baseline.json. Draw cally a trojúhelníky +15 % = chyba, čas simulace 2× = varování."""
     base = json.load(open(PERF_BASE, encoding='utf-8')) if os.path.exists(PERF_BASE) else {}
+    if page not in base and '--update-perf' not in sys.argv and page != 'index.html':
+        print('výkon: pro %s není baseline (nic se neukládá, --update-perf ji vytvoří)' % page)
+        return True
     if '--update-perf' in sys.argv or page not in base:
         base[page] = perf
         json.dump(base, open(PERF_BASE, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
