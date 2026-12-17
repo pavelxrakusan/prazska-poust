@@ -157,10 +157,10 @@ def run():
         # mise: pevné zdroje start.rs; bez nich se zdroje počítají od skutečné základny mise (start.hq)
         m = pg.evaluate("""()=>{const g=window.__game,W=[g.WOX,g.WOZ],o={};
           g.misLoad({id:'rs_t1',n:'T1',start:{foe:false,hq:[-480,-1250,[]],rs:[{k:'w',x:1110,z:-860,name:'Testovací vodárna'},{k:'f',x:-250,z:-1400}]},obj:[{id:'o1',t:'survive',T:999}]});g.paused=true;
-          o.fix=g.RSRC.map(r=>({k:r.k,dx:Math.round(r.x-(1110-W[0])),dz:Math.round(r.z-(-860-W[1])),name:r.name}));o.chk=g.misCheck({id:'x',start:{rs:[{k:'q',x:0}]},obj:[{id:'o1',t:'survive'}]});
+          o.fix=g.RSRC.map(r=>({k:r.k,dx:Math.round(r.x-window.__g2l(1110,-860)[0]),dz:Math.round(r.z-window.__g2l(1110,-860)[1]),name:r.name}));o.chk=g.misCheck({id:'x',start:{rs:[{k:'q',x:0}]},obj:[{id:'o1',t:'survive'}]});
           g.misLoad({id:'rs_t2',n:'T2',start:{hq:[1300,1300,[]]},obj:[{id:'o1',t:'survive',T:999}]});g.paused=true;const B=g.BASEP[0];
           o.near={w:Math.min(...g.RSRC.filter(r=>r.k==='w').map(r=>Math.hypot(r.x-B[0],r.z-B[1]))),f:Math.min(...g.RSRC.filter(r=>r.k==='f').map(r=>Math.hypot(r.x-B[0],r.z-B[1])))};
-          o.base=[Math.round(B[0]+W[0]),Math.round(B[1]+W[1])];return o;}""")
+          const BG=window.__l2g(B[0],B[1]);o.base=[Math.round(BG[0]),Math.round(BG[1])];return o;}""")
         print('mise:', m)
         ok = check('mise start.rs: pevné zdroje na místě (název, poloha ±60 m)', len(m['fix']) == 2 and m['fix'][0]['name'] == 'Testovací vodárna' and abs(m['fix'][0]['dx']) <= 60 and abs(m['fix'][0]['dz']) <= 60 and m['fix'][1]['name'], ok)
         ok = check('misCheck odhalí špatné start.rs', any('start.rs' in e for e in m['chk']), ok)

@@ -10,19 +10,20 @@
 // Výběr: klik → paprsek proti hranolům budov (stěny + střecha v půlce mezi okapem a hřebenem) v kreslených dlaždicích, nejbližší zásah; panel #w2info.
 var W2B=(function(){
   var BASE='data/buildings/',MAN=null,LAYER=null,MATF=null,MATS=null,SHMAT=null,SEL=null,loading=null;
-  var QD={low:{full:0,simple:2600,sh:0},mid:{full:1100,simple:4200,sh:1500},high:{full:1700,simple:7000,sh:2600}}[Q]||{full:1100,simple:4200,sh:1500};
+  var QD={low:{full:0,simple:2600,sh:0},mid:{full:1100,simple:4200,sh:1500},high:{full:1700,simple:7000,sh:2600,bat:2000}}[Q]||{full:1100,simple:4200,sh:1500};QD.bat=QD.bat||(Q==='low'?1000:1600);
   var api={};
   function lev(d){return QD.full&&d<QD.full?2:(d<QD.simple?1:0);}
+  function levB(d){return d<QD.bat?1:0;}   // okolí bitvy: jen zjednodušené bloky blízko, dál rastr střech v terénu
   // ---------- materiály ----------
   var VS=['attribute vec4 aCol;','#ifdef W2_FAC','attribute vec4 aF;varying vec4 vF;','#endif',
     'varying vec3 vW;varying vec3 vN;varying vec4 vC;varying float vDepth;',
     'void main(){vec4 wp=modelMatrix*vec4(position,1.0);vW=wp.xyz;vN=normal;vC=aCol;',
     '#ifdef W2_FAC','vF=aF;','#endif',
     'vec4 mv=modelViewMatrix*vec4(position,1.0);vDepth=-mv.z;gl_Position=projectionMatrix*mv;}'].join('\n');
-  function fs(){return ['uniform vec3 uSunD;uniform vec3 uSunC;uniform vec3 uHemiS;uniform vec3 uHemiG;uniform vec3 uFogC;uniform vec2 uFog;',W2SH_GLSL,
+  function fs(){return ['uniform vec3 uSunD;uniform vec3 uSunC;uniform vec3 uHemiS;uniform vec3 uHemiG;uniform vec3 uFogC;uniform vec2 uFog;',W2SH_GLSL,W2CUT_GLSL,
     '#ifdef W2_FAC',FACADE_GLSL,'varying vec4 vF;','#endif',
     'varying vec3 vW;varying vec3 vN;varying vec4 vC;varying float vDepth;',
-    'void main(){',
+    'void main(){W2CUT(vW.xz)',
     ' vec3 base=pow(vC.rgb,vec3(2.2));int code=int(vC.a*255.0+0.5);int fc=code/64;float sd=float(code-fc*64)/64.0;',
     ' vec3 n=normalize(vN);vec3 col=base;',
     '#ifdef W2_FAC',
@@ -39,7 +40,7 @@ var W2B=(function(){
     '}'].join('\n');}
   function mats(){
     if(MATF)return;
-    var U=W2.uniforms(),u={uSunD:U.uSunD,uSunC:U.uSunC,uHemiS:U.uHemiS,uHemiG:U.uHemiG,uFogC:U.uFogC,uFog:U.uFog,uShT:U.uShT,uShM:U.uShM,uShP:U.uShP};
+    var U=W2.uniforms(),u={uSunD:U.uSunD,uSunC:U.uSunC,uHemiS:U.uHemiS,uHemiG:U.uHemiG,uFogC:U.uFogC,uFog:U.uFog,uShT:U.uShT,uShM:U.uShM,uShP:U.uShP,uCut:U.uCut};
     MATF=new THREE.ShaderMaterial({uniforms:u,vertexShader:VS,fragmentShader:fs(),defines:{W2_FAC:''}});
     MATS=new THREE.ShaderMaterial({uniforms:u,vertexShader:VS,fragmentShader:fs()});
     SHMAT=new THREE.ShaderMaterial({vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'void main(){gl_FragColor=vec4(1.0);}',side:THREE.DoubleSide});
@@ -62,7 +63,7 @@ var W2B=(function(){
       MAN=m;var tiles={};m.tiles.forEach(function(t){tiles[t[0]+'_'+t[1]]={n:t[2],bytes:t[3],sha:t[4]};});
       mats();
       LAYER=W2.addLayer({id:'budovy',tiles:tiles,share:.55,ymax:120,margin:60,pre:600,w:1,attr:'Budovy: RÚIAN © ČÚZK, CC BY 4.0; výšky budov data base © IPR Praha, CC BY 4.0 (odvozeno)',
-        lev:lev,
+        lev:lev,levB:levB,
         msg:function(t,l){return {op:'bld',lev:l,url:new URL(BASE+'L1/'+t.tx+'_'+t.tz+'.bin?h='+String(t.meta.sha).slice(0,12),location.href).href,q:Q};},
         result:result,show:show,drop:drop});
       api.layer=LAYER;return LAYER;
@@ -163,7 +164,7 @@ var W2B=(function(){
   cv.addEventListener('pointerup',function(e){if(!W2.on||!dn||e.pointerId!==dn.id)return;var q=dn;dn=null;
     if(Math.hypot(e.clientX-q.x,e.clientY-q.y)<6&&performance.now()-q.t<600)api.pickAt(e.clientX,e.clientY);});
   $('w2infox').addEventListener('click',function(){select(null);});
-  W2.hooks.enter.push(function(){setup();});
+  W2.hooks.enter.push(function(){setup();});W2.hooks.battle.push(function(){setup();});
   W2.hooks.exit.push(function(){select(null);});
   return api;
 })();

@@ -145,12 +145,12 @@ APC = """()=>{const g=window.__game,T=window.__T,ME=g.ME,hq=T.hq();
   const inf2=g.ents.filter(e=>!e.dead&&e.team===ME&&(e.type==='soldier'||e.type==='rocket')&&Math.hypot(e.x-a.x,e.z-a.z)<40).slice(0,3);
   g.issueCmd({c:'ld',ids:inf2.map(u=>u.id),tid:a.id});g.flushCmds();
   for(k=0;k<600;k+=10){T.run(10);if(a.cargo.length>=3)break;}
-  const n3=a.cargo.length,hpIn=a.cargo.map(c=>c.h);
+  const n3=a.cargo.length,hpIn=a.cargo.map(c=>c.h),st2=inf2.map(u=>[u.dead?'mrtvý':g.ents.indexOf(u)<0?'uvnitř':u.order&&u.order.type,g.walkable(u.x,u.z),Math.round(Math.hypot(u.x-a.x,u.z-a.z))]);
   const cnt0=g.ents.filter(e=>!e.dead&&e.team===ME&&(e.type==='soldier'||e.type==='rocket')).length;
   g.damage(a,1e5,null);
   const out=g.ents.filter(e=>!e.dead&&e.team===ME&&(e.type==='soldier'||e.type==='rocket')&&Math.hypot(e.x-a.x,e.z-a.z)<30);
   const cnt1=g.ents.filter(e=>!e.dead&&e.team===ME&&(e.type==='soldier'||e.type==='rocket')).length;
-  return {n1:n1,gone:gone,pop0:pop0,pop1:pop1,c0:c0,n2:n2,near:near,n3:n3,hpIn:hpIn,dead:a.dead,cnt0:cnt0,cnt1:cnt1,outHp:out.map(e=>[e.hp,e.maxhp])};}"""
+  return {n1:n1,gone:gone,pop0:pop0,pop1:pop1,c0:c0,n2:n2,near:near,n3:n3,hpIn:hpIn,dead:a.dead,cnt0:cnt0,cnt1:cnt1,st2:st2,apcW:g.walkable(a.x,a.z),outHp:out.map(e=>[e.hp,e.maxhp])};}"""
 
 SAVE = """()=>{const g=window.__game,T=window.__T,ME=g.ME,hq=T.hq();
   ['mech','medic','engi','sniper'].forEach((t,i)=>T.put(t,ME,hq.x-120+i*12,hq.z+60));
@@ -253,7 +253,7 @@ def run():
         # ostrá verze načte save s novými jednotkami
         p4 = new_page(ctx)
         p4.on('pageerror', lambda e: errs.append('ostrá verze: ' + str(e)))
-        p4.goto(BASE + 'index.html')
+        p4.goto(BASE + smoke.SAVE_PAGE)
         wait_js(p4, "document.getElementById('go').disabled===false", 180)
         click(p4, '#ld')
         wait_js(p4, "window.__game&&window.__game.state==='play'", 120)

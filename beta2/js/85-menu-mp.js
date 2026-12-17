@@ -266,7 +266,7 @@ var MPUI={win:'klasik'};
 function mpRandCode(){var A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',o='',a=new Uint8Array(32),i;
   while(o.length<12){crypto.getRandomValues(a);for(i=0;i<a.length&&o.length<12;i++)if(a[i]<248)o+=A.charAt(a[i]%62);}   // 248 = 4 × 62: bez zkreslení
   return o;}
-function mpWantWin(){var hw=2000;if(MPUI.win==='nahodny')return randWin(hw);var w=WINS[MPUI.win]||WINS.klasik,L=4000-hw;return [Math.max(-L,Math.min(L,w[1])),Math.max(-L,Math.min(L,w[2])),hw];}
+function mpWantWin(){var hw=2000;if(MPUI.win==='nahodny')return randWin(hw);return winOf(WINS[MPUI.win]||WINS.klasik,hw);}
 function mpCreate(){
   if(MP.on||state==='pause')return;var code=mpRandCode(),boot={win:mpWantWin(),fac:menuFac,mis:'0',nen:'1',diff:diff};MREADY=false;
   location.hash='boot='+encodeURIComponent(JSON.stringify(boot))+'&mp='+code+'&host=1'+(MPTR0?'&tr='+MPTR0:'');location.reload();
@@ -315,6 +315,8 @@ function mpInt(v){return typeof v==='number'&&v===Math.floor(v)&&isFinite(v);}
 function mpWinOk(w){
   if(!Array.isArray(w)||w.length!==3||!w.every(function(v){return typeof v==='number'&&isFinite(v);}))return false;
   var hw=w[2];if(hw!==2000&&hw!==3000)return false;
+  if(MAP2.on){var c=winClamp(w[0],w[1],hw),ap=winXZ([0,268,173]);   // beta2: střed v datech na 8 m, letiště Točná uvnitř výseku
+    return c[0]===w[0]&&c[1]===w[1]&&Math.abs(w[0]-ap[0])<=hw-200&&Math.abs(w[1]-ap[1])<=hw-200;}
   if(Math.abs(w[0])>4000-hw||Math.abs(w[1])>4000-hw)return false;
   return Math.abs(w[0]-268)<=hw-500+20&&Math.abs(w[1]-173)<=hw-500+20;
 }

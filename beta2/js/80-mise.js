@@ -65,7 +65,7 @@ function applyMission(){
 var NEUT=3,MISX={},MISSEL=null,MSTATE=null,RADQ=[],RADLOG=[],MISKEYRE=/^[a-z0-9_]{1,24}$/i;
 var MISD=[];   // mise ze stavebnice: data jsou v mise-N.js (jedno dějství = jeden soubor, window.PP_MIS), naplní je misBuild níž
 function misDef(id){if(typeof id!=='string')return null;for(var i=0;i<MISD.length;i++)if(MISD[i].id===id)return MISD[i];return Object.prototype.hasOwnProperty.call(MISX,id)?MISX[id]:null;}
-function misWin(d){var w=WINS[d.win]||WINS.klasik,hw=d.hw===3000||d.nen===2?3000:2000,L=4000-hw;return [Math.max(-L,Math.min(L,w[1])),Math.max(-L,Math.min(L,w[2])),hw];}
+function misWin(d){var hw=d.hw===3000||d.nen===2?3000:2000,w=winOf(WINS[d.win]||WINS.klasik,hw);return MAP2.on?m2MisFit(d,w):w;}   // beta2: výsek posunutý tak, aby obsáhl body mise
 // spuštění mise (id z MISD nebo objekt pro testy); jiný výsek = přenačtení stránky přes #boot {mis2:id}
 function misLoad(m,c2){
   var d=typeof m==='string'?misDef(m):m;
@@ -77,7 +77,8 @@ function misLoad(m,c2){
 }
 function misKeyOk(k){return typeof k==='string'&&MISKEYRE.test(k)?k:undefined;}
 function misLocked(team,type){return team===0&&!!MSTATE&&MSTATE.lock[type]===1;}
-function misLX(x){return x-WOX;}function misLZ(z){return z-WOZ;}
+// souřadnice celé staré mapy → výsek; beta2 (MAP2.on): přes svět W2 (LEGX, 36-mapa2), proto oba argumenty
+function misLX(x,z){return (MAP2.on?legP(LEGX.x,x,z||0):x)-WOX;}function misLZ(x,z){return (MAP2.on?legP(LEGX.z,x||0,z):z)-WOZ;}
 function misClear(t){   // odstraní všechny entity týmu t (mise bez základny)
   ents.forEach(function(e){if(e.team!==t||e.dead)return;scene.remove(e.mesh);ugFree(e.mesh);if(e.b)markDyn(e,-1);e.dead=true;});
   ents=ents.filter(function(e){return !e.dead;});sgReset();
@@ -85,7 +86,7 @@ function misClear(t){   // odstraní všechny entity týmu t (mise bez základny
 function misSpawn(type,team,gx,gz,mk,mg,hpf){
   if(!Object.prototype.hasOwnProperty.call(DEF,type)||!(team>=0&&team<=NEUT)||!isNum(gx)||!isNum(gz))return null;
   if(team===NEUT&&(type==='hero'||DEF[type].b))return null;
-  var x=cl(misLX(gx),-HALF+40,HALF-40),z=cl(misLZ(gz),-HALF+40,HALF-40),q=DEF[type].air?[x,z]:findFree(x,z,(DEF[type].r||3)+1,80);
+  var x=cl(misLX(gx,gz),-HALF+40,HALF-40),z=cl(misLZ(gx,gz),-HALF+40,HALF-40),q=DEF[type].air?[x,z]:findFree(x,z,(DEF[type].r||3)+1,80);
   var e=spawn(type,team,q[0],q[1]);
   if(mk)e.mk=mk;if(mg)e.mg=mg;if(isNum(hpf)&&hpf>0&&hpf<1)e.hp=Math.max(1,e.maxhp*hpf);
   if(MSTATE){if(mk)MSTATE.k[mk]=1;if(mg)MSTATE.k[mg]=1;}
@@ -94,7 +95,7 @@ function misSpawn(type,team,gx,gz,mk,mg,hpf){
 // naše základna na místě mise: velitelství (x,z celé mapy) a budovy ze seznamu kolem něj (akce base, start.hq)
 function misBase(gx,gz,list){
   if(!isNum(gx)||!isNum(gz))return;
-  var q=findFree(cl(misLX(gx),-HALF+60,HALF-60),cl(misLZ(gz),-HALF+60,HALF-60),30,200);spawn('hq',0,q[0],q[1]);BASEP[0]=[q[0],q[1]];
+  var q=findFree(cl(misLX(gx,gz),-HALF+60,HALF-60),cl(misLZ(gx,gz),-HALF+60,HALF-60),30,200);spawn('hq',0,q[0],q[1]);BASEP[0]=[q[0],q[1]];
   (Array.isArray(list)?list:[]).slice(0,8).forEach(function(t,k){
     if(!Object.prototype.hasOwnProperty.call(DEF,t)||!DEF[t].b||t==='hq')return;
     var a=k*2.2+.6,p=findFree(q[0]+Math.cos(a)*58,q[1]+Math.sin(a)*58,DEF[t].r+3,160);spawn(t,0,p[0],p[1]);});
@@ -241,7 +242,7 @@ function misCount(k,x,z,r){
 function misIn(t,x,z,r){var n=0;for(var i=0;i<ents.length;i++){var e=ents[i];if(e.dead||e.osm)continue;
   if(t<0?(e.team!==1&&e.team!==2):(e.team!==t||e.b))continue;if(Math.hypot(e.x-x,e.z-z)<=r)n++;}return n;}
 function misObj(o,dt){   // nový stav aktivního úkolu (1 = trvá, 2 = splněn, 3 = selhal)
-  var M=MSTATE,x=misLX(o.x||0),z=misLZ(o.z||0),r=o.r||40,c;
+  var M=MSTATE,x=misLX(o.x||0,o.z||0),z=misLZ(o.x||0,o.z||0),r=o.r||40,c;
   switch(o.t){
   case 'reach':if(o.who){c=misCount(o.who,x,z,r);return c.inA>=(o.cnt||1)?2:(M.k[o.who]&&!c.all?3:1);}return misIn(0,x,z,r)>=(o.cnt||1)?2:1;
   case 'kill':case 'destroy':
@@ -288,10 +289,10 @@ function misPatrol(){
         if(sp){misAlarm(sp.x,sp.z);continue;}}
       if(e.target&&!e.target.dead)continue;   // bojuje
       var o=e.order,k=e.pt;
-      if(k===undefined||k>=n){var bd=1e18;k=0;for(j=0;j<n;j++){var dd=Math.hypot(misLX(pts[j][0])-e.x,misLZ(pts[j][1])-e.z);if(dd<bd){bd=dd;k=j;}}}
-      var tx=misLX(pts[k][0]),tz=misLZ(pts[k][1]);
+      if(k===undefined||k>=n){var bd=1e18;k=0;for(j=0;j<n;j++){var dd=Math.hypot(misLX(pts[j][0],pts[j][1])-e.x,misLZ(pts[j][0],pts[j][1])-e.z);if(dd<bd){bd=dd;k=j;}}}
+      var tx=misLX(pts[k][0],pts[k][1]),tz=misLZ(pts[k][0],pts[k][1]);
       var arr=e.pt!==undefined&&(o?(o.pat&&Math.hypot(tx-e.x,tz-e.z)<8):true);   // bod dosažen, nebo rozkaz skončil (followPath u cíle, konec amove po poplachu) → další bod trasy
-      if(arr){k=(k+1)%n;tx=misLX(pts[k][0]);tz=misLZ(pts[k][1]);o=null;}
+      if(arr){k=(k+1)%n;tx=misLX(pts[k][0],pts[k][1]);tz=misLZ(pts[k][0],pts[k][1]);o=null;}
       e.pt=k;
       if(!o||(o.pat&&(o.type==='amove')!==!!M.al)){e.order={type:M.al?'amove':'move',x:tx,z:tz,pat:1};e.path=null;e.goal=null;}
     }
@@ -307,7 +308,7 @@ function misWhen(w){
   switch(w.t){
   case 'objDone':return M.o[w.id]===2;
   case 'objFail':return M.o[w.id]===3;
-  case 'area':var x=misLX(w.x||0),z=misLZ(w.z||0),r=w.r||40;return w.who?misCount(w.who,x,z,r).inA>0:misIn(0,x,z,r)>0;
+  case 'area':var x=misLX(w.x||0,w.z||0),z=misLZ(w.x||0,w.z||0),r=w.r||40;return w.who?misCount(w.who,x,z,r).inA>0:misIn(0,x,z,r)>0;
   case 'time':return M.t>=(w.T||0);
   case 'unitDead':return !!M.k[w.id]&&!misCount(w.id,0,0,0).all;
   case 'own':for(var i=0;i<SECTORS.length;i++)if(SECTORS[i].name===w.s)return SECTORS[i].owner===0;return false;
@@ -353,7 +354,7 @@ function misDo(list){
     case 'lock':(a.types||[]).forEach(function(t){if(Object.prototype.hasOwnProperty.call(DEF,t))M.lock[t]=1;});break;
     case 'base':misBase(a.x||0,a.z||0,a.b);break;
     case 'res':if(isNum(a.cr))credits[0]+=a.cr;if(isNum(a.water))water[0]+=a.water;if(isNum(a.fuel))fuel[0]+=a.fuel;break;
-    case 'amove':var ax=misLX(a.x||0),az=misLZ(a.z||0),j,u;
+    case 'amove':var ax=misLX(a.x||0,a.z||0),az=misLZ(a.x||0,a.z||0),j,u;
       if(a.tgt!==undefined){var tg=null;for(j=0;j<ents.length&&!tg;j++){u=ents[j];if(!u.dead&&(u.mk===a.tgt||u.mg===a.tgt))tg=u;}if(!tg)break;ax=tg.x;az=tg.z;}   // cíl = poloha jednotky s klíčem tgt
       for(j=0;j<ents.length;j++){u=ents[j];if(!u.dead&&!u.b&&(u.mk===a.who||u.mg===a.who)&&u.team!==NEUT){u.order={type:'amove',x:ax,z:az};u.path=null;u.goal=null;}}break;
     case 'win':endGame(true,'mission');return;
@@ -434,7 +435,7 @@ var MISMK=[],MISMKA=-1;
 function misMarks(){   // [{x,z,k:'cil'|'nal'|'zni'}] pro aktivní hlavní úkoly; ZNIČ jen u cílů, které hráč vidí (mlha války), NÁLOŽ je místo z briefingu
   var M=MSTATE,out=[];if(!M)return out;if(MISMKA===anim)return MISMK;MISMKA=anim;MISMK=out;
   (M.d.obj||[]).forEach(function(o){if(M.o[o.id]!==1||o.side||!misMarkOk(o))return;
-    if(o.t==='reach'||o.t==='escort'||o.t==='rescue'||o.t==='hold'){if(o.x!==undefined)out.push({x:misLX(o.x),z:misLZ(o.z||0),k:'cil',r:o.r||40});return;}
+    if(o.t==='reach'||o.t==='escort'||o.t==='rescue'||o.t==='hold'){if(o.x!==undefined)out.push({x:misLX(o.x,o.z||0),z:misLZ(o.x,o.z||0),k:'cil',r:o.r||40});return;}
     if((o.t==='charge'||o.t==='destroy'||o.t==='kill')&&o.who){var n=0;
       for(var i=0;i<ents.length&&n<6;i++){var e=ents[i];if(e.dead||e.team===0||e.team===NEUT||(e.mk!==o.who&&e.mg!==o.who)||(o.t!=='charge'&&!shownP(e)))continue;n++;out.push({x:e.x,z:e.z,k:o.t==='charge'?'nal':'zni',e:e,o:o});}}});
   return out;
@@ -473,7 +474,7 @@ function rleEnc(a){var s=[],v=a[0],n=0;for(var i=0;i<a.length;i++){if(a[i]===v&&
 function rleDec(str,out){var p=0;str.split(',').forEach(function(t){var a=t.split(':'),v=+a[0],n=+a[1];for(var i=0;i<n;i++)out[p++]=v;});}
 function hasSave(){try{return !!(localStorage.getItem('pp_save')||localStorage.getItem('pp_auto'));}catch(e){return false;}}
 function snapshot(){
-  var o={v:1,camp:CAMPI,diff:diff,fac:FACT,mission:mission,missionT:missionT,airHold:airHold,credits:credits,wat:water,fuel:fuel,time:time,nextWorm:nextWorm,aiT:aiT,aiWave:aiWave,aiw:AIWV,nen:NEN,win:[WOX,WOZ,HALF],tdead:DEAD,hero:HERO.map(function(q){return {lvl:q.lvl,xp:q.xp,pts:q.pts,rk:q.rk,tree:q.tree,gear:q.gear,cd:q.cd,resp:q.resp,rec:q.rec,kills:q.kills};}),base:BASEP,rally:enemyRally,enr:ENR,holdT:holdT,secoff:SECOFF,
+  var o={v:1,wm:MAP2.on?2:1,camp:CAMPI,diff:diff,fac:FACT,mission:mission,missionT:missionT,airHold:airHold,credits:credits,wat:water,fuel:fuel,time:time,nextWorm:nextWorm,aiT:aiT,aiWave:aiWave,aiw:AIWV,nen:NEN,win:[WOX,WOZ,HALF],tdead:DEAD,hero:HERO.map(function(q){return {lvl:q.lvl,xp:q.xp,pts:q.pts,rk:q.rk,tree:q.tree,gear:q.gear,cd:q.cd,resp:q.resp,rec:q.rec,kills:q.kills};}),base:BASEP,rally:enemyRally,enr:ENR,holdT:holdT,secoff:SECOFF,
     cam:[cam.x,cam.z,cam.dist,cam.yaw],
     sec:SECTORS.map(function(S){return [S.owner,S.cap];}),res2:RULES.res2?1:undefined,rs:RULES.res2?rsSave():undefined,
     f:fields.map(function(f){return [f.x,f.z,f.max,f.amt];}),
@@ -504,6 +505,7 @@ function loadGame(key){
   if(!raw)return false;
   try{o=JSON.parse(raw);}catch(e){o=null;}
   if(!o||typeof o!=='object'||!Array.isArray(o.fac)||o.fac.length<1||!Array.isArray(o.f)||!Array.isArray(o.sec)||o.sec.length<SECTORS.length||!Array.isArray(o.e)||!Array.isArray(o.dead)||!Array.isArray(o.base)||!Array.isArray(o.cam)||o.cam.length<4||typeof o.expl!=='string'||!isNum(o.credits&&o.credits[0])||!isNum(o.time)||(o.hero!==undefined&&!Array.isArray(o.hero))){msg('Uložená hra je poškozená',4500);return false;}
+  if(o.win&&(o.wm===2)!==MAP2.on){msg(MAP2.on?'Uložená hra je ze staré mapy, na nové mapě ji nelze načíst.':'Uložená hra je z nové mapy, na staré mapě ji nelze načíst.',5000);return false;}   // wm: souřadnice výseku (2 = svět S-JTSK z beta2/data, jinak stará mapa)
   if(o.win&&!sameWin(o.win)){rebootTo(o.win,{load:key||'pp_save',ws:'vlastni'});return false;}
   MISSEL=misFromSave(o.mis);if(MISSEL)CAMPI=-1;C2RUN=!!(MISSEL&&o.c2===1&&CAMP2&&MISD.indexOf(MISSEL)>=0);   // mise ze stavebnice: newGame ji připraví, stav úkolů se obnoví níž (misRestore)
   diff=o.diff||diff;menuFac=o.fac[0];RSQUIET=true;newGame();RSQUIET=false;

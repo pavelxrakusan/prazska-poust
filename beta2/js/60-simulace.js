@@ -390,7 +390,7 @@ function boardAI(u,dt){   // pěšák jde k transportéru a nastoupí
   if(!u.order.t0){u.order.t0=tickNo;u.order.x0=a?a.x:0;u.order.z0=a?a.z:0;}
   if(!a||tickNo-u.order.t0>600||(a&&Math.hypot(a.x-u.order.x0,a.z-u.order.z0)>150)||a.dead||a.team!==u.team||!a.cargo||a.cargo.length>=a.def.cap){u.order=null;u.path=null;u.goal=null;return;}
   if(dist(u,a)<=a.r+u.r+4){apcStow(a,u);return;}
-  goTo(u,a.x,a.z);followPath(u,dt,a.r+u.r+2);
+  goTo(u,a.x,a.z);if(followPath(u,dt,a.r+u.r+2))stepTo(u,a.x,a.z,dt,a.r+u.r+2);   // cíl cesty se přichytí na volnou buňku (vůz může stát na neprůchozí): zbytek rovnou k vozu
 }
 function apcStow(a,u){   // pěšák zmizí ze světa (bez efektů, bez zkušeností pro nepřítele), v transportéru zůstane jen záznam
   var cq={t:u.type,h:u.hp,mh:u.maxhp,xp:u.xp||0,v:u.vet||0};if(u.mk)cq.mk=u.mk;if(u.mg)cq.mg=u.mg;a.cargo.push(cq);   // mk/mg: klíče mise (úkoly počítají i posádku)
@@ -675,7 +675,7 @@ function rsGen(){
 // pevné zdroje mise (start.rs: [{k:'w'|'f', x, z (celá mapa), name}]): přesně na daném místě, jen mírně posunuté na pevnou zem
 function rsFixed(L){
   RSRC=[];
-  L.forEach(function(q){var x=cl(misLX(q.x),-HALF+60,HALF-60),z=cl(misLZ(q.z),-HALF+60,HALF-60),f=walkable(x,z)?[x,z]:findFree(x,z,6,60);
+  L.forEach(function(q){var x=cl(misLX(q.x,q.z),-HALF+60,HALF-60),z=cl(misLZ(q.x,q.z),-HALF+60,HALF-60),f=walkable(x,z)?[x,z]:findFree(x,z,6,60);
     RSRC.push({k:q.k,x:f[0],z:f[1],r:RS_R,src:'mis',name:typeof q.name==='string'&&q.name?q.name.slice(0,40):((q.k==='w'?'Vodárna':'Sklad PHM')+' – '+rsSecName(f[0],f[1])),owner:-1,who:-1,cap:0,contest:0});});
 }
 // vytvoří zdroje pro nově začatou / načtenou hru podle skutečných základen (po misApply / po obnovení BASEP ze save).

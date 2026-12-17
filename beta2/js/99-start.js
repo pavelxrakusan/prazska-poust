@@ -83,6 +83,7 @@ function init(data){
   var nb=buildBuildings(),nt=buildTrees();treeLodInit();
   sectorInit();lampsInit();landmarksInit();TRK.mesh.material.uniforms.fogTex.value=fogTex;TRK.mesh.material.uniforms.fogHalf.value=HALF;
   buildMiniBg();
+  if(MAPD.v2)m2Surround();   // okolí výřezu (W2) se dočítá na pozadí, bitva na něm nezávisí
   if(BOOT.camp!=null&&CAMP){CAMPI=+BOOT.camp;menuFac=CAMP.fac;}
   if(typeof BOOT.mis2==='string'&&misDef(BOOT.mis2)&&sameWin(misWin(misDef(BOOT.mis2)))){MISSEL=misDef(BOOT.mis2);CAMPI=-1;C2RUN=BOOT.c2===1&&!!CAMP2&&camp2Ids().indexOf(BOOT.mis2)>=0;if(C2RUN)menuFac=CAMP2.fac;}   // jiný výsek než mise: ignorovat   // mise ze stavebnice po přenačtení výseku
   newGame();refreshPanel();
@@ -130,7 +131,7 @@ function hgtApply(d,hd){
   }
   window.__heights=st;
 }
-var hgtP=hgtLoad();
+var hgtP=MAP2.on?null:hgtLoad();   // v beta2 jsou výšky v datech budov (RÚIAN + IPR), heights.json jen pro starou mapu
 // mapa se začala stahovat už v hlavičce stránky (window.__ppPre, index.html); čte se po částech kvůli ukazateli průběhu (MAPRAW = velikost po rozbalení, jen odhad pro procenta)
 var MAPRAW=3560000;
 function mapFetch(){
@@ -144,8 +145,17 @@ function mapFetch(){
   });
 }
 loadProg(.08,'Načítám mapu',true);
-mapFetch().then(function(d){loadProg(.5,'Načítám výšky budov',true);return hgtWait(hgtP).then(function(hd){hgtApply(d,hd);return d;});})
-  .then(function(d){loadProg(.55,'Připravuji mapu',true);return new Promise(function(ok){paintThen(function(){ok(d);});});}).then(init)
+// beta2: výřez z nových dat (36-mapa2, střed z #boot win, jinak domácí); když data chybí, stará mapa jako dřív (#legacy)
+function mapLegacy(){return mapFetch().then(function(d){loadProg(.5,'Načítám výšky budov',true);return hgtWait(hgtP).then(function(hd){hgtApply(d,hd);return d;});});}
+function mapStart(){
+  if(!MAP2.on)return mapLegacy();
+  readBoot();var bw=BOOT.win;if(!(Array.isArray(bw)&&bw.length===3&&bw.every(function(v){return typeof v==='number'&&isFinite(v);})))bw=null;
+  var bm=typeof BOOT.mis2==='string'?misDef(BOOT.mis2):null;if(bm&&bm.win)bw=misWin(bm);   // mise ze stavebnice určuje výsek sama (#boot může nést výsek ve starých souřadnicích)
+  loadProg(.2,'Stavím výřez mapy z dat DMR 5G, RÚIAN a OSM',true);
+  if(window.__ppGateOpen)window.__ppGateOpen();
+  return m2Load(bw).catch(function(e){MAP2.on=false;MAP2.err=String(e&&e.message||e);console.warn('Nová data mapy se nenačetla, hraje se na staré mapě:',MAP2.err);hgtP=hgtLoad();return mapLegacy();});
+}
+mapStart().then(function(d){loadProg(.55,'Připravuji mapu',true);return new Promise(function(ok){paintThen(function(){ok(d);});});}).then(init)
   .catch(function(err){if(window.__ppGateOpen)window.__ppGateOpen();loadDone();$('go').textContent='Mapu se nepodařilo načíst ('+err.message+')';menuBtns();});
 // menu je použitelné hned (Jak hrát, Nastavení, Vzkazy…): úvodní stránka se vykreslí, ještě než dorazí mapa; start hry čeká na MREADY
 if(!MPP&&!/(?:^|[#&])(?:boot|bench|mp)=?/.test(location.hash)&&state==='menu')mtab(MTAB);

@@ -181,7 +181,7 @@ function camp2SqSpawn(d){
   var a=Array.isArray(S.hero)?S.hero:null;
   if(!a)(S.units||[]).some(function(u){if(u[1]===0&&Object.prototype.hasOwnProperty.call(DEF,u[0])&&!DEF[u[0]].b){a=[u[2],u[3]];return true;}return false;});
   if(!a&&Array.isArray(S.hq))a=S.hq;
-  var ax=a?misLX(a[0]):BASEP[0][0],az=a?misLZ(a[1]):BASEP[0][1];
+  var ax=a?misLX(a[0],a[1]):BASEP[0][0],az=a?misLZ(a[0],a[1]):BASEP[0][1];
   P.forEach(function(q,i){var an=i*1.05+.4,x=cl(ax+Math.cos(an)*34,-HALF+40,HALF-40),z=cl(az+Math.sin(an)*34,-HALF+40,HALF-40);
     var p=DEF[q.t].air?[x,z]:findFree(x,z,(DEF[q.t].r||3)+1,80),e=spawn(q.t,0,p[0],p[1]);
     e.xp=q.xp;e.vet=q.vet;for(var v=0;v<q.vet;v++)e.maxhp+=e.maxhp*.12;e.hp=Math.max(1,e.maxhp*q.hp);e.mk='druzina';});
@@ -223,7 +223,7 @@ function camp2End(win){   // konec mise ze stavebnice v kampani (voláno z endGa
 function camp2SqTxt(a){return a.map(function(q){return esc(DEF[q.t].name)+(q.vet?' '+new Array(q.vet+1).join('★'):'');}).join(', ');}
 function camp2NextBtn(pri){var nx=camp2Next(),nd=nx&&camp2Def(nx);return nd?'<button class="cta'+(pri?' pri':'')+'" data-c2="'+esc(nx)+'">Pokračovat v kampani<small>'+esc(nd.n)+'</small></button>':'';}
 function campNext(){if(!CAMP)return 0;for(var i=0;i<CAMPD.length;i++)if(CAMP.done.indexOf(i)<0)return i;return CAMPD.length;}
-function campWin(i){var w=WINS[CAMPD[i].win]||WINS.klasik,hw=CAMPD[i].nen>1?3000:2000,L=4000-hw;return [Math.max(-L,Math.min(L,w[1])),Math.max(-L,Math.min(L,w[2])),hw];}
+function campWin(i){return winOf(WINS[CAMPD[i].win]||WINS.klasik,CAMPD[i].nen>1?3000:2000);}
 campLoad();
 // spuštění mise
 function campStart(i){

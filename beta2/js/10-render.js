@@ -236,6 +236,7 @@ function initPost(){
 }
 function renderFrame(){
   uiFrame();   // instance jednotek z poloh proxy (po interpolaci a mlze)
+  W2.battleFrame();   // okolí výseku (beta2, 36-mapa2): výběr dlaždic W2 a uniformy podle světla a mlhy bitvy; bez okolí nic nedělá
   if(postOn&&composer){gradePass.uniforms.uT.value=anim%10;composer.render();}
   else renderer.render(scene,camera);
 }

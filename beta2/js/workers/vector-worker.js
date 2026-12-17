@@ -785,7 +785,104 @@ async function opTrees(m) {
   return [{ kinds: out, nIpr, nOsm, nFill }, tr];
 }
 
-const OPS = { bld: opBld, osm: opOsm, trees: opTrees };
+// ---------- bitevní výřez (36-mapa2): data pro simulaci a geometrie budov jedním voláním ----------
+// m = {cx, cz, half, q, ter:[{tx,tz,url}] (L3), bld:[{tx,tz,url}], osm:[{tx,tz,url}], trees:[{tx,tz,ipr,osm,areas,ter}]}
+// Vše v lokálních souřadnicích bitvy (svět − (cx, cz)), střed a polovina jsou násobky 2 m, takže mřížka výšek leží přesně na vzorcích DMR 5G.
+// Výsledek nemá žádnou náhodu: geometrie budov stejná jako v Mapě Prahy (bldGeom), záznamy RÚIAN, OSM prvky a stromy jen z dat a hashů.
+const PICK = ['kod', 'vyuziti', 'podlazi', 'konstrukce', 'rok', 'byty', 'vytah', 'zastavena', 'area', 'foot', 'eave', 'ridge', 'roof', 'slope', 'hsrc', 'typ_so', 'flags', 'terr_range'];
+async function fetchDec(url, dec) {
+  const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + url);
+  return dec(await r.arrayBuffer());
+}
+async function opBattle(m) {
+  const cx = m.cx, cz = m.cz, HW = m.half, X0 = cx - HW, Z0 = cz - HW, X1 = cx + HW, Z1 = cz + HW, tr = [];
+  const r1 = v => Math.round(v * 10) / 10;
+  // --- výšky: mřížka 2 m přímo ze vzorků L3
+  const n = Math.round(2 * HW / 2) + 1, hF = new Float32Array(n * n).fill(NaN);
+  const ters = await Promise.all(m.ter.map(t => fetchDec(t.url, b => G.PPTerrainDecode.decodeTile(b)).catch(() => null)));
+  for (const t of ters) {
+    if (!t) continue;
+    const st = t.step, nx = t.nx;
+    for (let r = 0; r < t.nz; r++) {
+      const j = Math.round((t.z0 + r * st - Z0) / 2); if (j < 0 || j >= n) continue;
+      for (let c = 0; c < nx; c++) {
+        const i = Math.round((t.x0 + c * st - X0) / 2); if (i < 0 || i >= n) continue;
+        const q = t.q[r * nx + c]; if (q !== 65535) hF[j * n + i] = Math.fround(t.offset + q * t.quant);   // jako PPTerrainDecode.heights (float64 → float32)
+      }
+    }
+  }
+  let miss = 0;
+  for (let k = 0; k < hF.length; k++) if (hF[k] !== hF[k]) { miss++; hF[k] = k > 0 && hF[k - 1] === hF[k - 1] ? hF[k - 1] : 200; }
+  tr.push(hF.buffer);
+  // --- budovy RÚIAN: záznamy, půdorysy a geometrie (indexovaná, rozsahy vrcholů a trojúhelníků po budovách)
+  const full = m.q !== 'low', g = new Geo(true);
+  const rec = {}; for (const k of PICK) rec[k] = [];
+  const tel = [], cxs = [], czs = [], rOff = [0], rLen = [], xy = [], vr = [], trr = [];
+  const blds = await Promise.all(m.bld.map(t => fetchDec(t.url, b => G.PPBuildingsDecode.decodeTile(b)).catch(() => null)));
+  for (const t of blds) {
+    if (!t) continue;
+    const R = t.rec, ox = t.tx * T, oz = t.tz * T, dx = ox - cx, dz = oz - cz;
+    for (let i = 0; i < t.n; i++) {
+      const rs = t.ringsOf(i), o = rs[0]; if (!o || o.count < 3) continue;
+      let sx = 0, sz = 0;
+      for (let k = 0; k < o.count; k++) { sx += t.verts[2 * (o.start + k)]; sz += t.verts[2 * (o.start + k) + 1]; }
+      sx /= o.count; sz /= o.count;
+      if (sx < X0 + 4 || sx > X1 - 4 || sz < Z0 + 4 || sz > Z1 - 4) continue;   // budova patří výřezu podle středu půdorysu
+      const rings = [];
+      for (const q of rs) { const r = new Array(q.count * 2); for (let k = 0; k < q.count; k++) { r[2 * k] = t.verts[2 * (q.start + k)] - ox; r[2 * k + 1] = t.verts[2 * (q.start + k) + 1] - oz; } rings.push(r); }
+      const F = 150 + R.foot[i] * 0.1, E = F + R.eave[i] * 0.1, Rr = F + R.ridge[i] * 0.1;
+      const v0 = g.nv, t0 = g.i.n / 3;
+      bldGeom(g, full, rings, R, i, F, E, Rr, t);
+      const pa = g.p.a; for (let v = v0; v < g.nv; v++) { pa[3 * v] += dx; pa[3 * v + 2] += dz; }
+      vr.push(v0, g.nv); trr.push(t0, g.i.n / 3);
+      for (const k of PICK) rec[k].push(R[k][i]);
+      tel.push(t.tel(i)); cxs.push(sx - cx); czs.push(sz - cz);
+      for (const r of rings) { rLen.push(r.length / 2); for (let k = 0; k < r.length; k += 2) xy.push(r[k] + dx, r[k + 1] + dz); }
+      rOff.push(rLen.length);
+    }
+  }
+  const go = g.out(tr) || { pos: new Float32Array(0), nrm: new Int8Array(0), idx: new Uint32Array(0), col: new Uint8Array(0), fac: new Float32Array(0), nv: 0 };
+  // atributy pro materiál bitvy (40-budovy): barva lineárně, uv = buňky oken, aFac = (výška římsy − y, třída fasády, semínko), aBase = výška nad patou
+  const nv = go.nv, col = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), fac = new Float32Array(nv * 3), base = new Float32Array(nv);
+  for (let v = 0; v < nv; v++) {
+    const ma = go.col[4 * v + 3], fc = ma >> 6, y = go.pos[3 * v + 1];
+    col[3 * v] = lin(go.col[4 * v]); col[3 * v + 1] = lin(go.col[4 * v + 1]); col[3 * v + 2] = lin(go.col[4 * v + 2]);
+    if (fc > 0) { uv[2 * v] = go.fac[4 * v]; uv[2 * v + 1] = go.fac[4 * v + 1]; } else { uv[2 * v] = 0.04; uv[2 * v + 1] = 0.04; }
+    fac[3 * v] = fc > 0 ? go.fac[4 * v + 2] - y : 0; fac[3 * v + 1] = fc; fac[3 * v + 2] = (ma & 63) / 64;
+    const ab = y - go.fac[4 * v + 3]; base[v] = ab > 9 ? 9 : ab < -3 ? -3 : ab;
+  }
+  const B = { n: tel.length, tel, cx: new Float64Array(cxs), cz: new Float64Array(czs), rOff: new Uint32Array(rOff), rLen: new Uint32Array(rLen), xy: new Float64Array(xy),
+    vr: new Uint32Array(vr), tr: new Uint32Array(trr), rec: {}, pos: go.pos, nrm: go.nrm, idx: go.idx, col, uv, fac, base, nv };
+  for (const k of PICK) { B.rec[k] = Float64Array.from(rec[k]); tr.push(B.rec[k].buffer); }
+  tr.push(B.cx.buffer, B.cz.buffer, B.rOff.buffer, B.rLen.buffer, B.xy.buffer, B.vr.buffer, B.tr.buffer, col.buffer, uv.buffer, fac.buffer, base.buffer);
+  // --- OSM: silnice, tratě, potoky, plochy, voda, popisky (prvky přes hranu dlaždice jsou v každé dlaždici zvlášť)
+  const osm = await Promise.all(m.osm.map(t => fetchDec(t.url, b => G.PPVectorDecode.decodeTile(b)).catch(() => null)));
+  const roads = [], rails = [], wways = [], areas = [], water = [], poi = [];
+  const hit = (rings, mg) => { for (const r of rings) for (let k = 0; k < r.length; k += 2) if (r[k] > -HW - mg && r[k] < HW + mg && r[k + 1] > -HW - mg && r[k + 1] < HW + mg) return true; return false; };
+  for (const t of osm) {
+    if (!t) continue;
+    const Ly = t.layers, dx = t.x0 - cx, dz = t.z0 - cz;
+    const loc = rings => rings.map(r => { const o = new Array(r.length); for (let k = 0; k < r.length; k += 2) { o[k] = r1(r[k] + dx); o[k + 1] = r1(r[k + 1] + dz); } return o; });
+    const str = (L, col, f) => { const s = L.cols[col] ? L.cols[col][f] : 0; return s ? L.strings[s - 1] : ''; };
+    eachFeat(Ly.roads, (f, rings) => { const C = Ly.roads.cols, p = loc(rings); if (!hit(p, 80)) return; roads.push([C.cls[f], C.link ? C.link[f] : 0, C.bridge ? C.bridge[f] : 0, C.tunnel ? C.tunnel[f] : 0, p[0]]); });
+    eachFeat(Ly.rails, (f, rings) => { const C = Ly.rails.cols, p = loc(rings); if (!hit(p, 80)) return; rails.push([C.cls[f], C.bridge ? C.bridge[f] : 0, C.tunnel ? C.tunnel[f] : 0, C.svc ? C.svc[f] : 0, p[0]]); });
+    eachFeat(Ly.waterways, (f, rings) => { const C = Ly.waterways.cols, p = loc(rings); if (!hit(p, 80)) return; wways.push([C.cls[f], C.tunnel ? C.tunnel[f] : 0, p[0]]); });
+    eachFeat(Ly.areas, (f, rings) => { const p = loc(rings); if (!hit(p, 300)) return; areas.push([Ly.areas.cols.cls[f], p]); });
+    eachFeat(Ly.water, (f, rings) => { const p = loc(rings); if (!hit(p, 300)) return; water.push([Ly.water.cols.cls[f], p, str(Ly.water, 'name', f)]); });
+    const P = Ly.poi;
+    if (P) for (let f = 0; f < P.nfeat; f++) { const x = r1(P.x[f] + dx), z = r1(P.z[f] + dz); if (Math.abs(x) > HW - 20 || Math.abs(z) > HW - 20) continue; poi.push([P.cols.cls[f], str(P, 'name', f), str(P, 'val', f), x, z]); }
+  }
+  // --- stromy IPR + OSM + výplň lesů (stejně jako Mapa Prahy), v bitvě jen body uvnitř výřezu
+  const trees = [];
+  for (const tt of m.trees) {
+    let res; try { res = (await opTrees(tt))[0]; } catch (e) { continue; }
+    const dx = tt.tx * T - cx, dz = tt.tz * T - cz;
+    res.kinds.forEach((K, k) => { for (let i = 0; i < K.n; i++) { const x = K.p[4 * i] + dx, z = K.p[4 * i + 2] + dz; if (Math.abs(x) < HW - 3 && Math.abs(z) < HW - 3) trees.push(r1(x), r1(z), k, Math.round(K.p[4 * i + 3] * 10) / 10); } });
+  }
+  return [{ n, hF, miss, B, roads, rails, wways, areas, water, poi, trees }, tr];
+}
+
+const OPS = { bld: opBld, osm: opOsm, trees: opTrees, battle: opBattle };
 export async function run(m) { return OPS[m.op](m); }
 export { scanFill, triangulate, clipHP, roofPlanes, bldGeom, Geo };
 

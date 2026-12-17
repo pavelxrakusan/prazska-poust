@@ -24,10 +24,35 @@ BASE = 'http://pp.test/'   # fiktivní adresa, soubory servíruje přímo Playwr
 PAGE = sys.argv[sys.argv.index('--page') + 1] if '--page' in sys.argv else 'index.html'
 # kopie s háčky vedle stránky (kvůli relativním cestám), jméno podle PID, aby si souběžné běhy nepřepisovaly soubor
 TEST = os.path.join(os.path.dirname(PAGE), '_test_%d.html' % os.getpid())
+# stránka, která v testech uložení načte save testované stránky („ostrá verze“): kořenová hra; beta2 s novými daty má jiné souřadnice výseku
+# (svět S-JTSK, beta2/js/36-mapa2.js), její save kořenová hra nepřečte, proto beta2 načítá svůj save sama (testovací kopie)
+SAVE_PAGE = TEST.replace(os.sep, '/') if PAGE.startswith('beta2/') else 'index.html'
+
+
+def newmap():
+    """Beta2 hraje na nových datech (beta2/data, výsek ve světě S-JTSK): save kořenové hry a beta2 nejsou navzájem přenosné."""
+    return PAGE.startswith('beta2/') and os.path.exists(os.path.join(ROOT, 'beta2', 'data', 'legacy_xform.json')) and \
+        os.path.exists(os.path.join(ROOT, 'beta2', 'data', 'terrain', 'manifest.json'))
+
+
+def page_win(w):
+    """Výsek [x, z, hw] ve starých souřadnicích celé mapy → #boot win testované stránky. Beta2 s novými daty (beta2/data) má výsek
+    ve světě S-JTSK: převod LEGX (beta2/data/legacy_xform.json, stejný polynom jako beta2/js/36-mapa2.js), střed na 8 m."""
+    xf = os.path.join(ROOT, 'beta2', 'data', 'legacy_xform.json')
+    if not newmap():
+        return list(w)
+    import json as _j, math as _m
+    q = _j.load(open(xf, encoding='utf-8'))['quad']
+    P = lambda c: c[0] + c[1] * w[0] + c[2] * w[1] + c[3] * w[0] * w[0] + c[4] * w[0] * w[1] + c[5] * w[1] * w[1]
+    return [_m.floor(P(q['x']) / 8 + .5) * 8, _m.floor(P(q['z']) / 8 + .5) * 8, w[2]]
 OUT = os.path.join(ROOT, 'tests', 'out', 'hra' if not os.path.dirname(PAGE) else 'hra_' + os.path.dirname(PAGE).replace('/', '_'))   # beta nepřepíše snímky ostré verze
 os.makedirs(OUT, exist_ok=True)
 
-EXTRA = ("window.__game={get HERO(){return HERO;},heroXP:function(t,v){heroXP(t,v)},"
+EXTRA = ("window.__game={"
+         # souřadnice celé staré mapy ↔ výsek: beta2 s novými daty převádí přes LEGX (beta2/js/36-mapa2.js), jinak jen posun o WOX/WOZ
+         "__g2lI:(window.__g2l=function(x,z){return typeof MAP2!=='undefined'&&MAP2.on?[misLX(x,z),misLZ(x,z)]:[x-WOX,z-WOZ];},1),"
+         "__l2gI:(window.__l2g=function(x,z){return typeof MAP2!=='undefined'&&MAP2.on?[legP(LEGX.ix,x+WOX,z+WOZ),legP(LEGX.iz,x+WOX,z+WOZ)]:[x+WOX,z+WOZ];},1),"
+         "get HERO(){return HERO;},heroXP:function(t,v){heroXP(t,v)},"
          "treeLearn:treeLearn,heroGear:heroGear,get HMOD(){return HMOD;},damage:damage,"
          "toggleTree:toggleTree,heroCast:heroCast,get time(){return time;},heroAISpend:heroAISpend,"
          "get CAMP(){return CAMP;},get CAMPI(){return CAMPI;},endGame:endGame,campStart:campStart,camp2Load:typeof camp2Load==='function'?camp2Load:null,"
@@ -217,13 +242,18 @@ def beta_checks(b, pg, url, errs):
     pg.goto(url)
     wait_js(pg, "document.getElementById('go').disabled===false", 180)
     click(pg, '#ld')
+    if newmap():   # beta2 na nových datech: save staré mapy odmítne s hláškou a zůstane v menu; dál se pokračuje rychlou bitvou
+        wait_js(pg, "document.getElementById('banner').className==='on'", 30)
+        rf = pg.evaluate("()=>({st:window.__game.state,txt:document.getElementById('banner').textContent})")
+        print('save staré mapy v beta2:', rf); ok &= rf['st'] != 'play' and 'staré mapy' in rf['txt']
+        pg.evaluate("()=>{document.querySelector('#mnav [data-tab=skirm]').click();document.getElementById('go').click();}")
     try:
         wait_js(pg, "window.__game&&window.__game.state==='play'", 90)  # save z jiného výseku mapy přenačte stránku
     except TimeoutError:
         print('diagnostika:', pg.evaluate("()=>({hash:location.hash,ms:document.getElementById('ms').textContent,go:document.getElementById('go').textContent,st:window.__game&&window.__game.state})"))
         raise
     n = pg.evaluate("window.__game.ents.filter(e=>!e.dead).length")
-    print('cizí save načten v betě, jednotek:', n); ok &= n > 5
+    print('cizí save načten v betě, jednotek:' if not newmap() else 'beta2 po odmítnutí hraje rychlou bitvu, jednotek:', n); ok &= n > 5
     if pg.evaluate("!!window.PPJS"):   # jádro js: všechny soubory se spustily celé a v pořadí zavaděče
         ld = pg.evaluate("({ppjs:window.PPJS,loaded:window.__ppLoaded})")
         print('jádro js: spuštěno %d/%d souborů v pořadí: %s' % (len(ld['loaded']), len(ld['ppjs']), ld['loaded'] == ld['ppjs']))
@@ -238,12 +268,12 @@ def beta_checks(b, pg, url, errs):
     p4.on('console', lambda m: errs.append('ostrá verze (load) console.error: ' + m.text) if m.type == 'error' else None)
     p4.route(BASE + '**', serve)
     p4.set_default_timeout(120000)
-    p4.goto(BASE + 'index.html')
+    p4.goto(BASE + SAVE_PAGE)   # beta2 na nových datech: save načte zase beta2 (kořenová hra má jiné souřadnice výseku)
     wait_js(p4, "document.getElementById('go').disabled===false", 180)
     click(p4, '#ld')
     wait_js(p4, "window.__game&&window.__game.state==='play'", 90)
     n2 = p4.evaluate("window.__game.ents.filter(e=>!e.dead).length")
-    print('save z bety načten v ostré verzi, jednotek:', n2); ok &= n2 > 5
+    print('save z bety načten v %s, jednotek:' % ('ostré verzi' if SAVE_PAGE == 'index.html' else SAVE_PAGE), n2); ok &= n2 > 5
     p4.evaluate("localStorage.removeItem('pp_save');localStorage.removeItem('pp_auto')")
     p4.close()
     return ok

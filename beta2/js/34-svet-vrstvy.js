@@ -18,9 +18,9 @@ var W2V=(function(){
     'void main(){vec4 wp=modelMatrix*vec4(position,1.0);vW=wp.xyz;vN=normal;vR=aR;vec4 mv=modelViewMatrix*vec4(position,1.0);',
     ' float cl=mod(aR.w,64.0);float b=uBias.x+(cl>30.5&&cl<40.0?uBias.y:0.0);',   // posun hloubky ke kameře (obrazovková poloha se nemění): proti z-fightingu s terénem v hrubší LOD
     ' mv.xyz*=1.0-b;vDepth=-mv.z;gl_Position=projectionMatrix*mv;}'].join('\n');
-  function rfs(opaque){return [LIGHT,W2SH_GLSL,'varying vec3 vW;varying vec3 vN;varying vec4 vR;varying float vDepth;',
+  function rfs(opaque){return [LIGHT,W2SH_GLSL,W2CUT_GLSL,'varying vec3 vW;varying vec3 vN;varying vec4 vR;varying float vDepth;',
     'float ln(float x,float w,float fw){return 1.0-smoothstep(w-fw,w+fw,x);}',
-    'void main(){',
+    'void main(){W2CUT(vW.xz)',
     ' float cw=vR.w,cl=mod(cw,64.0),lanes=mod(floor(cw/64.0),16.0),surf=mod(floor(cw/1024.0),16.0),ow=floor(cw/16384.0);',
     ' float hw=max(vR.z,0.01),ac=abs(vR.x)*hw,de=hw-ac,s=vR.y,mpp=max(length(fwidth(vW.xz)),0.02),fw=mpp*0.7;',
     ' vec3 n=normalize(vN);vec3 dn=texture2D(detTex,vW.xz/23.0).rgb;vec3 sand=vec3(0.64,0.535,0.39);',
@@ -60,8 +60,8 @@ var W2V=(function(){
     '#include <tonemapping_fragment>','#include <colorspace_fragment>','}'].join('\n');}
   var WVS=['uniform vec2 uBias;varying vec3 vW;varying float vDepth;',
     'void main(){vec4 wp=modelMatrix*vec4(position,1.0);vW=wp.xyz;vec4 mv=modelViewMatrix*vec4(position,1.0);mv.xyz*=1.0-uBias.x;vDepth=-mv.z;gl_Position=projectionMatrix*mv;}'].join('\n');
-  var WFS=[LIGHT,W2SH_GLSL,'varying vec3 vW;varying float vDepth;',
-    'void main(){',
+  var WFS=[LIGHT,W2SH_GLSL,W2CUT_GLSL,'varying vec3 vW;varying float vDepth;',
+    'void main(){W2CUT(vW.xz)',
     ' float mpp=length(fwidth(vW.xz));float wk=1.0-smoothstep(0.2,1.2,mpp);float t=uTime;',
     ' vec3 d1=texture2D(detTex,vW.xz/41.0+vec2(t*0.011,t*0.006)).rgb,d2=texture2D(detTex,vW.xz/14.0-vec2(t*0.016,-t*0.010)).rgb;',
     ' vec3 n=normalize(vec3((d1.r+d2.g-1.0)*0.22*wk,1.0,(d1.g+d2.r-1.0)*0.22*wk));',   // vlny jen blízko (z dálky by zrnily)
@@ -82,14 +82,14 @@ var W2V=(function(){
     ' vec3 q=vec3(c*p.x-s*p.z,p.y,s*p.x+c*p.z)*h+aP.xyz;',
     ' vN=vec3(c*normal.x-s*normal.z,normal.y,s*normal.x+c*normal.z);vC=aQ.rgb;vK=aK;vY=position.y;',
     ' vec4 wp=modelMatrix*vec4(q,1.0);vW=wp.xyz;vec4 mv=modelViewMatrix*vec4(q,1.0);vDepth=-mv.z;gl_Position=projectionMatrix*mv;}'].join('\n');
-  var TFS=[LIGHT,W2SH_GLSL,'varying vec3 vW;varying vec3 vN;varying vec3 vC;varying float vDepth;varying float vK;varying float vY;',
-    'void main(){',
+  var TFS=[LIGHT,W2SH_GLSL,W2CUT_GLSL,'varying vec3 vW;varying vec3 vN;varying vec3 vC;varying float vDepth;varying float vK;varying float vY;',
+    'void main(){W2CUT(vW.xz)',
     ' vec3 n=normalize(vN);vec3 col=vK>0.5?pow(vC,vec3(2.2))*mix(0.62,1.08,smoothstep(0.25,0.95,vY)):vec3(0.085,0.062,0.042);',
     ' float nl=max(dot(n,uSunD)*0.75+0.25,0.0);vec3 irr=uSunC*nl*w2Sh(vW,n,nl)+mix(uHemiG,uHemiS,0.5*n.y+0.5);',
     ' vec3 c=col*irr*0.3183099;c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));gl_FragColor=vec4(c,1.0);',
     '#include <tonemapping_fragment>','#include <colorspace_fragment>','}'].join('\n');
   var M={};
-  function uni(extra){var U=W2.uniforms(),u={};['uSunD','uSunC','uHemiS','uHemiG','uFogC','uFog','uSkyC','detTex','uTime','uShT','uShM','uShP'].forEach(function(k){u[k]=U[k];});for(var k in extra)u[k]=extra[k];return u;}
+  function uni(extra){var U=W2.uniforms(),u={};['uSunD','uSunC','uHemiS','uHemiG','uFogC','uFog','uSkyC','detTex','uTime','uShT','uShM','uShP','uCut'].forEach(function(k){u[k]=U[k];});for(var k in extra)u[k]=extra[k];return u;}
   function mats(){
     if(M.road)return;
     M.road=new THREE.ShaderMaterial({uniforms:uni({uBias:{value:new THREE.Vector2(.0024,.0003)}}),vertexShader:RVS,fragmentShader:rfs(false),transparent:true,depthWrite:false});
@@ -110,6 +110,7 @@ var W2V=(function(){
   function kill(m){if(m){W2.scene().remove(m);m.geometry.dispose();}}
   // ---------- OSM ----------
   function osmLev(d){return d<QO.a?2:(d<QO.b?1:0);}
+  function osmLevB(d){return d<QO.a*.7?1:0;}   // okolí bitvy: silnice a voda blízko, dál jen rastr ploch
   function osmResult(t,m,l){
     W2.lu.put('ov',t.tx,t.tz,m.ov);
     if(l<1)return t.mem||0;
@@ -150,6 +151,7 @@ var W2V=(function(){
     g.boundingSphere=new THREE.Sphere(new THREE.Vector3(640,300,640),1500);g.userData.tris=n*base.attributes.position.count/3;return g;
   }
   function treeLev(d){return d<QT.a?2:(QT.b&&d<QT.b?1:-1);}
+  function treeLevB(d){return d<QT.a*.35?2:-1;}   // okolí bitvy: stromy jen u kamery (rozpočet draw callů bitvy)
   function treeResult(t,m){
     var G=treeGeos(),o=t.o;if(o)treeKill(o);
     o=t.o={f:[],s:null,n:0};var mem=0,tot=0;
@@ -175,7 +177,7 @@ var W2V=(function(){
       OSM=a[0];TRM=a[1];if(OSM.format!=='PVT1')throw new Error('nepodporovaný manifest OSM');
       mats();
       var tiles={};OSM.tiles.forEach(function(t){tiles[t[0]+'_'+t[1]]={sha:t[3],f:t[4]};});
-      LO=W2.addLayer({id:'osm',tiles:tiles,share:.25,ymax:60,margin:10,pre:500,w:1.1,attr:'Mapová data © přispěvatelé OpenStreetMap, ODbL',lev:osmLev,
+      LO=W2.addLayer({id:'osm',tiles:tiles,share:.25,ymax:60,margin:10,pre:500,w:1.1,attr:'Mapová data © přispěvatelé OpenStreetMap, ODbL',lev:osmLev,levB:osmLevB,
         msg:function(t,l){return {op:'osm',lev:l,url:url(OSMB,t.tx,t.tz,'pvt',t.meta.sha),ter:W2.terUrls(t.tx,t.tz),q:Q};},
         result:osmResult,show:osmShow,drop:function(t){if(t.o)osmKill(t.o);}});
       W2.uniforms().uRivK.value=0;   // provizorní Vltava podle výšky končí, vodu kreslí vrstva OSM
@@ -186,7 +188,7 @@ var W2V=(function(){
         for(var k in tiles)tt[k]=1;
         for(k in tt)tt[k]={ipr:ipr[k]||null,osm:osm[k]||null,areas:tiles[k]?tiles[k].sha:null};
         LT=W2.addLayer({id:'stromy',tiles:tt,share:.2,ymax:40,margin:15,pre:300,w:1.4,keepFar:false,
-          attr:'Stromy: data base © IPR Praha, CC BY 4.0; © přispěvatelé OpenStreetMap, ODbL',lev:treeLev,
+          attr:'Stromy: data base © IPR Praha, CC BY 4.0; © přispěvatelé OpenStreetMap, ODbL',lev:treeLev,levB:treeLevB,
           msg:function(t){var mm=t.meta,p=t.tx+'_'+t.tz;return {op:'trees',tx:t.tx,tz:t.tz,q:Q,ter:W2.terUrls(t.tx,t.tz),
             urls:[mm.ipr?url(TRB+'ipr/',t.tx,t.tz,'pvt',mm.ipr):null,mm.osm?url(TRB+'osm/',t.tx,t.tz,'pvt',mm.osm):null],osm:mm.areas?url(OSMB,t.tx,t.tz,'pvt',mm.areas):null,k:p};},
           result:treeResult,show:treeShow,drop:function(t){if(t.o)treeKill(t.o);}});
@@ -196,7 +198,7 @@ var W2V=(function(){
     return loading;
   }
   api.setup=setup;api.QO=QO;api.QT=QT;
-  W2.hooks.enter.push(function(){setup();});
+  W2.hooks.enter.push(function(){setup();});W2.hooks.battle.push(function(){setup();});
   return api;
 })();
 window.__w2v=W2V;

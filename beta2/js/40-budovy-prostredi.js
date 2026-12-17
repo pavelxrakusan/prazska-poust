@@ -64,6 +64,7 @@ var FACADE_GLSL=[
 ' return col;}'
 ].join('\n')+'\n';
 function buildBuildings(){
+  if(MAPD.v2)return buildBuildings2();   // beta2: budovy RÚIAN se střechami z dat (36-mapa2)
   var P=[],N=[],C=[],U=[],NOAO=[],col=new THREE.Color(),rc=new THREE.Color(),noao=0;
   var SANDB=new THREE.Color(0xd9b67c),aoc=new THREE.Color(),snd=new THREE.Color(),WDX=.8,WDZ=.6;
   var mute=false,RST={gable:0,hip:0,flat:0,stan:0,props:{panelak:0,dum:0,hala:0,obcan:0}};window.__roofStats=RST;
@@ -334,6 +335,12 @@ function buildBuildings(){
   for(ak=0;ak<NOAO.length;ak++){AB[NOAO[ak]]=AB[NOAO[ak]+1]=AB[NOAO[ak]+2]=9;}
   if(DET)g.setAttribute('aFac',new THREE.Float32BufferAttribute(FAC,3));
   g.setAttribute('aBase',new THREE.Float32BufferAttribute(AB,1));window.__aoMs=performance.now()-aoT0;
+  var m=new THREE.Mesh(g,bldMaterial(DET));
+  m.castShadow=true;m.receiveShadow=true;scene.add(m);BMESH=m;initBuildingData();
+  return P.length/9;
+}
+// materiál budov (fasády FACADE_GLSL, noční okna, kontaktní AO u paty): sdílí stará mapa i beta2 (buildBuildings2)
+function bldMaterial(DET){
   // textura oken
   var wc=document.createElement('canvas');wc.width=wc.height=64;var w=wc.getContext('2d');
   w.fillStyle='#fff';w.fillRect(0,0,64,64);w.fillStyle='#4b5a66';w.fillRect(18,22,28,24);w.fillStyle='#93a7b5';w.fillRect(20,24,24,9);
@@ -351,9 +358,7 @@ function buildBuildings(){
       else sh.fragmentShader=fs.replace(litSrc,'texture2D(litTex,fUv*0.125).rgb*fLit');
     }};
   bmat.customProgramCacheKey=function(){return 'nightwin_bao'+(DET?'_fac':'');};
-  var m=new THREE.Mesh(g,bmat);
-  m.castShadow=true;m.receiveShadow=true;scene.add(m);BMESH=m;initBuildingData();
-  return P.length/9;
+  return bmat;
 }
 // ================= zničitelné budovy mapy =================
 var BINFO=[],BMESH,BPOS0,BCOL0,TRI2B,BGRID={},BG=50,collapsing=[],bDirty={pos:[1e9,-1],col:[1e9,-1]},rubbleMat,DMGB=[];
@@ -361,9 +366,9 @@ var BTNAMES=['Rodinný dům','Bytový dům','Hala / sklad','Garáž / kůlna','V
 function initBuildingData(){
   var g=BMESH.geometry;g.attributes.position.setUsage(THREE.DynamicDrawUsage);g.attributes.color.setUsage(THREE.DynamicDrawUsage);
   BPOS0=new Float32Array(g.attributes.position.array);BCOL0=new Float32Array(g.attributes.color.array);
-  TRI2B=new Int32Array(g.attributes.position.count/3);
+  TRI2B=new Int32Array(g.index?g.index.count/3:g.attributes.position.count/3);   // beta2: indexovaná geometrie, trojúhelníky budovy t0..t1
   BINFO.forEach(function(b,i){
-    for(var t=b.v0/3;t<b.v1/3;t++)TRI2B[t]=i;
+    for(var t=b.t0!==undefined?b.t0:b.v0/3;t<(b.t1!==undefined?b.t1:b.v1/3);t++)TRI2B[t]=i;
     var k=Math.floor((b.x+HALF)/BG)+'_'+Math.floor((b.z+HALF)/BG);(BGRID[k]||(BGRID[k]=[])).push(i);
   });
   rubbleMat=fogPatch(new THREE.MeshLambertMaterial({vertexColors:true}));
@@ -482,7 +487,9 @@ function buildTrees(){
     list[kind].push(x,z);
   }
   var total=0;
-  MAPD.a.forEach(function(a){
+  if(MAPD.tr){   // beta2: skutečné stromy IPR + OSM a výplň lesů z dat (vector-worker), keře se v bitvě nekreslí
+    for(var tq=0;tq<MAPD.tr.length;tq+=4){var tk2=MAPD.tr[tq+2];if(tk2!==3)add(MAPD.tr[tq],MAPD.tr[tq+1],tk2===1?0:1);}
+  }else MAPD.a.forEach(function(a){
     var dens={forest:1/70,scrub:1/170,park:1/320,cemet:1/260,orchard:1/110,allot:1/450,resid:1/900}[a[0]];if(!dens)return;
     var rs=ringsOf(a),b=bboxR(rs),hit=0;
     b=[Math.max(b[0],-HALF),Math.max(b[1],-HALF),Math.min(b[2],HALF),Math.min(b[3],HALF)];if(b[2]<=b[0]||b[3]<=b[1])return;
@@ -496,7 +503,7 @@ function buildTrees(){
     }
   });
   // stromy podél potoků
-  MAPD.w.forEach(function(w){var p=pts(w[1],1);for(var i=0;i<p.length-1;i++){var a=p[i],b=p[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);for(var s=0;s<L;s+=9){if(Math.random()<.6){var t=s/L,o=(Math.random()*2-1)*7;add(a[0]+(b[0]-a[0])*t+o,a[1]+(b[1]-a[1])*t+(Math.random()*2-1)*7,1);}}}});
+  if(!MAPD.tr)MAPD.w.forEach(function(w){var p=pts(w[1],1);for(var i=0;i<p.length-1;i++){var a=p[i],b=p[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);for(var s=0;s<L;s+=9){if(Math.random()<.6){var t=s/L,o=(Math.random()*2-1)*7;add(a[0]+(b[0]-a[0])*t+o,a[1]+(b[1]-a[1])*t+(Math.random()*2-1)*7,1);}}}});
   list.forEach(function(L){for(var i=L.length/2-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),tx=L[i*2],tz=L[i*2+1];L[i*2]=L[j*2];L[i*2+1]=L[j*2+1];L[j*2]=tx;L[j*2+1]=tz;}});
   var m4=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3(),p3=new THREE.Vector3(),c=new THREE.Color(),ax=new THREE.Vector3(0,1,0);
   [con,dec,dead].forEach(function(geo,kind){
@@ -853,7 +860,7 @@ function buildNav(){
     var p=pts(r[2],1);g.beginPath();p.forEach(function(q,i){i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});
     g.strokeStyle='rgb(0,0,255)';g.lineWidth=Math.max(RW[cls],5);g.stroke();
   });
-  MAPD.b.forEach(function(b){if(b[0]===3&&b[1]<2)return;poly(pts(b[2],.5),'rgb(0,255,0)');});
+  MAPD.b.forEach(function(b){if(b[0]===3&&b[1]<2)return;if(b[4]&&b[4].length){pathR(g,[pts(b[2],.5)].concat(b[4].map(function(h){return pts(h,.5);})));g.fillStyle='rgb(0,255,0)';g.fill('evenodd');return;}poly(pts(b[2],.5),'rgb(0,255,0)');});   // beta2: dvory (díry RÚIAN) průchozí
   var d=g.getImageData(0,0,NC,NC).data;
   NAV=new Uint8Array(NC*NC);NAVF=new Uint8Array(NC*NC);DYN=new Uint8Array(NC*NC);
   for(var k=0;k<NC*NC;k++){

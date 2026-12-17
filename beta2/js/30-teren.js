@@ -30,6 +30,7 @@ function bbox(p){var b=[1e9,1e9,-1e9,-1e9];p.forEach(function(q){b[0]=Math.min(b
 
 var WATERS=[];
 function carveWater(){
+  if(MAPD.v2){carveWater2();return;}   // beta2: mřížka 2 m, řádkové vyplnění (36-mapa2)
   // spustí terén pod vodními plochami, aby voda nebyla přikrytá hrubým DEM
   MAPD.a.forEach(function(a){
     if(a[0]!=='water')return;
@@ -256,19 +257,27 @@ function terrainDetail(mat){
   return mat;
 }
 function buildTerrainMesh(){
-  var seg=NG-1,gg=new THREE.PlaneGeometry(2*HALF,2*HALF,seg,seg);gg.rotateX(-Math.PI/2);
+  // beta2 (MAPD.v2): H má 2 m, síť se kreslí po MAP2RS m (každý k-tý vzorek, vrcholy přesně na vzorcích DMR)
+  var kk=MAPD.v2?Math.max(1,Math.round(MAP2RS/G)):1,seg=Math.round((NG-1)/kk),gg=new THREE.PlaneGeometry(2*HALF,2*HALF,seg,seg);gg.rotateX(-Math.PI/2);
   var pos=gg.attributes.position;
-  for(var i=0;i<pos.count;i++)pos.setY(i,HT[i]);
+  for(var i=0;i<pos.count;i++)pos.setY(i,kk===1?HT[i]:HT[Math.floor(i/(seg+1))*kk*NG+(i%(seg+1))*kk]);
   gg.computeVertexNormals();
   var nrm=gg.attributes.normal;for(i=0;i<nrm.count;i++){var nx=nrm.getX(i)*1.7,ny=nrm.getY(i),nz=nrm.getZ(i)*1.7,nl=Math.hypot(nx,ny,nz);nrm.setXYZ(i,nx/nl,ny/nl,nz/nl);}
-  buildTerrainMasks();afterModels(function(){loadTerrainTextures();loadOrtho();});   // textury a ortofoto (až 3,7 MB) se stahují až po modelech jednotek: začátek bitvy na nich nezávisí
+  buildTerrainMasks();afterModels(function(){loadTerrainTextures();if(!MAPD.v2)loadOrtho();else window.__ortho={ok:false,why:'v2'};});   // ortofoto je ve starých osách mapy: v beta2 se nepoužívá   // textury a ortofoto (až 3,7 MB) se stahují až po modelech jednotek: začátek bitvy na nich nezávisí
   var tex=sTex(new THREE.CanvasTexture(groundCanvas));
   tex.anisotropy=renderer.capabilities.getMaxAnisotropy();tex.minFilter=THREE.LinearMipmapLinearFilter;
   var m=new THREE.Mesh(gg,terrainDetail(LOWQ?new THREE.MeshLambertMaterial({map:tex}):new THREE.MeshStandardMaterial({map:tex,roughness:1,metalness:0})));
   m.receiveShadow=true;scene.add(m);
+  if(MAPD.v2){   // sukně po obvodu výřezu (svislý pás 40 m dolů), ať okraj nad okolím z W2 nemá škvíru
+    var sp=[],si=[],E=[[-1,-1,1,-1],[1,-1,1,1],[1,1,-1,1],[-1,1,-1,-1]];
+    E.forEach(function(e){var n0=sp.length/3;for(var t=0;t<=seg;t++){var x=HALF*(e[0]+(e[2]-e[0])*t/seg),z=HALF*(e[1]+(e[3]-e[1])*t/seg),y=H(x,z);sp.push(x,y,z,x,y-40,z);if(t){var b0=n0+2*(t-1);si.push(b0,b0+1,b0+2,b0+2,b0+1,b0+3);}}});
+    var sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));sg.setIndex(si);sg.computeVertexNormals();
+    scene.add(new THREE.Mesh(sg,fogPatch(new THREE.MeshLambertMaterial({color:0x9a7c55,side:THREE.DoubleSide}))));
+  }
   // okolí mimo mapu
   var sk=new THREE.Mesh(new THREE.PlaneGeometry(30000,30000),fogPatch(new THREE.MeshLambertMaterial({color:0xb89a6a})));
   sk.rotation.x=-Math.PI/2;sk.position.y=150;scene.add(sk);
+  if(MAPD.v2){var hmn=1e9;for(var hq=0;hq<HT.length;hq+=7)if(HT[hq]<hmn)hmn=HT[hq];sk.position.y=hmn-30;}   // beta2: pod nejnižším místem výseku (okolí z W2 leží nad ní)
   // okraj – tmavý val
   var edge=new THREE.Mesh(new THREE.BoxGeometry(2*HALF+40,1,2*HALF+40),new THREE.MeshBasicMaterial({color:0x5a4630,wireframe:true}));
   edge.position.y=150;edge.visible=false;scene.add(edge);

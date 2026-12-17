@@ -130,9 +130,14 @@ def run():
         for route in (serve, mb.notfound_env):
             pg = page(ctx, route, 'high')
             pg.add_init_script("window.__simSeed=424242")
-            mb.start_battle(pg)
+            # start a pauza v jednom volání (tick 0, jako měření výkonu ve smoke): mb.start_battle nechá hru 2,5 s běžet reálnými snímky
+            # a počet ticků pak závisí na rychlosti snímků (beta2 dočítá okolí výseku), stateHash by se lišil i bez vlivu prostředí
+            pg.goto(BASE + mb.TEST.replace(os.sep, '/'))
+            wait_js(pg, "document.getElementById('go').disabled===false", 180)
+            pg.evaluate("()=>{document.querySelector('#mnav [data-tab=skirm]').click();document.getElementById('go').click();window.__game.paused=true}")
+            wait_js(pg, "window.__game&&window.__game.state==='play'", 180)
             wait_js(pg, "Object.values(window.__envGlb).every(v=>v!=='loading')&&Object.values(window.__unitGlb||{}).every(v=>v!=='loading')&&Object.values(window.__natGlb||{}).every(v=>v!=='loading')", 180)
-            hs.append(pg.evaluate("()=>{window.__game.step(0.1,600);return {h:String(window.__game.stateHash()),env:window.__env().meshes}}"))
+            hs.append(pg.evaluate("()=>{window.__game.step(0.1,600);return {h:String(window.__game.stateHash()),env:window.__env().meshes,t:window.__game.tickNo}}"))
             pg.close()
         print('stateHash s modely / bez nich:', hs)
         ok &= hs[0]['h'] == hs[1]['h'] and hs[0]['env'] > 0 and hs[1]['env'] == 0

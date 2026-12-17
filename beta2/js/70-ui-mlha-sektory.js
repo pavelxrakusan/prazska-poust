@@ -87,6 +87,7 @@ function refreshPanel(){
   var apc=own.some(function(e){return e.type==='apc';}),inf=apc&&own.some(function(e){return infOk(e.type)&&!e.hero;});   // transportér: Nastoupit (s pěšáky ve výběru), Vystoupit
   document.querySelectorAll('#actRow button').forEach(function(b){var g=b.dataset.grp;b.style.display=((g==='u'&&hasU)||(g==='s'&&silo)||(g==='a'&&inf)||(g==='b'&&apc))?'':'none';});
   if(pendingBuild)showPending();
+  if(MAP2.ok)m2SelInfo();   // beta2: vybraná budova mapy → údaje RÚIAN (36-mapa2)
 }
 function refreshPanel0(){
   var bt=document.querySelectorAll('#trainRow button'),own=selection.filter(function(e){return e.team===ME;});
@@ -347,7 +348,7 @@ function drapedRing(x,z,R,w,col,op){
   var m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true}));m.renderOrder=3;scene.add(m);return m;
 }
 function sectorInit(){
-  if(!SEEDS.local){SEEDS=SEEDS.map(function(s){return [s[0],s[1]-WOX,s[2]-WOZ];}).filter(function(s){return Math.abs(s[1])<HALF-160&&Math.abs(s[2])<HALF-160;});SEEDS.local=true;}
+  if(!SEEDS.local){SEEDS=m2Seeds(SEEDS.map(function(s){return [s[0],misLX(s[1],s[2]),misLZ(s[1],s[2]),s[0]==='Letiště Točná'?'air':''];}).filter(function(s){return Math.abs(s[1])<HALF-160&&Math.abs(s[2])<HALF-160;}));SEEDS.local=true;}   // beta2: převod LEGX a doplnění jmen z dat mimo domácí výsek
   NEEDS=Math.floor(SEEDS.length/2)+1;
   var km=Math.round(HALF/500);document.querySelectorAll('.nkm').forEach(function(e){e.textContent=km+' × '+km;});document.querySelectorAll('.nsec').forEach(function(e){e.textContent=SEEDS.length;});document.querySelectorAll('.nneed').forEach(function(e){e.textContent=NEEDS;});
   SECT=new Uint8Array(NF*NF);
@@ -366,7 +367,7 @@ function sectorInit(){
     var ring=drapedRing(q[0],q[1],60,1.6,0xf0e8d8,.55);
     return {id:i,name:s[0],x:q[0],z:q[1],owner:-1,cap:0,flag:g,cloth:cloth,clothM:clothM,ring:ring,contest:0};
   });
-  AIRS=SEEDS.findIndex(function(s){return s[0]==='Letiště Točná';});
+  AIRS=MAP2.on?m2AirIdx(SEEDS):SEEDS.findIndex(function(s){return s[0]==='Letiště Točná';});
 }
 var OWNC=[[63,164,255],[230,80,56],[240,194,60],[245,236,214]];
 function paintOwn(){

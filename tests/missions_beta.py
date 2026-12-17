@@ -32,14 +32,14 @@ smoke.EXTRA += ("get water(){return water},get fuel(){return fuel},validSpot:val
 smoke.EXTRA += r"""__misBotI:(window.__misBot=function(d){
   var g=window.__game,i=0,last=null,lastT=-1e9,W=d.solve||[],t0=g.tickNo;
   function ids(who){var o=[];g.ents.forEach(function(e){if(!e.dead&&e.team===0&&!e.b&&(who==='all'||e.mk===who||e.mg===who))o.push(e.id);});return o;}
-  function send(s){var u=ids(s[1]);if(u.length)g.issueCmd({c:s[0]==='move'?'mv':'am',ids:u,x:s[2]-g.WOX,z:s[3]-g.WOZ});}
+  function send(s){var u=ids(s[1]),P=window.__g2l(s[2],s[3]);if(u.length)g.issueCmd({c:s[0]==='move'?'mv':'am',ids:u,x:P[0],z:P[1]});}
   var cmd=null,cmdT=0;function has(ty){return g.ents.some(function(e){return !e.dead&&e.team===0&&e.type===ty;});}
-  function doCmd(s){if(s[0]==='bd'){if(!has(s[1]))g.issueCmd({c:'bd',t:s[1],x:s[2]-g.WOX,z:s[3]-g.WOZ});}
+  function doCmd(s){if(s[0]==='bd'){if(!has(s[1])){var P=window.__g2l(s[2],s[3]);g.issueCmd({c:'bd',t:s[1],x:P[0],z:P[1]});}}
     else if(s[0]==='tr'){if(!has(s[1])&&!g.ents.some(function(e){return !e.dead&&e.team===0&&e.queue&&e.queue.length;}))g.issueCmd({c:'tr',t:s[1]});}
     else if(s[0]==='ht'){g.issueCmd({c:'ht',n:s[1]});}
     else if(s[0]==='hc'){var h=g.ents.find(function(e){return !e.dead&&e.team===0&&e.hero;});if(h)g.issueCmd({c:'hc',i:s[1],x:h.x+25,z:h.z});}}
   function ok(s){var m=g.mis;if(!m)return false;if(s[1]==='obj')return m.o[s[2]]===2;if(s[1]==='trig')return m.f[s[2]]===1;if(s[1]==='rec')return m.rec[s[2]]===1;if(s[1]==='time')return g.tickNo-t0>=s[2]*30;
-    if(s[1]==='at')return g.ents.some(function(e){return !e.dead&&e.team===0&&(s[2]==='all'||e.mk===s[2]||e.mg===s[2])&&Math.hypot(e.x-(s[3]-g.WOX),e.z-(s[4]-g.WOZ))<=s[5];});
+    if(s[1]==='at')return g.ents.some(function(e){return !e.dead&&e.team===0&&(s[2]==='all'||e.mk===s[2]||e.mg===s[2])&&Math.hypot(e.x-window.__g2l(s[3],s[4])[0],e.z-window.__g2l(s[3],s[4])[1])<=s[5];});
     return false;}
   return {get i(){return i;},tick:function(){
     if(!g.mis||g.state!=='play')return;var t=g.tickNo;
@@ -115,7 +115,7 @@ FORMAT = """()=>{const g=window.__game,T=window.__T,W=g.WOX,Z=g.WOZ;
   const hq=g.ents.find(e=>!e.dead&&e.team===0&&e.type==='hq');
   const A=T.spot(hq.x+70,hq.z+70,0),B=T.spot(A[0]+110,A[1],0),C=T.spot(A[0]+40,A[1]+170,0);
   const pB=g.findPath(A[0],A[1],B[0],B[1],true,4e6),pC=g.findPath(B[0],B[1],C[0],C[1],true,4e6);
-  const G=(p,dx,dz)=>[p[0]+W+(dx||0),p[1]+Z+(dz||0)];
+  const G=(p,dx,dz)=>window.__l2g(p[0]+(dx||0),p[1]+(dz||0));
   const d={id:'tst',n:'Testovací mise',start:{base:false,foe:false,cr:500,
       units:[['soldier',0,...G(A),'a'],['soldier',0,...G(A,10,0)],['soldier',0,...G(A,0,10)]]},
     rec:[{id:'g1',k:'r_g1',units:[['soldier',...G(B)],['medic',...G(B,8,6)]]}],
@@ -167,7 +167,7 @@ def open_mission(ctx, mid, clock=False, q='low'):
     """Stránka s misí mid spuštěnou přes #boot {mis2, auto} (výsek podle mise). S virtuálními hodinami se před každým snímkem
     nejdřív zkontroluje start, takže hook v testu se nainstaluje přesně na ticku 0."""
     pg = new_page(ctx, clock, q)
-    pg.goto(boot_url(mid, mis_win(mid)))
+    pg.goto(boot_url(mid, smoke.page_win(mis_win(mid))))
     t_end = _time.time() + 400
     while _time.time() < t_end:
         try:
@@ -215,11 +215,11 @@ ROKLE_LD = """()=>{const g=window.__game;g.paused=false;document.getElementById(
   localStorage.removeItem('pp_save');localStorage.removeItem('pp_auto');return o;}"""
 
 HLIDKA = """()=>{const g=window.__game,T=window.__T,m=g.mis,W=g.WOX,Z=g.WOZ;g.paused=true;
-  const hq=g.ents.find(e=>!e.dead&&e.team===0&&e.type==='hq'),own=g.ents.filter(e=>!e.dead&&e.team===0&&e.b).map(e=>e.type).sort();
-  const o={own:own,hqD:hq?Math.hypot(hq.x-(-480-W),hq.z-(-1250-Z)):-1,base:m.base,foe:g.ents.filter(e=>!e.dead&&(e.team===1||e.team===2)).length,
+  const HQ=window.__g2l(-480,-1250),TG=window.__g2l(330,-830),hq=g.ents.find(e=>!e.dead&&e.team===0&&e.type==='hq'),own=g.ents.filter(e=>!e.dead&&e.team===0&&e.b).map(e=>e.type).sort();
+  const o={own:own,hqD:hq?Math.hypot(hq.x-HQ[0],hq.z-HQ[1]):-1,base:m.base,foe:g.ents.filter(e=>!e.dead&&(e.team===1||e.team===2)).length,
     row:document.getElementById('buildRow').style.display};
   const all=()=>g.ents.filter(e=>!e.dead&&e.team===0&&!e.b).map(e=>e.id);
-  g.issueCmd({c:'am',ids:all(),x:330-W,z:-830-Z});let k=0;
+  g.issueCmd({c:'am',ids:all(),x:TG[0],z:TG[1]});let k=0;
   for(;k<30*260&&m.o.o2!==2&&g.state==='play';k+=30)T.run(30);
   o.k1=k/30;o.o=Object.assign({},m.o);
   // ranění nastoupí do transportéru a ten je odveze na základnu (posádka se počítá v oblasti s vozem)
@@ -227,8 +227,8 @@ HLIDKA = """()=>{const g=window.__game,T=window.__T,m=g.mis,W=g.WOX,Z=g.WOZ;g.pa
   g.issueCmd({c:'ld',ids:ran.map(e=>e.id),tid:apc.id});
   for(k=0;k<30*60&&apc.cargo.length<ran.length&&g.state==='play';k+=30){T.run(30);if(k%(30*10)===0&&apc.cargo.length<ran.length){g.issueCmd({c:'mv',ids:[apc.id],x:apc.x,z:apc.z});g.issueCmd({c:'ld',ids:T.key('ranen').map(e=>e.id),tid:apc.id});}}
   o.cargo=apc.cargo.map(c=>c.mk||'');o.kLd=k/30;
-  g.issueCmd({c:'mv',ids:[apc.id],x:-480-W+60,z:-1250-Z+40});
-  for(k=0;k<30*200&&m.o.o3!==2&&g.state==='play';k+=30){T.run(30);if(k%(30*20)===0)g.issueCmd({c:'mv',ids:[apc.id],x:-480-W+60,z:-1250-Z+40});}
+  g.issueCmd({c:'mv',ids:[apc.id],x:HQ[0]+60,z:HQ[1]+40});
+  for(k=0;k<30*200&&m.o.o3!==2&&g.state==='play';k+=30){T.run(30);if(k%(30*20)===0)g.issueCmd({c:'mv',ids:[apc.id],x:HQ[0]+60,z:HQ[1]+40});}
   o.o3=m.o.o3;o.state=g.state;o.inWorld=T.key('ranen').length;o.cargo2=apc.dead?-1:apc.cargo.length;o.mt=document.getElementById('mt').textContent;return o;}"""
 
 LIBUS = """()=>{const g=window.__game,T=window.__T,m=g.mis,v=T.key('velitel')[0];g.paused=true;
@@ -454,7 +454,10 @@ def run():
             # loadGame (obě verze) kontroluje počet sektorů dřív než výsek, save z výseku s menším počtem sektorů by z jiného výseku odmítla.
             p4 = new_page(ctx)
             p4.on('pageerror', lambda e: errs.append('ostrá verze: ' + str(e)))
-            p4.goto(BASE + 'index.html#boot=' + quote(json.dumps({'win': mis_win('vysadek'), 'fac': 'pra', 'mis': '0', 'nen': '1', 'diff': 'normal'})))
+            bp = {'win': smoke.page_win(mis_win('vysadek')), 'fac': 'pra', 'mis': '0', 'nen': '1', 'diff': 'normal'}
+            if smoke.newmap():
+                bp['mis2'] = 'vysadek'   # beta2: výsek mise počítá hra (převod + posun, aby obsáhl body mise), save ho přepíše vlastní misí
+            p4.goto(BASE + smoke.SAVE_PAGE + '#boot=' + quote(json.dumps(bp)))
             wait_js(p4, "document.getElementById('go').disabled===false", 180)
             p4.evaluate("()=>document.getElementById('ld').click()")   # DOM klik bez čekání na snímek
             wait_js(p4, "window.__game&&window.__game.state==='play'", 120)

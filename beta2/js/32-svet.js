@@ -31,6 +31,8 @@ var W2LU_GLSL=['uniform sampler2D uLuO;uniform sampler2D uLuU;uniform sampler2D 
   ' ub=u*min(1.9,0.95/max(u.a,0.01))*(1.0-step(127.0,ind.g))*inb;',   // pokrytí střechami zesílené (bloky domů z výšky čitelné)
   ' if(ind.r>0.5&&mpp<3.2&&inb>0.5){vec4 d=texture(uLuD,vec3(fract(tc),ind.r-1.0));t=mix(t,d,1.0-smoothstep(1.6,3.2,mpp));}',
   ' return t*inb;}'].join('\n');
+// W2CUT_GLSL: v bitvě (36-mapa2) se svět kreslí jen za hranou bitevního výřezu: uCut = obdélník v souřadnicích scény (lokálně k bitvě), uvnitř discard.
+var W2CUT_GLSL='uniform vec4 uCut;\n#define W2CUT(p) if(p.x>uCut.x&&p.x<uCut.z&&p.y>uCut.y&&p.y<uCut.w)discard;';
 var W2SH_GLSL=['uniform sampler2D uShT;uniform mat4 uShM;uniform vec4 uShP;',
   'float w2Sh(vec3 wp,vec3 n,float nl){',
   ' if(uShP.x<0.5||nl<=0.0)return 1.0;',
@@ -186,7 +188,7 @@ var W2=(function(){
     ' wp.y=y;vW=wp.xyz;vUv=(aGrid.xy+0.5)/uInfo.y;vL=aGrid.xy/(uInfo.y-1.0);',
     ' vec4 mv=modelViewMatrix*vec4(aGrid.x*uInfo.x,y,aGrid.y*uInfo.x,1.0);',   // poloha relativně k dlaždici, modelView v dvojité přesnosti z CPU: bez chvění
     ' vDepth=-mv.z;gl_Position=projectionMatrix*mv;}'].join('\n');
-  var FS=['uniform sampler2D uNt;uniform float uMask;uniform vec3 uSunD;uniform vec3 uSunC;uniform vec3 uHemiS;uniform vec3 uHemiG;uniform vec3 uFogC;uniform vec2 uFog;uniform vec3 uRiv;uniform float uRivL[64];uniform vec3 uSkyC;',
+  var FS=['uniform vec2 uOrg;',W2CUT_GLSL,'uniform sampler2D uNt;uniform float uMask;uniform vec3 uSunD;uniform vec3 uSunC;uniform vec3 uHemiS;uniform vec3 uHemiG;uniform vec3 uFogC;uniform vec2 uFog;uniform vec3 uRiv;uniform float uRivL[64];uniform vec3 uSkyC;',
     'uniform sampler2D detTex;uniform highp sampler2DArray tDiff;uniform vec3 tMean[6];uniform float uTexOn;uniform float uRivK;',
     W2LU_GLSL,W2SH_GLSL,
     'varying vec3 vW;varying vec2 vUv;varying vec2 vL;varying float vOk;varying float vDepth;',
@@ -197,7 +199,7 @@ var W2=(function(){
     'float lay(vec2 uv,vec2 gx,vec2 gy,float ws){float r=ws<0.97?lumR(0,uv,gx,gy)*(1.0-ws):0.0;if(ws>0.03)r+=lumR(1,uv*0.7,gx*0.7,gy*0.7)*ws;return r;}',
     '#endif',
     'void main(){',
-    ' if(vOk<0.999)discard;',
+    ' if(vOk<0.999)discard;W2CUT(vW.xz)',
     ' int qd=(vL.x>=0.5?1:0)+(vL.y>=0.5?2:0);if(((int(uMask+0.5)>>qd)&1)!=0)discard;',   // kvadrant kreslí připravený potomek
     ' vec2 ne=texture2D(uNt,vUv).rg*(255.0/127.5)-1.0;vec3 n0=vec3(ne.x,sqrt(max(0.0,1.0-dot(ne,ne))),ne.y);',   // normála z výškového pole (plné rozlišení dat i při hrubé síti)
     ' vec3 n=normalize(vec3(n0.x*mix(1.0,2.4,smoothstep(1500.0,25000.0,vDepth)),n0.y,n0.z*mix(1.0,2.4,smoothstep(1500.0,25000.0,vDepth))));',   // z dálky zvýrazněný reliéf (jinak město shora splývá)
@@ -222,8 +224,8 @@ var W2=(function(){
     '  if(tw.z>0.02)acc+=tw.z*lay(P.xy,dPx.xy,dPy.xy,rk);',
     '  col*=mix(1.0,acc,fd);}',
     '#endif',
-    ' {vec4 ub;vec4 lt=w2Lu(vW.xz,mpp,ub);float lv=clamp(dot(col,LW)/dot(sand,LW),0.55,1.6);col=col*(1.0-lt.a)+lt.rgb*lv;col=col*(1.0-ub.a)+ub.rgb*lv;}',   // plochy z OSM (les, park, pole…) a v dálce střechy budov (rastr přehledu)
-    ' float wv=0.0;if(uRiv.z*uRivK>0.5){float fi=clamp((vW.z-uRiv.x)/uRiv.y,0.0,62.999);int ri=int(fi);float lv=max(uRivL[ri],uRivL[ri+1]);wv=(1.0-smoothstep(lv+0.3,lv+1.4,h))*(1.0-smoothstep(0.03,0.12,sl));}',   // Vltava zatím jen podle výšky: hladina z profilu (W2 ji měří z L0), pod ní voda
+    ' {vec4 ub;vec4 lt=w2Lu(vW.xz+uOrg,mpp,ub);float lv=clamp(dot(col,LW)/dot(sand,LW),0.55,1.6);col=col*(1.0-lt.a)+lt.rgb*lv;col=col*(1.0-ub.a)+ub.rgb*lv;}',   // plochy z OSM (les, park, pole…) a v dálce střechy budov (rastr přehledu)
+    ' float wv=0.0;if(uRiv.z*uRivK>0.5){float fi=clamp((vW.z+uOrg.y-uRiv.x)/uRiv.y,0.0,62.999);int ri=int(fi);float lv=max(uRivL[ri],uRivL[ri+1]);wv=(1.0-smoothstep(lv+0.3,lv+1.4,h))*(1.0-smoothstep(0.03,0.12,sl));}',   // Vltava zatím jen podle výšky: hladina z profilu (W2 ji měří z L0), pod ní voda
     ' vec3 vd=normalize(cameraPosition-vW);float fr=0.04+0.96*pow(1.0-max(vd.y,0.0),5.0);',
     ' float nl=max(dot(n,uSunD),0.0);vec3 irr=uSunC*nl*w2Sh(vW,n0,nl)+mix(uHemiG,uHemiS,0.5*n.y+0.5);',
     ' vec3 c=col*irr*0.3183099;if(wv>0.0)c=mix(c,mix(vec3(0.020,0.038,0.045)*(uHemiS.g+uSunC.g*0.25),uSkyC,fr*0.85),wv*0.92);',
@@ -238,7 +240,8 @@ var W2=(function(){
       uFogC:{value:new THREE.Vector3()},uFog:{value:new THREE.Vector2(1e5,2e5)},uRiv:{value:new THREE.Vector3(-25600,640,0)},uRivL:{value:new Float32Array(64)},uSkyC:{value:new THREE.Vector3()},
       detTex:{value:DET},tDiff:TERU.tDiff,tMean:TERU.tMean,uTexOn:TERU.uTexOn,uRivK:{value:1},uTime:{value:0},
       uLuO:{value:null},uLuU:{value:null},uLuI:{value:null},uLuD:{value:null},uLuB:{value:new THREE.Vector4(0,0,1,1)},uLuK:{value:new THREE.Vector4(0,0,0,0)},
-      uShT:{value:null},uShM:{value:new THREE.Matrix4()},uShP:{value:new THREE.Vector4(0,0,1,0)}};
+      uShT:{value:null},uShM:{value:new THREE.Matrix4()},uShP:{value:new THREE.Vector4(0,0,1,0)},
+      uCut:{value:new THREE.Vector4(1e9,1e9,-1e9,-1e9)},uOrg:{value:new THREE.Vector2(0,0)}};
     luBlank();
     SCN=new THREE.Scene();SCN.background=scene.background;GRP=new THREE.Group();SCN.add(GRP);
     SKY2=new THREE.Mesh(skyDome.geometry,skyDome.material);SKY2.frustumCulled=false;SKY2.renderOrder=-10;SCN.add(SKY2);
@@ -247,11 +250,14 @@ var W2=(function(){
   }
   // ---------- výběr uzlů (každý snímek) ----------
   var K=1,tris=0,calls=0,CNT=[[0,0],[0,0],[0,0],[0,0],[0,0]];
+  // okolí bitvy (BAT): svět = scéna bitvy + org; uzly a dlaždice celé uvnitř výřezu se nekreslí, rozpočet menší
+  var BAT={on:false,cfg:null,org:new THREE.Vector3(),cw:[0,0,0,0],T:new THREE.Matrix4(),q:{tris:9e5,calls:30}},_cp=new THREE.Vector3();
+  function inCut(x0,z0,x1,z1){var c=BAT.cw;return BAT.on&&x0>=c[0]&&z0>=c[1]&&x1<=c[2]&&z1<=c[3];}
   function inView(nd){_bx.min.set(nd.x0,nd.minH-nd.skirt-5,nd.z0);_bx.max.set(nd.x0+nd.T,nd.maxH+5,nd.z0+nd.T);return _fr.intersectsBox(_bx);}
   function dist(nd,p){var dx=Math.max(nd.x0-p.x,0,p.x-nd.x0-nd.T),dy=Math.max(nd.minH-p.y,0,p.y-nd.maxH),dz=Math.max(nd.z0-p.z,0,p.z-nd.z0-nd.T);return Math.max(1,Math.sqrt(dx*dx+dy*dy+dz*dz));}
   function wantSplit(nd,d){return nd.edata*K/d>tau||nd.step*K/d>QC.nres*tau/QC.tau;}
   function sel(nd,p){
-    if(!inView(nd))return;
+    if(!inView(nd)||inCut(nd.x0,nd.z0,nd.x0+nd.T,nd.z0+nd.T))return;
     var ready=nd.st===3,d=dist(nd,p);
     if(ready)nd.last=FR;else if(nd.st<2&&(nd.pin||(nd.parent&&nd.parent.st===3)))request(nd,1e6-d);
     var split=!!nd.kids&&(!ready||wantSplit(nd,d)),mask=0;
@@ -269,16 +275,18 @@ var W2=(function(){
     if(k+1<e.length&&e[k+1]>0){u.uMorph.value.set(e[k+1]*K/tau,1);}else u.uMorph.value.set(1e9,0);
     me.visible=true;DRAWN.push(me);tris+=g.userData.tris*(mask?.75:1);calls++;CNT[nd.li][0]++;
   }
+  function camPos(){return BAT.on?_cp.copy(camera.position).add(BAT.org):camera.position;}
   function select(){
     for(var i=0;i<DRAWN.length;i++)DRAWN[i].visible=false;DRAWN.length=0;
     tris=0;calls=0;for(i=0;i<5;i++)CNT[i][0]=CNT[i][1]=0;
     K=innerHeight/(2*Math.tan(camera.fov*Math.PI/360));
-    camera.updateMatrixWorld();_pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);_fr.setFromProjectionMatrix(_pm);
-    var p=camera.position;
+    camera.updateMatrixWorld();_pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);if(BAT.on)_pm.multiply(BAT.T);_fr.setFromProjectionMatrix(_pm);
+    var p=camPos();
     for(i=0;i<ROOTS.length;i++)sel(ROOTS[i],p);
-    // rozpočet: při překročení zhrubnout práh, při velké rezervě vrátit
-    if(tris>QC.tris||calls>QC.calls)tau=Math.min(QC.tau*16,tau*1.2);
-    else if(tris<QC.tris*.6&&calls<QC.calls*.7&&tau>QC.tau)tau=Math.max(QC.tau,tau/1.05);
+    // rozpočet: při překročení zhrubnout práh, při velké rezervě vrátit (v bitvě menší rozpočet okolí)
+    var QB=BAT.on?BAT.q:QC;
+    if(tris>QB.tris||calls>QB.calls)tau=Math.min(QC.tau*16,tau*1.2);
+    else if(tris<QB.tris*.6&&calls<QB.calls*.7&&tau>QC.tau)tau=Math.max(QC.tau,tau/1.05);
   }
   // ---------- výška terénu ----------
   // heightAt: nejjemnější načtená úroveň (L3 → L1 → L0 → V1 → V2), bilineárně; NaN mimo data. heightAtLod: jen daná úroveň (0, 1, 3).
@@ -376,12 +384,12 @@ var W2=(function(){
     var m=L.margin||0;_lb.min.set(t.x0-m,y0-10,t.z0-m);_lb.max.set(t.x0+1280+m,y1+(L.ymax||10),t.z0+1280+m);return _lb;
   }
   function layersFrame(){
-    var p=camera.position;SHL.length=0;
+    var p=camPos();SHL.length=0;
     for(var li=0;li<LAYS.length;li++){var L=LAYS[li];L.calls=0;L.tris=0;
       for(var k in L.T){var t=L.T[k];
         if(!L.on){if(t.sl>=0){L.show(t,-1);t.sl=-1;}continue;}
         var b=tileBox(L,t),dx=Math.max(b.min.x-p.x,0,p.x-b.max.x),dy=Math.max(b.min.y-p.y,0,p.y-b.max.y),dz=Math.max(b.min.z-p.z,0,p.z-b.max.z),d=Math.sqrt(dx*dx+dy*dy+dz*dz);
-        var inv=_fr.intersectsBox(b),lw=L.lev(d),want=inv||d<(L.pre||0)?lw:-1;
+        var cut=inCut(t.x0,t.z0,t.x0+1280,t.z0+1280),inv=!cut&&_fr.intersectsBox(b),lw=cut?-1:BAT.on&&L.levB?L.levB(d):L.lev(d),want=inv||d<(L.pre||0)?lw:-1;
         t.d=d;t.want=want;t.vis=inv;
         if(want>=0&&t.st!==4&&!(want===0&&t.rd)&&t.bl<want){
           if(t.st===1){t.rq=FR;if(want>t.ql)t.ql=want;t.pri=(want>=1?1e6:0)-d*(L.w||1);}
@@ -449,7 +457,7 @@ var W2=(function(){
   var CAM0={x:-500,z:-150,dist:3200,yaw:0,pitch:.8};   // nad Modřany a Točnou
   function enter(){
     if(api.on||MP.on)return;
-    api.on=true;document.body.classList.add('w2on');document.body.classList.add('inmenu');$('modal').className='hide';
+    batDetach();api.on=true;document.body.classList.add('w2on');document.body.classList.add('inmenu');$('modal').className='hide';
     save={x:cam.x,z:cam.z,dist:cam.dist,yaw:cam.yaw,pitch:cam.pitch,pt:cam.pt,pa:cam.pa,top:cam.top,sv:cam.sv,DMAX:DMAX};
     DMAX=40000;camSet(CAM0.x,CAM0.z,CAM0.dist,CAM0.yaw,CAM0.pitch);
     try{history.replaceState(null,'',location.pathname+location.search+'#mapa');}catch(_){}
@@ -461,6 +469,7 @@ var W2=(function(){
     if(save){DMAX=save.DMAX;cam.x=save.x;cam.z=save.z;cam.dist=save.dist;cam.yaw=save.yaw;cam.pitch=save.pitch;cam.pt=save.pt;cam.pa=save.pa;cam.top=save.top;cam.sv=save.sv;}
     camera.near=1;camera.far=14000;camera.updateProjectionMatrix();
     api.hooks.exit.forEach(function(f){f();});
+    if(BAT.cfg&&SCN)batAttach();   // zpět do menu bitvy: okolí výřezu znovu
     octx.clearRect(0,0,innerWidth,innerHeight);
     try{history.replaceState(null,'',location.pathname+location.search);}catch(_){}
     showMenu('home');
@@ -558,11 +567,43 @@ var W2=(function(){
   $('w2dbgb').addEventListener('click',function(){document.body.classList.toggle('w2dbg');dbgT=1;});
   // ladění a testy: vypnout oblohu a rovinu, pozadí jednou barvou (kontrola trhlin)
   function debugBg(hex){if(!SCN)return;var on=hex===undefined||hex===null;SKY2.visible=on;PLANE.visible=on;SCN.background=on?scene.background:new THREE.Color(hex);}
+  // ---------- okolí bitvy (36-mapa2): terén a vrstvy W2 za hranou bitevního výřezu, čistě vizuálně ----------
+  // Scéna W2 (SCN) se vloží do scény bitvy posunutá o −(cx, cz): vW ve shaderech je lokální k bitvě, světové dotazy (rastr ploch, profil řeky)
+  // dostanou uOrg. Uvnitř výřezu (uCut) kreslí jen bitva. Stíny W2 se v bitvě nepočítají, obloha a rovina W2 jsou skryté (má je bitva).
+  // Režim Mapa Prahy (enter) okolí dočasně odpojí a po návratu (exit) zase připojí.
+  function batAttach(){
+    var c=BAT.cfg;if(!c||!SCN)return;
+    BAT.on=true;BAT.org.set(c.cx,0,c.cz);BAT.T.makeTranslation(-c.cx,0,-c.cz);BAT.cw=[c.cx-c.hw,c.cz-c.hw,c.cx+c.hw,c.cz+c.hw];
+    SHU.uOrg.value.set(c.cx,c.cz);SHU.uCut.value.set(-c.hw,-c.hw,c.hw,c.hw);SHU.uShP.value.x=0;
+    SKY2.visible=false;PLANE.visible=false;SCN.position.set(-c.cx,0,-c.cz);SCN.updateMatrixWorld(true);if(SCN.parent!==scene)scene.add(SCN);
+  }
+  function batDetach(){
+    if(!BAT.on)return;BAT.on=false;
+    if(SCN.parent)SCN.parent.remove(SCN);SCN.position.set(0,0,0);SCN.updateMatrixWorld(true);SKY2.visible=true;PLANE.visible=true;
+    SHU.uOrg.value.set(0,0);SHU.uCut.value.set(1e9,1e9,-1e9,-1e9);
+  }
+  api.battle=function(cx,cz,hw){
+    BAT.cfg={cx:cx,cz:cz,hw:hw};
+    return init().then(function(){api.hooks.battle.forEach(function(f){try{f();}catch(e){console.error('W2 okolí:',e);}});if(!api.on)batAttach();return true;});
+  };
+  api.battleOff=function(){BAT.cfg=null;batDetach();};
+  var _fc=new THREE.Color();
+  api.battleFrame=function(){
+    if(!BAT.on||api.on||!api.ready)return;
+    FR++;var U=SHU,f=scene.fog;
+    U.uFog.value.set(f.near,f.far);_fc.copy(f.color);U.uFogC.value.set(_fc.r,_fc.g,_fc.b);
+    U.uSunD.value.copy(SUNDIR);U.uSunC.value.set(sun.color.r,sun.color.g,sun.color.b).multiplyScalar(sun.intensity);
+    U.uHemiS.value.set(hemi.color.r,hemi.color.g,hemi.color.b).multiplyScalar(hemi.intensity);U.uHemiG.value.set(hemi.groundColor.r,hemi.groundColor.g,hemi.groundColor.b).multiplyScalar(hemi.intensity);
+    U.uSkyC.value.set(SKYH.r,SKYH.g,SKYH.b);U.uTime.value=performance.now()/1000;
+    select();layersFrame();dispatch();vDispatch();var a0=performance.now();activate();vActivate(a0,3);if(FR%30===0){evictLRU();vEvict();}
+    var st=api.stats;st.calls=calls;st.tris=Math.round(tris);st.tau=Math.round(tau*100)/100;
+  };
+  api.batStats=function(){var o={on:BAT.on,terCalls:calls,terTris:Math.round(tris),layers:{}},n=calls;LAYS.forEach(function(L){o.layers[L.id]={calls:L.calls,tris:L.tris};n+=L.calls;});o.calls=n;return o;};
   api.init=init;api.ensure=ensure;api.unpin=unpin;api.heightAt=heightAt;api.heightAtLod=heightAtLod;api.enter=enter;api.exit=exit;
   api.hCam=hCam;api.clampCam=clampCam;api.debugBg=debugBg;api.nodeCount=function(){return Object.keys(N).length;};
   api.toWorld=function(E,Nn){return {x:E-api.E0,z:-(Nn-api.N0)};};api.toSJTSK=function(x,z){return {E:x+api.E0,N:api.N0-z};};
   api.idle=function(){return PQ.length===0&&inflight===0&&RES.length===0&&VQ.length===0&&vin===0&&VRES.length===0;};
-  api.hooks={enter:[],exit:[],frame:[]};api.addLayer=addLayer;api.layers=LAYS;api.shCast=function(m){SHL.push(m);};api.attrib=attrib;
+  api.hooks={enter:[],exit:[],frame:[],battle:[]};api.addLayer=addLayer;api.layers=LAYS;api.shCast=function(m){SHL.push(m);};api.attrib=attrib;
   api.lu={put:luPut,det:luDet,free:luDetFree,bld:luBld};api.lq=LQ;api.vstats=VST;
   api.scene=function(){return SCN;};api.uniforms=function(){return SHU;};api.frustum=_fr;api.frame=function(){return FR;};
   api.tileNode=function(tx,tz){return N[key(3,tx,tz)]||null;};

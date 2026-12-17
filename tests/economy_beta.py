@@ -139,7 +139,7 @@ def run():
         pg.goto('about:blank')
         p4 = new_page(ctx)
         p4.on('pageerror', lambda e: errs.append('ostrá verze: ' + str(e)))
-        p4.goto(BASE + 'index.html')
+        p4.goto(BASE + smoke.SAVE_PAGE)
         wait_js(p4, "document.getElementById('go').disabled===false", 180)
         click(p4, '#ld')
         wait_js(p4, "window.__game&&window.__game.state==='play'", 120)
