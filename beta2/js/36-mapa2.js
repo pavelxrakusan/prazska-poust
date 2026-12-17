@@ -246,11 +246,12 @@ function m2LmBuild(){
   var P=new Float32Array(nv*3),Nn=new Float32Array(nv*3),C=new Float32Array(nv*3),A=new Float32Array(nv),I=new Uint32Array(ni),v0=0,i0=0;
   lm.list.forEach(function(L){var g=L.g.lod0,dx=L.o[0]-WOX,dy=L.o[1],dz=L.o[2]-WOZ,k;
     for(k=0;k<g.nv;k++){P[3*(v0+k)]=g.pos[3*k]+dx;P[3*(v0+k)+1]=g.pos[3*k+1]+dy;P[3*(v0+k)+2]=g.pos[3*k+2]+dz;A[v0+k]=L.i;}
-    Nn.set(g.nrm,3*v0);C.set(g.col,3*v0);for(k=0;k<g.idx.length;k++)I[i0+k]=g.idx[k]+v0;v0+=g.nv;i0+=g.idx.length;});
+    Nn.set(g.nrm,3*v0);for(k=0;k<g.nv;k++){var wk=Math.abs(g.nrm[3*k+1])<.5?.8:.92;C[3*(v0+k)]=g.col[3*k]*wk;C[3*(v0+k)+1]=g.col[3*k+1]*wk*.96;C[3*(v0+k)+2]=g.col[3*k+2]*wk*.9;}   // jako budovy bitvy: stěny tlumené na průměr fasády s okny, teplejší tón; barvy už lineární (lmGlb, jediný převod sRGB)
+    for(k=0;k<g.idx.length;k++)I[i0+k]=g.idx[k]+v0;v0+=g.nv;i0+=g.idx.length;});
   var gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.BufferAttribute(P,3));gg.setAttribute('normal',new THREE.BufferAttribute(Nn,3));
-  gg.setAttribute('color',new THREE.BufferAttribute(C,3));gg.setAttribute('aId',new THREE.BufferAttribute(A,1));gg.setIndex(new THREE.BufferAttribute(I,1));
+  gg.setAttribute('color',new THREE.BufferAttribute(C,3).onUpload(function(){this.array=null;}));gg.setAttribute('aId',new THREE.BufferAttribute(A,1));gg.setIndex(new THREE.BufferAttribute(I,1));
   gg.computeBoundingSphere();gg.computeBoundingBox();
-  var m=new THREE.Mesh(gg,fogPatch(new THREE.MeshLambertMaterial({vertexColors:true})));m.name='dominanty';
+  var m=new THREE.Mesh(gg,fogPatch(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})));m.name='dominanty';   // oboustranně: vinutí IPR není jednotné, Lambert otočí normálu ke kameře
   m.castShadow=true;m.receiveShadow=true;m.matrixAutoUpdate=false;m.updateMatrix();scene.add(m);MAP2.lmMesh=m;
   MAP2.stats.lmTris=ni/3;
 }

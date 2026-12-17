@@ -5,27 +5,43 @@
 // Data: data/landmarks/manifest.json + {id}.glb (pipeline/build/landmarks.py, popis v data/landmarks/README.md). GLB je jednoduchý (uzly lod0/lod1,
 // POSITION f32, NORMAL f32, COLOR_0 u8 sRGB, indexy u16/u32, bez textur a komprese), čte ho vlastní malý parser (lmGlb) bez GLTFLoaderu.
 // Souřadnice: vrchol GLB je lokální k origin z manifestu (svět W2 = origin + vrchol, výšky absolutní m n. m.).
-// Kreslení v W2: všechny načtené modely jsou sloučené do dvou sítí (lod0 a lod1) se sdílenými materiály ve stylu budov W2 (slunce, obloha, mlha,
+// Načtení: manifest a pak všech 31 GLB najednou (~2,5 MB), každý s limitem LMTO ms; teprve potom je W2LM.settled() a workery vrstev dostanou
+// kódy RÚIAN budov, které nahrazují JEN úspěšně načtené modely (W2.vcfg, op 'cfg'). Vrstva budov (33) i bitva (36, forWindow) na to čekají,
+// takže chybějící nebo pozdní model nikdy nenechá díru: jeho budovy RÚIAN se kreslí dál. Manifest po limitu nebo vadný = jako ?nolm.
+// Kreslení v W2: všechny modely jsou sloučené do dvou sítí (lod0 a lod1) se sdílenými materiály ve stylu budov W2 (slunce, obloha, mlha,
 // vlastní stínová mapa W2SH_GLSL); který model se kreslí v které LOD, určuje maska uVis[id] ve vertex shaderu (2 draw cally celkem, + stíny).
-// lod0 do NEAR m od kamery, dál lod1. GLB se stahuje, když je dlaždice L1 dominanty v pohledu nebo kamera blíž než PRE m.
-// Budovy RÚIAN z replaces_ruian se ve workeru vrstev nestaví (W2.vcfg, op 'cfg'); vrstva budov čeká na manifest (W2LM.settled).
+// lod0 do NEAR m od kamery, dál lod1. Oboustranně: vinutí trojúhelníků IPR není jednotné, normála se otáčí ke kameře (gl_FrontFacing).
 // V bitvě kreslí dominanty uvnitř výřezu bitva sama (36-mapa2: sloučená síť lod0, materiál bitvy se stíny a mlhou války), W2 jen ty venku.
 // Vypnutí: ?nolm nebo #nolm (vše jako bez modelů; test stateHash s modely a bez nich).
-function lmGlb(buf){   // GLB → {lod0:{pos,nrm,col (lineární RGB f32),idx}, lod1:…}
-  var dv=new DataView(buf);if(dv.getUint32(0,true)!==0x46546C67)throw new Error('není GLB');
-  var jl=dv.getUint32(12,true),js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),bo=20+jl+8;
-  if(dv.getUint32(20+jl+4,true)!==0x004E4942)throw new Error('GLB bez BIN');
+var LMTO=12000;   // limit na manifest i každý GLB (ms)
+function lmGlb(buf){   // GLB → {lod0:{pos,nrm,col (lineární RGB f32),idx,nv,nt}, lod1:…}; při jakékoli nesrovnalosti výjimka
+  if(!(buf instanceof ArrayBuffer)||buf.byteLength<28)throw new Error('krátký GLB');
+  var dv=new DataView(buf),L=buf.byteLength;
+  if(dv.getUint32(0,true)!==0x46546C67||dv.getUint32(4,true)!==2||dv.getUint32(8,true)>L)throw new Error('není GLB 2.0');
+  var jl=dv.getUint32(12,true);if(dv.getUint32(16,true)!==0x4E4F534A||20+jl+8>L)throw new Error('GLB bez JSON');
+  var js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),bl=dv.getUint32(20+jl,true),bo=20+jl+8;
+  if(dv.getUint32(20+jl+4,true)!==0x004E4942||bo+bl>L)throw new Error('GLB bez BIN');
+  if(!js||!Array.isArray(js.accessors)||!Array.isArray(js.bufferViews)||!Array.isArray(js.meshes)||!Array.isArray(js.nodes))throw new Error('GLB bez sítí');
   var CT={5126:Float32Array,5121:Uint8Array,5123:Uint16Array,5125:Uint32Array},NC={SCALAR:1,VEC3:3,VEC4:4};
-  function acc(i){var a=js.accessors[i],bv=js.bufferViews[a.bufferView],C=CT[a.componentType],nc=NC[a.type];
-    if(!C||!nc)throw new Error('nepodporovaný accessor');
+  function acc(i){var a=js.accessors[i],bv=a&&js.bufferViews[a.bufferView],C=a&&CT[a.componentType],nc=a&&NC[a.type];
+    if(!bv||!C||!nc||!(a.count>0))throw new Error('nepodporovaný accessor');
     if(bv.byteStride&&bv.byteStride!==nc*C.BYTES_PER_ELEMENT)throw new Error('prokládaný buffer');
-    var o=bo+(bv.byteOffset||0)+(a.byteOffset||0);return new C(buf.slice(o,o+a.count*nc*C.BYTES_PER_ELEMENT));}
+    var o=(bv.byteOffset||0)+(a.byteOffset||0),n=a.count*nc*C.BYTES_PER_ELEMENT;
+    if(o+n>bl||o+n>(bv.byteOffset||0)+bv.byteLength)throw new Error('accessor mimo buffer');
+    return new C(buf.slice(bo+o,bo+o+n));}
   var LIN=new Float32Array(256);for(var k=0;k<256;k++){var v=k/255;LIN[k]=v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);}
   var out={};
-  (js.nodes||[]).forEach(function(n){
-    if((n.name!=='lod0'&&n.name!=='lod1')||n.mesh===undefined)return;
-    var p=js.meshes[n.mesh].primitives[0],A=p.attributes,pos=acc(A.POSITION),nrm=acc(A.NORMAL),c=acc(A.COLOR_0),idx=acc(p.indices),nv=pos.length/3,cs=c.length/nv,col=new Float32Array(nv*3);
-    if(!(pos instanceof Float32Array)||!(nrm instanceof Float32Array)||!(c instanceof Uint8Array))throw new Error('nečekané typy atributů');
+  js.nodes.forEach(function(n){
+    if((n.name!=='lod0'&&n.name!=='lod1')||!js.meshes[n.mesh])return;
+    var p=js.meshes[n.mesh].primitives&&js.meshes[n.mesh].primitives[0];if(!p||!p.attributes||p.indices===undefined)throw new Error('síť bez indexů');
+    if(p.mode!==undefined&&p.mode!==4)throw new Error('jen trojúhelníky (mode 4)');
+    var A=p.attributes,pos=acc(A.POSITION),nrm=acc(A.NORMAL),c=acc(A.COLOR_0),idx=acc(p.indices),nv=pos.length/3;
+    if(!(pos instanceof Float32Array)||!(nrm instanceof Float32Array)||!(c instanceof Uint8Array)||idx instanceof Float32Array)throw new Error('nečekané typy atributů');
+    var cs=js.accessors[A.COLOR_0].type==='VEC4'?4:3;
+    if(nrm.length!==nv*3||c.length!==nv*cs||idx.length%3)throw new Error('nesouhlasí počty vrcholů');
+    var mx=0;for(k=0;k<idx.length;k++)if(idx[k]>mx)mx=idx[k];if(mx>=nv)throw new Error('index mimo vrcholy');
+    for(k=0;k<pos.length;k++)if(!isFinite(pos[k]))throw new Error('neplatná poloha');
+    var col=new Float32Array(nv*3);   // sRGB bajty → lineární, jen tady (materiály je berou jako lineární)
     for(var i=0;i<nv;i++){col[3*i]=LIN[c[cs*i]];col[3*i+1]=LIN[c[cs*i+1]];col[3*i+2]=LIN[c[cs*i+2]];}
     out[n.name]={pos:pos,nrm:nrm,col:col,idx:idx,nv:nv,nt:idx.length/3};
   });
@@ -33,51 +49,67 @@ function lmGlb(buf){   // GLB → {lod0:{pos,nrm,col (lineární RGB f32),idx}, 
   if(!out.lod1)out.lod1=out.lod0;
   return out;
 }
+// doladění barev podle skutečnosti (paleta pipeline je u některých staveb tmavá): světlé části (fasády, ne tmavé břidlicové střechy) zesvětlit, lineárně
+var LMTONE={tyn:1.7,radnice:1.35};
+function lmTone(id,g){
+  var f=LMTONE[id];if(!f)return;
+  ['lod0','lod1'].forEach(function(l,j){if(j&&g.lod1===g.lod0)return;var c=g[l].col;
+    for(var i=0;i<c.length;i+=3){var y=.2126*c[i]+.7152*c[i+1]+.0722*c[i+2];if(y>.12){c[i]=Math.min(1,c[i]*f);c[i+1]=Math.min(1,c[i+1]*f);c[i+2]=Math.min(1,c[i+2]*f);}}});
+}
+function lmTimeout(p,ms,what){return Promise.race([p,new Promise(function(ok,no){setTimeout(function(){no(new Error(what+': nic do '+ms/1000+' s'));},ms);})]);}
 var W2LM=(function(){
   var BASE='data/landmarks/',OFF=/(?:^|[?&#])nolm(?:[=&]|$)/.test(location.search+'&'+location.hash.replace(/^#/,''));
-  var NEAR=1500,PRE=6000,PAR=3;
+  var NEAR=1500,RBMS=500;
   var ATT={A:'data base © IPR Praha, CC BY 4.0',B:'© přispěvatelé OpenStreetMap, ODbL'};
   var api={off:OFF,man:null,list:[],skip:[],err:null,stats:{loaded:0,fail:0,v0:0,v1:0,tris:0,calls:0}};
-  var manP=null,done=OFF,inflight=0,dirty=false,ANC=new THREE.Vector3(),M=[null,null],MAT=[null,null],SHM=[null,null],UV=[null,null],SEL=null,attrKey='';
+  var manP=null,done=OFF,dirty=false,lastRb=-1e9,ANC=new THREE.Vector3(),M=[null,null],MAT=[null,null],SHM=[null,null],UV=[null,null],SEL=null,attrKey=-1;
   var _b=new THREE.Box3(),_ray=new THREE.Raycaster(),_ndc=new THREE.Vector2();
+  function num3(a){return Array.isArray(a)&&a.length===3&&a.every(function(v){return typeof v==='number'&&isFinite(v);});}
   // ---------- manifest a GLB ----------
+  function parseMan(m){   // → nový seznam (api se nemění, dokud není vše v pořádku)
+    if(!m||m.version!==1||!Array.isArray(m.landmarks)||!m.landmarks.length)throw new Error('nepodporovaný manifest dominant');
+    var out=[];
+    m.landmarks.forEach(function(d){
+      var o=d&&d.origin,b=d&&d.bbox_local;
+      if(!num3(o)||!Array.isArray(b)||b.length!==2||!num3(b[0])||!num3(b[1])||typeof d.file!=='string'||!/^[a-z0-9_]+\.glb$/.test(d.file))throw new Error('vadný záznam dominanty '+(d&&d.id));
+      var tl=Array.isArray(d.tileL1)&&d.tileL1.length===2&&d.tileL1.every(isFinite)?d.tileL1:[Math.floor(o[0]/1280),Math.floor(o[2]/1280)];
+      out.push({i:out.length,id:String(d.id),name:String(d.name||d.id),src:d.src==='B'?'B':'A',file:d.file,sha:String(d.sha256||''),o:o,
+        bb:[o[0]+b[0][0],o[1]+b[0][1],o[2]+b[0][2],o[0]+b[1][0],o[1]+b[1][1],o[2]+b[1][2]],tile:tl,
+        rep:(Array.isArray(d.replaces_ruian)?d.replaces_ruian:[]).filter(function(k){return typeof k==='number'&&isFinite(k);}),license:String(d.license||''),source:String(d.source||''),
+        attribution:String(d.attribution||ATT[d.src]||''),height:+d.height||0,st:0,g:null,p:null});
+    });
+    return out;
+  }
   function loadMan(){
     if(OFF)return Promise.resolve(null);
     if(manP)return manP;
-    manP=fetch(BASE+'manifest.json').then(function(r){if(!r.ok)throw new Error('manifest HTTP '+r.status);return r.json();}).then(function(m){
-      if(!m||m.version!==1||!Array.isArray(m.landmarks))throw new Error('nepodporovaný manifest dominant');
-      var sk=[],sx=0,sz=0;
-      m.landmarks.forEach(function(d){
-        var o=d.origin,b=d.bbox_local;
-        if(!Array.isArray(o)||o.length!==3||!o.every(isFinite)||!Array.isArray(b)||typeof d.file!=='string'||!/^[a-z0-9_]+\.glb$/.test(d.file))return;
-        var L={i:api.list.length,id:String(d.id),name:String(d.name||d.id),src:d.src==='B'?'B':'A',file:d.file,sha:String(d.sha256||''),o:o,
-          bb:[o[0]+b[0][0],o[1]+b[0][1],o[2]+b[0][2],o[0]+b[1][0],o[1]+b[1][1],o[2]+b[1][2]],tile:d.tileL1||[Math.floor(o[0]/1280),Math.floor(o[2]/1280)],
-          rep:(d.replaces_ruian||[]).filter(function(k){return typeof k==='number';}),license:String(d.license||''),source:String(d.source||''),attribution:String(d.attribution||ATT[d.src]||''),
-          height:+d.height||0,st:0,g:null,p:null};
-        api.list.push(L);sx+=o[0];sz+=o[2];L.rep.forEach(function(k){sk.push(k);});
+    manP=lmTimeout(fetch(BASE+'manifest.json').then(function(r){if(!r.ok)throw new Error('manifest HTTP '+r.status);return r.json();}),LMTO,'manifest dominant').then(function(m){
+      var list=parseMan(m);
+      return Promise.all(list.map(load)).then(function(){
+        var sk=[],sx=0,sz=0,n=0;
+        list.forEach(function(L){if(L.st!==2)return;n++;sx+=L.o[0];sz+=L.o[2];L.rep.forEach(function(k){sk.push(k);});});
+        if(n)ANC.set(Math.round(sx/n/100)*100,0,Math.round(sz/n/100)*100);
+        api.man=m;api.list=list;api.skip=sk;W2.vcfg({skip:sk});dirty=true;   // jen budovy načtených modelů
+        return m;
       });
-      if(!api.list.length)throw new Error('manifest dominant je prázdný');
-      ANC.set(Math.round(sx/api.list.length/100)*100,0,Math.round(sz/api.list.length/100)*100);
-      api.man=m;api.skip=sk;W2.vcfg({skip:sk});
-      return m;
-    }).catch(function(e){api.err=String(e&&e.message||e);console.warn('Dominanty: manifest se nenačetl, budovy zůstanou z RÚIAN:',api.err);return null;})
+    }).catch(function(e){api.err=String(e&&e.message||e);api.list=[];api.skip=[];console.warn('Dominanty: manifest se nenačetl, budovy zůstanou z RÚIAN:',api.err);return null;})
       .then(function(m){done=true;return m;});
     return manP;
   }
   function load(L){
     if(L.p)return L.p;
-    L.st=1;inflight++;
-    L.p=fetch(BASE+L.file+(L.sha?'?h='+L.sha.slice(0,12):'')).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();}).then(function(buf){
-      L.g=lmGlb(buf);L.st=2;api.stats.loaded++;dirty=true;
-    }).catch(function(e){L.st=3;api.stats.fail++;console.warn('Dominanty: model',L.id,'se nenačetl:',String(e&&e.message||e));})
-      .then(function(){inflight--;return L;});
+    L.st=1;
+    L.p=lmTimeout(fetch(BASE+L.file+(L.sha?'?h='+L.sha.slice(0,12):'')).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();}),LMTO,L.file).then(function(buf){
+      L.g=lmGlb(buf);lmTone(L.id,L.g);L.st=2;api.stats.loaded++;
+    }).catch(function(e){L.st=3;L.g=null;api.stats.fail++;console.warn('Dominanty: model',L.id,'se nenačetl, jeho budovy zůstanou z RÚIAN:',String(e&&e.message||e));})
+      .then(function(){return L;});
     return L.p;
   }
-  // bitva (36-mapa2): dominanty, jejichž obálka zasahuje do výřezu [x0, z0, x1, z1] (svět), načtené; skip = kódy RÚIAN, které nahrazují. Nikdy neselže.
+  // bitva (36-mapa2): načtené dominanty, jejichž obálka zasahuje do výřezu [x0, z0, x1, z1] (svět); skip = kódy RÚIAN, které nahrazují. Nikdy neselže.
   function forWindow(x0,z0,x1,z1){
     return loadMan().then(function(){
-      var sel=api.list.filter(function(L){return L.bb[0]<x1&&L.bb[3]>x0&&L.bb[2]<z1&&L.bb[5]>z0;});
-      return Promise.all(sel.map(load)).then(function(a){var ls=a.filter(function(L){return L.st===2;}),sk=[];ls.forEach(function(L){L.rep.forEach(function(k){sk.push(k);});});return {list:ls,skip:sk};});
+      var ls=api.list.filter(function(L){return L.st===2&&L.bb[0]<x1&&L.bb[3]>x0&&L.bb[2]<z1&&L.bb[5]>z0;}),sk=[];
+      ls.forEach(function(L){L.rep.forEach(function(k){sk.push(k);});});return {list:ls,skip:sk};
     }).catch(function(e){console.warn('Dominanty v bitvě:',String(e&&e.message||e));return {list:[],skip:[]};});
   }
   // ---------- materiály W2 (osvětlení a mlha jako budovy 33, barvy už lineární) ----------
@@ -91,7 +123,7 @@ var W2LM=(function(){
       ' vec4 mv=modelViewMatrix*vec4(position,1.0);vDepth=-mv.z;gl_Position=projectionMatrix*mv;}'].join('\n');
     var FS=['uniform vec3 uSunD;uniform vec3 uSunC;uniform vec3 uHemiS;uniform vec3 uHemiG;uniform vec3 uFogC;uniform vec2 uFog;',W2SH_GLSL,
       'varying vec3 vW;varying vec3 vN;varying vec3 vC;varying float vDepth;',
-      'void main(){vec3 n=normalize(vN);vec3 col=vC;if(abs(n.y)<0.5)col*=0.92;',
+      'void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 col=vC;if(abs(n.y)<0.5)col*=0.84;',   // jako stěny budov LOD 1 (33)
       ' float nl=max(dot(n,uSunD),0.0);vec3 irr=uSunC*nl*w2Sh(vW,n,nl)+mix(uHemiG,uHemiS,0.5*n.y+0.5);',
       ' vec3 c=col*irr*0.3183099;c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));',
       ' gl_FragColor=vec4(c,1.0);',
@@ -101,12 +133,13 @@ var W2LM=(function(){
     for(var l=0;l<2;l++){
       UV[l]={value:new Float32Array(n)};
       MAT[l]=new THREE.ShaderMaterial({uniforms:{uVis:UV[l],uSunD:U.uSunD,uSunC:U.uSunC,uHemiS:U.uHemiS,uHemiG:U.uHemiG,uFogC:U.uFogC,uFog:U.uFog,uShT:U.uShT,uShM:U.uShM,uShP:U.uShP},
-        vertexShader:VS,fragmentShader:FS,defines:{LMN:n}});
+        vertexShader:VS,fragmentShader:FS,defines:{LMN:n},side:THREE.DoubleSide});
       SHM[l]=new THREE.ShaderMaterial({uniforms:{uVis:UV[l]},defines:{LMN:n},side:THREE.DoubleSide,
         vertexShader:'uniform float uVis[LMN];attribute float aId;void main(){if(uVis[int(aId+0.5)]<0.5){gl_Position=vec4(2.0,2.0,2.0,1.0);return;}gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
         fragmentShader:'void main(){gl_FragColor=vec4(1.0);}'});
     }
   }
+  function dropCpu(){this.array=null;}   // po nahrání na GPU: CPU kopie barev už není potřeba (paprsek čte polohy, normály, indexy a aId; normály nechat, Mesh.raycast je interpoluje)
   // sloučená síť jedné LOD ze všech načtených modelů (poloha vůči kotvě ANC, ať float32 nechvěje)
   function geo(lod){
     var ls=api.list.filter(function(L){return L.st===2;}),nv=0,ni=0;
@@ -115,38 +148,37 @@ var W2LM=(function(){
     ls.forEach(function(L){var g=L.g[lod],dx=L.o[0]-ANC.x,dy=L.o[1],dz=L.o[2]-ANC.z,k;
       for(k=0;k<g.nv;k++){P[3*(v0+k)]=g.pos[3*k]+dx;P[3*(v0+k)+1]=g.pos[3*k+1]+dy;P[3*(v0+k)+2]=g.pos[3*k+2]+dz;A[v0+k]=L.i;}
       Nn.set(g.nrm,3*v0);C.set(g.col,3*v0);for(k=0;k<g.idx.length;k++)I[i0+k]=g.idx[k]+v0;v0+=g.nv;i0+=g.idx.length;});
-    var gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.BufferAttribute(P,3));gg.setAttribute('normal',new THREE.BufferAttribute(Nn,3));
-    gg.setAttribute('aLc',new THREE.BufferAttribute(C,3));gg.setAttribute('aId',new THREE.BufferAttribute(A,1));gg.setIndex(new THREE.BufferAttribute(I,1));
+    var gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.BufferAttribute(P,3));
+    gg.setAttribute('normal',new THREE.BufferAttribute(Nn,3));gg.setAttribute('aLc',new THREE.BufferAttribute(C,3).onUpload(dropCpu));
+    gg.setAttribute('aId',new THREE.BufferAttribute(A,1));gg.setIndex(new THREE.BufferAttribute(I,1));
     gg.computeBoundingSphere();gg.computeBoundingBox();return gg;
   }
   function rebuild(){
-    dirty=false;var S=W2.scene();if(!S||!MAT[0])return;
+    dirty=false;lastRb=performance.now();var S=W2.scene();if(!S||!MAT[0])return;
     for(var l=0;l<2;l++){var g=geo(l?'lod1':'lod0');
       if(!M[l]){M[l]=new THREE.Mesh(g,MAT[l]);M[l].position.copy(ANC);M[l].matrixAutoUpdate=false;M[l].updateMatrix();M[l].frustumCulled=false;M[l].userData.shMat=SHM[l];M[l].visible=false;M[l].name='dominanty_lod'+l;S.add(M[l]);}
-      else{M[l].geometry.dispose();M[l].geometry=g;}}
+      else{M[l].geometry.dispose();M[l].geometry=g;M[l].position.copy(ANC);M[l].updateMatrix();}}
   }
   // ---------- každý snímek (Mapa Prahy i okolí bitvy) ----------
   function dist(p,b){var dx=Math.max(b[0]-p.x,0,p.x-b[3]),dy=Math.max(b[1]-p.y,0,p.y-b[4]),dz=Math.max(b[2]-p.z,0,p.z-b[5]);return Math.sqrt(dx*dx+dy*dy+dz*dz);}
   function frame(){
-    if(!api.list.length||!W2.uniforms())return;
+    if(!done||!api.list.length||!W2.uniforms())return;
     if(!MAT[0])mats();   // až po W2.init (uniformy světla a stínů)
-    var p=W2.camPos(),win=W2.batWin(),fr=W2.frustum,n0=0,n1=0,t=0,srcs={},i,L;
+    if(dirty&&performance.now()-lastRb>=RBMS)rebuild();
+    if(!M[0])return;
+    var p=W2.camPos(),win=W2.batWin(),fr=W2.frustum,n0=0,n1=0,t=0,sA=0,sB=0,i,L;
     for(i=0;i<api.list.length;i++){L=api.list[i];
-      var d=dist(p,L.bb),v0=0,v1=0;
-      if(L.st===0&&inflight<PAR){var x0=Math.min(L.tile[0]*1280,L.bb[0]),z0=Math.min(L.tile[1]*1280,L.bb[2]);
-        _b.min.set(x0,L.bb[1]-10,z0);_b.max.set(Math.max(L.tile[0]*1280+1280,L.bb[3]),L.bb[4]+10,Math.max(L.tile[1]*1280+1280,L.bb[5]));
-        if(d<PRE||fr.intersectsBox(_b))load(L);}
+      var v0=0,v1=0;
       if(L.st===2&&!(win&&L.bb[0]<win[2]&&L.bb[3]>win[0]&&L.bb[2]<win[3]&&L.bb[5]>win[1])){   // v bitvě kreslí dominanty ve výřezu bitva
         _b.min.set(L.bb[0],L.bb[1],L.bb[2]);_b.max.set(L.bb[3],L.bb[4],L.bb[5]);
-        if(fr.intersectsBox(_b)){if(d<NEAR){v0=1;n0++;t+=L.g.lod0.nt;}else{v1=1;n1++;t+=L.g.lod1.nt;}srcs[L.src]=1;}
+        if(fr.intersectsBox(_b)){if(dist(p,L.bb)<NEAR){v0=1;n0++;t+=L.g.lod0.nt;}else{v1=1;n1++;t+=L.g.lod1.nt;}if(L.src==='B')sB=1;else sA=1;}
       }
       UV[0].value[i]=v0;UV[1].value[i]=v1;
     }
-    if(dirty)rebuild();
-    if(M[0]){M[0].visible=n0>0;M[1].visible=n1>0;if(n0)W2.shCast(M[0]);if(n1)W2.shCast(M[1]);}
+    M[0].visible=n0>0;M[1].visible=n1>0;if(n0)W2.shCast(M[0]);if(n1)W2.shCast(M[1]);
     var s=api.stats;s.v0=n0;s.v1=n1;s.tris=t;s.calls=(n0?1:0)+(n1?1:0);
-    var k=(srcs.A?'A':'')+(srcs.B?'B':'');
-    if(k!==attrKey){attrKey=k;W2.attrX('lm',k?'Dominanty: '+(srcs.A?ATT.A:'')+(k==='AB'?'; ':'')+(srcs.B?ATT.B:''):null);}
+    var k=sA+2*sB;
+    if(k!==attrKey){attrKey=k;W2.attrX('lm',k?'Dominanty: '+(sA?ATT.A:'')+(k===3?'; ':'')+(sB?ATT.B:''):null);}
   }
   // ---------- výběr (Mapa Prahy): paprsek proti viditelné LOD modelů ----------
   function pick(sx,sy){
@@ -160,7 +192,7 @@ var W2LM=(function(){
   }
   function record(L){return {landmark:true,id:L.id,name:L.name,src:L.src,source:L.source,license:L.license,attribution:L.attribution,height:L.height,replaces:L.rep.length};}
   function select(hit){
-    if(SEL){if(SEL.line){W2.scene().remove(SEL.line);SEL.line.geometry.dispose();}SEL=null;}
+    if(SEL){if(SEL.line){W2.scene().remove(SEL.line);SEL.line.geometry.dispose();SEL.line.material.dispose();}SEL=null;}
     if(!hit)return null;
     var L=hit.L,r=record(L);
     var bx=new THREE.Box3(new THREE.Vector3(L.bb[0],L.bb[1],L.bb[2]),new THREE.Vector3(L.bb[3],L.bb[4],L.bb[5])),line=new THREE.Box3Helper(bx,0xffd24a);
@@ -172,7 +204,7 @@ var W2LM=(function(){
     $('w2infob').innerHTML=h;$('w2info').className='';
     return r;
   }
-  api.loadMan=loadMan;api.load=load;api.forWindow=forWindow;api.settled=function(){return done;};api.pick=pick;api.select=select;
+  api.loadMan=loadMan;api.forWindow=forWindow;api.settled=function(){return done;};api.pick=pick;api.select=select;
   api.selected=function(){return SEL?SEL.rec:null;};api.meshes=function(){return M;};api.vis=function(l){return UV[l]?Array.prototype.slice.call(UV[l].value):[];};
   api.byId=function(id){for(var i=0;i<api.list.length;i++)if(api.list[i].id===id)return api.list[i];return null;};
   api.ATT=ATT;
