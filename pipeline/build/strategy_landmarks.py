@@ -15,13 +15,32 @@ def _flat(poly):
     return [round(v, 1) for p in poly for v in p]
 
 
+def _cross(a, b):
+    """Průsečík dvou lomených čar (první nalezený; sdílený uzel = jeho poloha)."""
+    for i in range(len(a) - 1):
+        (x1, z1), (x2, z2) = a[i], a[i + 1]
+        for j in range(len(b) - 1):
+            (x3, z3), (x4, z4) = b[j], b[j + 1]
+            d = (x2 - x1) * (z4 - z3) - (z2 - z1) * (x4 - x3)
+            if abs(d) < 1e-9:
+                continue
+            t = ((x3 - x1) * (z4 - z3) - (z3 - z1) * (x4 - x3)) / d
+            u = ((x3 - x1) * (z2 - z1) - (z3 - z1) * (x2 - x1)) / d
+            if -1e-6 <= t <= 1 + 1e-6 and -1e-6 <= u <= 1 + 1e-6:
+                return round(x1 + t * (x2 - x1), 1), round(z1 + t * (z2 - z1), 1)
+    raise SystemExit('ranveje se neprotínají')
+
+
 def build(S, T, osm):
     out = []
     for lm in D.LANDMARKS:
         zones = []
-        for zid, zname, ref, osm_name, radius in lm['zones']:
+        for zdef in lm['zones']:
+            zid, zname, ref, osm_name, radius = zdef[:5]
             o = osm['landmarks'][ref]
             x, z = o['x'], o['z']
+            if len(zdef) > 5:   # střed = průsečík čar dvou ranvejí
+                x, z = _cross(o['line'], osm['landmarks'][zdef[5]['cross']]['line'])
             si = S.exact(x, z)
             if si < 0:
                 si = int(S.label(x, z)[0])

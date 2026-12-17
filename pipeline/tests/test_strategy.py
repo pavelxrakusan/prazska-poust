@@ -22,10 +22,10 @@ _c = {}
 
 P1, P2, P3, P4, P10, P12, P15 = 500054, 500089, 500097, 500119, 500224, 547107, 547387
 BONUS = {'radar', 'artillery', 'sugar_center', 'legitimacy', 'research_recruit', 'defense', 'spotter', 'bridge_ped',
-         'metro_c_link', 'sniper', 'logistics', 'morale', 'heli'}
+         'metro_c_link', 'sniper', 'logistics', 'morale', 'heli', 'airbase'}
 EXPECT_LM = {'zizkov_vysilac', 'vitkov', 'staromestske_namesti', 'prazsky_hrad', 'narodni_muzeum', 'vysehrad', 'petrin', 'karluv_most',
              'nuselsky_most', 'pankracke_veze', 'hlavni_nadrazi', 'tancici_dum', 'narodni_divadlo', 'rudolfinum', 'obecni_dum',
-             'letiste_tocna'}
+             'letiste_tocna', 'ruzyne'}
 
 
 def J(name):
@@ -289,7 +289,7 @@ def _osm_near(x, z, r=50.0):
 def test_landmarks():
     lm = J('landmarks_zones.json')
     d = lm['landmarks']
-    assert {m['id'] for m in d} == EXPECT_LM and len(d) == 16
+    assert {m['id'] for m in d} == EXPECT_LM and len(d) == 17
     assert {m['bonus']['code'] for m in d} == BONUS, BONUS ^ {m['bonus']['code'] for m in d}
     T = L.Terrain()
     sect = {s['id'] for s in J('sectors.json')['sectors']}
@@ -329,7 +329,7 @@ def test_landmarks():
     assert by['petrin']['ground_y'] > 300 and by['vitkov']['ground_y'] > 240 and by['karluv_most']['ground_y'] < 200
     assert by['zizkov_vysilac']['sector'] == P3 and by['vysehrad']['sector'] == P2 and by['pankracke_veze']['sector'] == P4
     assert by['letiste_tocna']['sector'] == P12 and by['letiste_tocna']['owner'] == 'odboj'
-    print('  16 dominant, %d zón: střed v sektoru, OSM do 50 m (z toho %d s POI), výška DMR, všech 13 bonusů' % (nz, poi_hits))
+    print('  17 dominant, %d zón: střed v sektoru, OSM do 50 m (z toho %d s POI), výška DMR, všech 14 bonusů' % (nz, poi_hits))
 
 
 def test_deterministic():

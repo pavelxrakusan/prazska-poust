@@ -111,7 +111,7 @@ def make_docs():
     ldoc = links_doc(S, osm)
     lmk = dict(format='strategy-landmarks', version=1, crs=CRS, attribution=ATTR,
                bonus_codes=['radar', 'artillery', 'sugar_center', 'legitimacy', 'research_recruit', 'defense', 'spotter',
-                            'bridge_ped', 'metro_c_link', 'sniper', 'logistics', 'morale', 'heli'],
+                            'bridge_ped', 'metro_c_link', 'sniper', 'logistics', 'morale', 'heli', 'airbase'],
                landmarks=LMK.build(S, T, osm))
     ent = dict(format='strategy-metro-entrances', version=1, crs=CRS, attribution=ATTR,
                entrances=K.entrances(S, L.jload('transit', 'metro.json')))

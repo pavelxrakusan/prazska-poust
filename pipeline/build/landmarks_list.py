@@ -12,6 +12,7 @@ Každá položka:
   src      'auto' (vybere se lepší z A/B), 'A' (IPR I3S), 'B' (OSM)
   group    'centrum' | 'pankrac' | 'domov' (domácí výřez Modřany/Točná)
   bridge   True = most: zdroj A bere i vrstvu IPR „Mosty 3D“ (Budovy_3D_WSL2), zdroj B se nestaví
+  min_cover   volitelně nejmenší podíl půdorysu budovy RÚIAN pod modelem, aby se nahradila (výchozí 0,5)
   ipr_layers  volitelně vrstvy IPR (výchozí ['budovy'] + ['mosty'] u mostů)
 
 Výšky (zdroje veřejné, zaokrouhlené): katedrála sv. Víta hlavní věž 96,5 m; Žižkovský vysílač 216 m;
@@ -93,6 +94,11 @@ LANDMARKS = [
          osm=['city tower'], src='auto', group='pankrac'),
     dict(id='city_empiria', name='City Empiria (Pankrác)', lon=14.43919, lat=50.05022, r=35, height=104.0,
          budget=8000, osm=['city empiria'], src='auto', group='pankrac'),
+    # --- Letiště Václava Havla (Ruzyně): Terminál 1, Terminál 2, řídicí věž (ranveje a prsty se nemodelují)
+    dict(id='ruzyne', name='Letiště Václava Havla (Ruzyně): Terminál 1 a 2, řídicí věž', lon=14.26694, lat=50.10615, r=40,
+         parts=[(14.26803, 50.10835, 115), (14.26611, 50.10481, 105), (14.26878, 50.11023, 80), (14.26557, 50.10873, 80),
+                (14.26329, 50.10643, 80)], height=None, budget=25000, min_cover=0.25,
+         osm=['terminál 1', 'terminál 2', 'řízení letového provozu'], src='B', group='centrum'),   # IPR 3D letiště nepokrývá
     # --- domácí výřez (Praha 12, Točná)
     dict(id='modrany_kostel', name='Kostel Nanebevzetí Panny Marie (Modřany)', lon=14.40697, lat=50.00400, r=25,
          height=None, budget=6000, osm=['nanebevzetí panny marie'], src='auto', group='domov'),

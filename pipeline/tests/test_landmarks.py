@@ -135,7 +135,7 @@ def test_ruian(man):
             known = {k for k, *_r in LM.ruian_near(x, z)}
             missing = [k for k in rep if k not in known]
             check(not missing, '%s: kódy RÚIAN nejsou v dlaždicích: %s' % (e['id'], missing[:5]))
-            check(all(e['replaces_cover'][str(k)] >= 0.5 for k in rep), '%s: pokrytí < 50 %%' % e['id'])
+            check(all(e['replaces_cover'][str(k)] >= d.get('min_cover', 0.5) for k in rep), '%s: pokrytí < 50 %%' % e['id'])
     alln = [k for e in man['landmarks'] for k in e['replaces_ruian']]
     check(len(alln) == len(set(alln)), 'budova RÚIAN nahrazená dvěma dominantami')
     print('  celkem %d budov' % len(alln))

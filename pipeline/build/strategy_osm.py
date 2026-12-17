@@ -51,6 +51,8 @@ def extract():
     for lm in D.LANDMARKS:
         for z in lm['zones']:
             wanted[z[2]] = z[3]
+            if len(z) > 5:
+                wanted[z[5]['cross']] = ''
     fp = osmium.FileProcessor(PBF).with_locations().with_areas()
     Node, Way, Area = osmium.osm.Node, osmium.osm.Way, osmium.osm.Area
     res = dict(fuel=[], shop=[], service=[], hospital=[], clinic=[], water=[], bridges=[], vltava=[], landmarks={})
@@ -126,14 +128,14 @@ def extract():
             if not t:
                 continue
             ref = 'w:%d' % o.id
-            if ref in wanted and ref not in res['landmarks'] and (t.get('bridge') or t.get('name')):
+            if ref in wanted and ref not in res['landmarks'] and (t.get('bridge') or t.get('name') or t.get('aeroway') == 'runway'):
                 # čára (most) – jen střed a osa
                 pts = np.array([[n.lon, n.lat] for n in o.nodes])
                 xx, zz = crs.lonlat_to_world(pts[:, 0], pts[:, 1])
                 p = np.stack([xx, zz], axis=1)
                 mid = p[len(p) // 2]
                 res['landmarks'][ref] = dict(name=t.get('name', ''), x=round(float(mid[0]), 1), z=round(float(mid[1]), 1), line=_rd(p),
-                                             tags={k: t[k] for k in ('tourism', 'historic', 'wikidata', 'bridge') if k in t})
+                                             tags={k: t[k] for k in ('tourism', 'historic', 'wikidata', 'bridge', 'aeroway') if k in t})
             hw, rw, br = t.get('highway'), t.get('railway'), t.get('bridge')
             if br and br != 'no' and (hw in BRIDGE_HW or rw in BRIDGE_RW):
                 pts = np.array([[n.lon, n.lat] for n in o.nodes])

@@ -75,6 +75,14 @@ LANDMARKS = [
     dict(id='letiste_tocna', name='Letiště Točná', owner=OWN_PLAYER, prestige=6,
          bonus=dict(code='heli', strength=2, text='Domovská základna: vrtulníky a výsadky.'),
          zones=[('letiste', 'Letiště Točná', 'w:638709403', 'Točná', 250)]),
+    # Letiště Václava Havla: Terminál 1 (w), Terminál 2 (relace), věž ŘLP (w, aeroway=tower), křížení ranvejí 12/30 a 06/24
+    # (střed zóny = průsečík čar obou ranvejí, 6. prvek `cross` = ref druhé ranveje)
+    dict(id='ruzyne', name='Letiště Václava Havla (Ruzyně)', owner=OWN_SYND, prestige=8,
+         bonus=dict(code='airbase', strength=3, text='Letecká základna: odemkne bitevní letouny, těžké transportní vrtulníky a průzkumné letouny.'),
+         zones=[('t1', 'Terminál 1', 'w:8094707', 'Terminál 1', 90),
+                ('t2', 'Terminál 2', 'r:12182622', 'Terminál 2', 90),
+                ('vez', 'Řídicí věž', 'w:8094580', 'Řízení letového provozu', 50),
+                ('ranvej', 'Ranveje 06/24 a 12/30', 'w:4052652', '', 120, dict(cross='w:90078438'))]),
 ]
 
 # --- počáteční rozdělení kampaně ---------------------------------------------------------------------------------------

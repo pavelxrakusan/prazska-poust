@@ -83,6 +83,7 @@ PALETTE = {
     'city_tower': {'wall': (150, 180, 196), 'roof': (160, 166, 170)},
     'city_empiria': {'wall': (196, 196, 190), 'roof': (150, 152, 150)},
     'modrany_kostel': {'wall': (232, 214, 170), 'roof': (150, 78, 60)},
+    'ruzyne': {'wall': (206, 210, 214), 'roof': (150, 158, 166), 'spire': (120, 150, 176)},
     'tocna_hangar': {'wall': (190, 192, 190), 'roof': (110, 112, 112)},
 }
 
@@ -330,7 +331,7 @@ def export(d, r):
     blob = G.write_glb(os.path.join(OUT, fn), meshes,
                        extras={'id': d['id'], 'name': d['name'], 'source': info['source'], 'license': info['license'],
                                'attribution': info['attribution'], 'origin': [ox, oy, oz]})
-    rep = replaced_ruian(r['tri_mask']) if len(r['tri_mask']) else []
+    rep = replaced_ruian(r['tri_mask'], d.get('min_cover', 0.5)) if len(r['tri_mask']) else []
     P0 = r['tri0'].reshape(-1, 3)
     lo, hi = (P0 - org).min(0), (P0 - org).max(0)
     tx, tz = crs.tile_index(1, ox, oz)
