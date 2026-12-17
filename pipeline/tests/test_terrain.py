@@ -1,5 +1,6 @@
 """Testy datové pipeline terénu. Spuštění v pp-dev:  python pipeline/tests/run_all.py
-(Testy na hotových datech se přeskočí s hláškou, když beta2/data/terrain/ ještě neexistuje.)"""
+(Testy na hotových datech se přeskočí s hláškou, když beta2/data/terrain/ ještě neexistuje.)
+Jiná složka s daty: proměnná prostředí TERRAIN_DIR (např. beta2/data/terrain_next, absolutní nebo od kořene projektu)."""
 import hashlib
 import json
 import math
@@ -10,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 from pipeline.common import crs, tilefmt  # noqa: E402
 import numpy as np  # noqa: E402
 
-DATA = os.path.join(crs.ROOT, 'beta2', 'data', 'terrain')
+DATA = os.path.join(crs.ROOT, os.environ.get('TERRAIN_DIR') or os.path.join('beta2', 'data', 'terrain'))
 HAVE = os.path.exists(os.path.join(DATA, 'manifest.json'))
 _man = []
 
@@ -79,6 +80,8 @@ def test_tile_geometry_consistent():
         assert abs(d['step'] * d['cells'] - crs.tile_size(lod)) < 1e-9
     assert crs.tile_size(0) == 2 * crs.tile_size(1)          # quadtree L0 -> L1
     assert crs.tile_size(3) * 2 == crs.tile_size(1)          # L3 dlaždice = polovina L1
+    assert crs.tile_size(2) == crs.tile_size(1)              # L2 (4 m) má dlaždice jako L1
+    assert crs.tile_size(3) * 2 == crs.tile_size(2)
     ht = crs.home_tiles()
     assert len(ht) == 196
     assert min(t[0] for t in ht) * crs.tile_size(3) <= -crs.HOME_HALF
@@ -152,68 +155,157 @@ def _check_seams(lod):
 def test_seams_all_lods():
     if not HAVE:
         print('  (přeskočeno: data nejsou)'); return
-    for lod in (0, 1, 3):
+    for lod in sorted(int(k[1:]) for k in manifest()['levels']):
         _check_seams(lod)
 
 
+def _present(man):
+    return sorted(int(k[1:]) for k in man['levels'])
+
+
+def _l3_window(tx0, tz0, nt):
+    """Sloučí nt x nt dlaždic L3 od (tx0, tz0) do jedné mřížky (výška v m); vrací (mřížka, index_i0, index_j0 ve vzorcích 2 m)."""
+    n = 320
+    g = np.zeros((nt * n + 1, nt * n + 1), dtype=np.float64)
+    for dz in range(nt):
+        for dx in range(nt):
+            a, _ = load(3, tx0 + dx, tz0 + dz)
+            g[dz * n:dz * n + n + 1, dx * n:dx * n + n + 1] = a.astype(np.float64) * 0.05 + 150.0
+    return g
+
+
+def _find_block(lod, nt, step_t):
+    """Najde dlaždici `lod`, jejíž plocha je celá pokryta dlaždicemi L3 (nt x nt) -> (tx, tz, tx3, tz3)."""
+    have3 = {(t[0], t[1]) for t in manifest()['levels']['L3']['tiles']}
+    for tx, tz, *_ in manifest()['levels']['L%d' % lod]['tiles']:
+        tx3, tz3 = tx * step_t, tz * step_t
+        if all((tx3 + a, tz3 + b) in have3 for a in range(nt) for b in range(nt)):
+            return tx, tz, tx3, tz3
+    return None
+
+
+def _tent_ref(g, ratio, cells):
+    """Referenční tent filtr (nezávislá implementace přes konvoluci) ve vrcholech (index 1..cells-1 výstupu)."""
+    r = ratio
+    k = np.array([1.0 - abs(i) / r for i in range(-(r - 1), r)]) / r
+    # horizontálně, pak vertikálně (plná konvoluce, valid)
+    h = np.apply_along_axis(lambda v: np.convolve(v, k, mode='valid'), 1, g)    # (N, N-2r+2), index m = g[m + r-1]
+    v = np.apply_along_axis(lambda c: np.convolve(c, k, mode='valid'), 0, h)
+    # v[m, n] odpovídá vzorku g[m + r-1, n + r-1]; vrchol c výstupu je g[c*r]
+    idx = np.arange(1, cells) * r - (r - 1)
+    return v[np.ix_(idx, idx)]
+
+
+def test_pyramid_is_filtered_from_l3():
+    """Všechny hrubší úrovně = tent filtr dat 2 m (jednotný zdroj): vnitřní vrcholy dlaždice L0/L1/L2 se shodují s filtrem
+    L3 dlaždic (do kvantizace 2 x 0,025 m). Platí jen pro novou pyramidu (L3 po celé obálce); u staré se přeskočí."""
+    if not HAVE:
+        print('  (přeskočeno: data nejsou)'); return
+    man = manifest()
+    if 2 not in _present(man):
+        print('  (přeskočeno: stará pyramida bez L2, L1 je ze serverové pyramidy)'); return
+    for lod, nt, ratio, cells in ((2, 2, 2, 320), (1, 2, 5, 128), (0, 4, 10, 128)):
+        found = _find_block(lod, nt, 2 if lod != 0 else 4)
+        assert found, ('nenalezen blok pokrytý L3', lod)
+        tx, tz, tx3, tz3 = found
+        g = _l3_window(tx3, tz3, nt)
+        ref = _tent_ref(g, ratio, cells)
+        t, _ = load(lod, tx, tz)
+        got = t[1:cells, 1:cells].astype(np.float64) * 0.05 + 150.0
+        err = np.abs(ref - got).max()
+        print('  L%d vs tent(L3), dlaždice %d_%d: max |rozdíl| %.4f m' % (lod, tx, tz, err))
+        assert err <= 0.0501, (lod, err)
+
+
+def test_l3_cell_mean_vs_l1():
+    """Průměr L3 (2 m) v buňce L1 (10 m kolem vrcholu, 5 x 5 vzorků) vs hodnota L1: max odchylka < 0,3 m kromě strmých hran
+    (strmá hrana = lokální rozptyl L3 v okolí > 1 m; tam jen kontrola, že je odchylka menší než rozptyl).
+    L1 je tent filtr (okno 2 buňky), box 1 buňky se od něj liší na ostrých žebrech (obrubníky, zdi): proto u nestrmých buněk
+    > 99,9 % (ze všech dlaždic dohromady) pod 0,3 m a absolutní strop 0,6 m (naměřeno: p99 0,25 m, max 0,51 m u nestrmých)."""
+    if not HAVE:
+        print('  (přeskočeno: data nejsou)'); return
+    man = manifest()
+    if 2 not in _present(man):
+        print('  (přeskočeno: stará pyramida, kde L1 je ze serverové pyramidy a s L3 nesedí)'); return
+    tiles = man['levels']['L1']['tiles']
+    have3 = {(t[0], t[1]) for t in man['levels']['L3']['tiles']}
+    done = 0
+    allerr = []
+    for tx, tz, *_ in tiles[::40]:
+        if not all((2 * tx + a, 2 * tz + b) in have3 for a in (0, 1) for b in (0, 1)):
+            continue
+        g = _l3_window(2 * tx, 2 * tz, 2)
+        t1, _ = load(1, tx, tz)
+        l1 = t1.astype(np.float64) * 0.05 + 150.0
+        # vrcholy c=1..127 -> g[5c], okno 5 x 5 vzorků (+-2) = 10 m x 10 m
+        idx = np.arange(1, 128) * 5
+        acc = np.zeros((127, 127))
+        mx = np.full((127, 127), -1e9); mn = np.full((127, 127), 1e9)
+        for dj in range(-2, 3):
+            for di in range(-2, 3):
+                sub = g[np.ix_(idx + dj, idx + di)]
+                acc += sub
+                mx = np.maximum(mx, sub); mn = np.minimum(mn, sub)
+        mean = acc / 25.0
+        err = np.abs(mean - l1[1:128, 1:128])
+        steep = (mx - mn) > 1.0
+        e = err[~steep]
+        assert e.max() < 0.6, (tx, tz, e.max())
+        assert (err[steep] <= (mx - mn)[steep]).all()
+        allerr.append(err[~steep])
+        done += 1
+    assert done >= 1
+    e = np.concatenate([x.ravel() for x in allerr])
+    assert (e >= 0.3).mean() < 0.001, (e >= 0.3).mean()
+    print('  L3 průměr v buňce vs L1 (%d dlaždic): medián %.4f m, p99 %.3f m, max %.3f m' % (done, np.median(e), np.percentile(e, 99), e.max()))
+
+
 def test_lod_consistency_l0_vs_l1():
-    """Vzorek L0 = vážený průměr 3x3 vzorků L1 [1,2,1]x[1,2,1]/16 (do kvantizace); a jen mírná odchylka od prostého bodu L1."""
+    """L0 a L1 ve společných vrcholech (každý 2. vzorek L1) se u hladkého terénu shodují: střední |rozdíl| < 0,3 m
+    (obě jsou filtry téhož zdroje, L0 jen širším okénkem)."""
     if not HAVE:
         print('  (přeskočeno: data nejsou)'); return
     lv0 = manifest()['levels']['L0']
     checked = 0
     for tx, tz, *_ in lv0['tiles'][::17]:
         t0, _ = load(0, tx, tz)
-        # L1 dlaždice, které leží uvnitř téhle L0 dlaždice (2 x 2)
-        full = {}
+        n1 = 128
+        g = np.zeros((2 * n1 + 1, 2 * n1 + 1), dtype=np.float64)
         ok = True
         for dx in (0, 1):
             for dz in (0, 1):
                 p = os.path.join(DATA, crs.tile_name(1, tx * 2 + dx, tz * 2 + dz))
                 if not os.path.exists(p):
                     ok = False
-                    break
-                full[(dx, dz)] = load(1, tx * 2 + dx, tz * 2 + dz)[0]
-            if not ok:
-                break
+                    continue
+                g[dz * n1:dz * n1 + n1 + 1, dx * n1:dx * n1 + n1 + 1] = load(1, tx * 2 + dx, tz * 2 + dz)[0] * 0.05 + 150.0
         if not ok:
             continue
-        n1 = 128
-        g = np.zeros((2 * n1 + 1, 2 * n1 + 1), dtype=np.float64)
-        for (dx, dz), a in full.items():
-            g[dz * n1:dz * n1 + n1 + 1, dx * n1:dx * n1 + n1 + 1] = a
-        g = g * 0.05 + 150.0
-        c = g[1:-1:2, 1:-1:2]   # vnitřní vzorky L0 (index 1..127), střed 3x3 okolí je g[2i, 2j]
-        k = np.array([1, 2, 1]) / 4.0
-        pad = g
-        f = pad[1:-1, 1:-1] * 0
-        sm = (pad[:, :-2] * k[0] + pad[:, 1:-1] * k[1] + pad[:, 2:] * k[2])
-        sm = sm[:-2, :] * k[0] + sm[1:-1, :] * k[1] + sm[2:, :] * k[2]    # (255, 255), index m ~ g[m+1]
-        pred = sm[1::2, 1::2]                                               # vrcholy L0 1..127 -> g[2i]
-        l0 = t0[1:-1, 1:-1].astype(np.float64) * 0.05 + 150.0
-        assert pred.shape == l0.shape, (pred.shape, l0.shape)
-        err = np.abs(pred - l0).max()
-        assert err <= 0.05 + 1e-6, err          # kvantizace L1 i L0 (každá 0,025) + zaokrouhlení
-        # a L0 není daleko od prostého bodu L1 (hladký terén): průměr rozdílu < 0,3 m
-        pt = g[2:-2:2, 2:-2:2]
-        assert np.abs(pt - l0).mean() < 0.3
+        l0 = t0[2:-2, 2:-2].astype(np.float64) * 0.05 + 150.0
+        pt = g[4:-4:2, 4:-4:2]
+        assert pt.shape == l0.shape, (pt.shape, l0.shape)
+        d = np.abs(pt - l0)
+        assert d.mean() < 0.3, d.mean()
         checked += 1
     assert checked >= 1
     print('  L0 vs L1: zkontrolováno %d dlaždic' % checked)
 
 
-def test_l3_vs_l1_sampling():
-    """Domácí výřez: L3 (2 m) a L1 (10 m) ve společných vrcholech (každý 5. vzorek) mají shodné výšky jen přibližně
-    (server vzorkuje 10 m z přehledové pyramidy). Test hlídá, že nejsou posunuté (medián |rozdíl| < 0,5 m)."""
+def test_tile_sets_match_envelope():
+    """Počet dlaždic v manifestu = počet dlaždic protínajících obálku (L3 navíc domácí výřez)."""
     if not HAVE:
         print('  (přeskočeno: data nejsou)'); return
-    t3, _ = load(3, 0, 0)    # x,z in [0, 640]
-    t1, _ = load(1, 0, 0)    # x,z in [0, 1280]
-    a = t3[0:321:5, 0:321:5].astype(np.float64) * 0.05 + 150   # x = 0..640 po 10 m
-    b = t1[0:65, 0:65].astype(np.float64) * 0.05 + 150
-    d = np.abs(a - b)
-    print('  L3 vs L1 ve společných bodech: medián %.3f m, p99 %.3f m, max %.3f m' % (np.median(d), np.percentile(d, 99), d.max()))
-    assert np.median(d) < 0.5
+    man = manifest()
+    if 2 not in _present(man):
+        print('  (přeskočeno: stará pyramida)'); return
+    for lod in _present(man):
+        want = set(crs.tiles_intersecting_prague(lod))
+        if lod == 3:
+            want |= set(crs.home_tiles())
+        got = {(t[0], t[1]) for t in man['levels']['L%d' % lod]['tiles']}
+        assert got == want, (lod, len(got), len(want))
+        for tx, tz in list(got)[:3]:
+            assert os.path.exists(os.path.join(DATA, crs.tile_name(lod, tx, tz)))
 
 
 def test_height_range():
@@ -225,7 +317,10 @@ def test_height_range():
         assert 150 < lo < 200 and 380 < hi < 700, (k, lo, hi)
         assert hi < 150 + 65535 * 0.05
     lo3, hi3 = manifest()['levels']['L3']['heightRange']
-    assert 180 < lo3 and hi3 < 420      # domácí výřez je uvnitř Prahy (177-399 m n. m.)
+    if 2 in _present(manifest()):
+        assert 150 < lo3 and hi3 < 700      # L3 po celé obálce
+    else:
+        assert 180 < lo3 and hi3 < 420      # domácí výřez je uvnitř Prahy (177-399 m n. m.)
 
 
 def test_home_crop_on_pixel():

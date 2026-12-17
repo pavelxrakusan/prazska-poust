@@ -5,7 +5,8 @@ exportImage vzorkuje ve středech pixelů, proto je bbox posunutý o půl kroku.
 Řádek 0 obrázku = sever = nejmenší z.
 
 Použití (v kontejneru pp-dev, z /work):
-  python pipeline/fetch/dmr5g.py prague     # celá Praha, 10 m
+  python pipeline/fetch/dmr5g.py prague2    # celá Praha, 2 m (zdroj pyramidy terrain.py), ~1,2 GB F32, cache komprimovaná
+  python pipeline/fetch/dmr5g.py prague     # (stará varianta) celá Praha, 10 m ze serverové pyramidy
   python pipeline/fetch/dmr5g.py home       # domácí výřez, 2 m
 """
 import io
@@ -54,8 +55,30 @@ def _get(url, tries=5):
     raise RuntimeError('stažení selhalo: ' + url)
 
 
+QOFF = 100.0     # komprimovaná cache bloků: uint16, h = QOFF + v * QSTEP, 65535 = NoData (chyba <= 5 mm)
+QSTEP = 0.01
+
+
 def block_path(step, i0, j0, nx, nz):
     return os.path.join(CACHE, 's%g_i%d_j%d_%dx%d.npy' % (step, i0, j0, nx, nz))
+
+
+def block_path_z(step, i0, j0, nx, nz):
+    return os.path.join(CACHE, 's%g_i%d_j%d_%dx%d.npz' % (step, i0, j0, nx, nz))
+
+
+def _pack(a):
+    q = np.rint((a - QOFF) / QSTEP)
+    bad = ~np.isfinite(q)
+    q = np.clip(np.where(bad, 0, q), 0, 65534)
+    q[bad] = 65535
+    return q.astype(np.uint16)
+
+
+def _unpack(q):
+    a = (QOFF + q.astype(np.float64) * QSTEP).astype(np.float32)
+    a[q == 65535] = np.nan
+    return a
 
 
 def block_url(step, i0, j0, nx, nz):
@@ -74,11 +97,14 @@ def block_url(step, i0, j0, nx, nz):
 def fetch_block(step, i0, j0, nx, nz):
     """Vzorky x = (i0..i0+nx-1)*krok, z = (j0..j0+nz-1)*krok. Vrací float32 (nz, nx), NaN = NoData."""
     p = block_path(step, i0, j0, nx, nz)
+    pz = block_path_z(step, i0, j0, nx, nz)
+    if os.path.exists(pz):
+        return _unpack(np.load(pz)['q'])
     if os.path.exists(p):
         return np.load(p)
     assert nx <= MAX_PX and nz <= MAX_PX
     url = block_url(step, i0, j0, nx, nz)
-    print('stahuji %s' % os.path.basename(p), flush=True)
+    print('stahuji %s' % os.path.basename(pz), flush=True)
     t0 = time.time()
     data = _get(url)
     im = Image.open(io.BytesIO(data))
@@ -88,8 +114,8 @@ def fetch_block(step, i0, j0, nx, nz):
     bad = ~np.isfinite(a) | (a < NODATA_LIMIT)
     a[bad] = np.nan
     os.makedirs(CACHE, exist_ok=True)
-    np.save(p + '.tmp.npy', a)
-    os.replace(p + '.tmp.npy', p)
+    np.savez_compressed(pz + '.tmp.npz', q=_pack(a))
+    os.replace(pz + '.tmp.npz', pz)
     print('  %d B za %.1f s, NoData %d, rozsah %.2f..%.2f' % (len(data), time.time() - t0, int(bad.sum()),
                                                             float(np.nanmin(a)), float(np.nanmax(a))), flush=True)
     return a
@@ -139,6 +165,49 @@ def home_range():
     return (int(round(tx0 * t / step)), int(round(tx1 * t / step)), int(round(tz0 * t / step)), int(round(tz1 * t / step)))
 
 
+def split_forced(lo, hi, cuts, maxn=MAX_PX):
+    """Rozdělí [lo, hi) na bloky <= maxn s pevnými řezy `cuts` (aby se znovu použily už stažené bloky): [(začátek, délka)]."""
+    pts = [lo] + sorted(c for c in cuts if lo < c < hi) + [hi]
+    out = []
+    for a, b in zip(pts[:-1], pts[1:]):
+        for o, L in split(b - a, maxn):
+            out.append((a + o, L))
+    return out
+
+
+# řezy shodné s dřívějším stažením domácího výřezu (4 481 vzorků 2 m ve 3 blocích po 1494/1494/1493)
+HOME2_CUTS = (-2240, -746, 748, 2241)
+
+
+def prague2_range(margin=10):
+    """Rozsah vzorků 2 m (i0, i1, j0, j1 včetně): obálka dlaždic L0 protínajících Prahu + margin vzorků (filtr L0 má poloměr 10)."""
+    ts = crs.tiles_intersecting_prague(0)
+    k = int(round(crs.tile_size(0) / 2.0))
+    return (min(t[0] for t in ts) * k - margin, (max(t[0] for t in ts) + 1) * k + margin,
+            min(t[1] for t in ts) * k - margin, (max(t[1] for t in ts) + 1) * k + margin)
+
+
+def load_prague2(margin=10):
+    """Celá Praha v 2 m: float32 (nz, nx), NaN tam, kde není potřeba (bloky mimo dlaždice L0 se nestahují)."""
+    i0, i1, j0, j1 = prague2_range(margin)
+    k = int(round(crs.tile_size(0) / 2.0))
+    need = set(crs.tiles_intersecting_prague(0))
+    out = np.full((j1 - j0 + 1, i1 - i0 + 1), np.nan, dtype=np.float32)
+    nb = 0
+    skipped = 0
+    for oj, lj in split_forced(j0, j1 + 1, HOME2_CUTS):
+        for oi, li in split_forced(i0, i1 + 1, HOME2_CUTS):
+            tx0 = math.floor((oi - margin) / k); tx1 = math.floor((oi + li - 1 + margin) / k)
+            tz0 = math.floor((oj - margin) / k); tz1 = math.floor((oj + lj - 1 + margin) / k)
+            if not any((tx, tz) in need for tx in range(tx0, tx1 + 1) for tz in range(tz0, tz1 + 1)):
+                skipped += 1
+                continue
+            out[oj - j0:oj - j0 + lj, oi - i0:oi - i0 + li] = fetch_block(2.0, oi, oj, li, lj)
+            nb += 1
+    print('bloků stažených/načtených %d, přeskočených %d' % (nb, skipped), flush=True)
+    return (i0, i1, j0, j1), out
+
+
 def load_prague():
     r = prague_range()
     return r, fetch_grid(crs.LODS[1]['step'], *r)
@@ -152,7 +221,9 @@ def load_home():
 if __name__ == '__main__':
     what = sys.argv[1] if len(sys.argv) > 1 else ''
     t0 = time.time()
-    if what == 'prague':
+    if what == 'prague2':
+        r, a = load_prague2()
+    elif what == 'prague':
         r, a = load_prague()
     elif what == 'home':
         r, a = load_home()

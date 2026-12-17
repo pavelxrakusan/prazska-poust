@@ -34,10 +34,12 @@ MARGIN_LAT = 0.009
 HOME_HALF = 4000.0
 
 # Pyramida LOD: krok vzorků (m), počet buněk na dlaždici (vzorků na stranu = buněk + 1, 1 vzorek přesahu)
-# Velikost dlaždice = krok * buněk. L0 20 m * 128 = 2560 m, L1 10 m * 128 = 1280 m, L3 2 m * 320 = 640 m.
+# Velikost dlaždice = krok * buněk. L0 20 m * 128 = 2560 m, L1 10 m * 128 = 1280 m, L2 4 m * 320 = 1280 m (stejné
+# dlaždice jako L1), L3 2 m * 320 = 640 m. Všechny úrovně vznikají z jednoho zdroje (2 m), viz build/terrain.py.
 LODS = {
     0: {'step': 20.0, 'cells': 128},
     1: {'step': 10.0, 'cells': 128},
+    2: {'step': 4.0, 'cells': 320},
     3: {'step': 2.0, 'cells': 320},
 }
 

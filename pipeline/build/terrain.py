@@ -1,6 +1,8 @@
-"""Sestavení dlaždic terénu do beta2/data/terrain/ z .cache/beta2/dmr5g/ (po `fetch/dmr5g.py prague` a `home`).
+"""Sestavení pyramidy dlaždic terénu (L3 2 m, L2 4 m, L1 10 m, L0 20 m) z jednoho zdroje: DMR 5G v plném rozlišení 2 m
+pro celou Prahu (.cache/beta2/dmr5g/, po `python pipeline/fetch/dmr5g.py prague2`). Výstup do beta2/data/terrain_next/
+(přepsat proměnnou prostředí TERRAIN_OUT). Hrubší úrovně vznikají filtrací (tent) 2 m dat, ne ze serverové pyramidy.
 
-  python pipeline/build/terrain.py            # vše (L1, L0, L3) + manifest
+  python pipeline/build/terrain.py            # vše + manifest
   python pipeline/build/terrain.py --verify   # jen zkontroluje hotové soubory proti manifestu (sha256)
 """
 import datetime
@@ -15,29 +17,38 @@ from pipeline.common import crs, tilefmt  # noqa: E402
 from pipeline.fetch import dmr5g  # noqa: E402
 import numpy as np  # noqa: E402
 
-OUT = os.path.join(crs.ROOT, 'beta2', 'data', 'terrain')
+OUT = os.environ.get('TERRAIN_OUT') or os.path.join(crs.ROOT, 'beta2', 'data', 'terrain_next')
 ATTRIB = ('Digitální model reliéfu ČR 5. generace (DMR 5G), © ČÚZK, 2026, CC BY 4.0 '
           '(https://creativecommons.org/licenses/by/4.0/); převzorkováno a kvantizováno')
 SOURCE = dmr5g.SERVICE
 
 
-def tent_downsample2(a):
-    """Vrcholová mřížka 2x řidší: separabilní filtr [1,2,1]/4 a výběr každého 2. vzorku. Vzorek 2i = vážený průměr 3 x 3."""
-    p = np.pad(a, 1, mode='edge').astype(np.float64)
-    f = (p[:, :-2] + 2 * p[:, 1:-1] + p[:, 2:]) / 4
-    f = (f[:-2, :] + 2 * f[1:-1, :] + f[2:, :]) / 4
-    return f
-
-
-def cut_tile(grid, grid_i0, grid_j0, lod, tx, tz):
-    """Vyřízne dlaždici (cells+1)^2 z mřížky se vzorky na indexech (grid_i0, grid_j0)."""
+def decimate(g, gi0, gj0, lod, tx, tz):
+    """Dlaždice (cells+1)^2 úrovně `lod` ze zdrojové mřížky 2 m (vzorek [0][0] mřížky má index gi0, gj0).
+    L3 = řez, ostatní = separabilní trojúhelníkový (tent) filtr o poloměru = poměr kroků (antialias; 4 m: [1,2,1]/4),
+    vyhodnocený jen ve vrcholech výstupní mřížky. Vrchol výstupu leží přesně na vzorku 2 m."""
     d = crs.LODS[lod]
-    step, cells = d['step'], d['cells']
-    i0 = int(round(tx * crs.tile_size(lod) / step)) - grid_i0
-    j0 = int(round(tz * crs.tile_size(lod) / step)) - grid_j0
-    sub = grid[j0:j0 + cells + 1, i0:i0 + cells + 1]
-    assert sub.shape == (cells + 1, cells + 1), (lod, tx, tz, sub.shape, i0, j0, grid.shape)
-    return sub
+    cells = d['cells']
+    ratio = int(round(d['step'] / 2.0))
+    i0 = int(round(tx * crs.tile_size(lod) / 2.0)) - gi0
+    j0 = int(round(tz * crs.tile_size(lod) / 2.0)) - gj0
+    n = cells * ratio
+    if ratio == 1:
+        sub = g[j0:j0 + n + 1, i0:i0 + n + 1]
+        assert sub.shape == (cells + 1,) * 2, (lod, tx, tz, sub.shape, i0, j0, g.shape)
+        return sub
+    r = ratio
+    assert i0 - (r - 1) >= 0 and j0 - (r - 1) >= 0, (lod, tx, tz, i0, j0)
+    w = g[j0 - (r - 1):j0 + n + r, i0 - (r - 1):i0 + n + r].astype(np.float64)
+    assert w.shape == (n + 2 * r - 1,) * 2, (lod, tx, tz, w.shape, g.shape)
+    taps = [(k, 1.0 - abs(k) / r) for k in range(-(r - 1), r)]
+    h = 0
+    for k, wk in taps:
+        h = h + wk * w[:, r - 1 + k:r - 1 + k + n + 1:ratio]
+    out = 0
+    for k, wk in taps:
+        out = out + wk * h[r - 1 + k:r - 1 + k + n + 1:ratio, :]
+    return out / (r * r)
 
 
 def write_tile(lod, tx, tz, h, stats):
@@ -55,44 +66,34 @@ def write_tile(lod, tx, tz, h, stats):
     return len(blob)
 
 
+def tiles_for(lod):
+    ts = set(crs.tiles_intersecting_prague(lod))
+    if lod == 3:
+        ts |= set(crs.home_tiles())
+    return sorted(ts, key=lambda t: (t[1], t[0]))
+
+
 def build():
     t0 = time.time()
-    (pi0, pi1, pj0, pj1), g1 = dmr5g.load_prague()
-    (hi0, hi1, hj0, hj1), g3 = dmr5g.load_home()
-    nan1, nan3 = int(np.isnan(g1).sum()), int(np.isnan(g3).sum())
-    print('NoData: L1 %d, L3 %d' % (nan1, nan3))
-    if nan1 or nan3:
-        raise SystemExit('NoData v zdrojových datech, nejdřív rozhodnout, jak je vyplnit')
+    (gi0, gi1, gj0, gj1), g = dmr5g.load_prague2()
+    print('zdroj 2 m: %s, načteno za %.0f s' % (g.shape, time.time() - t0), flush=True)
     levels = {}
-    # L1: 10 m
-    st = []
-    for tx, tz in crs.tiles_intersecting_prague(1):
-        write_tile(1, tx, tz, cut_tile(g1, pi0, pj0, 1, tx, tz), st)
-    levels[1] = st
-    # L0: 20 m z L1 (filtr [1,2,1], vrcholová mřížka 20 m leží na každém 2. vzorku L1)
-    # g1 má index 0 na i=pi0; vzorky L0 jsou na sudých i (násobky 20 m), tedy filtrujeme celou mřížku a bereme sudé indexy
-    f1 = tent_downsample2(g1)
-    st = []
-    for tx, tz in crs.tiles_intersecting_prague(0):
-        d0 = crs.LODS[0]
-        T = crs.tile_size(0)
-        i0 = int(round(tx * T / 10.0)) - pi0      # index prvního vzorku L0 v mřížce L1
-        j0 = int(round(tz * T / 10.0)) - pj0
-        sub = f1[j0:j0 + 2 * d0['cells'] + 1:2, i0:i0 + 2 * d0['cells'] + 1:2]
-        assert sub.shape == (d0['cells'] + 1,) * 2, sub.shape
-        write_tile(0, tx, tz, sub, st)
-    levels[0] = st
-    # L3: 2 m, domácí výřez
-    st = []
-    for tx, tz in crs.home_tiles():
-        write_tile(3, tx, tz, cut_tile(g3, hi0, hj0, 3, tx, tz), st)
-    levels[3] = st
+    for lod in (3, 2, 1, 0):
+        t1 = time.time()
+        st = []
+        for tx, tz in tiles_for(lod):
+            h = decimate(g, gi0, gj0, lod, tx, tz)
+            if not np.all(np.isfinite(h)):
+                raise SystemExit('NoData v dlaždici L%d %d_%d (chybí zdrojový blok)' % (lod, tx, tz))
+            write_tile(lod, tx, tz, h, st)
+        levels[lod] = st
+        print('L%d: %d dlaždic, %.2f MB, %.0f s' % (lod, len(st), sum(x[2] for x in st) / 1e6, time.time() - t1), flush=True)
     secs = time.time() - t0
-    write_manifest(levels, secs, g1, g3)
+    write_manifest(levels, secs, g)
     return levels
 
 
-def write_manifest(levels, secs, g1, g3):
+def write_manifest(levels, secs, g):
     out_levels = {}
     total = 0
     for lod, st in sorted(levels.items()):
@@ -107,7 +108,7 @@ def write_manifest(levels, secs, g1, g3):
             'tileFields': ['tx', 'tz', 'bytes', 'minQ', 'maxQ', 'sha256'],
             'tiles': sorted(st, key=lambda s: (s[1], s[0])),
         }
-    here = os.path.join(dmr5g.CACHE, 'last_prague.json')
+    here = os.path.join(dmr5g.CACHE, 'last_prague2.json')
     fetched = datetime.date.fromtimestamp(os.path.getmtime(here)).isoformat() if os.path.exists(here) else None
     man = {
         'format': 'PDT1', 'version': 1,
@@ -120,18 +121,21 @@ def write_manifest(levels, secs, g1, g3):
                     'poslední řádek/sloupec je prvním vzorkem souseda (přesah 1 vzorek)',
         'file': 'L{lod}/{tx}_{tz}.dem (gzip, viz README.md)',
         'levels': out_levels,
-        'home': {'halfExtent': crs.HOME_HALF, 'note': 'L3 (2 m) pokrývá dlaždice tx,tz = -7..6 (±4480 m), tj. celou herní mapu 8 x 8 km'},
+        'home': {'halfExtent': crs.HOME_HALF, 'note': 'domácí výřez = dlaždice L3 tx,tz = -7..6 (±4480 m), tj. celá herní mapa 8 x 8 km; L3 (2 m) a L2 (4 m) pokrývají od téhle verze celou obálku Prahy'},
         'prague': {'bboxLonLat': crs.PRAGUE_BBOX, 'marginLon': crs.MARGIN_LON, 'marginLat': crs.MARGIN_LAT,
-                   'note': 'obálka = bbox, ne správní hranice; dlaždice L0/L1 jsou ty, které protínají obálku s okrajem'},
+                   'note': 'obálka = bbox, ne správní hranice; dlaždice všech úrovní jsou ty, které protínají obálku s okrajem'},
         'source': {'name': 'DMR 5G', 'service': SOURCE, 'fetched': fetched, 'license': 'CC BY 4.0',
-                   'sourceL1': 'exportImage 10 m, bilineární, vzorky ve vrcholech mřížky',
-                   'sourceL3': 'exportImage 2 m, bilineární', 'sourceL0': 'z L1 filtrem [1,2,1] x [1,2,1] / 16, každý 2. vzorek',
-                   'gridHeightRange': {'L1': [float(np.min(g1)), float(np.max(g1))], 'L3': [float(np.min(g3)), float(np.max(g3))]}},
+                   'sourceL3': 'exportImage 2 m (plné rozlišení), bilineární, vzorky ve vrcholech mřížky; přímý řez',
+                   'sourceL2': 'ze zdroje 2 m, tent filtr [1,2,1]/4 x [1,2,1]/4, každý 2. vzorek',
+                   'sourceL1': 'ze zdroje 2 m, separabilní tent filtr poloměru 5 vzorků (+-10 m), každý 5. vzorek',
+                   'sourceL0': 'ze zdroje 2 m, separabilní tent filtr poloměru 10 vzorků (+-20 m), každý 10. vzorek',
+                   'method': 'jednotná pyramida z jednoho zdroje (2 m) pro celou obálku Prahy; žádná data ze serverové přehledové pyramidy',
+                   'gridHeightRange': {'L3': [float(np.nanmin(g)), float(np.nanmax(g))]}},
         'attribution': ATTRIB,
         'stats': {'totalBytes': total, 'totalFiles': sum(len(s) for s in levels.values()), 'buildSeconds': round(secs, 1),
                   'fetchSeconds': {w: round(json.load(open(os.path.join(dmr5g.CACHE, 'last_%s.json' % w)))['seconds'], 1)
-                                   for w in ('prague', 'home') if os.path.exists(os.path.join(dmr5g.CACHE, 'last_%s.json' % w))},
-                  'fetchNote': 'běh s prázdnou cache; 6 + 4 bloků exportImage po <= 2000 px, pauza 1,5 s',
+                                   for w in ('prague2',) if os.path.exists(os.path.join(dmr5g.CACHE, 'last_%s.json' % w))},
+                  'fetchNote': 'zdroj 2 m pro celou obálku, bloky exportImage po <= 2000 px (jen bloky protínající dlaždice L0), pauza 1,5 s; 9 bloků domácího výřezu se vzalo z dřívější cache',
                   'bytesPerLevel': {k: v['bytes'] for k, v in out_levels.items()},
                   'tilesPerLevel': {k: v['tileCount'] for k, v in out_levels.items()}},
     }
