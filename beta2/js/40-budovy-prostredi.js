@@ -389,6 +389,7 @@ function osmDamage(b,amt){
 }
 function destroyOSM(b){
   b.dead=true;b.hp=0;PROPDIRTY=true;
+  if(!LOADING&&b.zlm!==undefined&&ZDMGT>=0)zonLmDead(b,ZDMGT);   // budova památky (kód RÚIAN z manifestu dominant) zničená týmem: prestiž (37-zony)
   var i=selection.indexOf(b);if(i>=0){selection.splice(i,1);refreshPanel();}
   i=DMGB.indexOf(b);if(i>=0)DMGB.splice(i,1);
   collapsing.push({b:b,t:0,pf:0});

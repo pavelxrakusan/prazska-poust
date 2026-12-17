@@ -21,7 +21,7 @@ function update(dt){
       if(e.def.heal)healAround(e,dt);
       if(e.type==='silo')siloTick(e,dt);
       if(e.queue.length){
-        var q=e.queue[0];if(reqOk(e.team,q.type)&&!(DEF[q.type].f&&!DEF[q.type].b&&rsDry(e.team,'f')))q.t+=dt*PW[e.team].k*(FACT[e.team]==='syn'?1.15:1)*heroTrainK(e.team,q.type);
+        var q=e.queue[0];if(reqOk(e.team,q.type)&&!(DEF[q.type].f&&!DEF[q.type].b&&rsDry(e.team,'f')))q.t+=dt*PW[e.team].k*(FACT[e.team]==='syn'?1.15:1)*heroTrainK(e.team,q.type)*zonTrainK(e.team,q.type);
         if(q.t>=DEF[q.type].bt){e.queue.shift();spawnFrom(e,q.type);}
       }
       if(e.def.wpn){
@@ -88,6 +88,7 @@ function update(dt){
   updateShots(dt);
   updateCollapse(dt);
   sectorUpdate(dt);if(state!=='play')return;
+  zonSim(dt);   // zóny dominant (beta2, 37-zony)
   aiT+=dt;if(aiT>=1.2){aiT=0;for(AIT=0;AIT<=NEN;AIT++)if(!HUMAN[AIT])aiTick();AIT=1;}
   for(i=0;i<fields.length;i++){
     var f=fields[i],r=Math.round(f.amt/f.max*20);

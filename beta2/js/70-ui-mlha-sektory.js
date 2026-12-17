@@ -124,7 +124,7 @@ function updateUI(){
     var fm=function(t){t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+(t%60<10?'0':'')+t%60;},hs=$('hold');
     var hF=0;for(var ht=0;ht<3;ht++)if(ht!==ME)hF=Math.max(hF,holdT[ht]||0);
     if(holdT[ME]>0){hs.textContent='Nadvláda za '+fm(HOLD-holdT[ME]);hs.style.color='#7dd0ff';}else if(hF>0){hs.textContent='⚠ Nepřítel vyhraje za '+fm(HOLD-hF);hs.style.color='#ff8a7a';}else hs.textContent='';}
-  misUI();
+  misUI();zonUI();
   var m=Math.floor(time/60),s=Math.floor(time%60);$('clock').textContent=m+':'+(s<10?'0':'')+s;
   var bt=document.querySelectorAll('#btns button');
   for(var i=0;i<bt.length;i++){
@@ -205,6 +205,7 @@ function drawOverlay(){
     if(Math.abs(S.cap)<100&&(S.cap!==0||S.contest)){var bw=70,f2=(S.cap+100)/200;segBar(sy.x-bw/2,sy.y+5,bw,f2,TCS[0]);}
   }
   if(RSRC.length)rsOverlay(W,Hh);   // zdroje vody a benzínu
+  zonOverlay(W,Hh);   // zóny dominant (37-zony)
   if(MSTATE)misOverlay(W,Hh);   // značky úkolů mise a odpočet nálože
   // cukr – ikony při oddálení
   if(cam.dist>700)for(i=0;i<fields.length;i++){var fd=fields[i];if(fd.amt<=0||!fd.known)continue;var sf=toScreen(fd.x,H(fd.x,fd.z)+2,fd.z);if(sf.z>1)continue;octx.fillStyle='#fff';octx.strokeStyle='#37a';octx.lineWidth=2;octx.beginPath();octx.arc(sf.x,sf.y,5,0,6.3);octx.fill();octx.stroke();}
@@ -236,6 +237,7 @@ function drawMini(){
   SECTORS.forEach(function(Q){var qx=(Q.x+HALF)/(2*HALF)*S,qz=(Q.z+HALF)/(2*HALF)*S;c.fillStyle=Q.owner<0?'#f3e2bd':TCS[Q.owner];c.strokeStyle='#000';c.lineWidth=1.5;c.fillRect(qx-1,qz-12,2.5,13);c.beginPath();c.moveTo(qx+1,qz-12);c.lineTo(qx+11,qz-8);c.lineTo(qx+1,qz-4);c.closePath();c.fill();c.stroke();});
   var X=function(v){return(v+HALF)/(2*HALF)*S;},i;
   if(RSRC.length)rsMini(c,S);
+  zonMini(c,S);
   if(MSTATE)misMini(c,S);
   for(i=0;i<fields.length;i++){var f=fields[i];if(f.amt<=0||!f.known)continue;c.fillStyle='#fff';c.strokeStyle='#37a';c.lineWidth=2;c.beginPath();c.arc(X(f.x),X(f.z),5,0,6.3);c.fill();c.stroke();}
   for(i=0;i<ents.length;i++){
@@ -308,9 +310,11 @@ function fogSim(){   // viditelnost pro simulaci (VISS, EXPS) pro každý lidsk�
   var vk=1-.35*WX.k;
   for(var t=0;t<3;t++){if(!HUMAN[t])continue;var V=VISS[t],X=EXPS[t],pk=PW[t].k;
     V.fill(0);
-    for(var i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&e.team===t)stampVis(V,e.x,e.z,(e.prog<1?e.def.sight*.5:e.def.sight)*vk*(e.type==='radar'&&pk<1?Math.max(.25,pk):1));}
+    for(var i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&e.team===t)stampVis(V,e.x,e.z,(e.prog<1?e.def.sight*.5:e.def.sight)*vk*(e.type==='radar'&&pk<1?Math.max(.25,pk):1)*(e.zvk||1));}
     for(var si=0;si<SECTORS.length;si++){var S=SECTORS[si];if(S.owner===t)stampVis(V,S.x,S.z,200);}
-    for(var k=0;k<V.length;k++)if(V[k])X[k]=1;}
+    zonVis(t,V);   // zóny dominant (37-zony): pozorovatelny
+    for(var k=0;k<V.length;k++)if(V[k])X[k]=1;
+    zonRadar(t,V);}   // radar: jen aktuální viditelnost, ne prozkoumání
 }
 function fogVis(instant){   // vykreslení mlhy a viditelnost modelů po snímku
   var i,e,fc=fogCanvas.getContext('2d'),img=fc.createImageData(NF,NF),d=img.data;
@@ -477,6 +481,7 @@ function newGame(){
   worm.on=false;worm.warn=0;worm.grp.visible=false;worm.ring.visible=false;
   var D=DIFF[diff];
   credits=[0,1,2].map(function(t){return HUMAN[t]?700:D.cred;});water=[150,150,150];fuel=[150,150,150];AINS={};time=0;nextWorm=240;aiT=0;aiWave=D.wave;AIWV=[0,D.wave,D.wave];aipReset();paused=false;shake=0;holdT=[0,0,0];secT=0;SECOFF=false;
+  zonReset();   // zóny dominant (37-zony): vlastníci podle dat dřív než první fogUpdate (zonVis nesmí vidět stav minulé hry)
   var bp=pickBases();BASEP[0]=bp[0];BASEP[1]=bp[1];if(NEN>1)BASEP[2]=bp[2];
   RULES.res2=!(MISSEL&&MISSEL.start&&MISSEL.start.res2===false);RSDRY=[[0,0],[0,0],[0,0]];RSRC=[];   // boj o vodu a benzín: nové hry (mise může vypnout start.res2:false); zdroje až po misApply
   var P=BASEP[0],E=BASEP[1],X=NEN>1?BASEP[2]:null;
@@ -492,6 +497,7 @@ function newGame(){
   boxMode=false;amoveMode=false;['tbBox','tbAtk'].forEach(function(id){$(id).classList.remove('on');});
   setSel([]);$('banner').className='';setSpeed(1);
   applyMission();campApply();misApply();
+  zonRefresh();   // zóny dominant (37-zony): účinky na jednotkách po rozmístění startu (mise)
   if(!RSQUIET)rsSetup();else{RSRC=[];rsVisBuild();}   // podle skutečné základny (mise s start.hq ji přesouvá); načtení hry je nastaví samo
   if(RULES.res2&&RSRC.length&&!RSQUIET&&!(MSTATE&&!MSTATE.base))msg('💧⛽ Voda a benzín jsou na mapě – drž zdroje, jinak jedeš z nouzových studní.',7000);
 }
@@ -512,7 +518,7 @@ function endGame(win,reason){
   showMenu('res');
   $('mt').textContent=win?'Vítězství!':'Porážka';
   $('ms').textContent=reason==='mission'?(win?'Mise splněna – ':'Mise selhala – ')+(MSTATE?MSTATE.d.n:(CAMPI>=0?CAMPD[CAMPI].n:MISN[mission]))+'.':reason==='sectors'?(win?'Ovládl jsi většinu čtvrtí jižní Prahy.':'Nepřítel ovládl většinu čtvrtí.'):reason==='disc'?'Soupeř se odpojil.':(win?'Nepřátelské velitelství leží v troskách.':'Naše velitelství padlo.');
-  var st='<div class="pst"><div><span>Čas</span><b>'+$('clock').textContent+'</b></div><div><span>Sektory</span><b>'+ownedCount(ME)+' / '+SECTORS.length+'</b></div>'+(HERO[ME].rec?'<div><span>'+esc(hkit(ME).name)+'</span><b>úroveň '+HERO[ME].lvl+'</b></div>':'')+'</div>',h;
+  var st='<div class="pst"><div><span>Čas</span><b>'+$('clock').textContent+'</b></div><div><span>Sektory</span><b>'+ownedCount(ME)+' / '+SECTORS.length+'</b></div>'+(ZON.on?'<div><span>Prestiž</span><b>'+Math.round(PRESTIGE[ME])+'</b></div>':'')+(HERO[ME].rec?'<div><span>'+esc(hkit(ME).name)+'</span><b>úroveň '+HERO[ME].lvl+'</b></div>':'')+'</div>',h;
   if(CAMPI>=0){var ce=campEnd(win);var sc=win&&reason==='sectors'&&!SECOFF;h=ce+st+'<div class="ctas">'+(sc?'<button class="cta pri" data-act="secoff">Pokračovat v boji<small>do zničení nepřítele</small></button>':'')+(win?camp2NextBtn(!sc):'')+'<button class="cta'+(win?'':' pri')+'" data-cm="'+CAMPI+'">Hrát misi znovu</button><button class="cta" data-t="camp">Přehled kampaně</button></div>';}
   else if(MSTATE&&C2RUN)h=camp2End(win)+misResHTML()+st+'<div class="ctas">'+(win?camp2NextBtn(true):'')+'<button class="cta'+(win&&camp2Next()?'':' pri')+'" data-act="misagain">Hrát misi znovu</button><button class="cta" data-t="camp">Přehled kampaně</button></div>';
   else if(MSTATE&&MSTATE.d.id==='vycvik'){if(win)vycvikDone();h='<p>'+(win?'Výcvik je hotový. Teď už víš, jak se hýbat, bojovat, stavět, hlídat suroviny a používat velitele. Kampaň na tebe čeká, ale nikam nespěchá.':'Tentokrát to nevyšlo, výcvik můžeš kdykoli zopakovat.')+'</p>'+misResHTML()+st+'<div class="ctas">'+(win?'<button class="cta pri" data-t="camp">Začít kampaň<small>první mise je Výsadek u Chuchle</small></button>':'')+'<button class="cta'+(win?'':' pri')+'" data-act="misagain">Hrát výcvik znovu</button><button class="cta" data-t="home">Hlavní menu</button></div>';}

@@ -11,7 +11,7 @@ Kontroly:
   3. Staré Město (#boot win): start, 60 s simulace bez NaN HP, budovy a sektory z dat;
   4. snímky do tests/out/beta2_bitva/, v konzoli žádná chyba.
 """
-import os, sys, json, time, math
+import os, sys, json, time, math, re
 if '--page' not in sys.argv:
     sys.argv += ['--page', 'beta2/index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -136,7 +136,7 @@ def run():
         lx, lz = ax - r['WOX'], az - r['WOZ']
         check(abs(lx) < r['HALF'] - 300 and abs(lz) < r['HALF'] - 300 and r['air'] >= 0, 'Letiště Točná uvnitř (%.0f, %.0f), sektor %d z %d' % (lx, lz, r['air'], len(r['sect'])))
         check(r['nb'] > 3000 and r['ru'] == r['nb'], 'budovy RÚIAN v bitvě: %d (se záznamem %d)' % (r['nb'], r['ru']))
-        check(r['hs'] == r['sig'], 'otisk dat pro MP = manifesty (%s)' % r['hs'])
+        check(re.fullmatch(re.escape(r['sig']) + r'\+z[0-9a-f]+\.[0-9a-f]+', r['hs'] or ''), 'otisk dat pro MP = manifesty + zóny a manifest dominant (%s)' % r['hs'])
         # H = DMR 5G v kontrolních bodech (vzorky 2 m); kde hra vyhloubila vodu, je H níž (ne výš)
         pts = [(x, z) for x in range(-1800, 1801, 450) for z in range(-1800, 1801, 450)]
         hv = pg.evaluate("p=>p.map(q=>window.__game.H(q[0],q[1]))", pts)

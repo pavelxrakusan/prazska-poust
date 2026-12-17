@@ -72,7 +72,8 @@ function misLoad(m,c2){
   if(!d||typeof d!=='object'||typeof d.id!=='string'||MP.on)return false;
   if(typeof m==='object'&&MISD.indexOf(d)<0)MISX[d.id]=d;
   C2RUN=c2===true&&!!CAMP2&&MISD.indexOf(d)>=0&&camp2Ids().indexOf(d.id)>=0;   // mise kampaně 2 (velitel z CAMP2, výhra zapíše postup)
-  if(d.win&&MISD.indexOf(d)>=0){var w=misWin(d);if(!sameWin(w)){menuFac=menuFac||'pra';rebootTo(w,C2RUN?{mis2:d.id,c2:1,auto:1}:{mis2:d.id,auto:1});return 'reboot';}}
+  if(d.win&&(MISD.indexOf(d)>=0||(d.zones&&MISX[d.id]===d))){var w=misWin(d);if(!sameWin(w)){menuFac=menuFac||'pra';rebootTo(w,C2RUN?{mis2:d.id,c2:1,auto:1}:{mis2:d.id,auto:1});return 'reboot';}}
+  if(d.zones&&!zonMisOk(d))return false;   // úkol zone bez zóny ve výseku: nespouštět (hláška v zonMisOk, 37-zony)
   CAMPI=-1;MISSEL=d;newGame();state='play';hideMenu();return true;
 }
 function misKeyOk(k){return typeof k==='string'&&MISKEYRE.test(k)?k:undefined;}
@@ -128,7 +129,7 @@ function misApply(){
 }
 function misNoBase(){return !!MSTATE&&!MSTATE.base;}   // mise bez základny (do akce base): stavební lišta se nenabízí
 // kontrola dat mise: každý odkaz (who, id, k, rec, obj, typy jednotek, kroky solve) existuje; vrací seznam chyb (prázdný = v pořádku)
-var MISOT={reach:1,kill:1,destroy:1,hold:1,escort:1,rescue:1,heal:1,survive:1,collect:1,charge:1,stealth:1,keep:1,have:1,hero:1},MISWT={objDone:1,objFail:1,area:1,time:1,unitDead:1,own:1,recruited:1,trig:1,alarm:1,all:1},MISAT={obj:1,radio:1,spawn:1,recruit:1,unlock:1,lock:1,base:1,res:1,amove:1,win:1,lose:1};
+var MISOT={reach:1,kill:1,destroy:1,hold:1,escort:1,rescue:1,heal:1,survive:1,collect:1,charge:1,stealth:1,keep:1,have:1,hero:1,zone:1},MISWT={objDone:1,objFail:1,area:1,time:1,unitDead:1,own:1,recruited:1,trig:1,alarm:1,all:1},MISAT={obj:1,radio:1,spawn:1,recruit:1,unlock:1,lock:1,base:1,res:1,amove:1,win:1,lose:1};
 function misCheck(d){
   var E=[],has=Object.prototype.hasOwnProperty;
   if(!d||typeof d!=='object')return ['mise není objekt'];
@@ -166,7 +167,8 @@ function misCheck(d){
     if((o.t==='stealth'||o.t==='keep')&&!obj[o.until])E.push('obj '+o.id+': neznámý úkol until '+o.until);
     if(o.t==='keep'&&!(o.cnt>0))E.push('obj '+o.id+': chybí cnt');
     if(o.t==='have'&&!has.call(DEF,o.type))E.push('obj '+o.id+': neznámý typ '+o.type);
-    if(o.t==='hero'&&o.st!=='learn'&&o.st!=='cast')E.push('obj '+o.id+': st má být learn / cast');});
+    if(o.t==='hero'&&o.st!=='learn'&&o.st!=='cast')E.push('obj '+o.id+': st má být learn / cast');
+    if(o.t==='zone'&&(typeof o.z!=='string'||!d.zones))E.push('obj '+o.id+': zone potřebuje z (id dominanty) a zones:true');});
   if(d.pat!==undefined&&!Array.isArray(d.pat))E.push('pat: není pole');
   (Array.isArray(d.pat)?d.pat:[]).forEach(function(p,i){if(!p||!keys[p.who])E.push('pat '+i+': neznámé who '+(p&&p.who));
     if(!p||!Array.isArray(p.pts)||p.pts.length<2||!p.pts.every(pt))E.push('pat '+i+': trasa potřebuje aspoň 2 body [x,z]');
@@ -262,6 +264,7 @@ function misObj(o,dt){   // nový stav aktivního úkolu (1 = trvá, 2 = splněn
   case 'keep':c=misCount(o.who,0,0,0);if(M.k[o.who]&&c.all<o.cnt)return 3;return M.o[o.until]===2?2:1;
   case 'survive':M.p[o.id]=(M.p[o.id]||0)+dt;return M.p[o.id]>=(o.T||60)?2:1;
   case 'collect':var v=o.res==='water'?water[0]:(o.res==='fuel'?fuel[0]:credits[0]);return v>=(o.amt||0)?2:1;
+  case 'zone':var zq=zonById(o.z);if(zq&&ZON.on&&zq.own===zonMisT())M.p[o.id]=(M.p[o.id]||0)+dt;else M.p[o.id]=0;return M.p[o.id]>=(o.T||180)?2:1;   // zóna dominanty (beta2, 37-zony): držet T s v kuse
   }
   return 1;
 }
@@ -409,7 +412,7 @@ function misRestore(m){
 }
 // ---- UI mise (po snímku, mimo simulaci): panel úkolů #obj, rádio z RADQ (hláška + řeč / vysílačka) ----
 var MUIK='',MUIO={},MUID=null;
-function misObjTxt(o){var M=MSTATE,s=o.n||o.id;if((o.t==='hold'||o.t==='survive'||o.t==='charge')&&M.o[o.id]===1&&(M.p[o.id]>0||(o.t==='charge'&&misMarkOk(o))))s+=' ('+Math.floor(M.p[o.id]||0)+' / '+(o.T||(o.t==='hold'?30:(o.t==='charge'?10:60)))+' s)';return s;}
+function misObjTxt(o){var M=MSTATE,s=o.n||o.id;if((o.t==='hold'||o.t==='survive'||o.t==='charge'||o.t==='zone')&&M.o[o.id]===1&&(M.p[o.id]>0||(o.t==='charge'&&misMarkOk(o))))s+=' ('+Math.floor(M.p[o.id]||0)+' / '+(o.T||(o.t==='hold'?30:(o.t==='charge'?10:(o.t==='zone'?180:60))))+' s)';return s;}
 function misResHTML(){var M=MSTATE;if(!M)return '';var h='<ul class="mres">';(M.d.obj||[]).forEach(function(o){var v=M.o[o.id];if(!v)return;h+='<li>'+(v===2?'✔ ':(v===3?'✖ ':'… '))+esc(o.n||o.id)+'</li>';});return h+'</ul>';}
 function misSpeak(s){
   AU.duckT=performance.now()+2600;var v=voiceOn&&window.speechSynthesis?czVoice():null;
@@ -422,7 +425,7 @@ function misUI(){
   if(MUID!==M){MUID=M;MUIK='';MUIO={};(M.d.obj||[]).forEach(function(o){MUIO[o.id]=M.o[o.id];});}
   while(RADQ.length){var q=RADQ.shift(),tx=M.d.radio&&M.d.radio[q.k];if(typeof tx==='string'&&state!=='menu'){msg('📻 '+tx,7000);misSpeak(tx);}}
   var h='<div class="mt">'+esc(M.d.n)+'</div>',key='';
-  (M.d.obj||[]).forEach(function(o){var v=M.o[o.id];key+=v+(o.t==='hold'||o.t==='survive'||o.t==='charge'?Math.floor(M.p[o.id]||0):'')+',';
+  (M.d.obj||[]).forEach(function(o){var v=M.o[o.id];key+=v+(o.t==='hold'||o.t==='survive'||o.t==='charge'||o.t==='zone'?Math.floor(M.p[o.id]||0):'')+',';
     if(v!==MUIO[o.id]){if(v===2&&state==='play')auChime('ready');MUIO[o.id]=v;}
     if(!v)return;h+='<div class="mo'+(o.side?' sd':'')+(v===2?' ok':(v===3?' ko':''))+'">'+(v===2?'✔ ':(v===3?'✖ ':'▸ '))+esc(misObjTxt(o))+'</div>';});
   if(key!==MUIK){MUIK=key;el.innerHTML=h;}
@@ -435,6 +438,7 @@ var MISMK=[],MISMKA=-1;
 function misMarks(){   // [{x,z,k:'cil'|'nal'|'zni'}] pro aktivní hlavní úkoly; ZNIČ jen u cílů, které hráč vidí (mlha války), NÁLOŽ je místo z briefingu
   var M=MSTATE,out=[];if(!M)return out;if(MISMKA===anim)return MISMK;MISMKA=anim;MISMK=out;
   (M.d.obj||[]).forEach(function(o){if(M.o[o.id]!==1||o.side||!misMarkOk(o))return;
+    if(o.t==='zone'){var zq=zonById(o.z);if(zq)out.push({x:zq.x,z:zq.z,k:'cil',r:zq.rm});return;}
     if(o.t==='reach'||o.t==='escort'||o.t==='rescue'||o.t==='hold'){if(o.x!==undefined)out.push({x:misLX(o.x,o.z||0),z:misLZ(o.x,o.z||0),k:'cil',r:o.r||40});return;}
     if((o.t==='charge'||o.t==='destroy'||o.t==='kill')&&o.who){var n=0;
       for(var i=0;i<ents.length&&n<6;i++){var e=ents[i];if(e.dead||e.team===0||e.team===NEUT||(e.mk!==o.who&&e.mg!==o.who)||(o.t!=='charge'&&!shownP(e)))continue;n++;out.push({x:e.x,z:e.z,k:o.t==='charge'?'nal':'zni',e:e,o:o});}}});
@@ -478,7 +482,7 @@ function snapshot(){
   var o={v:1,wm:MAP2.on?2:1,camp:CAMPI,diff:diff,fac:FACT,mission:mission,missionT:missionT,airHold:airHold,credits:credits,wat:water,fuel:fuel,time:time,nextWorm:nextWorm,aiT:aiT,aiWave:aiWave,aiw:AIWV,nen:NEN,win:[WOX,WOZ,HALF],tdead:DEAD,hero:HERO.map(function(q){return {lvl:q.lvl,xp:q.xp,pts:q.pts,rk:q.rk,tree:q.tree,gear:q.gear,cd:q.cd,resp:q.resp,rec:q.rec,kills:q.kills};}),base:BASEP,rally:enemyRally,enr:ENR,holdT:holdT,secoff:SECOFF,
     cam:[cam.x,cam.z,cam.dist,cam.yaw],
     sec:SECTORS.map(function(S){return [S.owner,S.cap];}),res2:RULES.res2?1:undefined,rs:RULES.res2?rsSave():undefined,
-    f:fields.map(function(f){return [f.x,f.z,f.max,f.amt];}),
+    f:fields.map(function(f){return [f.x,f.z,f.max,f.amt];}),zon:zonSave(),
     dead:[],e:[],eb:[],expl:rleEnc(EXPL)},nu=[];
   BINFO.forEach(function(b,i){if(b.dead)o.dead.push(i);});
   ents.forEach(function(e){if(e.dead||e.osm)return;
@@ -538,6 +542,7 @@ function loadGame(key){
     if(MISSEL){e.mk=misKeyOk(s.mk);e.mg=misKeyOk(s.mg);}
   });
   if(MISSEL)misRestore(o.mis);
+  zonRestore(o.zon);   // zóny dominant (beta2, 37-zony): volitelné pole, starý save bez něj = počáteční stav
   VISS.forEach(function(v){v.fill(0);});EXPS.forEach(function(v){v.fill(0);});FOGD.fill(0);rleDec(o.expl,EXPL);fogUpdate(true);
   cam.x=o.cam[0];cam.z=o.cam[1];cam.dist=o.cam[2];cam.yaw=o.cam[3];
   setSel([]);return true;

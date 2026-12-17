@@ -126,8 +126,9 @@ function findEnemy(u,range){
 }
 function damage(e,amt,src){
   if(!(amt>0))return;
-  if(e.osm){osmDamage(e,amt);return;}
+  if(e.osm){ZDMGT=src&&src.team>=0?src.team:-1;try{osmDamage(e,amt);}finally{ZDMGT=-1;}return;}   // ZDMGT: kdo ničí budovu (prestiž dominant, 37-zony)
   if(e.team===NEUT)return;   // neutrální jednotky k náboru jsou nezranitelné (mise musí jít dohrát)
+  if(e.zdr)amt*=e.zdr;   // zóna dominanty (37-zony): pevnost, most
   if(e.dead)return;
   if(!isFinite(e.hp))e.hp=isFinite(e.maxhp)?e.maxhp:e.def.hp;if(!isFinite(e.maxhp))e.maxhp=e.def.hp;
   if(e.team>=0&&!e.b){var HM=HMOD[e.team];
@@ -175,7 +176,7 @@ function updateShots(dt){
       var vis=s.team===ME||visNow(s.tx,s.tz);
       if(s.splash){if(vis)boom(s.tx,s.tz,2,s.splash*.6,0xffa040);
         for(var k=0;k<ents.length;k++){var e=ents[k];if(e.dead||e.team===s.team||e.def.air)continue;var dd=Math.hypot(e.x-s.tx,e.z-s.tz)-e.r;if(dd<s.splash)damage(e,s.dmg*MULT.arty[armOf(e)]*(1-Math.max(0,dd)/s.splash*.6),s.src);}
-        areaDamage(s.tx,s.tz,s.splash,s.dmg*MULT.arty.bld);
+        ZDMGT=s.team;try{areaDamage(s.tx,s.tz,s.splash,s.dmg*MULT.arty.bld);}finally{ZDMGT=-1;}
       }else{if(vis)boom(s.tx,s.tz,1.5,3,0xffb060);if(!s.t.dead&&Math.hypot(s.t.x-s.tx,s.t.z-s.tz)<s.t.r+5)damage(s.t,s.dmg*MULT[s.kind][armOf(s.t)],s.src);}
     }
   }
@@ -249,6 +250,10 @@ function pathSkip(u){var p=u.path;if(!p||p.length<2)return;var n=Math.min(p.leng
 function pathShare(u,o){return o!==u&&!o.dead&&!o.b&&o.path&&!o.pending&&o.team===u.team&&!o.def.veh===!u.def.veh&&o.goal&&o.pathT===u.pathT&&dist(o,u)<60&&Math.hypot(o.goal.x-u.goal.x,o.goal.z-u.goal.z)<60;}
 function speedAt(u){
   if(u.def.air)return u.def.speed*(rsDry(u.team,'f')?.6:1);
+  if(u.zsp)return speedAt0(u)*u.zsp;   // most dominanty (37-zony)
+  return speedAt0(u);
+}
+function speedAt0(u){
   var dk=RULES.res2?(u.def.veh?(rsDry(u.team,'f')?.6:1):(rsDry(u.team,'w')?.8:1)):1;   // nedostatek benzínu (vozidla) / vody (pěchota)
   var c=navCell(u.x,u.z);if(c<0)return u.def.speed*(u.fs||1)*dk;var f=NAVF[c],s=u.def.speed*(u.fs||1)*dk;
   if(u.def.veh){if(f&4)s*=1.25;else if(f&8)s*=.55;}
@@ -412,21 +417,21 @@ function nearestField(u){
   return best;
 }
 function combatAI(u,dt){
-  var d=u.def,o=u.order;
+  var d=u.def,o=u.order,rg=d.range*(u.zrk||1);   // rg: dostřel s bonusem zóny dominanty (37-zony)
   u.cd-=dt;
   if(u.target&&u.target.dead)u.target=null;
   if(o&&o.type==='attack'){if(o.target.dead){u.order=o=null;u.path=null;}else u.target=o.target;}
   else{
-    if(u.target&&dist(u,u.target)>d.range+120)u.target=null;
-    if(!u.target&&(!o||o.type==='amove')&&(tickNo+u.id)%4===0)u.target=findEnemy(u,d.range+40);   // hledání cíle rozloženě: každý 4. tick podle id (na útok reaguje hned damage())
+    if(u.target&&dist(u,u.target)>rg+120)u.target=null;
+    if(!u.target&&(!o||o.type==='amove')&&(tickNo+u.id)%4===0)u.target=findEnemy(u,rg+40);   // hledání cíle rozloženě: každý 4. tick podle id (na útok reaguje hned damage())
     if(o&&o.type==='move')u.target=null;
   }
   var t=u.target;
-  if(u.hold&&!(o&&o.type==='attack')){if(t&&dist(u,t)-t.r>d.range)u.target=t=null;if(!t){u.path=null;u.goal=null;return;}}
+  if(u.hold&&!(o&&o.type==='attack')){if(t&&dist(u,t)-t.r>rg)u.target=t=null;if(!t){u.path=null;u.goal=null;return;}}
   if(t){
     var dd=dist(u,t)-t.r;
     if(d.minr&&dd<d.minr){u.target=null;var aw=Math.atan2(u.z-t.z,u.x-t.x);stepTo(u,u.x+Math.cos(aw)*20,u.z+Math.sin(aw)*20,dt,0);return;}
-    if(dd<=d.range){
+    if(dd<=rg){
       var aim=Math.atan2(t.x-u.x,t.z-u.z),hd=u.mesh.userData.head;
       if(hd&&u.def.veh){var dfa=((aim-u.face-hd.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;hd.rotation.y+=dfa*Math.min(1,dt*5);u.aiming=1;}else u.wantFace=aim;
       if(u.cd<=0){fire(u,t);u.cd=d.cd*(.9+SRND()*.2);}
@@ -435,7 +440,7 @@ function combatAI(u,dt){
     // pronásledování: nová cesta, jen když cíl utekl od konce cesty (vzdálený cíl s větší tolerancí), nebo stará cesta došla / je po 4 s (a cíl se pohnul)
     if(!u.pending){var gm=u.goal?Math.hypot(u.goal.x-t.x,u.goal.z-t.z):1e9,pe=!u.path||u.pi>=u.path.length;
       if(gm>Math.max(25,dd*.25)||(gm>6&&(pe||time-u.pathT>4))||(pe&&time-u.pathT>4))requestPath(u,t.x,t.z);}
-    followPath(u,dt,d.range*.8);
+    followPath(u,dt,rg*.8);
     return;
   }
   if(o&&(o.type==='move'||o.type==='amove')){

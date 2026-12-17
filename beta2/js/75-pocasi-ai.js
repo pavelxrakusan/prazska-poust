@@ -169,9 +169,11 @@ function aiVision(mine){
   var V=VISS[AIT],X=EXPS[AIT],vk=1-.35*WX.k,pk=PW[AIT].k,bit=1<<AIT,i,e,k;
   if(!V)return;
   V.fill(0);
-  for(i=0;i<mine.length;i++){e=mine[i];stampVis(V,e.x,e.z,(e.prog<1?e.def.sight*.5:e.def.sight)*vk*(e.type==='radar'&&pk<1?Math.max(.25,pk):1));}
+  for(i=0;i<mine.length;i++){e=mine[i];stampVis(V,e.x,e.z,(e.prog<1?e.def.sight*.5:e.def.sight)*vk*(e.type==='radar'&&pk<1?Math.max(.25,pk):1)*(e.zvk||1));}
   for(i=0;i<SECTORS.length;i++){var S=SECTORS[i];if(S.owner===AIT)stampVis(V,S.x,S.z,200);}
+  zonVis(AIT,V);   // zóny dominant (37-zony)
   for(i=0;i<V.length;i++)if(V[i])X[i]=1;
+  zonRadar(AIT,V);   // radar jen do aktuální viditelnosti
   for(i=0;i<ents.length;i++){e=ents[i];if(!aiFoe(e))continue;
     if(e.type==='harv'){k=fogIdx(e.x,e.z);if(k>=0&&V[k])aiHarvSeen(AIP[AIT],e);continue;}
     if(!e.b||((e.aisn|0)&bit))continue;k=fogIdx(e.x,e.z);if(k>=0&&V[k])e.aisn=(e.aisn|0)|bit;}
@@ -244,7 +246,7 @@ function aiOps(P){
     }
     // fáze útoku
     if(op.tac==='expand'){var done=false;for(i=0;i<RSRC.length;i++){var R=RSRC[i];if(R.x===op.tx&&R.z===op.tz&&R.owner===AIT&&R.cap>=100)done=true;}
-      var sx=sectorAt(op.tx,op.tz);if(op.sec&&sx>=0&&SECTORS[sx].owner===AIT)done=true;if(done){aiOpEnd(op);continue;}}
+      var sx=sectorAt(op.tx,op.tz);if(op.sec&&sx>=0&&SECTORS[sx].owner===AIT)done=true;if(op.zon>=0&&ZONES[op.zon]&&ZONES[op.zon].own===AIT)done=true;if(done){aiOpEnd(op);continue;}}
     if(op.tac==='siege'){var tl=0,nt=null,ntd=1e9,ha=false;if(!kb)kb=aiKnownB();for(i=0;i<kb.length;i++){var b=kb[i];if(b.def.wpn&&Math.hypot(b.x-op.cx,b.z-op.cz)<320){tl++;var bd2=Math.hypot(b.x-op.tx,b.z-op.tz);if(bd2<ntd){ntd=bd2;nt=b;}}}if(!tl){aiOpEnd(op);continue;}
       for(i=0;i<al.length;i++)if(al[i].type==='arty')ha=true;
       if(!ha&&time>op.arr+90){op.tac='assault';op.tgt=nt;op.tx=nt.x;op.tz=nt.z;for(i=0;i<al.length;i++)aiOrder(al[i],op);continue;}}   // raketomety nedorazily: útok na nejbližší věž
@@ -306,7 +308,8 @@ function aiPlan(hq,pool,mine,cnt){
   var W={},ok=function(t){return A.tactics.indexOf(t)>=0;};
   var expT=aiExpandTarget(hq);
   if(ok('expand')&&expT&&gnd.length>=2)W.expand=time<300?4:2;
-  if(ok('defend')&&gnd.length>=3)W.defend=thr?3:(P.last!=='defend'&&time>200?.4:0);
+  var zt=zonAiThreat(AIT);if(zt)zt=zonPt(zt,hq.x,hq.z);   // zóna dominanty AI, o kterou se bojuje (37-zony): nejbližší podzóna
+  if(ok('defend')&&gnd.length>=3)W.defend=thr||zt?3:(P.last!=='defend'&&time>200?.4:0);
   if(ok('raid')&&time>120&&fast.length>=2&&(sup.length||rsT.length))W.raid=3;
   if(ok('feint')&&!mainOn&&time>270&&T&&big.length>=AIWV[AIT]+3)W.feint=2.5;
   if(ok('assault')&&!mainOn&&time>270&&T&&big.length>=AIWV[AIT])W.assault=3;
@@ -325,8 +328,8 @@ function aiPlan(hq,pool,mine,cnt){
     for(i=P.ops.length-1;i>=0;i--)if(P.ops[i].done)P.ops.splice(i,1);
     gnd=big;}
   var us,rt;
-  if(tac==='expand'){us=aiNearest(gnd,expT.x,expT.z,Math.min(6,Math.max(3,Math.floor(gnd.length/3))));var eo=aiOp(P,hq,'expand',us,null,expT.x,expT.z,null,0,false,expT.foe);if(eo)eo.sec=!!expT.sec;}
-  else if(tac==='defend'){var px=thr?thr.x:expT?expT.x:hq.x,pz=thr?thr.z:expT?expT.z:hq.z;us=aiNearest(gnd,px,pz,Math.min(8,Math.max(3,Math.floor(gnd.length/2))));aiOp(P,hq,'defend',us,null,px,pz,thr,0,false,false);}
+  if(tac==='expand'){us=aiNearest(gnd,expT.x,expT.z,Math.min(6,Math.max(3,Math.floor(gnd.length/3))));var eo=aiOp(P,hq,'expand',us,null,expT.x,expT.z,null,0,false,expT.foe);if(eo){eo.sec=!!expT.sec;eo.zon=expT.zon>=0?expT.zon:-1;}}
+  else if(tac==='defend'){var px=thr?thr.x:zt?zt.x:expT?expT.x:hq.x,pz=thr?thr.z:zt?zt.z:expT?expT.z:hq.z;us=aiNearest(gnd,px,pz,Math.min(8,Math.max(3,Math.floor(gnd.length/2))));aiOp(P,hq,'defend',us,null,px,pz,thr,0,false,false);}
   else if(tac==='raid'){
     var bt=null,bs=1e9,isR=false;
     for(i=0;i<sup.length;i++){e=sup[i];var s=Math.hypot(e.x-hq.x,e.z-hq.z)+aiRisk(hq.x,hq.z,null,e.x,e.z,tw)*300-(e.type==='harv'?250:0)+SRND()*150;if(s<bs){bs=s;bt=e;isR=false;}}
@@ -355,6 +358,8 @@ function aiExpandTarget(hq){
   var P=AIP[AIT],busy=function(x,z){for(var k=0;k<P.ops.length;k++){var o=P.ops[k];if(o.tac==='expand'&&o.tx===x&&o.tz===z)return true;}return false;};
   for(i=0;i<RSRC.length;i++){var R=RSRC[i];if(R.owner===AIT||busy(R.x,R.z))continue;var s=Math.hypot(R.x-hq.x,R.z-hq.z)+(R.owner>=0?200:0);if(s<bs){bs=s;best={x:R.x,z:R.z,foe:R.owner>=0&&R.owner!==NEUT};}}
   for(i=0;i<SECTORS.length;i++){var S=SECTORS[i];if(S.owner===AIT||busy(S.x,S.z))continue;s=Math.hypot(S.x-hq.x,S.z-hq.z)+(S.owner>=0?250:0)+(RULES.res2?300:0)+(S.id===AIRS?-200:0);if(s<bs){bs=s;best={x:S.x,z:S.z,foe:false,sec:true};}}
+  if(ZON.on)for(i=0;i<ZONES.length;i++){var Z=ZONES[i],za=zonPt(Z,hq.x,hq.z);if(Z.own===AIT||busy(za.x,za.z))continue;   // zóny dominant (37-zony): přednost podle prestiže, cizí držené jsou cíl útoku; cíl = nejbližší podzóna (leží v zóně)
+    s=Math.hypot(za.x-hq.x,za.z-hq.z)-Z.pr*80+(Z.own>=0?150:0);if(s<bs){bs=s;best={x:za.x,z:za.z,foe:Z.own>=0&&Z.own!==NEUT,zon:i};}}
   return best;
 }
 // cíl výsadku: známá hospodářská budova nebo sběrač daleko od známé PVO
