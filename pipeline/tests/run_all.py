@@ -9,8 +9,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 if not os.path.exists(os.path.join(ROOT, 'beta2', 'data', 'terrain', 'manifest.json')):
     sys.exit('CELKEM: SELHALO (chybí beta2/data/terrain/manifest.json, nejdřív fetch + build)')
+if not os.path.exists(os.path.join(ROOT, 'beta2', 'data', 'buildings', 'manifest.json')):
+    sys.exit('CELKEM: SELHALO (chybí beta2/data/buildings/manifest.json, nejdřív fetch/ipr_vysky_raster.py + build/buildings.py)')
+for d in ('osm', 'flood', 'sectors', 'trees'):
+    if not os.path.exists(os.path.join(ROOT, 'beta2', 'data', d, 'manifest.json')):
+        sys.exit('CELKEM: SELHALO (chybí beta2/data/%s/manifest.json, spusť pipeline/build/%s.py)' % (d, 'osm' if d == 'osm' else d))
 rc = 0
-for t in ('test_terrain.py', 'test_js_decoder.py'):
+for t in ('test_terrain.py', 'test_js_decoder.py', 'test_buildings.py', 'test_osm.py', 'test_osm_js.py'):
     print('==', t)
     rc |= subprocess.call([sys.executable, os.path.join(HERE, t)])
 print('CELKEM:', 'OK' if rc == 0 else 'SELHALO')
