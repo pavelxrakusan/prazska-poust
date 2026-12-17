@@ -347,6 +347,8 @@ def fetch_batches(layer_url, ids, out_dir, batch=2000, out_fields='*', fmt='geoj
 
 
 def round_coords(c, nd=2):
+    if not c:
+        return c
     if isinstance(c[0], (int, float)):
         return [round(c[0], nd), round(c[1], nd)] + [round(v, nd) for v in c[2:]]
     return [round_coords(x, nd) for x in c]
@@ -397,3 +399,43 @@ def merge_geojsonl(paths, out_path, seen_key=None, nd=2, keep=None):
 
 def log(*a):
     print(*a, flush=True)
+
+
+def fetch_layer_geojson(layer_url, out_path, b=None, tag='r', batch=2000, force=False, nd=2):
+    """Celá vrstva (nebo prvky protínající obdélník b) -> jeden GeoJSON (S-JTSK). Vrací (počet, vyplněnost polí).
+    Dávky po objectIds v out_path + '.raw/', cache."""
+    gp = geom_params(b) if b else {}
+    ids = query_ids(layer_url, gp)
+    n, filled, empty = 0, {}, 0
+    if not ids:
+        feats = []
+    else:
+        paths = fetch_batches(layer_url, ids, out_path + '.raw', batch=batch, tag=tag, force=force)
+        feats = []
+        seen = set()
+        for p in paths:
+            with gzip.open(p, 'rt', encoding='utf8') as f:
+                d = json.load(f)
+            for ft in d.get('features', []):
+                ft.pop('id', None)
+                pr = ft.get('properties') or {}
+                oid = pr.get('objectid')
+                if oid in seen:
+                    continue
+                seen.add(oid)
+                g = ft.get('geometry')
+                if not g or not g.get('coordinates'):
+                    empty += 1
+                    continue
+                g['coordinates'] = round_coords(g['coordinates'], nd)
+                for k, v in pr.items():
+                    if v is not None and v != '':
+                        filled[k] = filled.get(k, 0) + 1
+                feats.append(ft)
+    gj = {'type': 'FeatureCollection', 'crs': {'type': 'name', 'properties': {'name': 'EPSG:5514'}},
+          'features': feats}
+    with open(out_path, 'w', encoding='utf8') as f:
+        json.dump(gj, f, ensure_ascii=False, separators=(',', ':'))
+    if empty:
+        print('  vynecháno %d prvků bez geometrie' % empty, flush=True)
+    return len(feats), filled
