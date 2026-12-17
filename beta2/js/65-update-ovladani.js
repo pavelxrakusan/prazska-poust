@@ -129,18 +129,19 @@ function updateCam(dt){
   if(keys.PageUp)camTilt(1*dt);if(keys.PageDown)camTilt(-1*dt);
   if(edgeOn&&state==='play'&&mouseIn&&!drag&&!rot&&!aim){var EM=18,ex=EDX<EM?-1:(EDX>innerWidth-EM?1:0),ez=EDY<EM?1:(EDY>innerHeight-EM?-1:0);if(helpOn||!document.hasFocus())ex=ez=0;
     if(ex||ez){cam.x+=(rx*ex+fx2*ez)*sp*.9;cam.z+=(rz*ex+fz2*ez)*sp*.9;}}
-  cam.x=cl(cam.x,-HALF,HALF);cam.z=cl(cam.z,-HALF,HALF);
+  if(W2.on)W2.clampCam();else{cam.x=cl(cam.x,-HALF,HALF);cam.z=cl(cam.z,-HALF,HALF);}   // režim Mapa Prahy (32-svet): obálka dat terénu
   if(cam.pa)cam.pitch=pitchOf(cam.dist);
   else if(cam.pitch!==cam.pt){var dp=cam.pt-cam.pitch;cam.pitch=Math.abs(dp)<.002?cam.pt:cam.pitch+dp*Math.min(1,dt*9);}
   shake=Math.max(0,shake-dt*.15);
   var sk=shake*Math.min(cam.dist,300)*.05,sx=(Math.random()-.5)*sk,sz=(Math.random()-.5)*sk;
-  var gy=H(cam.x,cam.z),p=cam.pitch;
+  var HC=W2.on?W2.hCam:H,gy=HC(cam.x,cam.z),p=cam.pitch;
   var px=cam.x+Math.sin(cam.yaw)*Math.cos(p)*cam.dist,pz=cam.z+Math.cos(cam.yaw)*Math.cos(p)*cam.dist,py=gy+Math.sin(p)*cam.dist;
-  py=Math.max(py,H(px,pz)+8);
+  py=Math.max(py,HC(px,pz)+8);
   camera.position.set(px+sx,py,pz+sz);
   camera.up.set(-Math.sin(cam.yaw),0,-Math.cos(cam.yaw));   // „nahoru“ na obrazovce = vpřed po zemi, takže pohled kolmo shora není degenerovaný
   camera.lookAt(cam.x+sx,gy,cam.z+sz);
   var nr=Math.max(1,Math.round(cam.dist*.012)),fr=Math.max(14000,Math.round(cam.dist*2.5/100)*100+9000);
+  if(W2.on)return;   // mapa Prahy: hloubku scény, mlhu a stíny nastaví W2 (32-svet)
   if(camera.near!==nr||camera.far!==fr){camera.near=nr;camera.far=fr;camera.updateProjectionMatrix();}
   var wsf=1-.72*WX.k-.4*WX.r,fk=1+1.2*cl((p-.8)/.77,0,1);   // shora a z velké výšky je mlha slabší
   scene.fog.near=(cam.dist*2.2+600)*wsf*fk;scene.fog.far=(cam.dist*5+3500)*wsf*fk;

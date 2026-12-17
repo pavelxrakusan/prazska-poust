@@ -90,7 +90,7 @@ function init(data){
   if(BOOT.mis!=null)$('mis').value=BOOT.mis;if(BOOT.nen&&$('nen'))$('nen').value=BOOT.nen;
   if(BOOT.diff){diff=BOOT.diff;document.querySelectorAll('[data-df]').forEach(function(q){q.className='tb'+(q.dataset.df===diff?' on':'');});}
   if(BOOT.fac){menuFac=BOOT.fac;document.querySelectorAll('[data-fc]').forEach(function(q){q.className='fc'+(q.dataset.fc===menuFac?' on':'');});}
-  try{history.replaceState(null,'',location.pathname+location.search);}catch(_){}
+  try{history.replaceState(null,'',location.pathname+location.search+(W2.on?'#mapa':''));}catch(_){}
   // bitva jde spustit až po načtení modelů jednotek a prostředí (nejvýš ASSETWAIT ms, pak jako dřív) a po předehřátí shaderů (warmUp): první boj nic nekompiluje
   var boot=BOOT;$('go').textContent='Načítám modely…';
   assetsWait(function(){
@@ -149,6 +149,7 @@ mapFetch().then(function(d){loadProg(.5,'Načítám výšky budov',true);return 
   .catch(function(err){if(window.__ppGateOpen)window.__ppGateOpen();loadDone();$('go').textContent='Mapu se nepodařilo načíst ('+err.message+')';menuBtns();});
 // menu je použitelné hned (Jak hrát, Nastavení, Vzkazy…): úvodní stránka se vykreslí, ještě než dorazí mapa; start hry čeká na MREADY
 if(!MPP&&!/(?:^|[#&])(?:boot|bench|mp)=?/.test(location.hash)&&state==='menu')mtab(MTAB);
+if(W2MAPA&&!MPP)W2.enter();   // #mapa: rovnou režim Mapa Prahy (32-svet)
 
 // ---------- dotykové rozložení HUD: výšky pro CSS (jen vzhled; viz index.html, „dotykové rozložení HUD“) ----------
 function hudVars(){

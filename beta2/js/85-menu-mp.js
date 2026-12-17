@@ -587,6 +587,7 @@ function frame(now){
   requestAnimationFrame(frame);
   var rdt0=Math.max(0,(now-last)/1000),rdt=Math.min(.1,rdt0);last=now;anim+=rdt;if(QAUTO)qAutoFrame(rdt);
   fpsN++;fpsT+=rdt;if(fpsT>1){fps=fpsN/fpsT;fpsN=0;fpsT=0;}
+  if(W2.on)return;   // režim Mapa Prahy má vlastní smyčku (W2, 32-svet)
   if(MP.on){MP.hidT=now;mpPoll();}
   if(state==='play'&&!paused){
     simAdvance(rdt,rdt0,8);

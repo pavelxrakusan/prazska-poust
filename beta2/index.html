@@ -47,6 +47,11 @@ button.b small{font-weight:400;opacity:.85;color:#ffe08a}
 button.b:hover:not(:disabled){background:#6a4a2c}
 button.b:disabled{opacity:.4;cursor:default}
 button.b.build{border-color:#6fb2ff}
+#w2ui{display:none;position:fixed;left:10px;top:10px;z-index:6;flex-wrap:wrap;gap:6px 10px;align-items:center;max-width:calc(100% - 20px);padding:7px 12px;background:rgba(32,20,11,.86);border:1px solid #c9a165;border-radius:8px;font-size:13px}
+#w2ui b{color:#ffd58a;font-size:15px}#w2ui #w2hint{opacity:.8;font-size:12px}#w2ui .src{flex-basis:100%;margin:0;font-size:11px}
+body.w2on #w2ui{display:flex}
+#w2dbg{display:none;position:fixed;right:10px;top:10px;z-index:6;margin:0;padding:8px 10px;background:rgba(10,8,6,.82);border:1px solid #6a5233;border-radius:6px;color:#e8dcc4;font:11px/1.35 ui-monospace,Menlo,monospace;white-space:pre;pointer-events:none}
+body.w2on.w2dbg #w2dbg{display:block}
 #mini{position:fixed;right:12px;bottom:12px;width:230px;height:230px;border:2px solid #c9a165;border-radius:6px;background:#c9a469;cursor:pointer}
 #modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(18,10,5,.8);z-index:9}
 #modal.hide{display:none}
@@ -565,6 +570,7 @@ body.touch #grpbar{left:calc(6px + env(safe-area-inset-left));top:calc(var(--tbb
    <button class="mn" data-tab="camp">Kampaň<small>mise po dějstvích, velitel roste s tebou</small></button>
    <button class="mn" data-tab="skirm">Rychlá bitva<small>vlastní mapa a soupeři</small></button>
    <button class="mn" id="mpnav" data-tab="mp">Hra pro dva<small>proti kamarádovi online</small></button>
+   <button class="mn" id="mapnav">Mapa Prahy<small>celé město z DMR 5G, náhled bez bitvy</small></button>
    <button class="mn" id="ld">Načíst hru<small>uložená bitva</small></button>
    <button class="mn" id="sv">Uložit hru<small>rozehraná bitva</small></button>
    <button class="mn" data-tab="help">Jak hrát<small>pravidla a ovládání</small></button>
@@ -582,6 +588,8 @@ body.touch #grpbar{left:calc(6px + env(safe-area-inset-left));top:calc(var(--tbb
 </div></div>
 </div></div>
 
+<div id="w2ui"><b>Mapa Prahy</b><span id="w2hint">WASD nebo tažení: posun · kolečko: zoom · Q/E: otáčení · PgUp/PgDn: náklon · Home: shora · <kbd>`</kbd>: ladění</span><button class="tb" id="w2dbgb">Ladění</button><button class="tb" id="w2back">Zpět do menu</button><div class="src">Výškopis: DMR 5G © ČÚZK, CC BY 4.0 (převzorkováno)</div></div>
+<pre id="w2dbg"></pre>
 <div id="obj"></div>
 <div id="mpst"><div id="mpsttx"></div><div id="mplb">
 <div class="mprow"><span>Ty</span><input id="mpnick" maxlength="20" placeholder="Přezdívka (nepovinné)" autocomplete="off"></div>
@@ -610,7 +618,7 @@ setTimeout(window.__ppLoadFail,30000);
 <script>
 // Předčasný start stahování (souběžně s Three.js): kód hry, mapa a výšky budov. Dřív se mapa začala stahovat až po načtení Three.js a všech js,
 // takže se řetěz sčítal. Zavaděč níže a js/99-start.js si hotové sliby vezmou z window.__ppSrcP a window.__ppPre.
-const PPJS=window.PPJS=['00-zaklad','10-render','20-zvuk','30-teren','40-budovy-prostredi','50-jednotky-modely','60-simulace','65-update-ovladani','70-ui-mlha-sektory','75-pocasi-ai','80-mise','85-menu-mp','90-vizual-hud','94-velitel','96-kampan-ucet','99-start'];
+const PPJS=window.PPJS=['00-zaklad','10-render','20-zvuk','30-teren','32-svet','40-budovy-prostredi','50-jednotky-modely','60-simulace','65-update-ovladani','70-ui-mlha-sektory','75-pocasi-ai','80-mise','85-menu-mp','90-vizual-hud','94-velitel','96-kampan-ucet','99-start'];
 if(!window.__noGL2){
   window.__ppSrcP=PPJS.map(function(n){var p=fetch('js/'+n+'.js',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('js/'+n+'.js: '+r.status);return r.text();});p.catch(function(){});return p;});
   var _pm=fetch('../map.json',{priority:'high'}),_ph=fetch('../assets/map/heights.json',{priority:'high'});_pm.catch(function(){});_ph.catch(function(){});
