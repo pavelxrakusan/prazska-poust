@@ -9,10 +9,10 @@ function forumLoad(){FORUM.err='';forumMod();sbReq('/rest/v1/messages?select=id,
 function forumMod(){var u=SB.s?SB.s.uid:null;if(u===FORUM.modU)return;FORUM.modU=u;FORUM.mod=false;if(!u)return;
   sbFresh().then(function(){return sbReq('/rest/v1/rpc/is_moderator',{m:'POST',auth:true,body:{}});}).then(function(r){FORUM.mod=r===true;if(FORUM.mod&&MTAB==='forum'&&FORUM.rows)renderForum();}).catch(function(){FORUM.mod=false;FORUM.modU=null;});}
 function fMsg(m,isRep){var mine=SB.s&&(m.user_id===SB.s.uid||FORUM.mod);
-  return '<div class="fm'+(isRep?' rep':'')+'"><div class="fmh"><b>'+esc(m.nick)+'</b>'+(m.mod===true?'<span class="fk" style="background:#c98a2c;color:#20140a">autor hry</span>':'')+(isRep?'':'<span class="fk k-'+esc(m.kind)+'">'+esc(FKIND[m.kind])+'</span>')+'<span class="ft">'+fAgo(m.created_at)+'</span>'+(mine?'<button class="lnk" data-fdel="'+esc(m.id)+'">smazat</button>':'')+'</div><p>'+esc(m.body).replace(/\n/g,'<br>')+'</p>'+(isRep?'':'<button class="lnk" data-frep="'+esc(m.id)+'">Odpovědět</button>')+'</div>';}
+  return '<div class="fm'+(isRep?' rep':'')+'"><div class="fmh"><b>'+esc(m.nick)+'</b>'+(m.mod===true?'<span class="fk mod">autor hry</span>':'')+(isRep?'':'<span class="fk k-'+esc(m.kind)+'">'+esc(FKIND[m.kind])+'</span>')+'<span class="ft">'+fAgo(m.created_at)+'</span>'+(mine?'<button class="lnk" data-fdel="'+esc(m.id)+'">smazat</button>':'')+'</div><p>'+esc(m.body).replace(/\n/g,'<br>')+'</p>'+(isRep?'':'<button class="lnk" data-frep="'+esc(m.id)+'">Odpovědět</button>')+'</div>';}
 function renderForum(){
   var h='';
-  if(SB.off){$('mb').innerHTML='<p class="lead">Vzkazy jsou v této verzi vypnuté.</p><p class="note">Vrátí se spolu s účty a cloudem. Do té doby ukládá hra postup jen v tomto prohlížeči.</p>';return;}
+  if(SB.off){$('mb').innerHTML='<p class="lead">Vzkazy jsou v této verzi vypnuté.</p><p class="note">Vrátí se spolu s účty a cloudem. Do té doby ukládá hra postup jen v tomto prohlížeči.</p><div class="ctas"><button class="cta" data-t="home">Zpět na úvod<small>kampaň, rychlá bitva, mapa Prahy</small></button></div>';return;}
   if(SB.s){var rp=FORUM.reply&&FORUM.rows?FORUM.rows.find(function(r){return r.id===FORUM.reply;}):null;
     h+='<div class="fform">'+(rp?'<div class="frto">Odpověď pro <b>'+esc(rp.nick)+'</b> <button class="lnk" data-frep="0">zrušit</button></div>':'<div class="fkinds">'+Object.keys(FKIND).map(function(k){return '<button class="tb'+(FORUM.kind===k?' on':'')+'" data-fkind="'+k+'">'+FKIND[k]+'</button>';}).join('')+'</div>')+
     '<textarea id="ftext" maxlength="1500" rows="3" placeholder="'+(rp?'Tvoje odpověď…':'Co tě napadlo, co nefunguje, co by se hodilo…')+'"></textarea><div class="fsend"><span>Píšeš jako <b>'+esc(SB.s.nick||'Hráč')+'</b></span><button class="tb on" id="fpost">Odeslat</button></div><div class="ainf" id="finf"></div></div>';}
@@ -43,11 +43,14 @@ var VOLS=[['m','Celkem'],['s','Efekty'],['mu','Hudba'],['v','Hlas velitele']];
 function volHTML(){return VOLS.map(function(q){var v=Math.round(AU.vol[q[0]]*100);return '<label class="vrow"><span>'+q[1]+'</span><input type="range" min="0" max="100" step="5" value="'+v+'" data-vol="'+q[0]+'"><b>'+v+'</b></label>';}).join('');}
 var QNAMES=[['auto','Automaticky'],['low','Nízká'],['mid','Střední'],['high','Vysoká']];
 function qualHTML(){
-  return '<h3 class="sth">Kvalita grafiky</h3><div class="stog">'+QNAMES.map(function(q){return '<button class="tb'+(q[0]===QSET?' on':'')+'" data-q="'+q[0]+'">'+esc(q[1])+'</button>';}).join('')+'</div><p class="note" id="qnote">Teď běží: '+esc((QNAMES.filter(function(q){return q[0]===Q;})[0]||QNAMES[0])[1].toLowerCase())+'. Změna se projeví po novém načtení stránky.</p>';
+  return '<section class="sg"><h3>Grafika</h3><div class="sgb"><label id="qlab">Kvalita</label><div class="seg" role="group" aria-labelledby="qlab">'+QNAMES.map(function(q){return '<button class="tb'+(q[0]===QSET?' on':'')+'" data-q="'+q[0]+'" aria-pressed="'+(q[0]===QSET)+'">'+esc(q[1])+'</button>';}).join('')+'</div><p class="hint" id="qnote">Teď běží: '+esc((QNAMES.filter(function(q){return q[0]===Q;})[0]||QNAMES[0])[1].toLowerCase())+'. Změna se projeví po novém načtení stránky.</p></div></section>';
 }
+function swHTML(id,txt,on,attr){return '<button type="button" class="sw'+(on?' on':'')+'" role="switch" aria-checked="'+(on?'true':'false')+'" '+attr+'="'+id+'"><span>'+esc(txt)+'</span><i></i></button>';}
 function setHTML(){
   var T=[['sndbtn','Zvukové efekty'],['musbtn','Hudba'],['voicebtn','Hlas velitele'],['shbtn','Stíny'],['fxbtn','Vizuální efekty'],['edgebtn','Posun myší u okraje']];
-  return '<h3 class="sth">Zvuk</h3><div class="vols">'+volHTML()+'</div><h3 class="sth">Přepínače</h3><div class="stog">'+T.map(function(q){var b=$(q[0]);return '<button class="tb'+(b&&/\bon\b/.test(b.className)?' on':'')+'" data-tog="'+q[0]+'">'+q[1]+'</button>';}).join('')+'<button class="tb'+(MINIROT?' on':'')+'" data-minirot="1">Natáčet minimapu podle kamery</button></div>'+qualHTML()+'<p class="note">Hlas velitele používá české hlasy prohlížeče. Když chybí mužský hlas, velitel mluví přes vysílačku. Mužský hlas Antonín má například prohlížeč Microsoft Edge.</p>';
+  return '<section class="sg"><h3>Zvuk</h3><div class="sgb vols">'+volHTML()+'</div></section>'+qualHTML()+
+    '<section class="sg"><h3>Přepínače</h3><div class="sgb swl">'+T.map(function(q){var b=$(q[0]);return swHTML(q[0],q[1],!!(b&&/\bon\b/.test(b.className)),'data-tog');}).join('')+swHTML('1','Natáčet minimapu podle kamery',!!MINIROT,'data-minirot')+'</div></section>'+
+    '<p class="note">Hlas velitele používá české hlasy prohlížeče. Když chybí mužský hlas, velitel mluví přes vysílačku. Mužský hlas Antonín má například prohlížeč Microsoft Edge.</p>';
 }
 document.addEventListener('input',function(ev){var r=ev.target;if(!r.dataset||!r.dataset.vol)return;var v=+r.value/100;auSetVol(r.dataset.vol,v);document.querySelectorAll('input[data-vol="'+r.dataset.vol+'"]').forEach(function(q){if(q!==r)q.value=r.value;var b=q.parentNode.querySelector('b');if(b)b.textContent=r.value;});});
 document.addEventListener('change',function(ev){var r=ev.target;if(r.dataset&&r.dataset.vol){auInit();if(r.dataset.vol==='s'||r.dataset.vol==='m')auChime('ready');}});
@@ -126,7 +129,7 @@ function pauseHTML(){
    '<div class="ctas"><button class="cta pri" data-act="cont">Pokračovat<small>Esc / M</small></button><button class="cta" data-act="save">Uložit hru<small>přepíše předchozí uložení</small></button></div><p class="note">Nová bitva nebo mise přes nabídku vlevo ukončí tuhle rozehranou hru.</p>');
 }
 function mtab(t){
-  MTAB=t;$('card').dataset.tab=t;campView=t==='camp';
+  MTAB=t;$('card').dataset.tab=t;if(t!=='res')delete $('card').dataset.res;campView=t==='camp';
   document.querySelectorAll('#mnav [data-tab]').forEach(function(b){b.classList.toggle('on',b.dataset.tab===t);});
   var sk=t==='skirm';$('skirm').style.display=sk?'':'none';$('mb').style.display=sk?'none':'';
   if(t==='home'){$('mt').textContent='Vítej, veliteli';$('ms').textContent='Realtime strategie ve vyprahlé Praze v měřítku 1 : 1';$('mb').innerHTML=homeHTML();}
@@ -162,9 +165,9 @@ $('mb').addEventListener('click',function(ev){var b=ev.target.closest('button');
   if(b.dataset.act==='misagain'){if(MSTATE)misLoad(MSTATE.d,C2RUN);return;}
   if(b.id==='keys'){toggleHelp();return;}
   if(b.dataset.q){var qv=b.dataset.q;if(!/^(auto|low|mid|high)$/.test(qv))return;try{localStorage.setItem('pp_q',qv);}catch(_){}QSET=qv;
-    b.parentNode.querySelectorAll('[data-q]').forEach(function(q){q.classList.toggle('on',q===b);});var qn=$('qnote');if(qn)qn.textContent='Uloženo. Projeví se po novém načtení stránky (F5), rozehraná bitva se tím ukončí.';return;}
-  if(b.dataset.minirot){MINIROT=!MINIROT;try{localStorage.setItem('pp_minirot',MINIROT?'1':'0');}catch(e){}b.classList.toggle('on',MINIROT);return;}
-  if(b.dataset.tog){var o=$(b.dataset.tog);if(o){o.click();b.classList.toggle('on',/\bon\b/.test(o.className));}return;}
+    b.parentNode.querySelectorAll('[data-q]').forEach(function(q){q.classList.toggle('on',q===b);q.setAttribute('aria-pressed',q===b?'true':'false');});var qn=$('qnote');if(qn)qn.textContent='Uloženo. Projeví se po novém načtení stránky (F5), rozehraná bitva se tím ukončí.';return;}
+  if(b.dataset.minirot){MINIROT=!MINIROT;try{localStorage.setItem('pp_minirot',MINIROT?'1':'0');}catch(e){}b.classList.toggle('on',MINIROT);b.setAttribute('aria-checked',MINIROT?'true':'false');return;}
+  if(b.dataset.tog){var o=$(b.dataset.tog);if(o){o.click();var on1=/\bon\b/.test(o.className);b.classList.toggle('on',on1);b.setAttribute('aria-checked',on1?'true':'false');}return;}
 });
 $('sv').addEventListener('click',function(){var ok=saveGame('pp_save');$('ms').textContent=ok?'Hra uložena.':'Uložení se nepodařilo (úložiště prohlížeče je plné nebo zakázané).';menuBtns();});
 $('ld').addEventListener('click',function(){if(MP.on)return;if(!MREADY){loadNote();return;}if(loadGame('pp_save')){state='play';hideMenu();paused=false;msg('Hra načtena',1800);}else $('ms').textContent='Žádná uložená hra.';});
@@ -313,9 +316,9 @@ function mpCreate(){
 function mpTabHTML(){
   var opts=['klasik','nahodny','zbraslav','chuchle','libus','brezany'].map(function(k){return '<option value="'+k+'"'+(MPUI.win===k?' selected':'')+'>'+esc(k==='nahodny'?'Náhodný (vždy s letištěm Točná)':WINS[k][0])+'<'+'/option>';}).join('');
   return '<p class="lead">Dva hráči, jedna mapa, každý ve svém prohlížeči. Založ hru, pošli kamarádovi odkaz a po jeho připojení ji spusť. Hra se spojí napřímo (P2P), nebo přes server.</p>'+
-   '<div class="optl">Tvoje přezdívka <i>nepovinné, nejvýš 20 znaků</i></div><input id="mpnick0" maxlength="20" autocomplete="off" value="'+esc(mpNickGet())+'" style="font:inherit;box-sizing:border-box;width:100%;max-width:360px;background:rgba(0,0,0,.3);color:inherit;border:1px solid var(--brd);border-radius:6px;padding:7px 9px;margin:4px 0 14px">'+
-   '<div class="optl">Tvoje frakce</div><div class="facs" style="flex-direction:column;margin:4px 0 14px"><button class="fc'+(menuFac==='pra'?' on':'')+'" data-mpfc="pra"><b>Pražský odboj</b><span>Budovy o 15 % odolnější · Těžký tank</span></button><button class="fc'+(menuFac==='poust'?' on':'')+'" data-mpfc="poust"><b>Pouštní klany</b><span>Jednotky o 10 % rychlejší · Pouštní stíhač</span></button></div>'+
-   '<div class="optl">Výsek mapy <i>4 × 4 km, soupeř dostane stejný</i></div><select id="mpwin" style="font:inherit;background:#4a3320;color:#fff3dc;border:1px solid #c9a165;border-radius:6px;padding:7px;max-width:100%;margin:4px 0 16px">'+opts+'</select>'+
+   '<section class="sg"><h3>Ty</h3><div class="sgb"><label for="mpnick0">Přezdívka</label><input id="mpnick0" class="inp" maxlength="20" autocomplete="off" value="'+esc(mpNickGet())+'"><p class="hint">nepovinné, nejvýš 20 znaků</p></div></section>'+
+   '<section class="sg"><h3>Za koho</h3><div class="sgb"><div class="facs"><button class="fc'+(menuFac==='pra'?' on':'')+'" data-mpfc="pra"><b>Pražský odboj</b><span>Budovy o 15 % odolnější · Těžký tank</span></button><button class="fc'+(menuFac==='poust'?' on':'')+'" data-mpfc="poust"><b>Pouštní klany</b><span>Jednotky o 10 % rychlejší · Pouštní stíhač</span></button></div></div></section>'+
+   '<section class="sg"><h3>Kde</h3><div class="sgb"><label for="mpwin">Výsek mapy</label><select id="mpwin" class="inp">'+opts+'</select><p class="hint">4 × 4 km, soupeř dostane stejný</p></div></section>'+
    '<div class="ctas"><button class="cta pri" data-act="mpcreate">Založit hru<small>vytvoří odkaz pro soupeře</small></button></div>'+
    '<p class="note">Soupeř odkaz jen otevře, nic nezadává. Obě hry musí mít stejnou verzi (obnov stránku, Ctrl+F5). Rozehranou hru a uložení hra pro dva nepoužívá.</p>';
 }

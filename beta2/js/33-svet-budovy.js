@@ -135,9 +135,7 @@ var W2B=(function(){
       ['Zastavěná plocha',r.zastavena?num(r.zastavena)+' m²':'neuvedeno (půdorys '+num(r.area)+' m²)'],
       ['Výška okapu',num(r.eave,1)+' m nad patou'],['Výška hřebene',num(r.ridge,1)+' m (pata '+num(r.foot,1)+' m n. m.)'],
       ['Střecha',(cl1('roof',r.roof)||'?')+(r.slope?', sklon '+r.slope+'°':'')],['Zdroj výšky',cl1('hsrc',r.hsrc)||'?'],['Kód RÚIAN',r.kod]];
-    var h='<b>'+esc(cl1('vyuziti',r.vyuziti)||'Budova (využití neuvedeno)')+'</b><table>';
-    rows.forEach(function(q){h+='<tr><td>'+esc(q[0])+'</td><td>'+esc(String(q[1]))+'</td></tr>';});
-    h+='</table><div class="src">RÚIAN © ČÚZK, CC BY 4.0; výšky data base © IPR Praha, CC BY 4.0, odvozeno; DMR 5G © ČÚZK</div>';
+    var h=inspHTML({ic:'house',name:cl1('vyuziti',r.vyuziti)||'Budova (využití neuvedeno)',type:'budova z RÚIAN',rows:rows,src:'RÚIAN © ČÚZK, CC BY 4.0; výšky data base © IPR Praha, CC BY 4.0, odvozeno; DMR 5G © ČÚZK'});
     $('w2infob').innerHTML=h;$('w2info').className='';
   }
   var OUTMAT=null;

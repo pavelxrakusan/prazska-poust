@@ -326,10 +326,11 @@ function garUI(){   // panel #w2gar ve výběru budovy (36-mapa2 #w2info); přek
   if(!b){if(GAR.uik!==-1){GAR.uik=-1;w.hidden=true;}return;}
   garPrep(b);var q=b.gq,key=b.bi*131+(b.gt+2)*17+(q?q.length:0)*3+(q&&(b.gt===ME||visNow(b.x,b.z))?Math.round(q.reduce(function(s,m){return s+m.hp;},0)/5)*7919:0)+(b.hp<b.maxhp*GAR_LOW?1:0);
   if(key===GAR.uik)return;GAR.uik=key;
-  w.textContent='';w.hidden=false;
-  var hd=document.createElement('b');hd.textContent='🏠 Obsazení budovy';w.appendChild(hd);
-  var tb=document.createElement('table');garRows(b).forEach(function(r){var tr=document.createElement('tr'),a=document.createElement('td'),c=document.createElement('td');a.textContent=r[0];c.textContent=r[1];tr.appendChild(a);tr.appendChild(c);tb.appendChild(tr);});w.appendChild(tb);
-  if(q&&b.gt===ME){var bt=document.createElement('button');bt.className='tb';bt.type='button';bt.id='garx';bt.textContent='Vyklidit (L)';bt.addEventListener('click',function(){garAct('gexit');});w.appendChild(bt);}
+  w.hidden=false;
+  var own=b.gt===ME,hp=b.hp/b.maxhp;
+  w.innerHTML=inspHTML({ic:'house',name:'Obsazení budovy',type:b.def&&b.def.name?b.def.name:'budova s posádkou',bar:b.maxhp?{p:hp,cls:hp<GAR_LOW?'low':(hp<1?'mid':''),l:'zdraví budovy',r:Math.round(b.hp)+' / '+Math.round(b.maxhp)}:null,
+    tag:b.gt>=0?{t:'Posádka: '+TNAME[b.gt],col:TCS[b.gt]}:null,rows:garRows(b),acts:q&&own?[{id:'garx',t:'Vyklidit (L)',cls:'danger'}]:[]});
+  var gx=w.querySelector('#garx');if(gx)gx.addEventListener('click',function(){garAct('gexit');});
 }
 function garOverlay(W,Hh){   // ikona a počet nad budovou s posádkou
   if(!GARB.length)return;

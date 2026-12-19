@@ -466,7 +466,7 @@ window.addEventListener('keydown',function(e){
   if((state==='pause'||MP.menu)&&(c==='Escape'||c==='KeyM')&&!helpOn&&!treeOn){resumeGame();return;}
   if(state!=='play'||MP.menu)return;
   if(treeOn&&(c==='Escape'||c==='KeyK')){toggleTree(false);return;}
-  if(c==='Escape'){if(helpOn){toggleHelp();return;}if(hAim){cancelHAim();return;}if(aim){cancelAim();return;}if(cmdMode){setCmd(null);return;}if(pendingBuild){clearPending();refreshPanel();return;}if(placing)cancelPlace();else setSel([]);return;}
+  if(c==='Escape'){if(helpOn){toggleHelp();return;}if(hAim){cancelHAim();return;}if(aim){cancelAim();return;}if(cmdMode){setCmd(null);return;}if(pendingBuild){clearPending();refreshPanel();return;}if(placing)cancelPlace();else if(BRG.sel>=0){BRG.sel=-1;BRG.uik='';}else if(ZON.sel>=0){ZON.sel=-1;ZON.ik='';zonUI();}else setSel([]);return;}
   if(c==='Space'){togglePause();return;}
   if(c==='Home'){camTop();return;}
   if(c==='End'){camAuto();return;}

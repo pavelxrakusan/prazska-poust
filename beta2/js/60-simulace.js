@@ -163,9 +163,11 @@ function damage(e,amt,src){
   if(src&&!e.b&&e.def.wpn&&!e.order&&!e.target&&src.team!==e.team&&!src.dead&&!src.osm&&canHit(e,src))e.target=src;
   if(e.hp<=0){gainXP(src,e);kill(e);}
 }
+var RSTAT=[0,0,0,0];
 function kill(e){
   if(e.dead)return;
   e.dead=true;
+  if(!e.gm&&!e.osm){var sk=e.team===ME?0:1;if(e.b)RSTAT[2+sk]++;else RSTAT[sk]++;}   // statistika obrazovky výsledku (mimo simulaci a stateHash): [naše ztráty, zničení nepřátelé, naše stavby, zničené stavby]
   if(e.mesh.userData.anim&&!e.b&&(e.team===ME||visNow(e.x,e.z)))corpseAdd(e);else{scene.remove(e.mesh);ugFree(e.mesh);}   // glTF pěchota zůstane ležet (Death), ostatní zmizí hned
   if(e.b)markDyn(e,-1);
   if(e.cargo&&e.cargo.length)apcUnload(e,.4);   // zničený transportér: posádka vyskáče raněná

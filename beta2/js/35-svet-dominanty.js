@@ -199,8 +199,7 @@ var W2LM=(function(){
     line.material.depthTest=false;line.material.transparent=true;line.renderOrder=20;line.frustumCulled=false;W2.scene().add(line);
     SEL={L:L,rec:r,line:line};
     var rows=[['Typ','Dominanta (3D model)'],['Výška','asi '+Math.round(L.height)+' m nad terénem'],['Nahrazuje',L.rep.length?L.rep.length+' budov RÚIAN':'žádnou budovu RÚIAN'],['Zdroj',L.source],['Licence',L.license]];
-    var h='<b>'+esc(L.name)+'</b><table>';rows.forEach(function(q){h+='<tr><td>'+esc(q[0])+'</td><td>'+esc(String(q[1]))+'</td></tr>';});
-    h+='</table><div class="src">'+esc(L.attribution)+'</div>';
+    var h=inspHTML({ic:'landmark',name:L.name,type:'dominanta (3D model)',tag:{t:'asi '+Math.round(L.height)+' m nad terénem'},rows:rows.slice(2),src:L.attribution});
     $('w2infob').innerHTML=h;$('w2info').className='';
     return r;
   }

@@ -256,7 +256,7 @@ function campEnd(win){
   return h+'<p class="csync">'+syncLine()+'</p>';
 }
 // ---------- mapa tažení (kampaň 2): ortofoto jižní Prahy, body misí, čáry pořadí a volby cesty ----------
-var C2SEL=null,C2COL=['#ffc94a','#ff8a4a','#e05a5a','#7ab8ff'],C2ORTHO='../assets/map/ortho_2048.jpg';   // podklad mapy tažení (lokální osy mapy, řádek 0 = sever)
+var C2SEL=null,C2COL=['var(--gold)','var(--patina)','var(--alarm)','var(--blue)'],C2ORTHO='../assets/map/ortho_2048.jpg';   // podklad mapy tažení (lokální osy mapy, řádek 0 = sever)
 function camp2StTxt(st,id){if(st==='done')return '✔ splněno';if(st==='lock')return 'zamčeno';if(st==='alt')return 'jiná cesta';return camp2Grp(id)?'volba cesty':'připraveno';}
 function camp2Pos(id){   // poloha mise v souřadnicích celé mapy: start velitele / první naší jednotky / základny, jinak střed výseku
   var i=camp2Classic(id),w;if(i>=0){w=WINS[CAMPD[i]&&CAMPD[i].win]||WINS.klasik;return [w[1],w[2]];}
@@ -283,7 +283,7 @@ function camp2MapHTML(){
   if(!C2SEL||!by[C2SEL])C2SEL=nx||P[P.length-1].id;
   function cls(id){var s=camp2St(id);return s==='done'?'dn':(s==='alt'?'al':(s==='lock'?'lk':'op'));}
   function ln(a,b){var A=by[a],B=by[b],c=cls(b);if(cls(a)==='al')c='al';
-    L+='<line x1="'+px(A.x)+'" y1="'+pz(A.z)+'" x2="'+px(B.x)+'" y2="'+pz(B.z)+'" class="'+c+'" stroke="'+C2COL[B.a%C2COL.length]+'"/>';}
+    L+='<line x1="'+px(A.x)+'" y1="'+pz(A.z)+'" x2="'+px(B.x)+'" y2="'+pz(B.z)+'" class="'+c+'" style="stroke:'+C2COL[B.a%C2COL.length]+'"/>';}
   var prev=[];   // čáry pořadí: možnosti volby mají společného předchůdce i následníka
   CAMP2ACTS.forEach(function(A){A.ids.forEach(function(id){var g=camp2Grp(id);
     prev.forEach(function(p){ln(p,id);});
@@ -294,18 +294,18 @@ function camp2MapHTML(){
   var h='<div class="cmap" id="cmap"><div class="cmimg" style="background-image:url('+C2ORTHO+');background-size:'+bs+'% '+bs+'%;background-position:'+bpx+'% '+bpz+'%"></div>';
   h+='<svg viewBox="0 0 100 100" preserveAspectRatio="none">'+L+'</svg>'+M+'</div><div class="cmleg">';
   CAMP2ACTS.forEach(function(A,a){h+='<span><i style="--ac:'+C2COL[a%C2COL.length]+'"></i>'+esc(A.n)+'</span>';});
-  return h+'</div><div class="cmd" id="cmd">'+camp2Detail(C2SEL)+'</div>';
+  return '<div class="cmw"><div class="cmm">'+h+'</div></div><aside class="cmd" id="cmd" aria-live="polite">'+camp2Detail(C2SEL)+'</aside></div>';
 }
-function camp2Detail(id){   // detail mise na mapě: název, dějství, stav, briefing, Hrát
+function camp2Detail(id){   // detail mise na mapě (vpravo): dějství, stav, název, briefing, odměna, Spustit misi
   var M=camp2Def(id);if(!M)return '';var st=camp2St(id),g=camp2Grp(id),an='';
   CAMP2ACTS.forEach(function(A){if(A.ids.indexOf(id)>=0)an=A.n;});
-  var h='<div class="cmh"><b>'+esc(M.n)+'</b><span>'+esc(an)+' · '+camp2StTxt(st,id)+'</span></div>';
+  var h='<div class="cmh"><span class="cma">'+esc(an)+'</span><span class="cms '+st+'">'+camp2StTxt(st,id)+'</span></div><h3 class="cmt">'+esc(M.n)+'</h3>';
   if(g){var ch=camp2Choice(g.key),oth=g.ids.filter(function(q){return q!==id;}).map(function(q){var x=camp2Def(q);return x?x.n:q;}).join(', ');
     if(st==='alt'){var cd=camp2Def(ch);h+='<p class="cmc">Zvolil jsi jinou cestu: <b>'+esc(cd?cd.n:ch)+'</b>.</p>';}
     else if(!ch)h+='<p class="cmc">'+esc(g.n||'Volba cesty.')+' Splněním této mise se druhá cesta ('+esc(oth)+') <b>zavře natrvalo</b> a další mise začne podle tvé volby.</p>';}
-  if(st==='lock')return h+'<p>Mise je zatím zamčená. Nejdřív dokonči předchozí.</p>';
+  if(st==='lock')return h+'<p class="cmb">Mise je zatím zamčená. Nejdřív dokonči předchozí.</p>';
   if(st==='alt')return h;
-  return h+'<p>'+camp2Html(M.b)+'</p><button class="tb" data-c2="'+esc(id)+'">'+(st==='done'?'Hrát znovu':'Hrát')+'</button>';
+  return h+'<p class="cmb">'+camp2Html(M.b)+'</p><p class="cmr"><span>odměna</span>zkušenosti velitele, přeživší družina a odemčení dalších misí</p><button class="cta pri" data-c2="'+esc(id)+'">'+(st==='done'?'Spustit znovu':'Spustit misi')+'</button>';
 }
 // ---------- výuková mise Výcvik (mise-0.js): mimo postup kampaně, nic neodemyká ani nezamyká ----------
 // Nový hráč = bez splněné mise kampaně a bez dohraného výcviku (pp_vycvik) → zvýrazněná položka „Začni tady“. Nikdy povinná.

@@ -559,7 +559,7 @@ var W2=(function(){
   window.addEventListener('keydown',function(e){
     if(!api.on||e.ctrlKey||e.metaKey)return;var c=e.code;
     if(c==='Backquote'){document.body.classList.toggle('w2dbg');dbgT=1;return;}
-    if(c==='Escape'){exit();return;}
+    if(c==='Escape'){if(typeof W2B!=='undefined'&&(W2B.selected()||(typeof W2LM!=='undefined'&&W2LM.selected()))){W2B.select(null);if(typeof W2LM!=='undefined')W2LM.select(null);return;}exit();return;}
     if(c==='Home'){camTop();return;}
     if(c==='End'){camAuto();return;}
     if(c==='KeyN'&&e.shiftKey){camNorth();return;}
@@ -622,4 +622,19 @@ var W2=(function(){
   return api;
 })();
 window.__w2=W2;
+// ---------- inspektor (U3): jeden vzhled pro dominanty (35, 36), budovy (33, 36), zóny (37), mosty (39) a posádky (38) ----------
+// Vrací HTML (vše přes esc). o: {ic, name, type, close (id zavíracího tlačítka), bar:{p 0–1, cls 'mid'|'low', col (týmová barva), l, r}, tag:{t, col},
+// rows:[[klíč, hodnota]], text, acts:[{id, t, k (klávesa), cls, off}], src}. Funkce se volá až za běhu, ico() a esc() jsou z pozdějších souborů.
+function inspHTML(o){
+  var h='<div class="ins"><div class="ih"><span class="ii" aria-hidden="true">'+(o.ic?ico(o.ic):'')+'</span><div class="it"><b>'+esc(o.name)+'</b>'+(o.type?'<span>'+esc(o.type)+'</span>':'')+'</div>'+
+    (o.close?'<button class="ix" type="button" id="'+o.close+'" title="Zavřít (Esc)" aria-label="Zavřít">×</button>':'')+'</div>';
+  if(o.bar){var p=Math.max(0,Math.min(1,o.bar.p));
+    h+='<div class="is"><div class="ibar'+(o.bar.cls?' '+o.bar.cls:'')+'"><i style="width:'+Math.round(p*100)+'%'+(o.bar.col?';background:'+o.bar.col:'')+'"></i></div><div class="il"><span>'+esc(o.bar.l||'')+'</span><b>'+esc(o.bar.r||'')+'</b></div></div>';}
+  if(o.tag)h+='<div class="itag"><i'+(o.tag.col?' style="background:'+o.tag.col+'"':'')+'></i>'+esc(o.tag.t)+'</div>';
+  if(o.text)h+='<p class="ip">'+esc(o.text)+'</p>';
+  if(o.rows&&o.rows.length){h+='<dl class="ir">';o.rows.forEach(function(q){h+='<dt>'+esc(q[0])+'</dt><dd>'+esc(String(q[1]))+'</dd>';});h+='</dl>';}
+  if(o.acts&&o.acts.length){h+='<div class="ia">';o.acts.forEach(function(a){h+='<button type="button" class="b2'+(a.cls?' '+a.cls:'')+'"'+(a.id?' id="'+a.id+'"':'')+(a.off?' disabled':'')+'>'+esc(a.t)+(a.k?'<kbd>'+esc(a.k)+'</kbd>':'')+'</button>';});h+='</div>';}
+  if(o.src)h+='<div class="isrc">'+esc(o.src)+'</div>';
+  return h+'</div>';
+}
 window.__ppLoaded.push('32-svet');

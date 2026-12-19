@@ -274,12 +274,12 @@ function zonInfoRows(Z){   // řádky panelu zóny (text přes textContent)
   R.push(['Dobytí','jedna jednotka '+Math.round(Z.cs)+' s, nejvýš 3× rychleji']);
   return R;
 }
-function zonFill(el,Z,x){
-  el.textContent='';if(x){var b0=document.createElement('button');b0.className='tb zx';b0.type='button';b0.textContent='×';b0.title='Zavřít';b0.addEventListener('click',function(){ZON.sel=-1;ZON.ik='';zonUI();});el.appendChild(b0);}
-  var b=document.createElement('b');b.textContent='🏛 '+Z.name;el.appendChild(b);
-  if(Z.text){var p=document.createElement('p');p.textContent=Z.text;el.appendChild(p);}
-  var tb=document.createElement('table');zonInfoRows(Z).forEach(function(q){var tr=document.createElement('tr'),a=document.createElement('td'),c=document.createElement('td');a.textContent=q[0];c.textContent=q[1];tr.appendChild(a);tr.appendChild(c);tb.appendChild(tr);});
-  el.appendChild(tb);
+function zonFill(el,Z,x){   // inspektor zóny (inspHTML z 32-svet); zavírací tlačítko jen v seznamu
+  var rows=zonInfoRows(Z).slice(1),hold=Z.own>=0?TCS[Z.own]:null,adv=Z.p<1&&Z.who>=0;
+  el.innerHTML=inspHTML({ic:'flag',name:Z.name,type:'dominanta · zóna',close:x?'zinx':null,
+    bar:adv?{p:Z.p,col:TCS[Z.who],l:'dobývá '+zonOwnName(Z.who),r:Math.round(Z.p*100)+' %'}:{p:1,col:hold||'var(--dust)',l:'drží',r:zonOwnName(Z.own)},
+    tag:{t:'Držitel: '+zonOwnName(Z.own)+(Z.con?' · sporná zóna':''),col:hold||'var(--dust)'},text:Z.text,rows:rows});
+  var b0=el.querySelector('#zinx');if(b0)b0.addEventListener('click',function(){ZON.sel=-1;ZON.ik='';zonUI();});
 }
 function zonUI(){
   var w=$('zonl');if(!w)return;

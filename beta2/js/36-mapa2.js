@@ -280,9 +280,7 @@ function m2SelInfo(){
   var rows=(lmL?[['Dominanta',lmL.name]]:[]).concat([['Číslo domovní',r.tel?tp+' '+r.tel:'bez čísla'],['Nadzemní podlaží',r.podlazi||'neuvedeno'],['Panelový dům',r.panel?'ano':'ne'],['Konstrukce',m2Cl('konstrukce',r.konstrukce)||'neuvedeno'],
     ['Rok dokončení',r.rok||'neuvedeno'],['Počet bytů',r.byty===null?'neuvedeno':r.byty],['Zastavěná plocha',r.zastavena?num(r.zastavena)+' m²':'neuvedeno (půdorys '+num(r.area)+' m²)'],
     ['Výška okapu',num(r.eave,1)+' m nad patou'],['Střecha',(m2Cl('roof',r.roof)||'?')+(r.slope?', sklon '+r.slope+'°':'')],['Kód RÚIAN',r.kod]]);
-  var h='<b>'+esc(r.vyuzitiText||'Budova (využití neuvedeno)')+'</b><table>';
-  rows.forEach(function(q){h+='<tr><td>'+esc(q[0])+'</td><td>'+esc(String(q[1]))+'</td></tr>';});
-  h+='</table><div class="src">RÚIAN © ČÚZK, CC BY 4.0; výšky data base © IPR Praha, CC BY 4.0, odvozeno; DMR 5G © ČÚZK'+(lmL?'; model: '+esc(lmL.attribution):'')+'</div>';
+  var h=inspHTML({ic:lmL?'landmark':'house',name:r.vyuzitiText||'Budova (využití neuvedeno)',type:lmL?'budova dominanty '+lmL.name:'budova z RÚIAN',rows:rows.slice(lmL?1:0),src:'RÚIAN © ČÚZK, CC BY 4.0; výšky data base © IPR Praha, CC BY 4.0, odvozeno; DMR 5G © ČÚZK'+(lmL?'; model: '+lmL.attribution:'')});
   $('w2infob').innerHTML=h;box.className='';document.body.classList.add('w2bsel');
 }
 // ---------- sektory mimo domácí výřez: doplnit z popisků dat (deterministicky) ----------

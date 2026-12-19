@@ -73,6 +73,9 @@ var ICO={
 var UIT=(function(){var cs=getComputedStyle(document.documentElement);function g(n,d){var v=(cs.getPropertyValue(n)||'').trim();return v||d;}
   return {sand:g('--sandstone','#E9DDC6'),dust:g('--dust','#A89B86'),patina:g('--patina','#6FB3A5'),gold:g('--gold','#D6AE55'),alarm:g('--alarm','#E2553F'),slate:g('--slate','#1F262A'),slate2:g('--slate2','#2B353A'),shade:'rgba(31,38,42,.85)'};})();
 var MINI_CONV=-7.9*Math.PI/180;   // S-JTSK je v Praze stočený o ~7,9° (meridiánová konvergence): zeměpisný sever je vůči „nahoře“ na mapě o tolik doleva
+ICO.house='<path d="M20 5L5 19h4v14h8v-9h6v9h8V19h4z"/>';
+ICO.landmark='<path d="M20 3l3 5h-6zM18 10h4v4h-4zM14 14h12l2 4H12zM13 19h3v12h-3zM18.5 19h3v12h-3zM24 19h3v12h-3zM9 32h22v4H9z"/>';
+ICO.bridge='<path d="M3 24h34v3H3zM6 24c4-12 8-12 14-12s10 0 14 12h-3C28 16 24 15 20 15s-8 1-11 9zM9 27h3v7H9zM28 27h3v7h-3zM18.5 15h3v9h-3z"/>';
 function ico(k,cls){return '<svg class="'+(cls||'ic')+'" viewBox="0 0 40 40" fill="currentColor" aria-hidden="true">'+(ICO[k]||ICO.none)+'</svg>';}
 
 function coHTML(type){var d=DEF[type],h='';if(d.cost)h+='<span class="pr">'+ico('cr')+d.cost+'</span>';if(d.w)h+='<span class="pr pw">'+ico('wa')+d.w+'</span>';if(d.f)h+='<span class="pr pf">'+ico('fu')+d.f+'</span>';return h;}
@@ -127,6 +130,11 @@ function refreshPanel0(){
   nm.className=selection[0].team===ME?'':(selection[0].osm||selection[0].team===NEUT?'neu':'foe');
   var pt=$('portrait');pt.className=selection[0].team===ME?'':(selection[0].osm||selection[0].team===NEUT?'neu':'foe');pt.innerHTML=ico(keysT.length===1&&!selection[0].osm?keysT[0]:(selection[0].osm?'hq':'army'));
 }
+var lastSelSt='';
+function selStHTML(d){   // vlastnosti jedné vybrané jednotky pod pruhem zdraví (jen čtení z DEF)
+  var n1=function(v){return String(Math.round(v*10)/10).replace('.',',');},c=function(k,v){return '<span>'+k+'<b>'+esc(String(v))+'</b></span>';};
+  return (d.dmg?c('útok',n1(d.dmg)+(d.cd?' / '+n1(d.cd)+' s':'')):'')+(d.range?c('dostřel',Math.round(d.range)+' m'):'')+c('rychlost',n1(d.speed||0)+' m/s')+(d.sight?c('dohled',Math.round(d.sight)+' m'):'')+(d.cap?c('posádka',d.cap):'')+(d.carry?c('náklad',d.carry):'');
+}
 function updateUI(){
   var tn=(TOD>.74||TOD<.26)?'moon':'sun';if(tn!==lastTi){lastTi=tn;$('todi').innerHTML=ico(tn);}
   var wxo=$('wxi'),wk=WX.k>.3?'storm':(WX.r>.3?'rain':(WX.dr>.3?'dry':''));if(wk){if(lastWxI!==wk){lastWxI=wk;wxo.innerHTML=ico(wk);}wxo.style.display='inline-flex';}else wxo.style.display='none';
@@ -166,13 +174,15 @@ function updateUI(){
       if(e.b&&e.prog<1)sub='Stavba '+Math.round(e.prog*100)+' %';
       else if(e.queue&&e.queue.length)sub='Výroba: '+DEF[e.queue[0].type].name+' '+Math.round(e.queue[0].t/DEF[e.queue[0].type].bt*100)+' % (+'+(e.queue.length-1)+')';
       else if(e.type==='harv')sub='Náklad: '+Math.round(e.carry)+' / '+e.def.carry+(e.pending?' · plánuje trasu':'');
-      else sub=Math.round(e.hp)+' / '+Math.round(e.maxhp)+' HP'+(e.def.range?' · dostřel '+Math.round(e.def.range)+' m':'')+(e.cargo?' · posádka '+e.cargo.length+' / '+e.def.cap:'')+vysTxt(e);
+      else sub=Math.round(e.hp)+' / '+Math.round(e.maxhp)+' HP'+(e.cargo?' · posádka '+e.cargo.length+' / '+e.def.cap:'')+vysTxt(e);
       if(e.av&&e.type==='strike')sub+=' · '+(e.av.ph===0?(e.av.rdy?'připraven k náletu':'čeká'):(e.av.ph===3?'přezbrojení '+Math.ceil(e.av.rt)+' s':'ve vzduchu'));
       else if(e.av&&e.type==='recon'&&e.av.ph)sub+=' · ve vzduchu';
       if(e.vet)sub=new Array(e.vet+1).join('★')+' '+sub;
     }else sub=Math.round(hp)+' / '+mx+' HP celkem';
     if(!pendingBuild)$('selsub').textContent=sub;
-  }else $('hp').firstChild.style.width='0';
+    var e1=selection.length===1?selection[0]:null,st1=e1&&!e1.osm&&!e1.b&&DEF[e1.type]?e1.type:'';
+    if(st1!==lastSelSt){lastSelSt=st1;$('selst').innerHTML=st1?selStHTML(DEF[st1]):'';}
+  }else{$('hp').firstChild.style.width='0';if(lastSelSt){lastSelSt='';$('selst').innerHTML='';}}
 }
 
 // ---------- HUD: změna surovin za minutu, mřížka výběru (jen vizuál, čte stav, nic nemění) ----------
@@ -529,7 +539,7 @@ function placeFields(P,E,X){
 }
 function newGame(){
   warmPending();   // modely došly až po limitu čekání: shadery se přeloží teď (start bitvy), ne v prvním boji
-  envReset();nextId=1;FSTAMP=0;tickNo=0;CMDQ=[];cmdSeq=0;
+  envReset();nextId=1;FSTAMP=0;tickNo=0;CMDQ=[];cmdSeq=0;RSTAT[0]=RSTAT[1]=RSTAT[2]=RSTAT[3]=0;
   srndSeed(SIMSEED!==null?SIMSEED:(typeof window.__simSeed==='number'?window.__simSeed:(Math.random()*4294967296)>>>0));SIMSEED=null;   // MP/testy: window.__simSeed (nebo SIMSEED) před newGame
   if(gamesN++>0)resetWorld();
   FACT=[menuFac,menuFac==='pra'?'poust':'pra','syn'];if(MISSEL){mission=0;NEN=MISSEL.nen===2?2:1;}else if(CAMPI>=0&&CAMPD[CAMPI]){mission=CAMPD[CAMPI].mode;NEN=CAMPD[CAMPI].nen;}else{mission=+$('mis').value||0;NEN=(mission===0&&+($('nen')||{value:1}).value===2)?2:1;}DEAD=[false,false,false];missionT=0;airHold=0;wormK=mission===3?.45:1;GRP={};weatherReset();time=0;if(typeof g6Reset==='function')g6Reset();
@@ -580,7 +590,9 @@ function endGame(win,reason){
   showMenu('res');
   $('mt').textContent=win?'Vítězství!':'Porážka';
   $('ms').textContent=reason==='mission'?(win?'Mise splněna – ':'Mise selhala – ')+(MSTATE?MSTATE.d.n:(CAMPI>=0?CAMPD[CAMPI].n:MISN[mission]))+'.':reason==='sectors'?(win?'Ovládl jsi většinu čtvrtí ve výseku Prahy.':'Nepřítel ovládl většinu čtvrtí.'):reason==='disc'?'Soupeř se odpojil.':(win?'Nepřátelské velitelství leží v troskách.':'Naše velitelství padlo.');
-  var st='<div class="pst"><div><span>Čas</span><b>'+$('clock').textContent+'</b></div><div><span>Sektory</span><b>'+ownedCount(ME)+' / '+SECTORS.length+'</b></div>'+(ZON.on?'<div><span>Prestiž</span><b>'+Math.round(PRESTIGE[ME])+'</b></div>':'')+(HERO[ME].rec?'<div><span>'+esc(hkit(ME).name)+'</span><b>úroveň '+HERO[ME].lvl+'</b></div>':'')+'</div>',h;
+  $('card').dataset.res=win?'win':'lose';
+  var sc1=function(k,v){return '<div><span>'+esc(k)+'</span><b>'+esc(String(v))+'</b></div>';};
+  var st='<div class="pst rst">'+sc1('Čas',$('clock').textContent)+sc1('Ztráty',RSTAT[0]+' '+(RSTAT[0]===1?'jednotka':RSTAT[0]>=2&&RSTAT[0]<=4?'jednotky':'jednotek'))+sc1('Zničeno',RSTAT[1]+' nepřátel'+(RSTAT[3]?' a '+RSTAT[3]+' staveb':''))+sc1('Sektory',ownedCount(ME)+' / '+SECTORS.length)+(ZON.on?sc1('Prestiž',Math.round(PRESTIGE[ME])):'')+(HERO[ME].rec?sc1(hkit(ME).name,'úroveň '+HERO[ME].lvl):'')+'</div>',h;
   if(CAMPI>=0){var ce=campEnd(win);var sc=win&&reason==='sectors'&&!SECOFF;h=ce+st+'<div class="ctas">'+(sc?'<button class="cta pri" data-act="secoff">Pokračovat v boji<small>do zničení nepřítele</small></button>':'')+(win?camp2NextBtn(!sc):'')+'<button class="cta'+(win?'':' pri')+'" data-cm="'+CAMPI+'">Hrát misi znovu</button><button class="cta" data-t="camp">Přehled kampaně</button></div>';}
   else if(MSTATE&&C2RUN)h=camp2End(win)+misResHTML()+st+'<div class="ctas">'+(win?camp2NextBtn(true):'')+'<button class="cta'+(win&&camp2Next()?'':' pri')+'" data-act="misagain">Hrát misi znovu</button><button class="cta" data-t="camp">Přehled kampaně</button></div>';
   else if(MSTATE&&MSTATE.d.id==='vycvik'){if(win)vycvikDone();h='<p>'+(win?'Výcvik je hotový. Teď už víš, jak se hýbat, bojovat, stavět, hlídat suroviny a používat velitele. Kampaň na tebe čeká, ale nikam nespěchá.':'Tentokrát to nevyšlo, výcvik můžeš kdykoli zopakovat.')+'</p>'+misResHTML()+st+'<div class="ctas">'+(win?'<button class="cta pri" data-t="camp">Začít kampaň<small>první mise je Výsadek u Chuchle</small></button>':'')+'<button class="cta'+(win?'':' pri')+'" data-act="misagain">Hrát výcvik znovu</button><button class="cta" data-t="home">Hlavní menu</button></div>';}

@@ -410,15 +410,23 @@ function brgRows(B){
   }else R.push(['Důsledek','přes řeku se dá jen vzduchem']);
   return R;
 }
+function brgSelFlags(){   // bez alokace: 1 = výbušná zbraň, 2 = pěchota s náloží (klíč překreslení inspektoru)
+  var f=0;for(var i=0;i<selection.length;i++){var u=selection[i];if(u.team!==ME||u.dead||u.b)continue;
+    if(BRG.on&&BRG.live>0&&u.def.dmg&&BRGW[u.def.wpn]&&!u.def.airx)f|=1;if(BRG.on&&BRG.wet>0&&BRGE[u.type])f|=2;}
+  return f;
+}
 function brgUI(){
   var w=$('brgp');if(!w)return;var B=BRG.sel>=0?BRG.list[BRG.sel]:null;
   if(!B){if(BRG.uik!==-1){BRG.uik=-1;w.hidden=true;}return;}
-  var key=B.i*131+Math.round(B.hp/8)*7+(B.dead?1:0)+B.ch.length*3+(B.ch.length?Math.floor(B.ch[0].t):0)*977;
+  var key=B.i*131+Math.round(B.hp/8)*7+(B.dead?1:0)+B.ch.length*3+(B.ch.length?Math.floor(B.ch[0].t):0)*977+brgSelFlags()*100003;
   if(key===BRG.uik)return;BRG.uik=key;
-  w.textContent='';w.hidden=false;
-  var hd=document.createElement('b');hd.textContent='🌉 '+B.name;w.appendChild(hd);
-  var x=document.createElement('button');x.className='tb';x.type='button';x.textContent='×';x.title='Zavřít';x.id='brgx';x.addEventListener('click',function(){BRG.sel=-1;BRG.uik='';});w.appendChild(x);
-  var tb=document.createElement('table');brgRows(B).forEach(function(r){var tr=document.createElement('tr'),a=document.createElement('td'),c=document.createElement('td');a.textContent=r[0];c.textContent=r[1];tr.appendChild(a);tr.appendChild(c);tb.appendChild(tr);});w.appendChild(tb);
+  w.hidden=false;
+  var own=selection.filter(function(e){return e.team===ME&&!e.dead&&!e.b;}),rows=brgRows(B).slice(1),pc=B.hp/B.maxhp;
+  var acts=B.dead?[]:[{id:'brga',t:'Zničit most',k:'Z',off:!brgArmSel(own)}].concat(B.dry?[]:[{id:'brgb',t:'Nálož',k:'N',off:!brgInfSel(own)||BRG.wet<=0}]);
+  w.innerHTML=inspHTML({ic:'bridge',name:B.name,type:B.dead?'most · zničen':'most přes Vltavu',close:'brgx',
+    bar:B.dead?{p:0,l:'zničen',r:'0 %'}:{p:pc,cls:pc<.35?'low':(pc<1?'mid':''),l:'pevnost',r:B.hp>=B.maxhp?'celý':Math.round(B.hp)+' / '+B.maxhp},rows:rows,acts:acts});
+  w.querySelector('#brgx').addEventListener('click',function(){BRG.sel=-1;BRG.uik='';});
+  var ba=w.querySelector('#brga'),bb=w.querySelector('#brgb');if(ba)ba.addEventListener('click',function(){brgAct('brga');});if(bb)bb.addEventListener('click',function(){brgAct('brgb');});
 }
 function brgOverlay(W,Hh){
   if(!BRG.on)return;

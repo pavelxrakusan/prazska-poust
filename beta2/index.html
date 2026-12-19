@@ -6,7 +6,7 @@
 <title>BETA2 (vývoj) – Pražská poušť</title>
 <meta name="description" content="Realtime strategie v prohlížeči: bitva o jižní Prahu ve skutečném měřítku 1 : 1. Kampaň ve třech dějstvích, rychlá bitva a hra pro dva. Zdarma, bez instalace.">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#1a120b">
+<meta name="theme-color" content="#1F262A">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <!-- importmap musí být před prvním modulepreload (jinak se bare "three" v addonech nevyřeší) -->
 <script type="importmap">
@@ -46,7 +46,7 @@
 <div id="nflash"></div><div id="grpbar"></div>
 <div id="htree"><div class="tbox"></div></div>
 <div id="herocard" style="display:none" role="button" tabindex="0" aria-label="Velitel" title="Velitel – klik vybere, druhý klik zaměří kameru (klávesa P)"><div class="hci"></div><div class="hcb"><b id="hcN"></b><span id="hcL"></span><div class="hcbar x"><i id="hcX"></i></div><div class="hcbar h"><i id="hcH"></i></div><span id="hcS"></span></div></div>
-<div id="help"><div class="hc"><button id="helpx">×</button><h2>Ovládání</h2>
+<div id="help" role="dialog" aria-modal="true" aria-label="Ovládání"><div class="hc"><button id="helpx" aria-label="Zavřít" title="Zavřít (Esc)">×</button><h2>Ovládání</h2>
 <div class="hg2"><div><h3>Kamera</h3><p><kbd>WASD</kbd> / šipky nebo myš u okraje obrazovky – posun<br><kbd>Q</kbd>/<kbd>E</kbd> otáčení · kolečko zoom (až celá mapa) · <kbd>H</kbd> základna<br><kbd>PageUp</kbd>/<kbd>PageDown</kbd> nebo <kbd>Shift</kbd>+<kbd>Q</kbd>/<kbd>E</kbd> náklon · prostřední tlačítko nebo <kbd>Alt</kbd>+tažení: vodorovně otáčení, svisle náklon<br><kbd>Home</kbd> pohled shora ↔ zpět · <kbd>End</kbd> automatický náklon · <kbd>Shift</kbd>+<kbd>N</kbd> sever nahoře · dotyk: dva prsty nahoru/dolů = náklon<br><kbd>F</kbd> celá obrazovka · <kbd>Mezerník</kbd> pauza · <kbd>M</kbd> menu<br><kbd>-</kbd>/<kbd>+</kbd> rychlost hry</p>
 <h3>Výběr a skupiny</h3><p>Levé tlačítko / tažení – výběr · dvojklik – všechny stejné jednotky na obrazovce<br><kbd>Tab</kbd> – podskupina podle typu ve výběru<br><kbd>Shift</kbd>+<kbd>0–9</kbd> uloží skupinu · <kbd>0–9</kbd> vyvolá (dvakrát = zacentruje)</p></div>
 <div><h3>Jednotky (akční menu)</h3><p><kbd>C</kbd> přesunout · <kbd>T</kbd> zaútočit · <kbd>G</kbd> stát (drží pozici) · <kbd>X</kbd> zastavit<br>Pravé tlačítko = přesun / útok na cíl, <kbd>Shift</kbd>+pravé = útok na cestě<br>Pravé na vlastní poškozený cíl = oprava / ošetření (opravář, zdravotník, ženista)<br><kbd>B</kbd> nastoupit do transportéru · <kbd>V</kbd> vystoupit</p>
@@ -56,7 +56,7 @@
 <h3>Voda a benzín</h3><p>Vedle cukru potřebuješ <b>vodu</b> (pěchota, Ubikace) a <b>benzín</b> (vozidla, letectvo, Heliport, silo). Na mapě jsou <b>zdroje</b>: modrá kapka = voda, oranžový kanystr = benzín, barva ukazuje, kdo je drží. Zabereš je jednotkami jako sektory. <b>Čerpací stanice</b> a <b>Palivový sklad</b> v kruhu drženého zdroje dávají plný výkon, jinde jen nouzovou čtvrtinu. Bez benzínu vozidla zpomalí a nejdou vyrábět, bez vody slábne pěchota. S budovou v ruce se kruhy zdrojů zvýrazní.</p>
 <h3>Energie</h3><p>Elektrárna napájí všechny budovy. Při nedostatku se zpomalí výroba, věže i radar. Ubikace a Kasárna zvyšují limit jednotek (začíná se na 10).</p></div></div></div></div>
 <div id="panel">
-  <div id="info"><div id="portrait"></div><div id="imeta"><div id="selname">Nic nevybráno</div><div id="selsub"></div><div id="hp"><i></i></div><div id="selgrid"></div><div id="bdesc"></div><div id="btabs" role="tablist" aria-label="Příkazy"><button type="button" class="tb on" data-bt="train">Výroba</button><button type="button" class="tb" data-bt="build">Stavby</button></div><button id="bgo" class="b">Stavět</button></div></div>
+  <div id="info"><div id="portrait"></div><div id="imeta"><div id="selname">Nic nevybráno</div><div id="selsub"></div><div id="hp"><i></i></div><div id="selst"></div><div id="selgrid"></div><div id="bdesc"></div><div id="btabs" role="tablist" aria-label="Příkazy"><button type="button" class="tb on" data-bt="train">Výroba</button><button type="button" class="tb" data-bt="build">Stavby</button></div><button id="bgo" class="b">Stavět</button></div></div>
   <div id="btns"><div class="row" id="actRow" style="display:none"></div><div class="row" id="trainRow"></div><div class="row" id="buildRow"></div></div>
 </div>
 <div id="minifr"></div>
@@ -97,7 +97,7 @@
  </section>
 </div></div>
 
-<div id="w2ui"><b>Mapa Prahy</b><span id="w2hint">WASD nebo tažení: posun · kolečko: zoom · Q/E: otáčení · PgUp/PgDn: náklon · Home: shora · <kbd>`</kbd>: ladění</span><button class="tb" id="w2bat" title="Rychlá bitva ve výřezu 4 × 4 km se středem uprostřed obrazovky">Bitva zde</button><button class="tb" id="w2dbgb">Ladění</button><button class="tb" id="w2back">Zpět do menu</button><div class="src" id="w2src">Výškopis: DMR 5G © ČÚZK, CC BY 4.0 (převzorkováno)</div></div>
+<div id="w2ui"><div class="w2bar"><div class="w2t"><b>Mapa Prahy</b><span>celé město z výškopisu, bez bitvy</span></div><div class="w2a"><button class="tb pri" id="w2bat" title="Rychlá bitva ve výřezu 4 × 4 km se středem uprostřed obrazovky">Bitva tady</button><button class="tb" id="w2dbgb" title="Ladicí údaje (klávesa `)">Ladění</button><button class="tb" id="w2back" title="Zpět do menu (Esc)">Zpět do menu</button></div></div><span id="w2hint">WASD nebo tažení: posun · kolečko: zoom · Q/E: otáčení · PgUp/PgDn: náklon · Home: shora · Esc: zpět · <kbd>`</kbd>: ladění</span><div class="src" id="w2src">Výškopis: DMR 5G © ČÚZK, CC BY 4.0 (převzorkováno)</div></div>
 <pre id="w2dbg"></pre>
 <div id="rcol"><div id="obj"></div><div id="brgp" hidden></div>
 <div id="w2info" class="hide"><button class="tb" id="w2infox" title="Zavřít">×</button><div id="w2infob"></div><div id="w2zon" hidden></div><div id="w2gar" hidden></div></div>
@@ -113,7 +113,7 @@
 function nogl2Msg(txt){
   if(document.getElementById('nogl2'))return;
   var d=document.createElement('div');
-  d.id='nogl2';d.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;z-index:99;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:#1a120b;color:#f6e9d2;font:18px system-ui,sans-serif';
+  d.id='nogl2';d.setAttribute('role','alert');
   var t=document.createElement('p');t.appendChild(document.createTextNode(txt));
     d.appendChild(t);document.body.appendChild(d);
 }
