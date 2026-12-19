@@ -5,7 +5,7 @@
 // ================= VIZUÁL v4: holo prvky, stopy, světla, noc, minimapa =================
 function teamHolo(e){return e.team===ME?HOLO_T:(e.team===NEUT?HOLO_N:HOLO_E);}   // barva výběru: vlastní / neutrální (nábor) / nepřítel
 var HOLO_T='#3de6d3',HOLO_E='#ff6a4f',HOLO_N='#f6e6c8',NIGHTU={value:0},FOGOFF={value:0},HZ={haze:0,ray:0,tilt:0,el:0};
-var HFONT='"PPOrb","Orbitron","Avenir Next",system-ui,sans-serif';
+var HFONT='"Archivo",system-ui,sans-serif';
 // ---------- 2D holo kreslení ----------
 function holoRing(x,y,r,col,spin){
   var ry=r*.6,a0=(spin||0);
@@ -309,7 +309,7 @@ function onRoof(b,fn){ // přídavek na střeše budovy – zmizí s budovou
 }
 function signTex(txt,col,bg){
   var c=document.createElement('canvas');c.width=512;c.height=128;var g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,512,128);g.strokeStyle=col;g.lineWidth=6;g.strokeRect(6,6,500,116);
-  g.fillStyle=col;g.font='800 64px "PPOrb",system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,256,68);return sTex(new THREE.CanvasTexture(c));
+  g.fillStyle=col;g.font='800 64px "Archivo",system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,256,68);return sTex(new THREE.CanvasTexture(c));
 }
 var GLOWMATS=[];
 function emissiveMat(col){var m=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.3});GLOWMATS.push(m);return m;}

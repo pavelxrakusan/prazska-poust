@@ -14,12 +14,13 @@ var LPROG=0,LPT=0;
 function loadProg(f,t,force){
   if(MREADY)return;var now=performance.now();if(!force&&now-LPT<60)return;LPT=now;
   if(f>LPROG)LPROG=f;
-  var b=$('lbar');if(b){b.classList.remove('ind');b.firstChild.style.width=Math.round(LPROG*100)+'%';}
+  var b=$('lbar');if(b){b.classList.remove('ind');b.firstChild.style.width=Math.round(LPROG*100)+'%';b.setAttribute('aria-valuenow',Math.round(LPROG*100));}
+  var md=$('modal');if(md)md.style.setProperty('--lp',LPROG);   // vrstevnice v pozadí menu sílí s načítáním
   $('go').textContent=t+'… '+Math.round(LPROG*100)+' %';menuBtns();
 }
 function paintThen(fn){var d=false;function go(){if(d)return;d=true;fn();}requestAnimationFrame(function(){setTimeout(go,0);});setTimeout(go,150);}
 function loadNote(){msg('Hra se ještě načítá ('+Math.round(LPROG*100)+' %), chvilku strpení.',2200);}
-function loadDone(){var b=$('lbar');if(b)b.classList.add('off');}
+function loadDone(){var b=$('lbar');if(b)b.classList.add('off');var md=$('modal');if(md)md.style.setProperty('--lp',1);}
 var ASSETWAIT=8000,ASSETMAX=120000,WARMNEED=false;   // ASSETMAX: horní mez kontroly v assetsWait
 function warmPending(){if(WARMNEED&&assetsDone()){WARMNEED=false;try{warmUp();}catch(err){console.warn('Předehřátí shaderů selhalo:',err&&err.message);}}}   // volá newGame (start bitvy)
 // afterModels(fn): spustí fn, až jsou modely jednotek a prostředí načtené (nebo selhaly), nejpozději po 20 s. Pro stahování, které start bitvy nepotřebuje.
@@ -95,7 +96,7 @@ function init(data){
   // bitva jde spustit až po načtení modelů jednotek a prostředí (nejvýš ASSETWAIT ms, pak jako dřív) a po předehřátí shaderů (warmUp): první boj nic nekompiluje
   var boot=BOOT;$('go').textContent='Načítám modely…';
   assetsWait(function(){
-    MREADY=true;loadDone();$('go').disabled=false;$('go').textContent='Začít bitvu';if(state==='menu'&&!boot.auto&&!boot.load)mtab(MTAB);
+    MREADY=true;loadDone();$('go').disabled=false;$('go').textContent='Spustit bitvu';if(state==='menu'&&!boot.auto&&!boot.load)mtab(MTAB);
     if(boot.load&&!MP.on){setTimeout(function(){if(loadGame(boot.load)){state='play';hideMenu();}},50);}
     else if(boot.auto&&!MP.on){setTimeout(function(){newGame();state='play';hideMenu();},50);}
   },MP.on?0:ASSETWAIT);

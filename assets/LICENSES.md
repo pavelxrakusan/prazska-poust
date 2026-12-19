@@ -67,3 +67,9 @@ Obě sady jsou **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/), uve
 
 - **Výšky budov** (`heights.json`): data base © **IPR Praha**, služba Relativní výšky budov (https://gs-pub.praha.eu/imgs/rest/services/d3m/relativni_vysky_budov/ImageServer), licence CC BY 4.0. Úprava: zonální statistika (medián, u šikmých střech 85. percentil) nad půdorysy budov z `map.json`, výška po 0,1 m, budovy bez dostatečného pokrytí mají 0. Uvést: „Výšky budov © IPR Praha (CC BY 4.0)“.
 - **Ortofoto** (`ortho_2048.jpg`, `ortho_4096.jpg`): **ČÚZK**, Ortofoto ČR (https://ags.cuzk.gov.cz/arcgis1/rest/services/ORTOFOTO/MapServer), licence CC BY 4.0. Úprava: export 1 m/px v S-JTSK, převzorkováno na lokální osy mapy, zmenšeno, JPEG. Uvést: „Ortofoto © ČÚZK“ (s poznámkou o úpravě).
+
+## Písmo Archivo (`assets/fonts/`)
+
+- Autor: Omnibus-Type (Archivo), licence **SIL Open Font License 1.1** (text v `assets/fonts/OFL.txt`), zdroj https://github.com/google/fonts/tree/main/ofl/archivo. Použití a vložení do webu je dovolené, písmo se nesmí samostatně prodávat.
+- Použití: `assets/fonts/archivo-var.woff2` (variabilní osy šířky 62–125 a váhy 100–900), načítá `beta2/css/ui.css`. Stahuje a podmnožuje `tools/fetch_fonts.py`.
+- Úpravy: podmnožení na latinku a latin-ext (čeština), bez hintingu, převod TTF na woff2. Zdroj, sha256 a velikost jsou v `assets/fonts/MANIFEST.json`. Nahrazuje dřívější písmo Orbitron a Exo 2 (OFL), které bylo vložené jako base64.

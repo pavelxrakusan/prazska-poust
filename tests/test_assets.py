@@ -357,6 +357,36 @@ if os.path.isdir(MPD):
     if hv and nz < 0.6 * len(hv):
         errs.append('heights.json: podezřele málo budov s výškou (%d z %d)' % (nz, len(hv)))
     print('assets/map: %d souborů, %.2f MB, výšky %d/%d budov' % (len(mnames), mtot / 1048576, nz, len(hv)))
+# ---- assets/fonts (Archivo, SIL OFL 1.1; volitelné, dokud složka neexistuje) ----
+FD = os.path.join(ROOT, 'assets', 'fonts')
+if os.path.isdir(FD):
+    fman = json.load(open(os.path.join(FD, 'MANIFEST.json'), encoding='utf-8'))
+    lic4 = open(os.path.join(ROOT, 'assets', 'LICENSES.md'), encoding='utf-8').read()
+    ftot = 0
+    for fname, f in fman['files'].items():
+        p = os.path.join(FD, fname)
+        if not os.path.exists(p):
+            errs.append('fonts: chybí soubor: ' + fname)
+            continue
+        b = open(p, 'rb').read()
+        ftot += len(b)
+        if hashlib.sha256(b).hexdigest() != f['sha256']:
+            errs.append('fonts: sha256 nesedí: ' + fname)
+        if len(b) != f['bytes']:
+            errs.append('fonts: velikost nesedí: ' + fname)
+    wb = open(os.path.join(FD, 'archivo-var.woff2'), 'rb').read() if os.path.exists(os.path.join(FD, 'archivo-var.woff2')) else b''
+    if wb[:4] != b'wOF2':
+        errs.append('fonts: archivo-var.woff2 není woff2')
+    if len(wb) > fman.get('budget_bytes', 150 * 1024):
+        errs.append('fonts: archivo-var.woff2 nad rozpočtem: %d' % len(wb))
+    if 'OPEN FONT LICENSE' not in open(os.path.join(FD, 'OFL.txt'), encoding='utf-8', errors='replace').read().upper():
+        errs.append('fonts: OFL.txt neobsahuje licenci')
+    if not fman.get('source', '').startswith('https://raw.githubusercontent.com/google/fonts/'):
+        errs.append('fonts: chybí zdroj')
+    for k in ('Archivo', 'OFL', 'assets/fonts'):
+        if k not in lic4:
+            errs.append('LICENSES.md (assets/fonts) neobsahuje: ' + k)
+    print('assets/fonts: %d souborů, %.0f kB' % (len(fman['files']), ftot / 1024))
 if errs:
     print('\n'.join('CHYBA: ' + e for e in errs))
     sys.exit(1)

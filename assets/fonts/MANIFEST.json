@@ -1,0 +1,32 @@
+{
+  "name": "Archivo",
+  "license": "SIL Open Font License 1.1",
+  "author": "Omnibus-Type",
+  "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/archivo/Archivo%5Bwdth%2Cwght%5D.ttf",
+  "license_source": "https://raw.githubusercontent.com/google/fonts/main/ofl/archivo/OFL.txt",
+  "axes": {
+    "wght": [
+      100.0,
+      600.0,
+      900.0
+    ],
+    "wdth": [
+      62.0,
+      100.0,
+      125.0
+    ]
+  },
+  "subset": "latin + latin-ext (U+0020–017F, interpunkce, šipky), vlastnosti: kern, tnum, lnum, pnum, liga, ccmp, locl, mark, mkmk",
+  "files": {
+    "archivo-var.woff2": {
+      "bytes": 105256,
+      "sha256": "20870b31223eadfe65213bfcc7f4d45be2bc0e2f6748dc0f6deaf6fbccbc3cc3",
+      "source_ttf_sha256": "0e094a7d3c7c4c25cf1310c4b30014f1dae9332220b1c2c88f4fa996f0b05053"
+    },
+    "OFL.txt": {
+      "bytes": 4388,
+      "sha256": "108b4e57c9c796d3d38d0428ca7ee39de47ad93187302718d9b2d8864b9b716b"
+    }
+  },
+  "budget_bytes": 153600
+}
