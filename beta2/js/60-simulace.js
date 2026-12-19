@@ -12,7 +12,7 @@ var BASEP=[[0,0],[0,0],[0,0]],enemyRally={x:0,z:0},ENR=[null,{x:0,z:0},{x:0,z:0}
 // Simulace nesmí číst ME (v multiplayeru má každý klient jiné ME, ale stejný stav). Neukládá se (ve hře jednoho hráče ME=0).
 var ME=0,HUMAN=[true,false,false],TNAME=['Modří','Červení','Žlutí'],TNAMEHQ=['Modré','Červené','Žluté'];
 function dist(a,b){return Math.hypot(a.x-b.x,a.z-b.z);}
-function popOf(team){var n=0;for(var i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&!e.b&&e.team===team){n++;if(e.cargo)n+=e.cargo.length;}}return n;}   // posádka transportéru se počítá
+function popOf(team){var n=0;for(var i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&!e.b&&e.team===team){n++;if(e.cargo)n+=e.cargo.length;}}return n+garPop(team);}   // + posádky budov (38-budovy-vyska)   // posádka transportéru se počítá
 
 function markDyn(e,v){
   var r=e.r+1,i0=Math.floor((e.x-r+HALF)/CS),i1=Math.floor((e.x+r+HALF)/CS),j0=Math.floor((e.z-r+HALF)/CS),j1=Math.floor((e.z+r+HALF)/CS);
@@ -122,10 +122,12 @@ function findEnemy(u,range){
   sgRange(u.x,u.z,range+SG_RMAX);
   for(var gj=SGJ0;gj<=SGJ1;gj++)for(var gi=SGI0;gi<=SGI1;gi++){var gc=gj*SGN+gi;for(var gq=SGH[gc];gq<SGH[gc+1];gq++)feCand(u,SGE[SGL[gq]],range);}
   for(var k=0;k<SGNEW.length;k++)feCand(u,SGNEW[k],range);
+  if(GARB.length)garFE(u,range);   // posádky budov (38-budovy-vyska)
   var b=FE_B;FE_B=null;return b;
 }
 function damage(e,amt,src){
   if(!(amt>0))return;
+  if(e.gm){garDmg(e,amt,src);return;}   // člen posádky budovy (38-budovy-vyska): kryt
   if(e.osm){ZDMGT=src&&src.team>=0?src.team:-1;try{osmDamage(e,amt);}finally{ZDMGT=-1;}return;}   // ZDMGT: kdo ničí budovu (prestiž dominant, 37-zony)
   if(e.team===NEUT)return;   // neutrální jednotky k náboru jsou nezranitelné (mise musí jít dohrát)
   if(e.zdr)amt*=e.zdr;   // zóna dominanty (37-zony): pevnost, most
@@ -422,16 +424,16 @@ function combatAI(u,dt){
   if(u.target&&u.target.dead)u.target=null;
   if(o&&o.type==='attack'){if(o.target.dead){u.order=o=null;u.path=null;}else u.target=o.target;}
   else{
-    if(u.target&&dist(u,u.target)>rg+120)u.target=null;
-    if(!u.target&&(!o||o.type==='amove')&&(tickNo+u.id)%4===0)u.target=findEnemy(u,rg+40);   // hledání cíle rozloženě: každý 4. tick podle id (na útok reaguje hned damage())
+    if(u.target&&dist(u,u.target)>rg*vysRS(u)+120)u.target=null;   // práh pouštění cíle jako hledání (vysRS)
+    if(!u.target&&(!o||o.type==='amove')&&(tickNo+u.id)%4===0)u.target=findEnemy(u,rg*vysRS(u)+40);   // vysRS: výška nad okolím (38-budovy-vyska)   // hledání cíle rozloženě: každý 4. tick podle id (na útok reaguje hned damage())
     if(o&&o.type==='move')u.target=null;
   }
   var t=u.target;
-  if(u.hold&&!(o&&o.type==='attack')){if(t&&dist(u,t)-t.r>rg)u.target=t=null;if(!t){u.path=null;u.goal=null;return;}}
+  if(u.hold&&!(o&&o.type==='attack')){if(t&&dist(u,t)-t.r>rg*vysK(u,t))u.target=t=null;if(!t){u.path=null;u.goal=null;return;}}
   if(t){
     var dd=dist(u,t)-t.r;
     if(d.minr&&dd<d.minr){u.target=null;var aw=Math.atan2(u.z-t.z,u.x-t.x);stepTo(u,u.x+Math.cos(aw)*20,u.z+Math.sin(aw)*20,dt,0);return;}
-    if(dd<=rg){
+    if(dd<=rg*vysK(u,t)){   // vysK: převýšení nad cílem (38-budovy-vyska)
       var aim=Math.atan2(t.x-u.x,t.z-u.z),hd=u.mesh.userData.head;
       if(hd&&u.def.veh){var dfa=((aim-u.face-hd.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;hd.rotation.y+=dfa*Math.min(1,dt*5);u.aiming=1;}else u.wantFace=aim;
       if(u.cd<=0){fire(u,t);u.cd=d.cd*(.9+SRND()*.2);}
@@ -948,6 +950,7 @@ function aiTick(){
     if(Math.hypot(fx-u.x,fz-u.z)>45&&(!u.order||Math.hypot(u.order.x-fx,u.order.z-fz)>45))u.order={type:'move',x:fx,z:fz};
   });
   aiRes(free,hq,mine,cnt);   // zdroje vody a benzínu (jen RULES.res2)
+  garAi(hq,fight,intr);   // posádky budov (38-budovy-vyska)
   // zabírání sektorů nečinnými jednotkami
   free.forEach(function(u){
     if(u.order||u.target||u.def.air)return;

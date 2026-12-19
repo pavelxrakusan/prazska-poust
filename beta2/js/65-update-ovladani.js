@@ -37,11 +37,13 @@ function update(dt){
       if(e.team===NEUT)continue;   // neutrální: stojí, nestřílí (čekají na nábor)
       if(e.type==='harv')harvAI(e,dt);
       else if(e.order&&e.order.type==='board')boardAI(e,dt);
+      else if(e.order&&e.order.type==='garr')garAI(e,dt);   // obsazení budovy (38-budovy-vyska)
       else if(e.type==='mech'||e.type==='medic')supAI(e,dt);
       else if(e.type==='engi')engiAI(e,dt);
       else combatAI(e,dt);
     }
   }
+  garSim(dt);   // posádky budov střílí (38-budovy-vyska)
   var us=UPD_US;us.length=0;
   for(i=0;i<ents.length;i++){e=ents[i];if(e.dead||e.b)continue;e.uix=us.length;us.push(e);}
   for(i=0;i<us.length;i++){us[i].px0=us[i].x;us[i].pz0=us[i].z;}
@@ -248,6 +250,7 @@ function command(sx,sy,shift,forceMove){
     if(ow&&units.some(function(u){return SUPK[u.type]&&supOk(u,ow);})){issueCmd({c:'at',ids:ids,tid:ow.id,x:g.x,z:g.z});marker(ow.x,ow.z,0x7dff8a);return;}
   }
   var en=forceMove?null:pickEntity(sx,sy,function(e){return e.team!==ME&&e.team!==NEUT;});   // neutrální (nábor) se neútočí: klik = přesun k nim
+  if(!forceMove&&!en&&garCmdUI(sx,sy,units))return;   // pěchota + budova = obsadit (38-budovy-vyska)
   if(!forceMove&&!en&&units.some(function(u){return u.def.wpn;})){var bt=pickBuilding(sx,sy);if(bt){en=bt;msg('Útok na budovu: '+bt.def.name,1500);}}
   if(en){
     var ca={c:'at',ids:ids,x:g.x,z:g.z};if(en.osm)ca.tb=BINFO.indexOf(en);else ca.tid=en.id;
@@ -362,6 +365,8 @@ function execCmd(team,c){
     if(typeof c.tid!=='number')return false;var ap=entById(c.tid);if(!ap||ap.dead||ap.team!==team||!ap.cargo)return false;
     us=cmdEnts(team,c.ids,false).filter(function(u){return infOk(u.type)&&!u.hero;});if(!us.length)return false;
     us.forEach(function(u){u.order={type:'board',target:ap};u.target=null;u.goal=null;u.path=null;u.hold=false;});return true;}
+  case 'gb':return garCmd(team,c);   // obsadit budovu (38-budovy-vyska)
+  case 'gx':return garCmdX(team,c);   // vyklidit budovu
   case 'ul':{   // posádka vybraných transportérů vystoupí
     var nu=0;cmdEnts(team,c.ids,false).forEach(function(a){if(a.cargo&&a.cargo.length){apcUnload(a,0);nu++;}});return nu>0;}
   case 'st':
@@ -414,7 +419,7 @@ cv.addEventListener('pointerdown',function(e){
   if(e.button!==0)return;
   if(hAim){var hg=groundAt(e.clientX,e.clientY);if(hg&&heroAimOk(hg.x,hg.z)){issueCmd({c:'hc',i:hAim.i,x:hg.x,z:hg.z});cancelHAim();}return;}
   if(aim){var ag=groundAt(e.clientX,e.clientY);if(ag&&siloReady(aim.silo,aim.kind)){issueCmd({c:'sl',id:aim.silo.id,k:aim.kind,x:ag.x,z:ag.z});auCmd();cancelAim();}return;}
-  if(cmdMode){var cm=cmdMode;if(!e.shiftKey)setCmd(null);command(e.clientX,e.clientY,cm==='attack',cm==='move');return;}
+  if(cmdMode){var cm=cmdMode;if(!e.shiftKey)setCmd(null);if(cm==='garr'){garPick(e.clientX,e.clientY);return;}command(e.clientX,e.clientY,cm==='attack',cm==='move');return;}
   if(placing){tryPlace(e.clientX,e.clientY);return;}
   drag={x0:e.clientX,y0:e.clientY,x1:e.clientX,y1:e.clientY,shift:e.shiftKey};
   try{cv.setPointerCapture(e.pointerId);}catch(_){}
@@ -469,7 +474,9 @@ window.addEventListener('keydown',function(e){
   }
   var own=selection.filter(function(x){return x.team===ME&&!x.dead;});
   var hasU=own.some(function(x){return !x.b;}),silo=!hasU&&own.some(function(x){return x.type==='silo'&&x.prog>=1;});
+  if(!hasU&&garKey(c))return;   // vyklidit vybranou budovu (38-budovy-vyska)
   if(hasU){
+    if(c==='KeyO'&&garInfSel(own)){garAct('garr');return;}
     var hi=['KeyY','KeyU','KeyI'].indexOf(c);var hh=own.some(function(x){return x.hero;});if(hi>=0&&hh){if(e.shiftKey)toggleTree(true);else heroAct(hi);return;}
     if(c==='KeyK'&&hh){toggleTree(true);return;}
     if(c==='KeyC')doAct('move');else if(c==='KeyT')doAct('attack');else if(c==='KeyG')doAct('hold');else if(c==='KeyX')doAct('stop');

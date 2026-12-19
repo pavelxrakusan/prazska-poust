@@ -151,6 +151,7 @@ function zonCount(){
   var i,e;for(i=0;i<ZONES.length;i++){var n=ZONES[i].n;n[0]=n[1]=n[2]=0;}
   for(i=0;i<ents.length;i++){e=ents[i];e.zi=-1;if(e.dead||!(e.team>=0&&e.team<=2))continue;
     var zi=zonAt(e.x,e.z);e.zi=zi;if(zi>=0&&!e.b&&!e.def.air)ZONES[zi].n[e.team]++;}
+  if(GARB.length)garZon();   // posádky budov (38-budovy-vyska)
 }
 // bonusy držitelů (ZB, ZDK) a účinky na jednotky v zónách (e.zrk/zvk/zdr/zsp) ze stavu zón
 function zonApply(){

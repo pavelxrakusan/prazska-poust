@@ -381,6 +381,7 @@ function markRange(rng,a,b){rng[0]=Math.min(rng[0],a);rng[1]=Math.max(rng[1],b);
 function osmDamage(b,amt){
   if(b.dead||!(amt>0))return;if(!isFinite(b.hp))b.hp=b.maxhp;
   b.hp-=amt;b.hitT=time;
+  if(b.gq)garBldHit(b,amt);   // posádka budovy (38-budovy-vyska)
   if(DMGB.indexOf(b)<0)DMGB.push(b);
   var f=.42+.58*Math.max(0,b.hp/b.maxhp),ca=BMESH.geometry.attributes.color.array;
   for(var v=b.v0*3;v<b.v1*3;v++)ca[v]=BCOL0[v]*f;
@@ -389,6 +390,7 @@ function osmDamage(b,amt){
 }
 function destroyOSM(b){
   b.dead=true;b.hp=0;PROPDIRTY=true;
+  if(b.gq)garCollapse(b);   // zřícení s posádkou (38-budovy-vyska)
   if(!LOADING&&b.zlm!==undefined&&ZDMGT>=0)zonLmDead(b,ZDMGT);   // budova památky (kód RÚIAN z manifestu dominant) zničená týmem: prestiž (37-zony)
   var i=selection.indexOf(b);if(i>=0){selection.splice(i,1);refreshPanel();}
   i=DMGB.indexOf(b);if(i>=0)DMGB.splice(i,1);

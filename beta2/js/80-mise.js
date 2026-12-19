@@ -238,18 +238,21 @@ function misCount(k,x,z,r){
   for(var i=0;i<ents.length;i++){var e=ents[i];if(e.dead)continue;
     if(e.mk===k||e.mg===k)misC1(e.team,e.x,e.z,e.hp,e.maxhp,x,z,r);
     if(e.cargo)for(var j=0;j<e.cargo.length;j++){var c=e.cargo[j];if(c.mk===k||c.mg===k)misC1(e.team,e.x,e.z,c.h,c.mh,x,z,r);}}
+  if(GARB.length)garMis(k,x,z,r);   // posádky budov (38-budovy-vyska)
   return MC;
 }
 // jednotky týmu t (t<0 = nepřátelé týmu 0: týmy 1 a 2) v kruhu; budovy jen u nepřátel
 function misIn(t,x,z,r){var n=0;for(var i=0;i<ents.length;i++){var e=ents[i];if(e.dead||e.osm)continue;
-  if(t<0?(e.team!==1&&e.team!==2):(e.team!==t||e.b))continue;if(Math.hypot(e.x-x,e.z-z)<=r)n++;}return n;}
+  if(t<0?(e.team!==1&&e.team!==2):(e.team!==t||e.b))continue;if(Math.hypot(e.x-x,e.z-z)<=r)n++;}
+  if(GARB.length)n+=garIn(t,x,z,r);   // posádky budov (38-budovy-vyska)
+  return n;}
 function misObj(o,dt){   // nový stav aktivního úkolu (1 = trvá, 2 = splněn, 3 = selhal)
   var M=MSTATE,x=misLX(o.x||0,o.z||0),z=misLZ(o.x||0,o.z||0),r=o.r||40,c;
   switch(o.t){
   case 'reach':if(o.who){c=misCount(o.who,x,z,r);return c.inA>=(o.cnt||1)?2:(M.k[o.who]&&!c.all?3:1);}return misIn(0,x,z,r)>=(o.cnt||1)?2:1;
   case 'kill':case 'destroy':
     if(o.who){c=misCount(o.who,0,0,0);return M.k[o.who]&&!c.all?2:1;}
-    if(o.type){for(var i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&(e.team===1||e.team===2)&&e.type===o.type)return 1;}return 2;}
+    if(o.type){for(var i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&(e.team===1||e.team===2)&&e.type===o.type)return 1;}return GARB.length&&garTy(-1,o.type)?1:2;}
     return misIn(-1,x,z,r)?1:2;
   case 'hold':
     var mine=misIn(0,x,z,r),foe=misIn(-1,x,z,r);
@@ -258,7 +261,7 @@ function misObj(o,dt){   // nový stav aktivního úkolu (1 = trvá, 2 = splněn
   case 'escort':case 'rescue':c=misCount(o.who,x,z,r);if(c.inA>=(o.cnt||1))return 2;return M.k[o.who]&&c.all<(o.cnt||1)?3:1;
   case 'heal':c=misCount(o.who,0,0,0);if(!c.all)return M.k[o.who]?3:1;if(o.all)return c.own===c.all&&c.lo*100>=(o.pct||90)?2:1;return c.own&&c.hp*100>=(o.pct||90)?2:1;
   case 'charge':return misCharge(o,dt);
-  case 'have':var hn=0;for(var hi=0;hi<ents.length;hi++){var he=ents[hi];if(!he.dead&&he.team===0&&he.type===o.type&&(!he.b||he.prog>=1))hn++;}return hn>=(o.cnt||1)?2:1;
+  case 'have':var hn=0;for(var hi=0;hi<ents.length;hi++){var he=ents[hi];if(!he.dead&&he.team===0&&he.type===o.type&&(!he.b||he.prog>=1))hn++;}if(GARB.length)hn+=garTy(0,o.type);return hn>=(o.cnt||1)?2:1;
   case 'hero':var HS0=HERO[0];if(o.st==='learn')return HS0.tree.length>0?2:1;return (HS0.cd[0]>0||HS0.cd[1]>0||HS0.cd[2]>0)?2:1;
   case 'stealth':return M.o[o.until]===2?2:(M.al?3:1);   // splnění má přednost (poplach po náloži úkol neshodí)
   case 'keep':c=misCount(o.who,0,0,0);if(M.k[o.who]&&c.all<o.cnt)return 3;return M.o[o.until]===2?2:1;
@@ -482,7 +485,7 @@ function snapshot(){
   var o={v:1,wm:MAP2.on?2:1,camp:CAMPI,diff:diff,fac:FACT,mission:mission,missionT:missionT,airHold:airHold,credits:credits,wat:water,fuel:fuel,time:time,nextWorm:nextWorm,aiT:aiT,aiWave:aiWave,aiw:AIWV,nen:NEN,win:[WOX,WOZ,HALF],tdead:DEAD,hero:HERO.map(function(q){return {lvl:q.lvl,xp:q.xp,pts:q.pts,rk:q.rk,tree:q.tree,gear:q.gear,cd:q.cd,resp:q.resp,rec:q.rec,kills:q.kills};}),base:BASEP,rally:enemyRally,enr:ENR,holdT:holdT,secoff:SECOFF,
     cam:[cam.x,cam.z,cam.dist,cam.yaw],
     sec:SECTORS.map(function(S){return [S.owner,S.cap];}),res2:RULES.res2?1:undefined,rs:RULES.res2?rsSave():undefined,
-    f:fields.map(function(f){return [f.x,f.z,f.max,f.amt];}),zon:zonSave(),
+    f:fields.map(function(f){return [f.x,f.z,f.max,f.amt];}),zon:zonSave(),gar:garSave(),
     dead:[],e:[],eb:[],expl:rleEnc(EXPL)},nu=[];
   BINFO.forEach(function(b,i){if(b.dead)o.dead.push(i);});
   ents.forEach(function(e){if(e.dead||e.osm)return;
@@ -542,6 +545,7 @@ function loadGame(key){
     if(MISSEL){e.mk=misKeyOk(s.mk);e.mg=misKeyOk(s.mg);}
   });
   if(MISSEL)misRestore(o.mis);
+  garRestore(o.gar);   // posádky budov (38-budovy-vyska): volitelné pole, starý save bez něj = bez posádek
   zonRestore(o.zon);   // zóny dominant (beta2, 37-zony): volitelné pole, starý save bez něj = počáteční stav
   VISS.forEach(function(v){v.fill(0);});EXPS.forEach(function(v){v.fill(0);});FOGD.fill(0);rleDec(o.expl,EXPL);fogUpdate(true);
   cam.x=o.cam[0];cam.z=o.cam[1];cam.dist=o.cam[2];cam.yaw=o.cam[3];

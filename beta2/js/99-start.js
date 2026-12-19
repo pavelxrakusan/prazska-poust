@@ -81,7 +81,7 @@ function init(data){
   buildGroundCanvas();buildTerrainMesh();buildWater();carsInit();
   buildNav();NAV0=NAV.slice();NAVF0=NAVF.slice();
   var nb=buildBuildings(),nt=buildTrees();treeLodInit();
-  sectorInit();lampsInit();landmarksInit();zonInit();TRK.mesh.material.uniforms.fogTex.value=fogTex;TRK.mesh.material.uniforms.fogHalf.value=HALF;
+  sectorInit();lampsInit();landmarksInit();zonInit();garInit();TRK.mesh.material.uniforms.fogTex.value=fogTex;TRK.mesh.material.uniforms.fogHalf.value=HALF;
   buildMiniBg();
   if(MAPD.v2)m2Surround();   // okolí výřezu (W2) se dočítá na pozadí, bitva na něm nezávisí
   if(BOOT.camp!=null&&CAMP){CAMPI=+BOOT.camp;menuFac=CAMP.fac;}

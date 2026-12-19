@@ -525,6 +525,7 @@ function stateHash(){
     var ex=EXPS[t],c=0;if(ex)for(j=0;j<ex.length;j++)if(ex[j])c=(Math.imul(c,31)+j)|0;h=hsW(h,c);}
   if(MSTATE)h=misHash(h);   // stav mise: úkoly, spouštěče, čas
   if(ZON.on)h=zonHash(h);   // zóny dominant (37-zony)
+  if(GARB.length)h=garHash(h);   // posádky budov (38-budovy-vyska)
   return (h>>>0).toString(16);
 }
 function mpHashCmp(n){

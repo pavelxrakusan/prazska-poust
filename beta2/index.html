@@ -58,6 +58,7 @@ body.w2on.w2dbg #w2dbg{display:block}
 #zonl{position:fixed;right:10px;top:58px;z-index:5;width:230px;max-height:calc(100vh - 300px);overflow:auto;padding:6px 8px;background:rgba(32,20,11,.82);border:1px solid #c9a165;border-radius:6px;font:12px system-ui;color:#f0e2c6}
 #zonl[hidden],body.w2bsel #zonl,body.inmenu #zonl{display:none}#zonl .zh{font-weight:700;color:#ffd58a;margin-bottom:3px}#zonl .zr{display:flex;align-items:center;gap:6px;width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;padding:2px 0;cursor:pointer}#zonl .zr i{flex:0 0 9px;height:9px;transform:rotate(45deg);border:1px solid #000}#zonl .zr span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#zonl .zr em{font-style:normal;opacity:.8}#zonl .zr.me span{color:#9fd4ff}
 #zinfo,#w2zon{margin:6px 0;padding:6px 0;border-top:1px solid rgba(201,161,101,.5);line-height:1.4}#zinfo[hidden],#w2zon[hidden]{display:none}#zinfo b,#w2zon b{color:#ffd58a}#zinfo p,#w2zon p{margin:3px 0}#zinfo table,#w2zon table{border-collapse:collapse;width:100%}#zinfo td,#w2zon td{padding:1px 0;vertical-align:top}#zinfo td:first-child,#w2zon td:first-child{opacity:.75;padding-right:6px;white-space:nowrap}#zinfo .zx{float:right;padding:0 7px}#zmis{margin-top:8px}#zmis[hidden]{display:none}
+#w2gar{margin:6px 0 0;padding:6px 0 0;border-top:1px solid rgba(201,161,101,.5);line-height:1.4}#w2gar[hidden]{display:none}#w2gar table{border-collapse:collapse;width:100%}#w2gar td{padding:1px 0;vertical-align:top}#w2gar td:first-child{opacity:.75;padding-right:6px;white-space:nowrap}#w2gar .tb{margin-top:6px}
 body.touch #zonl{top:auto;bottom:calc(var(--pnb,200px) + 8px);width:190px;max-height:30vh;font-size:11px}
 #mini{position:fixed;right:12px;bottom:12px;width:230px;height:230px;border:2px solid #c9a165;border-radius:6px;background:#c9a469;cursor:pointer}
 #modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(18,10,5,.8);z-index:9}
@@ -596,7 +597,7 @@ body.touch #grpbar{left:calc(6px + env(safe-area-inset-left));top:calc(var(--tbb
 </div></div>
 
 <div id="w2ui"><b>Mapa Prahy</b><span id="w2hint">WASD nebo tažení: posun · kolečko: zoom · Q/E: otáčení · PgUp/PgDn: náklon · Home: shora · <kbd>`</kbd>: ladění</span><button class="tb" id="w2bat" title="Rychlá bitva ve výřezu 4 × 4 km se středem uprostřed obrazovky">Bitva zde</button><button class="tb" id="w2dbgb">Ladění</button><button class="tb" id="w2back">Zpět do menu</button><div class="src" id="w2src">Výškopis: DMR 5G © ČÚZK, CC BY 4.0 (převzorkováno)</div></div>
-<div id="w2info" class="hide"><button class="tb" id="w2infox" title="Zavřít">×</button><div id="w2infob"></div><div id="w2zon" hidden></div></div>
+<div id="w2info" class="hide"><button class="tb" id="w2infox" title="Zavřít">×</button><div id="w2infob"></div><div id="w2zon" hidden></div><div id="w2gar" hidden></div></div>
 <div id="zonl" hidden></div>
 <pre id="w2dbg"></pre>
 <div id="obj"></div>
@@ -627,7 +628,7 @@ setTimeout(window.__ppLoadFail,30000);
 <script>
 // Předčasný start stahování (souběžně s Three.js): kód hry, mapa a výšky budov. Dřív se mapa začala stahovat až po načtení Three.js a všech js,
 // takže se řetěz sčítal. Zavaděč níže a js/99-start.js si hotové sliby vezmou z window.__ppSrcP a window.__ppPre.
-const PPJS=window.PPJS=['00-zaklad','10-render','20-zvuk','30-teren','32-svet','33-svet-budovy','34-svet-vrstvy','35-svet-dominanty','36-mapa2','37-zony','40-budovy-prostredi','50-jednotky-modely','60-simulace','65-update-ovladani','70-ui-mlha-sektory','75-pocasi-ai','80-mise','85-menu-mp','90-vizual-hud','94-velitel','96-kampan-ucet','99-start'];
+const PPJS=window.PPJS=['00-zaklad','10-render','20-zvuk','30-teren','32-svet','33-svet-budovy','34-svet-vrstvy','35-svet-dominanty','36-mapa2','37-zony','38-budovy-vyska','40-budovy-prostredi','50-jednotky-modely','60-simulace','65-update-ovladani','70-ui-mlha-sektory','75-pocasi-ai','80-mise','85-menu-mp','90-vizual-hud','94-velitel','96-kampan-ucet','99-start'];
 if(!window.__noGL2){
   window.__ppSrcP=PPJS.map(function(n){var p=fetch('js/'+n+'.js',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('js/'+n+'.js: '+r.status);return r.text();});p.catch(function(){});return p;});
   // stará mapa (map.json + heights.json) jen v režimu #legacy; bitva beta2 staví výřez z beta2/data (js/36-mapa2.js)

@@ -219,8 +219,12 @@ HLIDKA = """()=>{const g=window.__game,T=window.__T,m=g.mis,W=g.WOX,Z=g.WOZ;g.pa
   const o={own:own,hqD:hq?Math.hypot(hq.x-HQ[0],hq.z-HQ[1]):-1,base:m.base,foe:g.ents.filter(e=>!e.dead&&(e.team===1||e.team===2)).length,
     row:document.getElementById('buildRow').style.display};
   const all=()=>g.ents.filter(e=>!e.dead&&e.team===0&&!e.b).map(e=>e.id);
-  g.issueCmd({c:'am',ids:all(),x:TG[0],z:TG[1]});let k=0;
-  for(;k<30*260&&m.o.o2!==2&&g.state==='play';k+=30)T.run(30);
+  g.issueCmd({c:'am',ids:all(),x:TG[0],z:TG[1]});let k=0,scr=0;
+  for(;k<30*260&&m.o.o2!==2&&g.state==='play';k+=30){T.run(30);
+    // SCR (beta2, výškový bonus z terénu): po nalezení hlídky jdou bojové jednotky naproti vlně na hřeben na východě, ranění zůstanou u zdravotníka.
+    // Důvod: průzkumník vlny stojí na hřebeni 22 m nad raněnými, vysK 1,04 mu prodlouží dostřel z 90 na 94 m a ranění stojí na hraně; naše skupina
+    // do kopce (×0,9) neodpoví. Bez bonusu padne 1 raněný, s bonusem 2 – pasivní bot je na hraně, hráč skupinu na hřeben pošle.
+    if(SCR&&!scr&&m.o.o1===2){scr=1;g.issueCmd({c:'am',ids:g.ents.filter(e=>!e.dead&&e.team===0&&!e.b&&e.mk!=='ranen'&&e.mg!=='ranen'&&e.type!=='medic'&&e.type!=='apc').map(e=>e.id),x:TG[0]+120,z:TG[1]});}}
   o.k1=k/30;o.o=Object.assign({},m.o);
   // ranění nastoupí do transportéru a ten je odveze na základnu (posádka se počítá v oblasti s vozem)
   const apc=g.ents.find(e=>!e.dead&&e.team===0&&e.type==='apc'),ran=T.key('ranen');o.ran=ran.map(e=>e.team);
@@ -264,7 +268,7 @@ def new_features(ctx, ok, r):
     pg.evaluate(LIB)
     pg.evaluate("()=>{window.__game.paused=true}")
     mis_shot(pg, 'hlidka')
-    r = pg.evaluate(HLIDKA)
+    r = pg.evaluate(HLIDKA.replace('SCR&&', 'true&&' if smoke.PAGE.startswith('beta2/') else 'false&&'))
     print('hlídka:', r)
     ok = check('hlidka: malá základna (velitelství + kasárna) na místě mise, bez nepřítele, stavební lišta', r['own'] == ['barracks', 'hq'] and 0 <= r['hqD'] < 120 and r['base'] is True and r['foe'] == 0 and r['row'] != 'none', ok)
     ok = check('hlidka: hlídka naverbována, zdravotník vyléčil raněné (o2)', len(r['ran']) >= 2 and all(t == 0 for t in r['ran']) and r['o'].get('o1') == 2 and r['o'].get('o2') == 2, ok)

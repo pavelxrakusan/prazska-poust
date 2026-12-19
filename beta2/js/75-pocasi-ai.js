@@ -169,7 +169,8 @@ function aiVision(mine){
   var V=VISS[AIT],X=EXPS[AIT],vk=1-.35*WX.k,pk=PW[AIT].k,bit=1<<AIT,i,e,k;
   if(!V)return;
   V.fill(0);
-  for(i=0;i<mine.length;i++){e=mine[i];stampVis(V,e.x,e.z,(e.prog<1?e.def.sight*.5:e.def.sight)*vk*(e.type==='radar'&&pk<1?Math.max(.25,pk):1)*(e.zvk||1));}
+  for(i=0;i<mine.length;i++){e=mine[i];stampVis(V,e.x,e.z,(e.prog<1?e.def.sight*.5:e.def.sight)*vk*(e.type==='radar'&&pk<1?Math.max(.25,pk):1)*(e.zvk||1)*vysVK(e));}
+  garVis(AIT,V,vk);   // posádky budov (38-budovy-vyska)
   for(i=0;i<SECTORS.length;i++){var S=SECTORS[i];if(S.owner===AIT)stampVis(V,S.x,S.z,200);}
   zonVis(AIT,V);   // zóny dominant (37-zony)
   for(i=0;i<V.length;i++)if(V[i])X[i]=1;

@@ -784,6 +784,7 @@ function doAct(id){
   if(id==='hold'){var hu=own.filter(function(u){return !u.b;});if(hu.length)issueCmd({c:'hd',ids:idsOf(hu)});msg('Jednotky drží pozici – střílejí jen v dostřelu',1800);return;}
   if(id==='ha0'||id==='ha1'||id==='ha2'){heroAct(+id.charAt(2));return;}
   if(id==='load'||id==='unload'){apcAct(id==='load',own);return;}
+  if(id==='garr'){garAct(id);return;}   // obsadit budovu (38-budovy-vyska)
   if(id==='htree'){toggleTree();return;}
   if(id==='nuke'||id==='salvo'){
     var s=own.filter(function(e){return siloReady(e,id);})[0];
@@ -791,7 +792,7 @@ function doAct(id){
     startAim(id,s);
   }
 }
-var ACT=[['move','move','Přesunout','C','u'],['attack','atk','Zaútočit','T','u'],['hold','hold','Stát','G','u'],['stop','stop','Zastavit','X','u'],['nuke','nuke','Atomový úder','G','s'],['salvo','silo','Salva raket','T','s'],['ha0','hgren','Schopnost 1','Y','h'],['ha1','hrally','Schopnost 2','U','h'],['ha2','hbarr','Schopnost 3','I','h'],['htree','gear','Strom dovedností','K','g'],['load','apcin','Nastoupit','B','a'],['unload','apcout','Vystoupit','V','b']];
+var ACT=[['move','move','Přesunout','C','u'],['attack','atk','Zaútočit','T','u'],['hold','hold','Stát','G','u'],['stop','stop','Zastavit','X','u'],['nuke','nuke','Atomový úder','G','s'],['salvo','silo','Salva raket','T','s'],['ha0','hgren','Schopnost 1','Y','h'],['ha1','hrally','Schopnost 2','U','h'],['ha2','hbarr','Schopnost 3','I','h'],['htree','gear','Strom dovedností','K','g'],['garr','hq','Obsadit budovu','O','o'],['load','apcin','Nastoupit','B','a'],['unload','apcout','Vystoupit','V','b']];
 ACT.forEach(function(a){$('actRow').appendChild(mkAct(a[0],a[1],a[2],a[3],a[4]));});
 $('htree').addEventListener('click',function(ev){
   if(ev.target===$('htree')||ev.target.closest('.tx')){toggleTree(false);return;}
