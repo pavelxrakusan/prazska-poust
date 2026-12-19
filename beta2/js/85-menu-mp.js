@@ -527,6 +527,7 @@ function stateHash(){
   if(MSTATE)h=misHash(h);   // stav mise: úkoly, spouštěče, čas
   if(ZON.on)h=zonHash(h);   // zóny dominant (37-zony)
   if(GARB.length)h=garHash(h);   // posádky budov (38-budovy-vyska)
+  if(BRG.list.length)h=brgHash(h);   // mosty (39-mosty)
   return (h>>>0).toString(16);
 }
 function mpHashCmp(n){
@@ -620,7 +621,7 @@ function frame(now){
       placing.ghost.material.color.setHex(placing.ok?(placing.yl<1?0xffc040:0x3de6d3):0xff5a4a);
     }
   }
-  rsZoneFrame();zonFrame();visFrame(rdt);landmarksFrame(rdt);game6Frame(rdt);flushBuildings();treeLodFrame();envUFrame();propsFrame();flushTrees();fxFrame();auFrame(rdt);
+  rsZoneFrame();zonFrame();brgFrame(rdt);visFrame(rdt);landmarksFrame(rdt);game6Frame(rdt);flushBuildings();treeLodFrame();envUFrame();propsFrame();flushTrees();fxFrame();auFrame(rdt);
   // během načítání modelů v menu na velmi pomalém zařízení (snímek > 100 ms) se nevykresluje každý snímek: parsování a pečení (ugCpu) se střídá se snímky
   // a každý vykreslený snímek by ho zdržel o celou svou dobu. Za bitvy a na běžném stroji (snímek pod 100 ms) se vykresluje vždy.
   // Při přeskočení odhad doby snímku klesá, takže jeden pomalý snímek nevypne vykreslování na celou dobu načítání.

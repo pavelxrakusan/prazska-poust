@@ -47,7 +47,7 @@ function facOk(team,type){return type==='htank'?FACT[team]==='pra':(type==='raid
 function uniq(team){return FACT[team]==='pra'?'htank':'raider';}
 var BUILDS=['barracks','refinery','pump','depot','factory','radar','repair','mg','rturret','aa','heliport','power','dorm','silo','airbase'],TRAINS=['harv','hero','soldier','rocket','medic','engi','sniper','scout','tank','htank','raider','arty','aav','mech','apc','heli','drone','strike','hcarrier','recon'];
 function armOf(e){return e.b?'bld':(e.def.air?'air':(e.def.veh?'veh':'inf'));}
-function eH(e){return H(e.x,e.z)+(e.alt||0);}
+function eH(e){return (e.alt||BRG.live<=0?H(e.x,e.z):brgH(e.x,e.z))+(e.alt||0);}   // jednotka na mostě (39-mosty) stojí na mostovce
 function canHit(u,e){var w=u.def.wpn;if(!w)return false;if(e.def.hi&&w!=='aa'&&w!=='hero3')return false;var m=MULT[w][armOf(e)];return m>0;}
 function reqText(type){var d=DEF[type];if(d.reqZone)return 'držet zónu Letiště Ruzyně'+(d.req?' + '+DEF[d.req].name:'');if(d.reqAir)return 'držet sektor Letiště Točná';return d.req?DEF[d.req].name+(d.req2?' + '+DEF[d.req2].name:''):'';}
 

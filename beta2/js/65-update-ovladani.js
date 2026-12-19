@@ -38,6 +38,7 @@ function update(dt){
       if(e.type==='harv')harvAI(e,dt);
       else if(e.order&&e.order.type==='board')boardAI(e,dt);
       else if(e.order&&e.order.type==='garr')garAI(e,dt);   // obsazení budovy (38-budovy-vyska)
+      else if(e.order&&e.order.type==='bcharge')brgAI(e,dt);   // nálož na most (39-mosty)
       else if(e.def.airx)airAI(e,dt);   // pokročilé letectvo Ruzyně (60-simulace)
       else if(e.type==='mech'||e.type==='medic')supAI(e,dt);
       else if(e.type==='engi')engiAI(e,dt);
@@ -68,12 +69,12 @@ function update(dt){
     else if(ud.anim)ugAnimTick(a,ud.anim,mv,dt);
     if(ud.head&&a.def.veh){if(!a.aiming)ud.head.rotation.y*=Math.max(0,1-dt*2);a.aiming=0;}
     if(a.def.air)a.alt=Math.min(a.def.alt,(a.alt||0)+dt*8);
-    var gy=H(a.x,a.z)+(a.def.air?a.alt+Math.sin(anim*1.5+a.id)*.6:0);a.mesh.position.set(a.x,gy,a.z);
+    var gy=(a.def.air?H(a.x,a.z):brgH(a.x,a.z))+(a.def.air?a.alt+Math.sin(anim*1.5+a.id)*.6:0);a.mesh.position.set(a.x,gy,a.z);   // brgH: na mostě mostovka (39-mosty)
     a.ix1=a.x;a.iy1=gy;a.iz1=a.z;a.ir1=a.mesh.rotation.y;if(a.ix0===undefined){a.ix0=a.ix1;a.iy0=gy;a.iz0=a.z;a.ir0=a.ir1;}
     if(a.def.air){a.mesh.rotation.order='YXZ';a.mesh.rotation.x+=((mv>.05?.14:0)-a.mesh.rotation.x)*Math.min(1,dt*3);}
     if(a.def.veh){ // náklon podle svahu
       var fx2=Math.sin(a.face),fz2=Math.cos(a.face),L=a.r*1.1;
-      var pitch=Math.atan2(H(a.x+fx2*L,a.z+fz2*L)-H(a.x-fx2*L,a.z-fz2*L),2*L);
+      var pitch=Math.atan2(brgH(a.x+fx2*L,a.z+fz2*L)-brgH(a.x-fx2*L,a.z-fz2*L),2*L);
       a.mesh.rotation.x=0;a.mesh.rotation.order='YXZ';a.mesh.rotation.x=-pitch;
     }
   }
@@ -92,6 +93,7 @@ function update(dt){
   updateCollapse(dt);
   sectorUpdate(dt);if(state!=='play')return;
   zonSim(dt);   // zóny dominant (beta2, 37-zony)
+  brgSim(dt);   // nálože na mostech (39-mosty)
   aiT+=dt;if(aiT>=1.2){aiT=0;for(AIT=0;AIT<=NEN;AIT++)if(!HUMAN[AIT])aiTick();AIT=1;}
   for(i=0;i<fields.length;i++){
     var f=fields[i],r=Math.round(f.amt/f.max*20);
@@ -198,7 +200,7 @@ function pickEntity(sx,sy,filter){
   }
   return best;
 }
-function setSel(list){selection=list;if(list&&list.length){var f0=list.find(function(x){return x.team===ME;});if(f0)auSel(f0.b?'b':(f0.def.veh||f0.def.air?'v':'i'));}if(list&&list.some(function(x){return x.hero&&x.team===ME;}))heroSay(ME,'sel');subAll=null;subI=-1;clearPending();refreshPanel();hcT=0;hoverCur(mouse.x,mouse.y);}
+function setSel(list){selection=list;if(list&&list.length)BRG.sel=-1;if(list&&list.length){var f0=list.find(function(x){return x.team===ME;});if(f0)auSel(f0.b?'b':(f0.def.veh||f0.def.air?'v':'i'));}if(list&&list.some(function(x){return x.hero&&x.team===ME;}))heroSay(ME,'sel');subAll=null;subI=-1;clearPending();refreshPanel();hcT=0;hoverCur(mouse.x,mouse.y);}
 function finishSelect(d){
   var x0=Math.min(d.x0,d.x1),x1=Math.max(d.x0,d.x1),y0=Math.min(d.y0,d.y1),y1=Math.max(d.y0,d.y1),i;
   if(x1-x0<6&&y1-y0<6){
@@ -207,7 +209,7 @@ function finishSelect(d){
       if(d.shift&&p.team===ME&&selection.length&&selection[0].team===ME){
         var idx=selection.indexOf(p);var ns=selection.slice();if(idx>=0)ns.splice(idx,1);else ns.push(p);setSel(ns);
       }else setSel([p]);
-    }else{var bq=pickBuilding(d.x1,d.y1);if(bq&&!d.shift)setSel([bq]);else if(!d.shift)setSel([]);}
+    }else{var bq=pickBuilding(d.x1,d.y1);if(bq&&!d.shift)setSel([bq]);else if(!d.shift&&!brgSelPick(d.x1,d.y1))setSel([]);}
     return;
   }
   var us=[],bs=[];
@@ -251,6 +253,7 @@ function command(sx,sy,shift,forceMove){
     if(ow&&units.some(function(u){return SUPK[u.type]&&supOk(u,ow);})){issueCmd({c:'at',ids:ids,tid:ow.id,x:g.x,z:g.z});marker(ow.x,ow.z,0x7dff8a);return;}
   }
   var en=forceMove?null:pickEntity(sx,sy,function(e){return e.team!==ME&&e.team!==NEUT;});   // neutrální (nábor) se neútočí: klik = přesun k nim
+  if(shift&&!forceMove&&!en&&brgCmdUI(sx,sy,units))return;   // režim Zaútočit + most = útok na most (39-mosty)
   if(!forceMove&&!en&&garCmdUI(sx,sy,units))return;   // pěchota + budova = obsadit (38-budovy-vyska)
   if(!forceMove&&!en&&units.some(function(u){return u.def.wpn;})){var bt=pickBuilding(sx,sy);if(bt){en=bt;msg('Útok na budovu: '+bt.def.name,1500);}}
   if(en){
@@ -372,6 +375,8 @@ function execCmd(team,c){
     cmdEnts(team,c.ids,false).forEach(function(u){if(u.type!==aty)return;var v=u.av||(u.av=avNew(u));if(v.ph!==0||(aty==='strike'&&!v.rdy))return;
       u.hold=false;u.target=null;u.order={type:aty==='strike'?'strike':'recon',x:airClamp(c.x),z:airClamp(c.z)};an++;});
     return an>0;}
+  case 'ab':return brgCmdAtk(team,c);   // útok na most (39-mosty)
+  case 'bm':return brgCmdChg(team,c);   // nálož na most
   case 'gb':return garCmd(team,c);   // obsadit budovu (38-budovy-vyska)
   case 'gx':return garCmdX(team,c);   // vyklidit budovu
   case 'ul':{   // posádka vybraných transportérů vystoupí
@@ -426,7 +431,7 @@ cv.addEventListener('pointerdown',function(e){
   if(e.button!==0)return;
   if(hAim){var hg=groundAt(e.clientX,e.clientY);if(hg&&heroAimOk(hg.x,hg.z)){issueCmd({c:'hc',i:hAim.i,x:hg.x,z:hg.z});cancelHAim();}return;}
   if(aim){var ag=groundAt(e.clientX,e.clientY);if(ag&&siloReady(aim.silo,aim.kind)){issueCmd({c:'sl',id:aim.silo.id,k:aim.kind,x:ag.x,z:ag.z});auCmd();cancelAim();}return;}
-  if(cmdMode){var cm=cmdMode;if(!e.shiftKey)setCmd(null);if(cm==='garr'){garPick(e.clientX,e.clientY);return;}if(cm==='srun'||cm==='rfly'){airPick(cm,e.clientX,e.clientY);return;}command(e.clientX,e.clientY,cm==='attack',cm==='move');return;}
+  if(cmdMode){var cm=cmdMode;if(!e.shiftKey)setCmd(null);if(cm==='garr'){garPick(e.clientX,e.clientY);return;}if(cm==='brga'){brgPickAtk(e.clientX,e.clientY);return;}if(cm==='srun'||cm==='rfly'){airPick(cm,e.clientX,e.clientY);return;}command(e.clientX,e.clientY,cm==='attack',cm==='move');return;}
   if(placing){tryPlace(e.clientX,e.clientY);return;}
   drag={x0:e.clientX,y0:e.clientY,x1:e.clientX,y1:e.clientY,shift:e.shiftKey};
   try{cv.setPointerCapture(e.pointerId);}catch(_){}
@@ -435,6 +440,7 @@ cv.addEventListener('pointermove',function(e){if(e.pointerType==='touch')return;
 // zelený kurzor „opravit / ošetřit / nastoupit“ nad vlastním cílem, se kterým vybrané jednotky umějí pracovat (jen UI)
 var HEALCUR='url("data:image/svg+xml,'+encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'><path d='M9 2h6v7h7v6h-7v7H9v-7H2V9h7z' fill='#7dff8a' stroke='#0f3a14' stroke-width='1.6'/></svg>")+'") 12 12, pointer',hcT=0,hcOn=false;
 function hoverCur(x,y){
+  brgHover(x,y);   // jméno a hp mostu pod ukazatelem (39-mosty)
   if(state!=='play'||cmdMode||placing||aim||hAim||drag||rot)return;
   var now=performance.now();if(now-hcT<80)return;hcT=now;
   var sel=selection.filter(function(u){return u.team===ME&&!u.dead&&!u.b;}),on=false;
@@ -484,6 +490,7 @@ window.addEventListener('keydown',function(e){
   if(!hasU&&garKey(c))return;   // vyklidit vybranou budovu (38-budovy-vyska)
   if(hasU){
     if(c==='KeyO'&&garInfSel(own)){garAct('garr');return;}
+    if(brgKey(c,own))return;   // Z = zničit most, N = nálož (39-mosty)
     var hi=['KeyY','KeyU','KeyI'].indexOf(c);var hh=own.some(function(x){return x.hero;});if(hi>=0&&hh){if(e.shiftKey)toggleTree(true);else heroAct(hi);return;}
     if(c==='KeyK'&&hh){toggleTree(true);return;}
     if(c==='KeyC')doAct('move');else if(c==='KeyT')doAct('attack');else if(c==='KeyG')doAct('hold');else if(c==='KeyX')doAct('stop');
@@ -514,6 +521,7 @@ function tList(){return Object.keys(tp).map(function(k){return tp[k];});}
 function tMid(a){return {x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};}
 function panBy(x0,y0,x1,y1){var g1=groundAt(x0,y0),g2=groundAt(x1,y1);if(g1&&g2){cam.x=cl(cam.x+g1.x-g2.x,-HALF,HALF);cam.z=cl(cam.z+g1.z-g2.z,-HALF,HALF);}}
 function tap(x,y){
+  if(cmdMode==='brga'){setCmd(null);brgPickAtk(x,y);return;}
   if(cmdMode==='srun'||cmdMode==='rfly'){var cm0=cmdMode;setCmd(null);airPick(cm0,x,y);return;}   // nálet / přelet klepnutím
   if(placing){mouse.x=x;mouse.y=y;tryPlace(x,y);return;}
   var p=pickEntity(x,y,null),own=selection.filter(function(q){return q.team===ME&&!q.dead;});

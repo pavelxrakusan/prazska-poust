@@ -439,7 +439,7 @@ function pickBuilding(sx,sy){
   for(var i=0;i<hits.length;i++){if(lm&&hits[i].distance>lm.dist)break;var b=BINFO[TRI2B[hits[i].faceIndex]];if(b&&!b.dead){k=fogIdx(b.x,b.z);if(k>=0&&EXPL[k])return b;}}
   return lm?lm.b:null;
 }
-function areaDamage(x,z,R,amt){bldNear(x,z,R,function(b){var d=Math.max(0,Math.hypot(b.x-x,b.z-z)-b.r*.6);if(d<R)osmDamage(b,amt*(1-d/R*.6));});}
+function areaDamage(x,z,R,amt){brgArea(x,z,R,amt);bldNear(x,z,R,function(b){var d=Math.max(0,Math.hypot(b.x-x,b.z-z)-b.r*.6);if(d<R)osmDamage(b,amt*(1-d/R*.6));});}
 // lámání stromů vozidly
 var TREE0=[],NAV0,NAVF0,TREES=[],TGRID={},TG=20,tDirty=[[1e9,-1],[1e9,-1],[1e9,-1]];
 function crushTrees(u){

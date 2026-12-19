@@ -763,6 +763,7 @@ function setCmd(m){
   if(m==='attack')msg('Útok: klikni na místo (jednotky cestou útočí). Esc = zrušit.',2500);
   else if(m==='move')msg('Přesun: klikni na cíl. Esc = zrušit.',2000);
   else if(m==='srun')msg('Nálet: klikni na cíl. Letoun k němu poletí po přímce od své polohy a rakety vypálí do pruhu kolem trasy. Esc = zrušit.',4000);
+  else if(m==='brga')msg('Zničit most: klikni na most. Škodí jen výbušné zbraně (tank, raketometník, dělostřelectvo, vrtulník). Esc = zrušit.',4000);
   else if(m==='rfly')msg('Přelet: klikni na místo. Letoun ho přeletí, odkryje pruh mapy asi na 30 s a vrátí se. Esc = zrušit.',4000);
 }
 function mkAct(id,icon,label,key,grp){
@@ -798,6 +799,7 @@ function doAct(id){
   if(id==='load'||id==='unload'){apcAct(id==='load',own);return;}
   if(id==='srun'||id==='rfly'){var ak=id==='srun'?'strike':'recon';if(!own.some(function(e){return e.type===ak;}))return;setCmd(cmdMode===id?null:id);return;}
   if(id==='garr'){garAct(id);return;}   // obsadit budovu (38-budovy-vyska)
+  if(id==='brga'||id==='brgb'){brgAct(id);return;}   // zničit most / nálož (39-mosty)
   if(id==='htree'){toggleTree();return;}
   if(id==='nuke'||id==='salvo'){
     var s=own.filter(function(e){return siloReady(e,id);})[0];
@@ -805,7 +807,7 @@ function doAct(id){
     startAim(id,s);
   }
 }
-var ACT=[['move','move','Přesunout','C','u'],['attack','atk','Zaútočit','T','u'],['hold','hold','Stát','G','u'],['stop','stop','Zastavit','X','u'],['nuke','nuke','Atomový úder','G','s'],['salvo','silo','Salva raket','T','s'],['ha0','hgren','Schopnost 1','Y','h'],['ha1','hrally','Schopnost 2','U','h'],['ha2','hbarr','Schopnost 3','I','h'],['htree','gear','Strom dovedností','K','g'],['garr','hq','Obsadit budovu','O','o'],['load','apcin','Nastoupit','B','a'],['unload','apcout','Vystoupit','V','b'],['srun','atk','Nálet','J','n'],['rfly','move','Přelet','L','m']];
+var ACT=[['move','move','Přesunout','C','u'],['attack','atk','Zaútočit','T','u'],['hold','hold','Stát','G','u'],['stop','stop','Zastavit','X','u'],['nuke','nuke','Atomový úder','G','s'],['salvo','silo','Salva raket','T','s'],['ha0','hgren','Schopnost 1','Y','h'],['ha1','hrally','Schopnost 2','U','h'],['ha2','hbarr','Schopnost 3','I','h'],['htree','gear','Strom dovedností','K','g'],['garr','hq','Obsadit budovu','O','o'],['load','apcin','Nastoupit','B','a'],['unload','apcout','Vystoupit','V','b'],['srun','atk','Nálet','J','n'],['rfly','move','Přelet','L','m'],['brga','atk','Zničit most','Z','p'],['brgb','hq','Nálož na most','N','q']];
 ACT.forEach(function(a){$('actRow').appendChild(mkAct(a[0],a[1],a[2],a[3],a[4]));});
 $('htree').addEventListener('click',function(ev){
   if(ev.target===$('htree')||ev.target.closest('.tx')){toggleTree(false);return;}

@@ -127,6 +127,7 @@ function findEnemy(u,range){
 }
 function damage(e,amt,src){
   if(!(amt>0))return;
+  if(e.brg){brgDmg(e,amt,src);return;}   // most (39-mosty): jen výbušné zbraně
   if(e.gm){garDmg(e,amt,src);return;}   // člen posádky budovy (38-budovy-vyska): kryt
   if(e.osm){ZDMGT=src&&src.team>=0?src.team:-1;try{osmDamage(e,amt);}finally{ZDMGT=-1;}return;}   // ZDMGT: kdo ničí budovu (prestiž dominant, 37-zony)
   if(e.team===NEUT)return;   // neutrální jednotky k náboru jsou nezranitelné (mise musí jít dohrát)
@@ -453,6 +454,7 @@ function strikeIn(u,v,e){   // cíl e v pruhu před letounem (jen pozemní, vid�
 }
 function strikeFire(u,v){   // jeden výstřel do pruhu: cíle se střídají v pořadí ents (deterministicky)
   var n=0,i,c,sel=null;
+  if(BRG.live>0)brgStrike(u,v);   // most v pruhu (39-mosty)
   for(i=0;i<ents.length;i++)if(strikeIn(u,v,ents[i]))n++;
   if(!n)return;
   var want=v.k%n;c=0;v.k++;
@@ -1068,6 +1070,7 @@ function aiTick(){
   });
   aiRes(free,hq,mine,cnt);   // zdroje vody a benzínu (jen RULES.res2)
   garAi(hq,fight,intr);   // posádky budov (38-budovy-vyska)
+  brgAi(hq);   // nálož na most (39-mosty)
   // zabírání sektorů nečinnými jednotkami
   free.forEach(function(u){
     if(u.order||u.target||u.def.air)return;
