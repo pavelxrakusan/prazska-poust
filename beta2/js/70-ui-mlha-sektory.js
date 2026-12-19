@@ -64,13 +64,20 @@ var ICO={
  hcarrier:'<rect x="9" y="17" width="22" height="9" rx="4"/><path d="M31 19h8v3l-8 3zM3 11h34M20 11v6" stroke="currentColor" stroke-width="2.6" fill="none"/><path d="M12 31h16" stroke="currentColor" stroke-width="2.4"/>',
  recon:'<path d="M20 5l2 9 15 7v3l-15-3-1 8 4 3v2l-5-1-5 1v-2l4-3-1-8-15 3v-3l15-7z"/><circle cx="20" cy="17" r="2.5" fill="#1a1a1a"/>',
  army:'<circle cx="12" cy="11" r="4"/><circle cx="28" cy="11" r="4"/><path d="M4 32v-6q0-6 8-6t8 6v6zM20 32v-6q0-6 8-6t8 6v6z"/>',
+ warn:'<path d="M20 4L37 34H3z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M18.5 15h3v10h-3z"/><circle cx="20" cy="29" r="2"/>',
+ radio:'<path d="M6 16h28v18H6z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M12 16L30 5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="15" cy="25" r="4"/><path d="M23 22h7M23 28h7" stroke="currentColor" stroke-width="2.4"/>',
+ menu:'<path d="M6 10h28M6 20h28M6 30h28" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>',
  none:'<circle cx="20" cy="20" r="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="4 4"/>'
 };
+// barvy pro canvas (popisky, minimapa) se čtou z tokenů v beta2/css/ui.css; záložní hodnoty = tytéž hexy
+var UIT=(function(){var cs=getComputedStyle(document.documentElement);function g(n,d){var v=(cs.getPropertyValue(n)||'').trim();return v||d;}
+  return {sand:g('--sandstone','#E9DDC6'),dust:g('--dust','#A89B86'),patina:g('--patina','#6FB3A5'),gold:g('--gold','#D6AE55'),alarm:g('--alarm','#E2553F'),slate:g('--slate','#1F262A'),slate2:g('--slate2','#2B353A'),shade:'rgba(31,38,42,.85)'};})();
+var MINI_CONV=-7.9*Math.PI/180;   // S-JTSK je v Praze stočený o ~7,9° (meridiánová konvergence): zeměpisný sever je vůči „nahoře“ na mapě o tolik doleva
 function ico(k,cls){return '<svg class="'+(cls||'ic')+'" viewBox="0 0 40 40" fill="currentColor" aria-hidden="true">'+(ICO[k]||ICO.none)+'</svg>';}
 
 function coHTML(type){var d=DEF[type],h='';if(d.cost)h+='<span class="pr">'+ico('cr')+d.cost+'</span>';if(d.w)h+='<span class="pr pw">'+ico('wa')+d.w+'</span>';if(d.f)h+='<span class="pr pf">'+ico('fu')+d.f+'</span>';return h;}
 function mkBtn(type,act){var b=document.createElement('button');b.className='b'+(act==='build'?' build':'');b.dataset.act=act;b.dataset.type=type;b.innerHTML=ico(type)+'<span class="nm">'+DEF[type].name+'</span><span class="co">'+coHTML(type)+'</span><span class="hk"></span>';b.title=DEF[type].desc;return b;}
-$('pwi').innerHTML=ico('power');document.querySelector('#herocard .hci').innerHTML=ico('hero');$('herocard').addEventListener('click',function(){heroSelect();});$('cri').innerHTML=ico('cr');$('wati').innerHTML=ico('wa');$('fuei').innerHTML=ico('fu');$('popi').innerHTML=ico('pop');$('seci').innerHTML=ico('flag');$('gear').innerHTML=ico('gear');$('todi').innerHTML=ico('sun');var lastTi='sun';
+$('pwi').innerHTML=ico('power');document.querySelector('#herocard .hci').innerHTML=ico('hero');$('herocard').addEventListener('click',function(){heroSelect();});$('herocard').addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();heroSelect();}});$('cri').innerHTML=ico('cr');$('wati').innerHTML=ico('wa');$('fuei').innerHTML=ico('fu');$('popi').innerHTML=ico('pop');$('seci').innerHTML=ico('flag');$('gear').innerHTML=ico('gear');$('menuBtn').innerHTML=ico('menu');$('todi').innerHTML=ico('sun');var lastTi='sun';
 $('gear').addEventListener('click',function(e){e.stopPropagation();$('optp').classList.toggle('open');});
 window.addEventListener('pointerdown',function(e){if(!e.target.closest('#optp')&&!e.target.closest('#gear'))$('optp').classList.remove('open');});
 TRAINS.forEach(function(t){$('trainRow').appendChild(mkBtn(t,'train'));});
@@ -79,6 +86,17 @@ $('btns').addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b||b.disabled||state!=='play')return;
   if(b.dataset.act==='act')doAct(b.dataset.id);else if(b.dataset.act==='train')train(b.dataset.type);else buildPick(b.dataset.type);
 });
+// záložky Výroba / Stavby: když je vybraná budova s výrobou, mřížka 5×3 by pojala jen jedno z toho (jen vizuál, řádky zůstávají v DOM)
+var BTAB='train',BTK='';
+function btabsSync(){
+  var tr=$('trainRow').style.display!=='none'&&visRow('trainRow').length>0,bl=$('buildRow').style.display!=='none',both=tr&&bl&&!TOUCH;
+  var key=selection.length?selection[0].type:'';
+  if(both&&key!==BTK){BTK=key;BTAB=key==='hq'?'build':'train';}
+  if(!both)BTK='';
+  $('panel').classList.toggle('tabs',both);$('btns').className=both?'t-'+BTAB:'';
+  var tb=$('btabs').children;for(var i=0;i<tb.length;i++)tb[i].classList.toggle('on',tb[i].dataset.bt===BTAB);
+}
+$('btabs').addEventListener('click',function(e){var b=e.target.closest('[data-bt]');if(!b)return;BTAB=b.dataset.bt;btabsSync();});
 function refreshPanel(){
   refreshPanel0();
   if(selection.length===1&&selection[0].hero&&!selection[0].dead){$('portrait').innerHTML=portraitHTML(selection[0].team);$('portrait').classList.add('hero');}else $('portrait').classList.remove('hero');
@@ -88,6 +106,7 @@ function refreshPanel(){
   var nb=$('nobld');if(nob&&!hasU&&!silo){if(!nb){nb=document.createElement('div');nb.id='nobld';nb.className='nobld';nb.textContent='Stavba zatím nedostupná – mise bez základny';$('btns').appendChild(nb);}nb.style.display='';}else if(nb)nb.style.display='none';
   $('trainRow').style.display=(hasU||silo)?'none':'';
   $('actRow').style.display=(hasU||silo)?'':'none';
+  btabsSync();
   var apc=own.some(function(e){return e.def.cap;}),inf=apc&&own.some(function(e){return !e.def.cap&&cargoUnit(e);}),stk=own.some(function(e){return e.type==='strike';}),rcn=own.some(function(e){return e.type==='recon';});   // transportér: Nastoupit (s pěšáky ve výběru), Vystoupit
   document.querySelectorAll('#actRow button').forEach(function(b){var g=b.dataset.grp;b.style.display=((g==='u'&&hasU)||(g==='o'&&hasU&&garInfSel(own))||(g==='s'&&silo)||(g==='a'&&inf)||(g==='b'&&apc)||(g==='n'&&stk)||(g==='m'&&rcn)||(g==='p'&&brgArmSel(own))||(g==='q'&&brgInfSel(own)))?'':'none';});
   if(pendingBuild)showPending();
@@ -101,11 +120,11 @@ function refreshPanel0(){
     if(b.dataset.act==='train')b.style.display=prod[b.dataset.type]&&facOk(ME,b.dataset.type)?'':'none';
   }
   var nm=$('selname'),sb=$('selsub');
-  if(!selection.length){nm.textContent='Nic nevybráno';sb.textContent='Vyber jednotku nebo budovu';nm.style.color='#f2c777';$('portrait').className='';$('portrait').innerHTML=ico('none');return;}
+  if(!selection.length){nm.textContent='Nic nevybráno';sb.textContent='Vyber jednotku nebo budovu';nm.className='';$('portrait').className='';$('portrait').innerHTML=ico('none');return;}
   var types={};selection.forEach(function(e){types[e.type]=(types[e.type]||0)+1;});
   var keysT=Object.keys(types);
   nm.textContent=keysT.length===1?(selection.length>1?selection.length+'× '+DEF[keysT[0]].name:nameOf(selection[0])):selection.length+' objektů';
-  nm.style.color=selection[0].team===ME?'#f2c777':(selection[0].osm||selection[0].team===NEUT?'#e8dcc4':'#ff9a8a');
+  nm.className=selection[0].team===ME?'':(selection[0].osm||selection[0].team===NEUT?'neu':'foe');
   var pt=$('portrait');pt.className=selection[0].team===ME?'':(selection[0].osm||selection[0].team===NEUT?'neu':'foe');pt.innerHTML=ico(keysT.length===1&&!selection[0].osm?keysT[0]:(selection[0].osm?'hq':'army'));
 }
 function updateUI(){
@@ -120,25 +139,27 @@ function updateUI(){
   if(rsk!==lastRsK){lastRsK=rsk;   // titulky a barva jen při změně
     $('watbox').title='Voda: +'+rr[0].toFixed(1)+' / s (čerpací stanice'+(mw?', držíš '+nw+' z '+mw+' zdrojů':'')+')'+(dw?' – DOŠLA: pěchota slábne':'');
     $('fuebox').title='Benzín: +'+rr[1].toFixed(1)+' / s (palivové sklady'+(mf?', držíš '+nf+' z '+mf+' zdrojů':'')+')'+(df?' – DOŠEL: vozidla zpomalí, výroba vozidel stojí':'');
-    $('watv').style.color=dw?'#ff6a5a':'';$('fuev').style.color=df?'#ff6a5a':'';}
-  $('pop').textContent=misNoBase()?String(popOf(ME)):popOf(ME)+' / '+popCap(ME);   // mise bez základny: limit jednotek se neukazuje (síly dává mise, výroba není)
+    $('watbox').classList.toggle('lo',!!dw);$('fuebox').classList.toggle('lo',!!df);}
+  $('pop').textContent=misNoBase()?String(popOf(ME)):popOf(ME)+' / '+popCap(ME);
+  $('pop').parentNode.classList.toggle('lo',!misNoBase()&&popOf(ME)>=popCap(ME));   // limit jednotek vyčerpán: výroba stojí
+  hudRates();selGridUI();   // mise bez základny: limit jednotek se neukazuje (síly dává mise, výroba není)
   aiAnnounce();
   var FT=ME?0:1;   // soupeř v počítadle sektorů (ve hře jednoho hráče tým 1, v 1v1 ten druhý)
   if(SECTORS.length){$('sec').textContent=ownedCount(ME)+' / '+SECTORS.length+(ownedCount(FT)&&!(TOUCH||innerWidth<640)?' (nepř. '+ownedCount(FT)+')':'');
     var fm=function(t){t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+(t%60<10?'0':'')+t%60;},hs=$('hold');
     var hF=0;for(var ht=0;ht<3;ht++)if(ht!==ME)hF=Math.max(hF,holdT[ht]||0);
-    if(holdT[ME]>0){hs.textContent='Nadvláda za '+fm(HOLD-holdT[ME]);hs.style.color='#7dd0ff';}else if(hF>0){hs.textContent='⚠ Nepřítel vyhraje za '+fm(HOLD-hF);hs.style.color='#ff8a7a';}else hs.textContent='';}
+    if(holdT[ME]>0){hs.textContent='Nadvláda za '+fm(HOLD-holdT[ME]);hs.className='mine';}else if(hF>0){hs.textContent='Nepřítel vyhraje za '+fm(HOLD-hF);hs.className='foe';}else hs.textContent='';}
   misUI();zonUI();garUI();brgUI();
   var m=Math.floor(time/60),s=Math.floor(time%60);$('clock').textContent=m+':'+(s<10?'0':'')+s;
   var bt=document.querySelectorAll('#btns button');
   for(var i=0;i<bt.length;i++){
     var b=bt[i];if(b.style.display==='none'||b.dataset.act==='act')continue;var ty=b.dataset.type,ok=reqOk(ME,ty);
-    b.disabled=!!resShort(ME,ty)||!ok;b.title=DEF[ty].desc+' Cena: '+costText(ty)+'.'+(ok?'':(misLocked(ME,ty)?' (Zatím nedostupné)':' (Vyžaduje: '+reqText(ty)+')'));
+    b.disabled=!!resShort(ME,ty)||!ok;var rsh=ok?resShort(ME,ty):'';b.title=DEF[ty].name+': '+DEF[ty].desc+' Cena: '+costText(ty)+'.'+(ok?(rsh?' Chybí '+rsh+'.':''):(misLocked(ME,ty)?' (Zatím nedostupné)':' (Vyžaduje: '+reqText(ty)+')'));
     b.classList.toggle('mlock',!ok&&misLocked(ME,ty));
   }
   if(selection.length){
     var hp=0,mx=0;selection.forEach(function(e){hp+=e.hp;mx+=e.maxhp;});
-    $('hp').firstChild.style.width=(100*hp/mx)+'%';var hr=hp/mx;$('hp').firstChild.style.background=hr>.6?'linear-gradient(90deg,#3de6d3,#b8fff4)':(hr>.3?'linear-gradient(90deg,#ffb84a,#ffe0a0)':'linear-gradient(90deg,#ff5a40,#ff9a80)');
+    $('hp').firstChild.style.width=(100*hp/mx)+'%';var hr=hp/mx;$('hp').firstChild.className=hr>.6?'':(hr>.3?'mid':'low');
     var sub='';
     if(selection.length===1){
       var e=selection[0];
@@ -154,20 +175,45 @@ function updateUI(){
   }else $('hp').firstChild.style.width='0';
 }
 
+// ---------- HUD: změna surovin za minutu, mřížka výběru (jen vizuál, čte stav, nic nemění) ----------
+var HRN=61,HRT=new Float32Array(HRN),HRV=[new Float32Array(HRN),new Float32Array(HRN),new Float32Array(HRN)],HRI=0,HRC=0,HRL=-9,HRTX=['','',''],HRID=['crr','war','fur'];
+function hudRates(){
+  if(time<HRL){HRI=0;HRC=0;HRL=-9;HRTX[0]=HRTX[1]=HRTX[2]='\u0000';}
+  if(time-HRL>=1){HRL=time;HRT[HRI]=time;HRV[0][HRI]=credits[ME];HRV[1][HRI]=water[ME];HRV[2][HRI]=fuel[ME];HRI=(HRI+1)%HRN;if(HRC<HRN)HRC++;}
+  var k,txt,oi=(HRI-HRC+HRN)%HRN,li=(HRI-1+HRN)%HRN,dt=HRC>1?HRT[li]-HRT[oi]:0;
+  for(k=0;k<3;k++){
+    if(dt<8)txt='';else{var d=Math.round((HRV[k][li]-HRV[k][oi])/dt*60);txt=(d>=0?'+':'−')+Math.abs(d)+'/min';}
+    if(txt!==HRTX[k]){HRTX[k]=txt;var el=$(HRID[k]);el.textContent=txt;el.className='rt'+(txt.charAt(0)==='+'&&txt!=='+0/min'?' up':'');}
+  }
+}
+var SGSIG='',SELE=[];
+function selGridUI(){
+  var g=$('selgrid');if(!g)return;
+  var n=selection.length,i;
+  if(n<2){if(SGSIG!==''){SGSIG='';SELE.length=0;g.textContent='';}return;}
+  var lim=Math.min(n,18),sig=n+':';for(i=0;i<lim;i++)sig+=selection[i].id+',';
+  if(sig!==SGSIG){SGSIG=sig;SELE.length=0;var h='';
+    for(i=0;i<lim;i++){var e=selection[i];SELE.push(e);h+='<button type="button" class="sc'+(e.team===ME?'':(e.osm||e.team===NEUT?' neu':' foe'))+'" data-i="'+i+'" title="'+esc(nameOf(e))+'">'+ico(e.osm?'hq':e.type)+'<i></i></button>';}
+    if(n>lim)h+='<span class="scm">+'+(n-lim)+'</span>';
+    g.innerHTML=h;}
+  for(i=0;i<SELE.length;i++){var q=SELE[i],c=g.children[i];if(!c)break;var r=q.maxhp>0?q.hp/q.maxhp:0;c.firstElementChild.nextElementSibling.style.width=Math.max(0,Math.min(100,r*100))+'%';c.classList.toggle('lowhp',r<=.3);}
+}
+$('selgrid').addEventListener('click',function(ev){var b=ev.target.closest('.sc');if(!b||state!=='play')return;var e=SELE[+b.dataset.i];if(e&&!e.dead)setSel([e]);});
 // ---------- překryv ----------
 function drawOverlay(){
   var W=innerWidth,Hh=innerHeight;octx.clearRect(0,0,W,Hh);
   var i;
   octx.textAlign='center';octx.lineJoin='round';
-  // popisky míst
-  for(i=0;i<MAPD.l.length;i++){
+  // popisky míst (v hlavním menu a pauze se neukazují, prosvítaly by za menu)
+  var inMenu=document.body.classList.contains('inmenu');
+  for(i=0;i<(inMenu?0:MAPD.l.length);i++){
     var L=MAPD.l[i],major=L[3]===1||L[3]===2;
     if(!major&&cam.dist>950)continue;
     var gx=L[1],gz=L[2],gh=H(gx,gz);
     var s0=toScreen(gx,gh+(major?25:12),gz);if(s0.z>1||s0.x<-80||s0.x>W+80||s0.y<-20||s0.y>Hh+20)continue;
     var t=L[0]+(L[3]===2?' '+Math.round(gh)+' m':'');
     octx.font=(L[3]===1?'700 14px ':(L[3]===2?'600 12px ':'500 11px '))+HFONT;
-    octx.lineWidth=3.5;octx.strokeStyle='rgba(30,18,8,.85)';octx.fillStyle=L[3]===1?'#fff2cc':(L[3]===2?'#ffe3a8':'#f3e2bd');
+    octx.lineWidth=3.5;octx.strokeStyle=UIT.shade;octx.fillStyle=L[3]===1?UIT.sand:(L[3]===2?UIT.gold:UIT.dust);
     octx.strokeText(t,s0.x,s0.y);octx.fillText(t,s0.x,s0.y);
   }
   // jednotky – ikony, výběr, HP
@@ -205,8 +251,8 @@ function drawOverlay(){
   }
   // vlajky sektorů
   for(i=0;i<SECTORS.length;i++){var S=SECTORS[i],sy=toScreen(S.x,H(S.x,S.z)+17,S.z);if(sy.z>1||sy.x<-80||sy.x>W+80||sy.y<-30||sy.y>Hh+30)continue;
-    var fcol=S.owner<0?HOLO_N:TCS[S.owner];octx.font='600 11px '+HFONT;octx.textAlign='center';octx.lineWidth=3;octx.strokeStyle='rgba(30,16,6,.8)';octx.fillStyle='#fff';
-    var lab=S.name.toUpperCase(),lw=octx.measureText(lab).width;octx.strokeText(lab,sy.x+7,sy.y);octx.fillText(lab,sy.x+7,sy.y);
+    var fcol=S.owner<0?HOLO_N:TCS[S.owner];octx.font='600 12px '+HFONT;octx.textAlign='center';octx.lineWidth=3;octx.strokeStyle=UIT.shade;octx.fillStyle=UIT.sand;
+    var lab=S.name,lw=octx.measureText(lab).width;octx.strokeText(lab,sy.x+7,sy.y);octx.fillText(lab,sy.x+7,sy.y);
     octx.save();octx.fillStyle=fcol;octx.shadowColor=fcol;octx.shadowBlur=8;octx.beginPath();var dxq=sy.x-lw/2-4,dyq=sy.y-4;octx.moveTo(dxq,dyq-5);octx.lineTo(dxq+5,dyq);octx.lineTo(dxq,dyq+5);octx.lineTo(dxq-5,dyq);octx.closePath();octx.fill();octx.restore();
     if(Math.abs(S.cap)<100&&(S.cap!==0||S.contest)){var bw=70,f2=(S.cap+100)/200;segBar(sy.x-bw/2,sy.y+5,bw,f2,TCS[0]);}
   }
@@ -216,7 +262,7 @@ function drawOverlay(){
   brgOverlay(W,Hh);   // mosty (39-mosty)
   if(MSTATE)misOverlay(W,Hh);   // značky úkolů mise a odpočet nálože
   // cukr – ikony při oddálení
-  if(cam.dist>700)for(i=0;i<fields.length;i++){var fd=fields[i];if(fd.amt<=0||!fd.known)continue;var sf=toScreen(fd.x,H(fd.x,fd.z)+2,fd.z);if(sf.z>1)continue;octx.fillStyle='#fff';octx.strokeStyle='#37a';octx.lineWidth=2;octx.beginPath();octx.arc(sf.x,sf.y,5,0,6.3);octx.fill();octx.stroke();}
+  if(cam.dist>700)for(i=0;i<fields.length;i++){var fd=fields[i];if(fd.amt<=0||!fd.known)continue;var sf=toScreen(fd.x,H(fd.x,fd.z)+2,fd.z);if(sf.z>1)continue;octx.fillStyle=UIT.gold;octx.strokeStyle=UIT.slate;octx.lineWidth=2;octx.beginPath();octx.arc(sf.x,sf.y,5,0,6.3);octx.fill();octx.stroke();}
   if(drag&&(Math.abs(drag.x1-drag.x0)>5||Math.abs(drag.y1-drag.y0)>5)){
     holoBox(Math.min(drag.x0,drag.x1),Math.min(drag.y0,drag.y1),Math.abs(drag.x1-drag.x0),Math.abs(drag.y1-drag.y0));
   }
@@ -224,7 +270,7 @@ function drawOverlay(){
   // měřítko
   var g1=TOUCH?null:groundAt(W/2-50,Hh-60),g2=TOUCH?null:groundAt(W/2+50,Hh-60);
   if(g1&&g2){var mpp=Math.hypot(g2.x-g1.x,g2.z-g1.z)/100,nice=[5,10,20,50,100,200,500,1000],L2=nice[0];for(i=0;i<nice.length;i++)if(nice[i]/mpp<160)L2=nice[i];var pxl=L2/mpp;
-    octx.fillStyle='rgba(30,18,8,.7)';octx.fillRect(W-260-pxl,Hh-34,pxl+16,22);octx.fillStyle='#fff';octx.fillRect(W-252-pxl,Hh-20,pxl,3);octx.font='600 11px system-ui';octx.textAlign='left';octx.fillText(L2+' m',W-252-pxl,Hh-24);}
+    octx.fillStyle=UIT.shade;octx.fillRect(W-260-pxl,Hh-34,pxl+16,22);octx.fillStyle=UIT.sand;octx.fillRect(W-252-pxl,Hh-20,pxl,3);octx.font='600 11px '+HFONT;octx.textAlign='left';octx.fillText(L2+' m',W-252-pxl,Hh-24);}
 }
 var miniBg;
 function buildMiniBg(){
@@ -233,21 +279,21 @@ function buildMiniBg(){
   var S=mini.width,X=function(v){return(v+HALF)/(2*HALF)*S;};
   c.globalCompositeOperation='multiply';c.fillStyle='#f3cf98';c.fillRect(0,0,S,S);c.globalCompositeOperation='source-over';
   c.strokeStyle='rgba(255,236,200,.13)';c.lineWidth=1;for(var gi=1;gi<8;gi++){var gp=Math.round(gi*S/8)+.5;c.beginPath();c.moveTo(gp,0);c.lineTo(gp,S);c.moveTo(0,gp);c.lineTo(S,gp);c.stroke();}
-  c.font='600 13px '+HFONT;c.textAlign='center';c.lineWidth=3;c.strokeStyle='rgba(30,16,6,.75)';c.fillStyle='#fff';
+  c.font='600 22px '+HFONT;c.textAlign='center';c.lineWidth=4;c.strokeStyle=UIT.shade;c.fillStyle=UIT.sand;
   MAPD.l.forEach(function(L){if(L[3]!==1)return;c.strokeText(L[0],X(L[1]),X(L[2]));c.fillText(L[0],X(L[1]),X(L[2]));});
 }
 var MINIROT=false;try{MINIROT=localStorage.getItem('pp_minirot')==='1';}catch(e){}   // beta2: minimapa se natáčí podle yaw kamery (Nastavení)
 function drawMini(){
   var S=mini.width,c=mctx;
-  c.setTransform(1,0,0,1,0,0);c.fillStyle='#2a1a0e';c.fillRect(0,0,S,S);
+  c.setTransform(1,0,0,1,0,0);c.fillStyle=UIT.slate;c.fillRect(0,0,S,S);
   if(MINIROT){c.save();c.translate(S/2,S/2);c.rotate(cam.yaw);c.translate(-S/2,-S/2);}
   c.drawImage(miniBg,0,0);c.imageSmoothingEnabled=true;c.globalAlpha=.8;c.drawImage(miniFog(),0,0,S,S);c.globalAlpha=1;if(ownCanvas){c.globalAlpha=.55;c.drawImage(ownCanvas,0,0,S,S);c.globalAlpha=1;}
-  SECTORS.forEach(function(Q){var qx=(Q.x+HALF)/(2*HALF)*S,qz=(Q.z+HALF)/(2*HALF)*S;c.fillStyle=Q.owner<0?'#f3e2bd':TCS[Q.owner];c.strokeStyle='#000';c.lineWidth=1.5;c.fillRect(qx-1,qz-12,2.5,13);c.beginPath();c.moveTo(qx+1,qz-12);c.lineTo(qx+11,qz-8);c.lineTo(qx+1,qz-4);c.closePath();c.fill();c.stroke();});
+  SECTORS.forEach(function(Q){var qx=(Q.x+HALF)/(2*HALF)*S,qz=(Q.z+HALF)/(2*HALF)*S;c.fillStyle=Q.owner<0?UIT.sand:TCS[Q.owner];c.strokeStyle=UIT.slate;c.lineWidth=1.5;c.fillRect(qx-1,qz-12,2.5,13);c.beginPath();c.moveTo(qx+1,qz-12);c.lineTo(qx+11,qz-8);c.lineTo(qx+1,qz-4);c.closePath();c.fill();c.stroke();});
   var X=function(v){return(v+HALF)/(2*HALF)*S;},i;
   if(RSRC.length)rsMini(c,S);
   zonMini(c,S);garMini(c,S);brgMini(c,S);
   if(MSTATE)misMini(c,S);
-  for(i=0;i<fields.length;i++){var f=fields[i];if(f.amt<=0||!f.known)continue;c.fillStyle='#fff';c.strokeStyle='#37a';c.lineWidth=2;c.beginPath();c.arc(X(f.x),X(f.z),5,0,6.3);c.fill();c.stroke();}
+  for(i=0;i<fields.length;i++){var f=fields[i];if(f.amt<=0||!f.known)continue;c.fillStyle=UIT.gold;c.strokeStyle=UIT.slate;c.lineWidth=2;c.beginPath();c.arc(X(f.x),X(f.z),5,0,6.3);c.fill();c.stroke();}
   for(i=0;i<ents.length;i++){
     var e=ents[i];if(e.dead||!shownP(e))continue;
     c.fillStyle=TCS[e.team];var sz=e.b?9:4;c.strokeStyle='#000';c.lineWidth=1;c.fillRect(X(e.x)-sz/2,X(e.z)-sz/2,sz,sz);if(e.b)c.strokeRect(X(e.x)-sz/2,X(e.z)-sz/2,sz,sz);
@@ -256,11 +302,15 @@ function drawMini(){
   if(worm.warn>0){c.strokeStyle='rgba(255,40,30,'+(.5+.5*Math.sin(anim*8))+')';c.lineWidth=3;c.beginPath();c.arc(X(worm.tx),X(worm.tz),12,0,6.3);c.stroke();}
   // výhled kamery
   var W=innerWidth,Hh=innerHeight,cs=[[0,Hh*.08],[W,Hh*.08],[W,Hh],[0,Hh]].map(function(p){return groundAt(p[0],p[1]);});
-  c.shadowColor='#3de6d3';c.shadowBlur=6;
-  if(cs.every(function(p){return p;})){c.strokeStyle='#3de6d3';c.lineWidth=2;c.beginPath();cs.forEach(function(p,k){k?c.lineTo(X(p.x),X(p.z)):c.moveTo(X(p.x),X(p.z));});c.closePath();c.stroke();}
-  else{c.strokeStyle='#3de6d3';c.lineWidth=2;c.beginPath();c.arc(X(cam.x),X(cam.z),6,0,6.3);c.stroke();}
+  c.shadowColor=UIT.patina;c.shadowBlur=6;
+  if(cs.every(function(p){return p;})){c.strokeStyle=UIT.patina;c.lineWidth=2;c.beginPath();cs.forEach(function(p,k){k?c.lineTo(X(p.x),X(p.z)):c.moveTo(X(p.x),X(p.z));});c.closePath();c.stroke();}
+  else{c.strokeStyle=UIT.patina;c.lineWidth=2;c.beginPath();c.arc(X(cam.x),X(cam.z),6,0,6.3);c.stroke();}
   c.shadowBlur=0;
   if(MINIROT)c.restore();
+  // šipka severu (zeměpisný sever = sever mapy otočený o konvergenci S-JTSK, s natočením minimapy podle kamery)
+  c.save();c.translate(36,38);c.fillStyle=UIT.shade;c.beginPath();c.arc(0,0,27,0,6.3);c.fill();c.rotate((MINIROT?cam.yaw:0)+MINI_CONV);
+  c.fillStyle=UIT.sand;c.beginPath();c.moveTo(0,-20);c.lineTo(7,4);c.lineTo(0,0);c.lineTo(-7,4);c.closePath();c.fill();c.fillStyle=UIT.dust;c.beginPath();c.moveTo(0,0);c.lineTo(7,4);c.lineTo(0,12);c.lineTo(-7,4);c.closePath();c.fill();
+  c.font='700 15px '+HFONT;c.textAlign='center';c.fillStyle=UIT.sand;c.fillText('S',0,-22);c.restore();
 }
 var miniDown=false,_mp={x:0,z:0};
 function miniXZ(e){   // souřadnice na mapě z kliku na minimapu (s natočením podle yaw, když je zapnuté)
@@ -507,7 +557,7 @@ function newGame(){
   VISS.forEach(function(v){v.fill(0);});EXPS.forEach(function(v){v.fill(0);});FOGD.fill(0);fogUpdate(true);
   cam.x=BASEP[ME][0];cam.z=BASEP[ME][1]+30;cam.dist=TOUCH?380:320;cam.yaw=0;cam.pa=true;cam.top=false;
   boxMode=false;amoveMode=false;['tbBox','tbAtk'].forEach(function(id){$(id).classList.remove('on');});
-  setSel([]);$('banner').className='';setSpeed(1);
+  setSel([]);$('banner').className='';radioClear();setSpeed(1);
   applyMission();campApply();misApply();
   zonRefresh();   // zóny dominant (37-zony): účinky na jednotkách po rozmístění startu (mise)
   if(!RSQUIET)rsSetup();else{RSRC=[];rsVisBuild();}   // podle skutečné základny (mise s start.hq ji přesouvá); načtení hry je nastaví samo

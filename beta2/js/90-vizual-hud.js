@@ -4,7 +4,7 @@
 // ---------- načtení ----------
 // ================= VIZUÁL v4: holo prvky, stopy, světla, noc, minimapa =================
 function teamHolo(e){return e.team===ME?HOLO_T:(e.team===NEUT?HOLO_N:HOLO_E);}   // barva výběru: vlastní / neutrální (nábor) / nepřítel
-var HOLO_T='#3de6d3',HOLO_E='#ff6a4f',HOLO_N='#f6e6c8',NIGHTU={value:0},FOGOFF={value:0},HZ={haze:0,ray:0,tilt:0,el:0};
+var HOLO_T='#6FB3A5',HOLO_E='#E2553F',HOLO_N='#E9DDC6',NIGHTU={value:0},FOGOFF={value:0},HZ={haze:0,ray:0,tilt:0,el:0};
 var HFONT='"Archivo",system-ui,sans-serif';
 // ---------- 2D holo kreslení ----------
 function holoRing(x,y,r,col,spin){
@@ -66,8 +66,8 @@ function drawSelLabel(){
   var e=selection[0];if(e.dead||!shownP(e))return;
   var y=e.osm?e.top+2:eH(e)+(e.b?4:1.2),s=toScreen(e.x,y,e.z);if(s.z>1||s.x<0||s.y<60||s.x>innerWidth||s.y>innerHeight)return;
   var col=e.osm?HOLO_N:teamHolo(e);
-  var title=(selection.length>1?selection.length+' × ':'')+(e.def.name||'').toUpperCase();
-  var sub=Math.ceil(e.hp)+' / '+Math.round(e.maxhp)+' HP'+(e.hero?'  ·  ÚROVEŇ '+HERO[e.team].lvl:'')+(e.vet?'  ·  VET '+e.vet:'')+(e.carry?'  ·  '+Math.round(e.carry)+' CUKRU':'');
+  var title=(selection.length>1?selection.length+' × ':'')+(e.def.name||'');
+  var sub=Math.ceil(e.hp)+' / '+Math.round(e.maxhp)+' HP'+(e.hero?'  ·  úroveň '+HERO[e.team].lvl:'')+(e.vet?'  ·  veterán '+e.vet:'')+(e.carry?'  ·  '+Math.round(e.carry)+' cukru':'');
   leaderLabel(s.x,s.y,title,sub,col);
 }
 // ---------- 3D holo materiál (náhled stavby, značky) ----------
@@ -746,7 +746,7 @@ function helpText(t){
 }
 function showPending(){
   var t=pendingBuild,d=DEF[t];if(!d)return;
-  $('selname').textContent=d.name;$('selname').style.color='#f2c777';
+  $('selname').textContent=d.name;$('selname').className='';
   $('selsub').textContent='Cena '+costText(t)+' · stavba '+d.bt+' s';
   $('bdesc').style.display='block';$('bdesc').textContent=helpText(t);$('bgo').style.display='none';
   $('portrait').className='';$('portrait').innerHTML=ico(t);

@@ -79,8 +79,27 @@ function updateFx(dt){
     else if(f.fn)f.fn(f.o,p);
   }
 }
-var banT=0;
-function msg(t,ms){var b=$('banner');b.textContent=t;b.className='on';clearTimeout(banT);banT=setTimeout(function(){b.className='';},ms||3500);}
+var banT=0,RADL=[];
+// Hlášky: #banner drží poslední text (testy a čtečky) a je vizuálně skrytý; viditelné jsou zprávy v rádiu #radio (jen vizuál, mimo simulaci).
+// Dlouhá hláška (pauza, ms >= 60 s) zůstane jako stavový pruh uprostřed (#banner.st).
+function msg(t,ms){var b=$('banner');b.textContent=t;ms=ms||3500;b.className=ms>=60000?'on st':'on';clearTimeout(banT);banT=setTimeout(function(){b.className='';},ms);if(ms<60000)radioPush(t,ms);}
+function radioPush(t,ms){
+  var box=$('radio');if(!box)return;t=String(t);
+  var kind='rad',who='Hlášení',m=/^([^:„“]{2,28}): „([\s\S]*)“$/.exec(t);
+  if(t.indexOf('📻')===0){kind='rad';who='Velitelství';t=t.replace(/^📻\s*/,'');}
+  else if(t.charAt(0)==='⚠'||t.charAt(0)==='⚔'||t.indexOf('🌊')===0){kind='alarm';who='Varování';t=t.replace(/^(⚠|⚔|🌊)\s*/,'');}
+  else if(m){kind='rad';who=m[1];t=m[2];}
+  else if(/^(Útok|Přesun|Zničit most|Nálet|Přelet):/.test(t)){kind='cmd';who='Povel';}
+  for(var i=0;i<RADL.length;i++){var o=RADL[i];if(o.txt===t&&o.who===who){clearTimeout(o.tm);o.tm=setTimeout(function(q){return function(){radioDrop(q);};}(o),ms);return;}}
+  var el=document.createElement('div');el.className='rm '+kind;
+  var ic=document.createElement('span');ic.className='ri';ic.innerHTML=ico(kind==='alarm'?'warn':(kind==='cmd'?'flag':'radio'));
+  var w=document.createElement('b');w.textContent=who;var x=document.createElement('span');x.className='rt';x.textContent=t;
+  el.appendChild(ic);var bx=document.createElement('div');bx.className='rb';bx.appendChild(w);bx.appendChild(x);el.appendChild(bx);
+  box.appendChild(el);var o2={el:el,txt:t,who:who,tm:0};o2.tm=setTimeout(function(){radioDrop(o2);},ms);RADL.push(o2);
+  while(RADL.length>4)radioDrop(RADL[0]);
+}
+function radioDrop(o){var i=RADL.indexOf(o);if(i<0)return;RADL.splice(i,1);clearTimeout(o.tm);var el=o.el;el.classList.add('out');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},260);}
+function radioClear(){while(RADL.length)radioDrop(RADL[0]);}
 
 // ---------- prostorová mřížka entit (simulace) ----------
 // Buňky SGC m, přestavěná jednou za tick (sgBuild na začátku update) v pevném pořadí podle ents: v buňce jsou entity v pořadí ents.
@@ -626,7 +645,7 @@ function wormUpdate(dt){
       var c=pool[Math.floor(SRND()*pool.length)];
       worm.tx=c.x+(SRND()-.5)*30;worm.tz=c.z+(SRND()-.5)*30;worm.warn=8;
       worm.ring.visible=true;worm.ring.position.set(worm.tx,H(worm.tx,worm.tz)+1,worm.tz);
-      msg('⚠ Z tunelu Komořany se ozývá dunění! Červ se vynoří u červeného kruhu – ujížděj!',5000);auWorm(false);
+      msg('⚠ Zem se chvěje! Červ se vynoří u červeného kruhu – ujížděj!',5000);auWorm(false);
     }
   }
   if(worm.warn>0){

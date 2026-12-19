@@ -24,24 +24,28 @@
 <canvas id="c"></canvas>
 <canvas id="ov"></canvas>
 <div id="top">
-  <div class="hg">
-    <span class="hi"><span id="cri"></span><b id="ore">0</b></span>
-    <span class="hi wat" id="watbox" title="Voda"><span id="wati"></span><b id="watv">0</b></span>
-    <span class="hi fue" id="fuebox" title="Palivo"><span id="fuei"></span><b id="fuev">0</b></span>
-    <span class="hi pop"><span id="popi"></span><b id="pop">0</b></span>
+  <div class="hg" id="res">
+    <span class="hi cr" id="crbox" title="Cukr"><span id="cri"></span><b id="ore">0</b><span class="rt" id="crr"></span></span>
+    <span class="hi wat" id="watbox" title="Voda"><span id="wati"></span><b id="watv">0</b><span class="rt" id="war"></span></span>
+    <span class="hi fue" id="fuebox" title="Palivo"><span id="fuei"></span><b id="fuev">0</b><span class="rt" id="fur"></span></span>
+    <span class="hi pop" title="Jednotky / limit jednotek"><span id="popi"></span><b id="pop">0</b></span>
     <span class="hi pw" id="pwbox" title="Spotřeba / výroba energie"><span id="pwi"></span><b id="pwv">0 / 40</b></span>
-    <span class="hi clk"><span id="todi"></span><b id="clock">0:00</b><span id="wxi" style="display:none"></span></span>
-    <span class="hi hsec"><span id="seci"></span><b id="sec">0</b></span>
   </div>
-  <span id="hold"></span>
+  <div class="hg" id="mid">
+    <span class="hi clk" title="Čas hry"><span id="todi"></span><b id="clock">0:00</b><span id="wxi" style="display:none"></span></span>
+    <span class="hi hsec" title="Držené sektory"><span id="seci"></span><b id="sec">0</b></span>
+    <span id="goal" title="Aktuální cíl mise"></span>
+    <span id="hold"></span>
+  </div>
   <div style="flex:1"></div>
-  <div class="hg"><span class="sp"><button class="tb on" data-sp="1">1×</button><button class="tb" data-sp="2">2×</button><button class="tb" data-sp="4">4×</button></span><button class="tb" id="gear" title="Nastavení"></button><button class="tb" id="menuBtn">Menu</button></div>
+  <div class="hg" id="ctl"><span class="sp" role="group" aria-label="Rychlost hry"><button class="tb on" data-sp="1" title="Rychlost hry 1×" aria-label="Rychlost hry 1×">1×</button><button class="tb" data-sp="2" title="Rychlost hry 2×" aria-label="Rychlost hry 2×">2×</button><button class="tb" data-sp="4" title="Rychlost hry 4×" aria-label="Rychlost hry 4×">4×</button></span><button class="tb ib" id="gear" title="Nastavení" aria-label="Nastavení"></button><button class="tb ib" id="menuBtn" title="Menu (M)" aria-label="Menu"></button></div>
 </div>
 <div id="optp"><div class="vols" id="optvol"></div><div class="og"><button class="tb on" id="shbtn">Stíny</button><button class="tb on" id="fxbtn">Efekty</button><button class="tb on" id="sndbtn">Zvuk</button><button class="tb on" id="musbtn">Hudba</button><button class="tb on" id="voicebtn">Hlas velitele</button><button class="tb" id="fsbtn">Celá obrazovka (F)</button><button class="tb on" id="edgebtn">Posun myší u okraje</button><button class="tb" id="helpbtn">Nápověda (F1)</button></div><span class="hint">WASD – posun · Q/E – otáčení · kolečko – zoom<br>pravé tl. / Ctrl+klik – příkaz · Shift+pravé – útok na cestě<br>Shift+číslo – uložit skupinu · číslo – vyvolat · dvojitý stisk – zacentrovat<br>Mezerník – pauza · H – základna · M – menu</span></div>
-<div id="banner"></div>
+<div id="banner" aria-hidden="true"></div>
+<div id="radio" role="log" aria-live="polite" aria-label="Rádio"></div>
 <div id="nflash"></div><div id="grpbar"></div>
 <div id="htree"><div class="tbox"></div></div>
-<div id="herocard" style="display:none" title="Velitel – klik vybere, druhý klik zaměří kameru (klávesa P)"><div class="hci"></div><div class="hcb"><b id="hcN"></b><span id="hcL"></span><div class="hcbar x"><i id="hcX"></i></div><div class="hcbar h"><i id="hcH"></i></div><span id="hcS"></span></div></div>
+<div id="herocard" style="display:none" role="button" tabindex="0" aria-label="Velitel" title="Velitel – klik vybere, druhý klik zaměří kameru (klávesa P)"><div class="hci"></div><div class="hcb"><b id="hcN"></b><span id="hcL"></span><div class="hcbar x"><i id="hcX"></i></div><div class="hcbar h"><i id="hcH"></i></div><span id="hcS"></span></div></div>
 <div id="help"><div class="hc"><button id="helpx">×</button><h2>Ovládání</h2>
 <div class="hg2"><div><h3>Kamera</h3><p><kbd>WASD</kbd> / šipky nebo myš u okraje obrazovky – posun<br><kbd>Q</kbd>/<kbd>E</kbd> otáčení · kolečko zoom (až celá mapa) · <kbd>H</kbd> základna<br><kbd>PageUp</kbd>/<kbd>PageDown</kbd> nebo <kbd>Shift</kbd>+<kbd>Q</kbd>/<kbd>E</kbd> náklon · prostřední tlačítko nebo <kbd>Alt</kbd>+tažení: vodorovně otáčení, svisle náklon<br><kbd>Home</kbd> pohled shora ↔ zpět · <kbd>End</kbd> automatický náklon · <kbd>Shift</kbd>+<kbd>N</kbd> sever nahoře · dotyk: dva prsty nahoru/dolů = náklon<br><kbd>F</kbd> celá obrazovka · <kbd>Mezerník</kbd> pauza · <kbd>M</kbd> menu<br><kbd>-</kbd>/<kbd>+</kbd> rychlost hry</p>
 <h3>Výběr a skupiny</h3><p>Levé tlačítko / tažení – výběr · dvojklik – všechny stejné jednotky na obrazovce<br><kbd>Tab</kbd> – podskupina podle typu ve výběru<br><kbd>Shift</kbd>+<kbd>0–9</kbd> uloží skupinu · <kbd>0–9</kbd> vyvolá (dvakrát = zacentruje)</p></div>
@@ -52,7 +56,7 @@
 <h3>Voda a benzín</h3><p>Vedle cukru potřebuješ <b>vodu</b> (pěchota, Ubikace) a <b>benzín</b> (vozidla, letectvo, Heliport, silo). Na mapě jsou <b>zdroje</b>: modrá kapka = voda, oranžový kanystr = benzín, barva ukazuje, kdo je drží. Zabereš je jednotkami jako sektory. <b>Čerpací stanice</b> a <b>Palivový sklad</b> v kruhu drženého zdroje dávají plný výkon, jinde jen nouzovou čtvrtinu. Bez benzínu vozidla zpomalí a nejdou vyrábět, bez vody slábne pěchota. S budovou v ruce se kruhy zdrojů zvýrazní.</p>
 <h3>Energie</h3><p>Elektrárna napájí všechny budovy. Při nedostatku se zpomalí výroba, věže i radar. Ubikace a Kasárna zvyšují limit jednotek (začíná se na 10).</p></div></div></div></div>
 <div id="panel">
-  <div id="info"><div id="portrait"></div><div id="imeta"><div id="selname">Nic nevybráno</div><div id="selsub"></div><div id="hp"><i></i></div><div id="bdesc"></div><button id="bgo" class="b">STAVĚT</button></div></div>
+  <div id="info"><div id="portrait"></div><div id="imeta"><div id="selname">Nic nevybráno</div><div id="selsub"></div><div id="hp"><i></i></div><div id="selgrid"></div><div id="bdesc"></div><div id="btabs" role="tablist" aria-label="Příkazy"><button type="button" class="tb on" data-bt="train">Výroba</button><button type="button" class="tb" data-bt="build">Stavby</button></div><button id="bgo" class="b">Stavět</button></div></div>
   <div id="btns"><div class="row" id="actRow" style="display:none"></div><div class="row" id="trainRow"></div><div class="row" id="buildRow"></div></div>
 </div>
 <div id="minifr"></div>
@@ -71,7 +75,7 @@
    <button class="mn" id="ld">Načíst hru<small>uložená bitva</small></button>
    <button class="mn" id="sv">Uložit hru<small>rozehraná bitva</small></button>
    <button class="mn" data-tab="help">Jak hrát<small>pravidla a ovládání</small></button>
-   <button class="mn" data-tab="forum">Vzkazy<small>připomínky, chyby, nápady</small></button>
+   <button class="mn" data-tab="forum">Vzkazy<small>v této verzi vypnuté</small></button>
    <button class="mn" data-tab="set">Nastavení<small>zvuk, grafika, ovládání</small></button>
   </nav>
   <div class="src"><a class="fc4" href="https://www.airepublic.cz/" target="_blank" rel="noopener">© 2026 Pavel X. Rakušan</a><br>Mapa © přispěvatelé OpenStreetMap (ODbL)<br>Výškopis DMR 5G a ortofoto © ČÚZK (CC BY 4.0)<br>Výšky budov © IPR Praha (CC BY 4.0)<span id="lmsrc" hidden><br>Dominanty: data base © IPR Praha, CC BY 4.0; © přispěvatelé OpenStreetMap, ODbL</span><br>3D modely: Quaternius, kazuma (CC0); <a href="https://poly.pizza/m/DNbUoMtG3H" target="_blank" rel="noopener">Drone</a> © NateGazzard (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>) · <a href="https://github.com/pavelxrakusan/prazska-poust/blob/main/assets/LICENSES.md" target="_blank" rel="noopener">licence</a> · písmo Archivo (OFL)</div>
@@ -94,11 +98,10 @@
 </div></div>
 
 <div id="w2ui"><b>Mapa Prahy</b><span id="w2hint">WASD nebo tažení: posun · kolečko: zoom · Q/E: otáčení · PgUp/PgDn: náklon · Home: shora · <kbd>`</kbd>: ladění</span><button class="tb" id="w2bat" title="Rychlá bitva ve výřezu 4 × 4 km se středem uprostřed obrazovky">Bitva zde</button><button class="tb" id="w2dbgb">Ladění</button><button class="tb" id="w2back">Zpět do menu</button><div class="src" id="w2src">Výškopis: DMR 5G © ČÚZK, CC BY 4.0 (převzorkováno)</div></div>
-<div id="brgp" hidden></div>
-<div id="w2info" class="hide"><button class="tb" id="w2infox" title="Zavřít">×</button><div id="w2infob"></div><div id="w2zon" hidden></div><div id="w2gar" hidden></div></div>
-<div id="zonl" hidden></div>
 <pre id="w2dbg"></pre>
-<div id="obj"></div>
+<div id="rcol"><div id="obj"></div><div id="brgp" hidden></div>
+<div id="w2info" class="hide"><button class="tb" id="w2infox" title="Zavřít">×</button><div id="w2infob"></div><div id="w2zon" hidden></div><div id="w2gar" hidden></div></div>
+<div id="zonl" hidden></div></div>
 <div id="mpst"><div id="mpsttx"></div><div id="mplb">
 <div class="mprow"><span>Ty</span><input id="mpnick" maxlength="20" placeholder="Přezdívka (nepovinné)" autocomplete="off"></div>
 <div class="mprow"><span>Soupeř</span><b id="mpfoe">–</b></div>

@@ -12,7 +12,7 @@ function fMsg(m,isRep){var mine=SB.s&&(m.user_id===SB.s.uid||FORUM.mod);
   return '<div class="fm'+(isRep?' rep':'')+'"><div class="fmh"><b>'+esc(m.nick)+'</b>'+(m.mod===true?'<span class="fk" style="background:#c98a2c;color:#20140a">autor hry</span>':'')+(isRep?'':'<span class="fk k-'+esc(m.kind)+'">'+esc(FKIND[m.kind])+'</span>')+'<span class="ft">'+fAgo(m.created_at)+'</span>'+(mine?'<button class="lnk" data-fdel="'+esc(m.id)+'">smazat</button>':'')+'</div><p>'+esc(m.body).replace(/\n/g,'<br>')+'</p>'+(isRep?'':'<button class="lnk" data-frep="'+esc(m.id)+'">Odpovědět</button>')+'</div>';}
 function renderForum(){
   var h='';
-  if(SB.off){$('mb').innerHTML='<p class="note">Vzkazy jsou v beta2 vypnuté.</p>';return;}
+  if(SB.off){$('mb').innerHTML='<p class="lead">Vzkazy jsou v této verzi vypnuté.</p><p class="note">Vrátí se spolu s účty a cloudem. Do té doby ukládá hra postup jen v tomto prohlížeči.</p>';return;}
   if(SB.s){var rp=FORUM.reply&&FORUM.rows?FORUM.rows.find(function(r){return r.id===FORUM.reply;}):null;
     h+='<div class="fform">'+(rp?'<div class="frto">Odpověď pro <b>'+esc(rp.nick)+'</b> <button class="lnk" data-frep="0">zrušit</button></div>':'<div class="fkinds">'+Object.keys(FKIND).map(function(k){return '<button class="tb'+(FORUM.kind===k?' on':'')+'" data-fkind="'+k+'">'+FKIND[k]+'</button>';}).join('')+'</div>')+
     '<textarea id="ftext" maxlength="1500" rows="3" placeholder="'+(rp?'Tvoje odpověď…':'Co tě napadlo, co nefunguje, co by se hodilo…')+'"></textarea><div class="fsend"><span>Píšeš jako <b>'+esc(SB.s.nick||'Hráč')+'</b></span><button class="tb on" id="fpost">Odeslat</button></div><div class="ainf" id="finf"></div></div>';}
@@ -132,7 +132,7 @@ function mtab(t){
   if(t==='home'){$('mt').textContent='Vítej, veliteli';$('ms').textContent='Realtime strategie ve vyprahlé Praze v měřítku 1 : 1';$('mb').innerHTML=homeHTML();}
   else if(t==='help'){$('mt').textContent='Jak hrát';$('ms').textContent='Pravidla v kostce';$('mb').innerHTML=helpHTML();}
   else if(t==='camp'){$('mt').textContent='Kampaň';$('ms').textContent='Mise po celé Praze seřazené do dějství. Velitel si nese úroveň, strom dovedností a výbavu z mise do mise.';renderCamp();}
-  else if(t==='forum'){$('mt').textContent='Vzkazy';$('ms').textContent='Napiš, co tě ve hře baví, štve nebo chybí. Autor hry to čte.';FORUM.rows=null;renderForum();}
+  else if(t==='forum'){$('mt').textContent='Vzkazy';$('ms').textContent=SB.off?'':'Napiš, co tě ve hře baví, štve nebo chybí. Autor hry to čte.';FORUM.rows=null;renderForum();}
   else if(t==='set'){$('mt').textContent='Nastavení';$('ms').textContent='Hlasitost, grafika a ovládání';$('mb').innerHTML=setHTML();}
   else if(t==='mp'){$('mt').textContent='Hra pro dva';$('ms').textContent='Hrát proti kamarádovi po internetu, každý ve svém prohlížeči.';$('mb').innerHTML=mpTabHTML();}
   else if(t==='skirm'){$('mt').textContent='Rychlá bitva';$('ms').textContent='Vyber místo v Praze, stranu a soupeře.';}

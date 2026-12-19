@@ -429,16 +429,17 @@ function misSpeak(s){
   if(v){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(s);u.voice=v;u.lang=v.lang;u.rate=1.05;u.volume=AU.on?AU.vol.v*AU.vol.m:0;auRadio(.05);speechSynthesis.speak(u);}catch(_){}}
   else auRadio(.05,Math.min(2.2,s.length*.045));
 }
+$('obj').addEventListener('click',function(e){if(e.target.closest('.mt'))this.classList.toggle('col');});   // cíle mise: klik na záhlaví sbalí / rozbalí
 function misUI(){
   var el=$('obj'),M=MSTATE;if(!el)return;
-  if(!M){if(el.classList.contains('mis')){el.classList.remove('mis');el.innerHTML='';el.style.display='none';}MUIK='';MUID=null;RADQ.length=0;return;}
+  if(!M){if(el.classList.contains('mis')){el.classList.remove('mis');el.innerHTML='';el.style.display='none';var g0=$('goal');if(g0)g0.textContent='';}MUIK='';MUID=null;RADQ.length=0;return;}
   if(MUID!==M){MUID=M;MUIK='';MUIO={};(M.d.obj||[]).forEach(function(o){MUIO[o.id]=M.o[o.id];});}
   while(RADQ.length){var q=RADQ.shift(),tx=M.d.radio&&M.d.radio[q.k];if(typeof tx==='string'&&state!=='menu'){msg('📻 '+tx,7000);misSpeak(tx);}}
-  var h='<div class="mt">'+esc(M.d.n)+'</div>',key='';
+  var h='<div class="mt">'+esc(M.d.n)+'</div>',key='',goal='';
   (M.d.obj||[]).forEach(function(o){var v=M.o[o.id];key+=v+(o.t==='hold'||o.t==='survive'||o.t==='charge'||o.t==='zone'?Math.floor(M.p[o.id]||0):(o.t==='cross'?brgFoes(misLX(o.x2,o.z2),misLZ(o.x2,o.z2),o.r2||120):''))+',';
     if(v!==MUIO[o.id]){if(v===2&&state==='play')auChime('ready');MUIO[o.id]=v;}
-    if(!v)return;h+='<div class="mo'+(o.side?' sd':'')+(v===2?' ok':(v===3?' ko':''))+'">'+(v===2?'✔ ':(v===3?'✖ ':'▸ '))+esc(misObjTxt(o))+'</div>';});
-  if(key!==MUIK){MUIK=key;el.innerHTML=h;}
+    if(!v)return;h+='<div class="mo'+(o.side?' sd':'')+(v===2?' ok':(v===3?' ko':''))+'"><i>'+(v===2?'✔ ':(v===3?'✖ ':'▸ '))+'</i>'+esc(misObjTxt(o))+'</div>';if(v===1&&!o.side&&!goal)goal=misObjTxt(o);});
+  if(key!==MUIK){MUIK=key;el.innerHTML=h;var gl=$('goal');if(gl)gl.textContent=goal;}
   el.classList.add('mis');el.style.display=state==='play'||state==='pause'?'block':'none';   // '' by vrátilo display:none ze stylu #obj
 }
 // ---- značky aktivních úkolů (jen vizuál po snímku, nic nemění ve stavu) ----
@@ -466,7 +467,7 @@ function misOverlay(W,Hh){
       continue;}
     var col=m.k==='zni'?'#ff6a40':'#ffc83c',rr=m.k==='cil'?Math.max(14,Math.min(90,m.r*ppuAt(m.x,gy,m.z))):12+3*pul;
     holoRing(s.x,s.y+(m.k==='cil'?0:6),rr,col,anim*.7);
-    var lab=m.k==='cil'?'CÍL':(m.k==='nal'?'NÁLOŽ SEM':'ZNIČ');octx.strokeStyle='rgba(30,16,6,.85)';octx.fillStyle=col;
+    var lab=m.k==='cil'?'Cíl':(m.k==='nal'?'Nálož sem':'Zničit');octx.strokeStyle='rgba(30,16,6,.85)';octx.fillStyle=col;
     octx.strokeText('▼ '+lab,s.x,s.y-rr*.6-8-4*pul);octx.fillText('▼ '+lab,s.x,s.y-rr*.6-8-4*pul);
   }
   // odpočet nálože nad jednotkou, která stojí u cíle

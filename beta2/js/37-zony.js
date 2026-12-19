@@ -77,7 +77,7 @@ function zonInit(){
     var x0=1e9,z0=1e9,x1=-1e9,z1=-1e9,rm=0;A.forEach(function(a){x0=Math.min(x0,a.x-a.r);x1=Math.max(x1,a.x+a.r);z0=Math.min(z0,a.z-a.r);z1=Math.max(z1,a.z+a.r);rm=Math.max(rm,a.r);});
     var cx=D.cx-WOX,cz=D.cz-WOZ;if(!(Math.abs(cx)<HALF-20&&Math.abs(cz)<HALF-20)){cx=A[0].x;cz=A[0].z;}
     ZONES.push({i:ZONES.length,id:D.id,name:D.name,x:cx,z:cz,r0:D.r,areas:A,bx:[x0,z0,x1,z1],rm:rm,pr:D.pr,cs:D.cs,code:D.code,st:D.st,text:D.text,owner:D.owner,
-      own:-1,who:-1,p:0,con:0,raz:0,nlm:0,n:[0,0,0],vk:'',lab:'🏛 '+D.name.toUpperCase(),vo:-9,vw:-9,vc:-9,vp:-9});
+      own:-1,who:-1,p:0,con:0,raz:0,nlm:0,n:[0,0,0],vk:'',lab:D.name,vo:-9,vw:-9,vc:-9,vp:-9});
   });
   // dominanta (počátek modelu ve světě) → zóna: počátek v podzóně, jinak nejbližší střed do 2× poloměru
   function zoneOf(wx,wz){var x=wx-WOX,z=wz-WOZ,bi=-1,bd=1e18;
