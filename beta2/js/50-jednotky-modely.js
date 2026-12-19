@@ -28,6 +28,10 @@ var DEF={
   mech:{hp:170,r:3.2,speed:15,cost:200,name:'Opravář',f:30,bt:7,veh:1,sight:160,heal:8,reach:30,seek:140,say:'Opravář na místě. Kdo potřebuje opravit?',desc:'Opravárenský vůz bez zbraně. Opravuje vlastní vozidla do 30 m (8 HP/s), sám jede k poškozeným v okolí. Pravé tlačítko na vlastní poškozené vozidlo = opravit.'},
   apc:{hp:280,r:3.4,speed:16,cost:240,name:'Transportér',f:40,bt:8,wpn:'mg',dmg:5,range:120,cd:.3,veh:1,cap:5,sight:190,say:'Transportér připraven, nastupovat!',desc:'Obrněný transportér s kulometem. Uveze až 5 pěšáků (Nastoupit / Vystoupit). Posádka je uvnitř v bezpečí, při zničení vozu vyskáče raněná.'},
   heli:{hp:170,r:6,speed:28,cost:350,name:'Vrtulník',f:60,bt:12,wpn:'hrocket',dmg:22,range:210,cd:1.9,air:1,alt:38,reqAir:1,sight:300,desc:'Bitevní vrtulník. Přelétá domy, ničí tanky. Výroba jen při držení Letiště Točná.'},
+  airbase:{b:1,hp:800,r:17,cost:600,f:120,name:'Letecká základna',bt:16,use:30,produces:['strike','hcarrier','recon'],reqZone:'ruzyne',sight:240,desc:'Výroba pokročilého letectva: bitevního letounu, těžkého transportního vrtulníku a průzkumného letounu. Staví se jen uvnitř zóny Letiště Ruzyně, kterou držíš; bez zóny výroba stojí.'},
+  strike:{hp:150,r:5,speed:46,cost:420,name:'Bitevní letoun',f:70,bt:16,wpn:'rocket',dmg:24,range:0,cd:.3,air:1,airx:1,alt:55,req:'airbase',reqZone:'ruzyne',sight:260,say:'Bitevní letoun připraven. Určete cíl náletu!',desc:'Nálet po přímce: letoun od své polohy proletí k cíli a rakety vypálí do pruhu kolem trasy (asi 300 m dlouhého, 65 m širokého). Pak se vrátí na základnu a 40 s se přezbrojuje. Sestřelí ho jen PVO, raketometník nebo velitel.'},
+  hcarrier:{hp:260,r:7,speed:24,cost:500,name:'Těžký transportní vrtulník',f:60,bt:18,air:1,airx:1,alt:34,cap:10,req:'airbase',reqZone:'ruzyne',sight:240,say:'Transportní vrtulník připraven k nakládce.',desc:'Veze 10 pěšáků, nebo 1 vozidlo (Nastoupit / Vystoupit jako u transportéru). Bez zbraně, zranitelný proti PVO a raketometníkům.'},
+  recon:{hp:80,r:3.5,speed:62,cost:250,name:'Průzkumný letoun',f:40,bt:10,air:1,airx:1,hi:1,alt:90,req:'airbase',reqZone:'ruzyne',sight:320,say:'Průzkumný letoun připraven.',desc:'Přelet na určené místo: pruh mapy podél trasy je vidět ještě asi 30 s po průletu, potom zůstane jen prozkoumaný. Pak se vrátí. Bez zbraně, sestřelí ho jen PVO.'},
   aa:{b:1,hp:360,r:4,cost:250,name:'PVO věž',bt:7,use:10,wpn:'aa',dmg:28,range:340,cd:1.4,sight:340,desc:'Protiletadlová věž, sestřelí vrtulníky na 340 m. Na pozemní cíle nestřílí.'},
   heliport:{b:1,hp:650,r:14,cost:500,name:'Heliport',f:80,bt:12,use:25,produces:['heli','drone'],reqAir:1,sight:220,desc:'Výroba vrtulníků a průzkumných dronů. Staví se jen v sektoru Letiště Točná, který držíš.'},
   drone:{hp:60,r:2.4,speed:38,cost:180,name:'Průzkumný dron',f:30,bt:8,air:1,hi:1,alt:95,sight:450,desc:'Vysoko letící bezpilotní průzkum z Radaru nebo Heliportu. Vidí na 450 m, nemá zbraň. Sestřelí ho jen PVO.'},
@@ -41,11 +45,11 @@ var FACT=['pra','poust'],menuFac='pra',mission=0,missionT=0,airHold=0,LOADING=fa
 var FACN={pra:'Pražský odboj',poust:'Pouštní klany'};
 function facOk(team,type){return type==='htank'?FACT[team]==='pra':(type==='raider'?FACT[team]!=='pra':true);}
 function uniq(team){return FACT[team]==='pra'?'htank':'raider';}
-var BUILDS=['barracks','refinery','pump','depot','factory','radar','repair','mg','rturret','aa','heliport','power','dorm','silo'],TRAINS=['harv','hero','soldier','rocket','medic','engi','sniper','scout','tank','htank','raider','arty','aav','mech','apc','heli','drone'];
+var BUILDS=['barracks','refinery','pump','depot','factory','radar','repair','mg','rturret','aa','heliport','power','dorm','silo','airbase'],TRAINS=['harv','hero','soldier','rocket','medic','engi','sniper','scout','tank','htank','raider','arty','aav','mech','apc','heli','drone','strike','hcarrier','recon'];
 function armOf(e){return e.b?'bld':(e.def.air?'air':(e.def.veh?'veh':'inf'));}
 function eH(e){return H(e.x,e.z)+(e.alt||0);}
 function canHit(u,e){var w=u.def.wpn;if(!w)return false;if(e.def.hi&&w!=='aa'&&w!=='hero3')return false;var m=MULT[w][armOf(e)];return m>0;}
-function reqText(type){var d=DEF[type];if(d.reqAir)return 'držet sektor Letiště Točná';return d.req?DEF[d.req].name+(d.req2?' + '+DEF[d.req2].name:''):'';}
+function reqText(type){var d=DEF[type];if(d.reqZone)return 'držet zónu Letiště Ruzyně'+(d.req?' + '+DEF[d.req].name:'');if(d.reqAir)return 'držet sektor Letiště Točná';return d.req?DEF[d.req].name+(d.req2?' + '+DEF[d.req2].name:''):'';}
 
 
 function nameOf(e){if(e.osm)return e.def.name;if(e.type==='hq'){var sn=SECT?sectorAt(e.x,e.z):-1;return (e.team===ME?'Naše velitelství':'Nepřátelské velitelství')+(sn>=0?' ('+SECTORS[sn].name+')':'');}return e.def.name;}
@@ -464,6 +468,48 @@ MODELS.drone=function(p,k){
   p.node('spin',0,0,4.9);p.B('spin',1.6,.07,.1,0,0,0,C_.dark);p.B('spin',.1,.07,1.6,0,0,0,C_.dark);
 };
 MODELS.htank=MODELS.tank;MODELS.raider=MODELS.scout;
+// pokročilé letectvo (Letiště Ruzyně): procedurální modely, +z vpředu, žádné GLB
+MODELS.strike=function(p,k){
+  var B=0x7a8088;
+  p.C('root',.62,.38,9.2,0,0,0,B,{rx:Math.PI/2},10);p.K('root',.38,2.6,0,0,5.8,0x2f3236,{rx:Math.PI/2},10);
+  p.S('root',.55,0,.5,2.2,C_.glass,{sy:.7,sz:1.9});
+  p.B('root',9.4,.14,2.6,0,-.05,-.3,B,{});p.B('root',3.2,.16,1.7,0,0,-4,B);p.B('root',9.4,.15,.5,0,-.02,-.1,k);
+  p.B('root',.14,1.8,1.5,0,.9,-4.2,B);p.B('root',.12,.9,1.1,0,1.1,-3.7,k);
+  [-1,1].forEach(function(s){p.C('root',.2,.2,1.6,s*2.6,-.35,.6,0x3b3f44,{rx:Math.PI/2},6);p.K('root',.2,.7,s*2.6,-.35,1.7,0xc9362a,{rx:Math.PI/2},6);p.C('root',.2,.2,1.6,s*4,-.3,.4,0x3b3f44,{rx:Math.PI/2},6);p.K('root',.2,.7,s*4,-.3,1.5,0xc9362a,{rx:Math.PI/2},6);});
+  p.S('root',.12,-4.6,.25,0,C_.red,{glow:1});p.S('root',.12,4.6,.25,0,0x60ff70,{glow:1});
+};
+MODELS.hcarrier=function(p,k){
+  var B=0x56604a;
+  p.B('root',3.6,3.2,11.5,0,2.4,.4,B);p.S('root',1.8,0,2.5,5.8,B,{sy:.9,sz:1.1});p.S('root',1.2,0,2.7,6.9,C_.glass,{sx:.9,sy:.7,sz:1.1});
+  p.C('root',.6,.3,9,0,3.1,-9.2,B,{rx:Math.PI/2},10);p.B('root',.2,3.4,2,0,4.8,-13.2,B,{rx:-.3});p.B('root',3.6,.14,1,0,3.4,-12.4,B);
+  p.B('root',1.2,.12,7,0,.7,.4,0x2c2e2a);[-1,1].forEach(function(s){p.C('root',.5,.5,2.6,s*2.1,1.15,-2.2,C_.dark,{rx:Math.PI/2},8);p.C('root',.5,.5,2.6,s*2.1,1.15,3.4,C_.dark,{rx:Math.PI/2},8);p.B('root',.1,1.5,.1,s*2.1,1.8,-2.2,C_.dark);p.B('root',.1,1.5,.1,s*2.1,1.8,3.4,C_.dark);p.B('root',.1,.12,1.4,s*1.8,3.1,.4,k);});
+  p.B('root',3.7,.12,2.4,0,3.2,2,k);
+  p.S('root',.14,0,1,6,C_.red,{glow:1});
+  p.node('spin',0,4.5,4.4);p.C('spin',.5,.5,.5,0,0,0,C_.dark,{},10);
+  for(var a=0;a<4;a++){var an=a*Math.PI/2;p.B('spin',.5,.06,9,Math.sin(an)*4.5,.2,Math.cos(an)*4.5,0x2a2a2a,{ry:an});}
+  p.node('spin2',0,4.5,-3.2);p.C('spin2',.5,.5,.5,0,0,0,C_.dark,{},10);
+  for(var b=0;b<4;b++){var bn=b*Math.PI/2+.4;p.B('spin2',.5,.06,9,Math.sin(bn)*4.5,.2,Math.cos(bn)*4.5,0x2a2a2a,{ry:bn});}
+};
+MODELS.recon=function(p,k){
+  var B=0xcfd2d6;
+  p.C('root',.5,.3,6.4,0,0,0,B,{rx:Math.PI/2},10);p.K('root',.5,1.8,0,0,4.1,0x3a3d40,{rx:Math.PI/2},10);
+  p.S('root',.42,0,.35,1.6,C_.glass,{sy:.7,sz:1.5});
+  p.B('root',14,.1,1.4,0,.15,-.2,B);p.B('root',3,.1,1.4,0,.15,-.2,k);p.B('root',3.2,.1,.9,0,.1,-3,B);p.B('root',.1,1.3,1,0,.7,-3.1,B);
+  p.C('root',.3,.3,1.2,0,.55,-.4,0x3a3d40,{},8);
+  p.S('root',.12,-7,.2,-.1,C_.red,{glow:1});p.S('root',.12,7,.2,-.1,0x60ff70,{glow:1});
+  p.node('spin',0,0,-3.4);p.B('spin',2.2,.07,.1,0,0,0,C_.dark);p.B('spin',.1,.07,2.2,0,0,0,C_.dark);
+};
+MODELS.airbase=function(p,k){
+  p.B('root',44,.5,36,0,.25,0,C_.conc2);p.hazard('root',40,0,.56,17,0);p.hazard('root',40,0,.56,-17,0);
+  p.add('root',new THREE.CylinderGeometry(9,9,18,20,1,false,0,Math.PI),0xb8b4aa,-8,.5,-6,{rz:Math.PI/2,ry:Math.PI/2});
+  p.B('root',18.4,.4,18,-8,9.2,-6,k,{sy:.1});
+  p.B('root',3.6,5,.3,-8,2.6,3.1,C_.dark);p.B('root',12,.8,6,10,.9,-10,0x6d6f72);p.B('root',12.4,.5,6.4,10,3.2,-10,k);p.B('root',10,2.2,5,10,2,-10,C_.sand);
+  p.win('root',1.4,1,6,2.2,-7.4,0);p.win('root',1.4,1,10,2.2,-7.4,0);p.win('root',1.4,1,14,2.2,-7.4,0);
+  p.C('root',1.2,1.8,14,14,7.2,6,C_.conc,{},12);p.B('root',4.2,2.4,4.2,14,15.6,6,C_.glass);p.B('root',4.8,.4,4.8,14,17,6,k);
+  p.C('root',.06,.06,4,14,19,6,C_.dark,{},4);p.S('root',.2,14,21.2,6,C_.red,{glow:1});
+  p.C('root',6,6,.1,-12,.55,10,0x3a3c3e,{},30);p.B('root',.7,.06,5,-13.6,.62,10,C_.white);p.B('root',.7,.06,5,-10.4,.62,10,C_.white);p.B('root',3.2,.06,.7,-12,.62,10,C_.white);
+  for(var i=0;i<10;i++)p.S('root',.2,-20+i*4.4,.6,-18,i%2?C_.lamp:0x60ff70,{glow:1});
+};
 function modelOf(type,t){return buildModel(type,t);}
 
 // ---------- glTF modely jednotek (fáze 3, úkoly 0b a 1) ----------

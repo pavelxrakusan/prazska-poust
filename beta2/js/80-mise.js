@@ -129,7 +129,7 @@ function misApply(){
 }
 function misNoBase(){return !!MSTATE&&!MSTATE.base;}   // mise bez základny (do akce base): stavební lišta se nenabízí
 // kontrola dat mise: každý odkaz (who, id, k, rec, obj, typy jednotek, kroky solve) existuje; vrací seznam chyb (prázdný = v pořádku)
-var MISOT={reach:1,kill:1,destroy:1,hold:1,escort:1,rescue:1,heal:1,survive:1,collect:1,charge:1,stealth:1,keep:1,have:1,hero:1,zone:1},MISWT={objDone:1,objFail:1,area:1,time:1,unitDead:1,own:1,recruited:1,trig:1,alarm:1,all:1},MISAT={obj:1,radio:1,spawn:1,recruit:1,unlock:1,lock:1,base:1,res:1,amove:1,win:1,lose:1};
+var MISOT={reach:1,kill:1,destroy:1,hold:1,escort:1,rescue:1,heal:1,survive:1,collect:1,charge:1,stealth:1,keep:1,have:1,hero:1,zone:1},MISWT={objDone:1,objFail:1,area:1,time:1,unitDead:1,own:1,recruited:1,trig:1,alarm:1,all:1,zthr:1,zlost:1},MISAT={obj:1,radio:1,spawn:1,recruit:1,unlock:1,lock:1,base:1,res:1,amove:1,win:1,lose:1};
 function misCheck(d){
   var E=[],has=Object.prototype.hasOwnProperty;
   if(!d||typeof d!=='object')return ['mise není objekt'];
@@ -321,6 +321,8 @@ function misWhen(w){
   case 'recruited':return M.rec[w.id]===1;
   case 'trig':return M.f[w.id]===1;
   case 'alarm':return M.al===1;
+  case 'zthr':case 'zlost':var zq0=zonById(w.z);if(!zq0||!ZON.on)return false;   // zóna dominanty (37-zony): zthr = hráč ji drží a cizí jednotka je uvnitř, zlost = hráč ji nedrží
+    return w.t==='zlost'?zq0.own!==zonMisT():(zq0.own===zonMisT()&&zq0.n[1]+zq0.n[2]>0);
   case 'all':if(!Array.isArray(w.w))return false;for(var k=0;k<w.w.length;k++)if(!misWhen(w.w[k]))return false;return true;
   }
   return false;
@@ -495,13 +497,14 @@ function snapshot(){
     var r={t:e.type,m:e.team,x:+e.x.toFixed(1),z:+e.z.toFixed(1),h:Math.round(e.hp),mh:Math.round(e.maxhp),xp:e.xp||0,v:e.vet||0,p:e.prog,c:e.carry||0,q:qo,f:+e.face.toFixed(2),n:e.cdN,s:e.cdS};
     if(qo.length<qa.length)r.qx=qa;
     if(e.cargo&&e.cargo.length)r.ld=e.cargo.map(function(c){var q=[c.t,Math.round(c.h),Math.round(c.mh),+(+c.xp||0).toFixed(2),c.v|0];if(c.mk||c.mg)q.push(c.mk||'',c.mg||'');return q;});   // posádka transportéru (+ klíče mise)
+    if(e.av)r.av=avSave(e.av);   // stav letu (60-simulace)
     if(e.mk)r.mk=e.mk;if(e.mg)r.mg=e.mg;   // klíče mise (stavebnice misí), ostrá verze je ignoruje
     if(e.team===NEUT){if(MSTATE)nu.push(r);return;}   // neutrální jednotky jen v poli mis.nu (ostrá verze tým 3 nezná)
     (SAVEEB[e.type]?o.eb:o.e).push(r);});
   if(MSTATE)o.mis=misSave(nu);if(MSTATE&&C2RUN)o.c2=1;   // mise kampaně 2 (volitelné pole)
   return o;
 }
-var EBNEW={mech:1,medic:1,engi:1,sniper:1,apc:1},SAVEEB={pump:1,depot:1,mech:1,medic:1,engi:1,sniper:1,apc:1};   // typy, které ostrá verze nezná (ukládají se do eb, fronty do qx)
+var EBNEW={mech:1,medic:1,engi:1,sniper:1,apc:1,strike:1,hcarrier:1,recon:1,airbase:1},SAVEEB={pump:1,depot:1,mech:1,medic:1,engi:1,sniper:1,apc:1,strike:1,hcarrier:1,recon:1,airbase:1};   // typy, které ostrá verze nezná (ukládají se do eb, fronty do qx)
 function resLoad(a){var r=[150,150,150];if(Array.isArray(a))for(var i=0;i<3;i++)if(isNum(a[i])&&a[i]>=0)r[i]=a[i];return r;}
 function saveGame(key){
   if(window.__benchOn||MP.on)return false;   // v multiplayeru se neukládá
@@ -540,8 +543,9 @@ function loadGame(key){
     if(e.b){e.mesh.scale.y=s.p<1?.12+.88*s.p:1;}else e.mesh.rotation.y=s.f;
     var qq=Array.isArray(s.qx)?s.qx.filter(function(q){return Array.isArray(q)&&TRAINS.indexOf(q[0])>=0&&isNum(q[1]);}):s.q;
     e.queue=qq.map(function(q){return {type:q[0],t:q[1]};});
-    if(e.cargo&&Array.isArray(s.ld))s.ld.forEach(function(q){if(e.cargo.length<e.def.cap&&Array.isArray(q)&&infOk(q[0])&&isNum(q[1])&&q[1]>0&&isNum(q[2])&&q[2]>0){var cq={t:q[0],h:Math.min(q[1],q[2]),mh:q[2],xp:isNum(q[3])?q[3]:0,v:Math.max(0,Math.min(3,q[4]|0))};if(MISSEL){cq.mk=misKeyOk(q[5]);cq.mg=misKeyOk(q[6]);}e.cargo.push(cq);}});
+    if(e.cargo&&Array.isArray(s.ld))s.ld.forEach(function(q){if(e.cargo.length<e.def.cap&&Array.isArray(q)&&cargoFor(e,q[0])&&isNum(q[1])&&q[1]>0&&isNum(q[2])&&q[2]>0){var cq={t:q[0],h:Math.min(q[1],q[2]),mh:q[2],xp:isNum(q[3])?q[3]:0,v:Math.max(0,Math.min(3,q[4]|0))};if(MISSEL){cq.mk=misKeyOk(q[5]);cq.mg=misKeyOk(q[6]);}e.cargo.push(cq);}});
     if(s.n!==undefined){e.cdN=s.n;e.cdS=s.s;}
+    if(s.av)avLoad(e,s.av);
     if(MISSEL){e.mk=misKeyOk(s.mk);e.mg=misKeyOk(s.mg);}
   });
   if(MISSEL)misRestore(o.mis);

@@ -735,7 +735,7 @@ function floodFrame(rdt){   // vizuál hladiny po snímku
 // ---------- ovládání: akce, stavění, skupiny ----------
 var cmdMode=null,pendingBuild=null,subAll=null,subI=-1,edgeOn=true,mouseIn=false;
 var TKEYS=['KeyR','KeyT','KeyY','KeyU','KeyI','KeyO','KeyG'],TKL=['R','T','Y','U','I','O','G'];   // G: 7. jednotka továrny (opravář, transportér)
-var BKEYS=['KeyZ','KeyC','KeyV','KeyB','KeyN','KeyJ','KeyK','KeyL','Comma','Period','Slash','Semicolon','Quote','BracketLeft'],BKL=['Z','C','V','B','N','J','K','L',',','.','/',';',"'",'['];
+var BKEYS=['KeyZ','KeyC','KeyV','KeyB','KeyN','KeyJ','KeyK','KeyL','Comma','Period','Slash','Semicolon','Quote','BracketLeft','Backslash'],BKL=['Z','C','V','B','N','J','K','L',',','.','/',';',"'",'[','\\'];
 function helpText(t){
   var d=DEF[t],s=d.desc+' Cena '+costText(t)+', stavba '+d.bt+' s.';
   if(d.use)s+=' Spotřeba energie '+d.use+'.';
@@ -762,20 +762,32 @@ function setCmd(m){
   document.querySelectorAll('#actRow button').forEach(function(b){b.classList.toggle('on',b.dataset.id===m);});
   if(m==='attack')msg('Útok: klikni na místo (jednotky cestou útočí). Esc = zrušit.',2500);
   else if(m==='move')msg('Přesun: klikni na cíl. Esc = zrušit.',2000);
+  else if(m==='srun')msg('Nálet: klikni na cíl. Letoun k němu poletí po přímce od své polohy a rakety vypálí do pruhu kolem trasy. Esc = zrušit.',4000);
+  else if(m==='rfly')msg('Přelet: klikni na místo. Letoun ho přeletí, odkryje pruh mapy asi na 30 s a vrátí se. Esc = zrušit.',4000);
 }
 function mkAct(id,icon,label,key,grp){
   var b=document.createElement('button');b.className='b act';b.dataset.act='act';b.dataset.id=id;b.dataset.grp=grp;
   b.innerHTML=ico(icon)+'<span class="nm">'+label+'</span><span class="co">'+key+'</span>';return b;
 }
 function stopSel(){var us=selection.filter(function(u){return u.team===ME&&!u.b&&!u.dead;});if(us.length)issueCmd({c:'st',ids:idsOf(us)});}
-function apcAct(load,own){   // Nastoupit: vybraní pěšáci do transportéru ve výběru (s místem, nejbližší jejich středu); Vystoupit: posádka všech vybraných
-  var aps=own.filter(function(e){return e.type==='apc'&&!e.dead;});if(!aps.length)return;
-  if(!load){if(!aps.some(function(a){return a.cargo&&a.cargo.length;})){msg('Transportér je prázdný',1200);return;}issueCmd({c:'ul',ids:idsOf(aps)});auCmd();return;}
-  var inf=own.filter(function(e){return infOk(e.type)&&!e.hero;});if(!inf.length){msg('Vyber i pěšáky, kteří mají nastoupit',1500);return;}
-  var cx=0,cz=0;inf.forEach(function(u){cx+=u.x;cz+=u.z;});cx/=inf.length;cz/=inf.length;
-  var ap=null,bd=1e9;aps.forEach(function(a){var d=Math.hypot(a.x-cx,a.z-cz);if(a.cargo&&a.cargo.length<a.def.cap&&d<bd){bd=d;ap=a;}});
-  if(!ap){msg('Transportér je plný',1200);auChime('deny');return;}
-  issueCmd({c:'ld',ids:idsOf(inf),tid:ap.id});auCmd();
+function apcAct(load,own){   // Nastoupit: vybraní pěšáci (u těžkého vrtulníku i 1 vozidlo) do nosiče ve výběru, který má místo, nejbližšího jejich středu; Vystoupit: posádka všech vybraných
+  var aps=own.filter(function(e){return e.def.cap&&!e.dead;});if(!aps.length)return;
+  if(!load){if(!aps.some(function(a){return a.cargo&&a.cargo.length;})){msg('Nosič je prázdný',1200);return;}issueCmd({c:'ul',ids:idsOf(aps)});auCmd();return;}
+  var pas=own.filter(function(e){return !e.def.cap&&cargoUnit(e);});if(!pas.length){msg('Vyber i pěšáky (nebo vozidlo pro těžký vrtulník), kteří mají nastoupit',2000);return;}
+  var cx=0,cz=0;pas.forEach(function(u){cx+=u.x;cz+=u.z;});cx/=pas.length;cz/=pas.length;
+  var ap=null,bd=1e9;aps.forEach(function(a){var d=Math.hypot(a.x-cx,a.z-cz);if(d<bd&&pas.some(function(u){return cargoOk(a,u);})){bd=d;ap=a;}});
+  if(!ap){msg('Nosič je plný nebo sem vybraný druh nepatří',1800);auChime('deny');return;}
+  var ids=pas.filter(function(u){return cargoOk(ap,u);});
+  if(ap.def.air&&!ap.cargo.length&&ids.some(function(u){return infOk(u.type);}))ids=ids.filter(function(u){return infOk(u.type);}).slice(0,ap.def.cap);
+  else if(ap.def.air&&!ap.cargo.length){ids.sort(function(p,q){return Math.hypot(p.x-ap.x,p.z-ap.z)-Math.hypot(q.x-ap.x,q.z-ap.z);});ids=ids.slice(0,1);}   // do vrtulníku jen jedno vozidlo (nejbližší)
+  issueCmd({c:'ld',ids:idsOf(ids),tid:ap.id});auCmd();
+}
+function airPick(mode,sx,sy){   // klik na zem po volbě Nálet / Přelet: povel všem vybraným letounům daného druhu (UI jen odešle povel, ready kontrola je v execCmd)
+  var ty=mode==='srun'?'strike':'recon',us=selection.filter(function(e){return e.team===ME&&!e.dead&&e.type===ty;});if(!us.length)return;
+  var g=groundAt(sx,sy);if(!g)return;
+  var rd=us.filter(function(u){return !u.av||(u.av.ph===0&&(ty!=='strike'||u.av.rdy));});
+  if(!rd.length){msg(ty==='strike'?'Letoun se přezbrojuje nebo je ve vzduchu':'Průzkumný letoun je ve vzduchu',2000);auChime('deny');return;}
+  issueCmd({c:mode==='srun'?'sr':'rc',ids:idsOf(rd),x:g.x,z:g.z});marker(g.x,g.z,mode==='srun'?0xff5a4a:0x7dd0ff);auCmd();
 }
 function doAct(id){
   var own=selection.filter(function(e){return e.team===ME&&!e.dead;});
@@ -784,6 +796,7 @@ function doAct(id){
   if(id==='hold'){var hu=own.filter(function(u){return !u.b;});if(hu.length)issueCmd({c:'hd',ids:idsOf(hu)});msg('Jednotky drží pozici – střílejí jen v dostřelu',1800);return;}
   if(id==='ha0'||id==='ha1'||id==='ha2'){heroAct(+id.charAt(2));return;}
   if(id==='load'||id==='unload'){apcAct(id==='load',own);return;}
+  if(id==='srun'||id==='rfly'){var ak=id==='srun'?'strike':'recon';if(!own.some(function(e){return e.type===ak;}))return;setCmd(cmdMode===id?null:id);return;}
   if(id==='garr'){garAct(id);return;}   // obsadit budovu (38-budovy-vyska)
   if(id==='htree'){toggleTree();return;}
   if(id==='nuke'||id==='salvo'){
@@ -792,7 +805,7 @@ function doAct(id){
     startAim(id,s);
   }
 }
-var ACT=[['move','move','Přesunout','C','u'],['attack','atk','Zaútočit','T','u'],['hold','hold','Stát','G','u'],['stop','stop','Zastavit','X','u'],['nuke','nuke','Atomový úder','G','s'],['salvo','silo','Salva raket','T','s'],['ha0','hgren','Schopnost 1','Y','h'],['ha1','hrally','Schopnost 2','U','h'],['ha2','hbarr','Schopnost 3','I','h'],['htree','gear','Strom dovedností','K','g'],['garr','hq','Obsadit budovu','O','o'],['load','apcin','Nastoupit','B','a'],['unload','apcout','Vystoupit','V','b']];
+var ACT=[['move','move','Přesunout','C','u'],['attack','atk','Zaútočit','T','u'],['hold','hold','Stát','G','u'],['stop','stop','Zastavit','X','u'],['nuke','nuke','Atomový úder','G','s'],['salvo','silo','Salva raket','T','s'],['ha0','hgren','Schopnost 1','Y','h'],['ha1','hrally','Schopnost 2','U','h'],['ha2','hbarr','Schopnost 3','I','h'],['htree','gear','Strom dovedností','K','g'],['garr','hq','Obsadit budovu','O','o'],['load','apcin','Nastoupit','B','a'],['unload','apcout','Vystoupit','V','b'],['srun','atk','Nálet','J','n'],['rfly','move','Přelet','L','m']];
 ACT.forEach(function(a){$('actRow').appendChild(mkAct(a[0],a[1],a[2],a[3],a[4]));});
 $('htree').addEventListener('click',function(ev){
   if(ev.target===$('htree')||ev.target.closest('.tx')){toggleTree(false);return;}

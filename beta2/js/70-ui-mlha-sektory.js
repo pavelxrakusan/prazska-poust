@@ -59,6 +59,10 @@ var ICO={
  rturret:'<rect x="6" y="27" width="28" height="8" rx="2"/><rect x="11" y="16" width="18" height="11" rx="2"/><g transform="rotate(-20 20 16)"><rect x="9" y="6" width="22" height="4.5" rx="2"/><rect x="9" y="12" width="22" height="4.5" rx="2" opacity=".7"/></g>',
  aa:'<rect x="6" y="28" width="28" height="7" rx="2"/><rect x="12" y="19" width="16" height="9" rx="2"/><g transform="rotate(-24 20 19)"><rect x="13" y="3" width="4" height="17"/><rect x="22" y="3" width="4" height="17"/></g>',
  heliport:'<circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" stroke-width="3"/><path d="M13 11h4v6h6v-6h4v18h-4v-7h-6v7h-4z"/>',
+ airbase:'<path d="M3 30h34v4H3z"/><path d="M6 30V18l14-9 14 9v12h-5V20L20 14 11 20v10z"/><path d="M17 30v-7h6v7z"/>',
+ strike:'<path d="M20 3l3 11 14 9v4l-14-3-1 9 4 3v2l-6-1-6 1v-2l4-3-1-9-14 3v-4l14-9z"/>',
+ hcarrier:'<rect x="9" y="17" width="22" height="9" rx="4"/><path d="M31 19h8v3l-8 3zM3 11h34M20 11v6" stroke="currentColor" stroke-width="2.6" fill="none"/><path d="M12 31h16" stroke="currentColor" stroke-width="2.4"/>',
+ recon:'<path d="M20 5l2 9 15 7v3l-15-3-1 8 4 3v2l-5-1-5 1v-2l4-3-1-8-15 3v-3l15-7z"/><circle cx="20" cy="17" r="2.5" fill="#1a1a1a"/>',
  army:'<circle cx="12" cy="11" r="4"/><circle cx="28" cy="11" r="4"/><path d="M4 32v-6q0-6 8-6t8 6v6zM20 32v-6q0-6 8-6t8 6v6z"/>',
  none:'<circle cx="20" cy="20" r="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="4 4"/>'
 };
@@ -84,8 +88,8 @@ function refreshPanel(){
   var nb=$('nobld');if(nob&&!hasU&&!silo){if(!nb){nb=document.createElement('div');nb.id='nobld';nb.className='nobld';nb.textContent='Stavba zatím nedostupná – mise bez základny';$('btns').appendChild(nb);}nb.style.display='';}else if(nb)nb.style.display='none';
   $('trainRow').style.display=(hasU||silo)?'none':'';
   $('actRow').style.display=(hasU||silo)?'':'none';
-  var apc=own.some(function(e){return e.type==='apc';}),inf=apc&&own.some(function(e){return infOk(e.type)&&!e.hero;});   // transportér: Nastoupit (s pěšáky ve výběru), Vystoupit
-  document.querySelectorAll('#actRow button').forEach(function(b){var g=b.dataset.grp;b.style.display=((g==='u'&&hasU)||(g==='o'&&hasU&&garInfSel(own))||(g==='s'&&silo)||(g==='a'&&inf)||(g==='b'&&apc))?'':'none';});
+  var apc=own.some(function(e){return e.def.cap;}),inf=apc&&own.some(function(e){return !e.def.cap&&cargoUnit(e);}),stk=own.some(function(e){return e.type==='strike';}),rcn=own.some(function(e){return e.type==='recon';});   // transportér: Nastoupit (s pěšáky ve výběru), Vystoupit
+  document.querySelectorAll('#actRow button').forEach(function(b){var g=b.dataset.grp;b.style.display=((g==='u'&&hasU)||(g==='o'&&hasU&&garInfSel(own))||(g==='s'&&silo)||(g==='a'&&inf)||(g==='b'&&apc)||(g==='n'&&stk)||(g==='m'&&rcn))?'':'none';});
   if(pendingBuild)showPending();
   if(MAP2.ok)m2SelInfo();   // beta2: vybraná budova mapy → údaje RÚIAN (36-mapa2)
 }
@@ -142,6 +146,8 @@ function updateUI(){
       else if(e.queue&&e.queue.length)sub='Výroba: '+DEF[e.queue[0].type].name+' '+Math.round(e.queue[0].t/DEF[e.queue[0].type].bt*100)+' % (+'+(e.queue.length-1)+')';
       else if(e.type==='harv')sub='Náklad: '+Math.round(e.carry)+' / '+e.def.carry+(e.pending?' · plánuje trasu':'');
       else sub=Math.round(e.hp)+' / '+Math.round(e.maxhp)+' HP'+(e.def.range?' · dostřel '+Math.round(e.def.range)+' m':'')+(e.cargo?' · posádka '+e.cargo.length+' / '+e.def.cap:'')+vysTxt(e);
+      if(e.av&&e.type==='strike')sub+=' · '+(e.av.ph===0?(e.av.rdy?'připraven k náletu':'čeká'):(e.av.ph===3?'přezbrojení '+Math.ceil(e.av.rt)+' s':'ve vzduchu'));
+      else if(e.av&&e.type==='recon'&&e.av.ph)sub+=' · ve vzduchu';
       if(e.vet)sub=new Array(e.vet+1).join('★')+' '+sub;
     }else sub=Math.round(hp)+' / '+mx+' HP celkem';
     if(!pendingBuild)$('selsub').textContent=sub;
@@ -311,7 +317,8 @@ function fogSim(){   // viditelnost pro simulaci (VISS, EXPS) pro každý lidsk�
   var vk=1-.35*WX.k;
   for(var t=0;t<3;t++){if(!HUMAN[t])continue;var V=VISS[t],X=EXPS[t],pk=PW[t].k;
     V.fill(0);
-    for(var i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&e.team===t)stampVis(V,e.x,e.z,(e.prog<1?e.def.sight*.5:e.def.sight)*vk*(e.type==='radar'&&pk<1?Math.max(.25,pk):1)*(e.zvk||1)*vysVK(e));}
+    for(var i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&e.team===t){stampVis(V,e.x,e.z,(e.prog<1?e.def.sight*.5:e.def.sight)*vk*(e.type==='radar'&&pk<1?Math.max(.25,pk):1)*(e.zvk||1)*vysVK(e));
+      if(e.av&&e.av.tr.length)for(var rk=0;rk<e.av.tr.length;rk+=3)if(e.av.tr[rk+2]>time)stampVis(V,e.av.tr[rk],e.av.tr[rk+1],RECON_R);}}   // stopa průzkumného letounu (60-simulace)
     garVis(t,V,vk);   // posádky budov (38-budovy-vyska)
     for(var si=0;si<SECTORS.length;si++){var S=SECTORS[si];if(S.owner===t)stampVis(V,S.x,S.z,200);}
     zonVis(t,V);   // zóny dominant (37-zony): pozorovatelny

@@ -516,6 +516,7 @@ function stateHash(){
   for(i=0;i<a.length;i++){e=a[i];tg=e.target;
     h=hsW(h,e.id);h=hsS(h,e.type);h=hsW(h,e.team);h=hsW(h,e.dead?1:0);h=hsN(h,e.x);h=hsN(h,e.z);h=hsN(h,e.hp);
     h=hsW(h,tg?(typeof tg.id==='number'?tg.id:-2):-1);if(e.cargo)h=hsW(h,e.cargo.length);
+    if(e.av){h=hsW(h,e.av.ph);h=hsW(h,e.av.rdy);h=hsN(h,e.av.rt);h=hsW(h,e.av.tr.length);h=hsW(h,e.av.k);}   // stav letu pokročilého letectva (60-simulace)
     if(e.b){h=hsN(h,e.prog);if(e.queue){h=hsW(h,e.queue.length);for(j=0;j<e.queue.length;j++){h=hsS(h,e.queue[j].type);h=hsN(h,e.queue[j].t);}}}}
   h=hsW(h,BINFO.length);
   for(i=0;i<BINFO.length;i++){e=BINFO[i];if(e.dead||e.hp!==e.maxhp){h=hsW(h,i);h=hsW(h,e.dead?1:0);h=hsN(h,e.hp);}}

@@ -38,7 +38,8 @@ var ZCODES={
   sniper:{n:'Výšková stanoviště',d:function(s){return 'Výhled do '+250*s+' m kolem, pěchota v zóně dostřel +'+Math.round(10*s)+' %.';}},
   logistics:{n:'Logistika',d:function(s){return 'Veškerá výroba o '+Math.round(10*s)+' % rychlejší.';}},
   morale:{n:'Morálka',d:function(s){return 'Všechny jednotky držitele: poškození +'+Math.round(3*s)+' %.';}},
-  heli:{n:'Letiště',d:function(s){return 'Letectvo se vyrábí o '+Math.round(15*s)+' % rychleji.';}}
+  heli:{n:'Letiště',d:function(s){return 'Letectvo se vyrábí o '+Math.round(15*s)+' % rychleji.';}},
+  airbase:{n:'Letecká základna',d:function(){return 'V zóně smí držitel postavit Leteckou základnu a vyrábět bitevní letouny, těžké transportní vrtulníky a průzkumné letouny. Bez zóny výroba stojí.';}}
 };
 var ZB=[{},{},{}];(function(){for(var t=0;t<3;t++)for(var k in ZCODES)ZB[t][k]=0;})();
 var ZFAC={odboj:'pra',klany:'poust',syndikat:'syn'};
@@ -75,7 +76,7 @@ function zonInit(){
     if(!A.length)return;
     var x0=1e9,z0=1e9,x1=-1e9,z1=-1e9,rm=0;A.forEach(function(a){x0=Math.min(x0,a.x-a.r);x1=Math.max(x1,a.x+a.r);z0=Math.min(z0,a.z-a.r);z1=Math.max(z1,a.z+a.r);rm=Math.max(rm,a.r);});
     var cx=D.cx-WOX,cz=D.cz-WOZ;if(!(Math.abs(cx)<HALF-20&&Math.abs(cz)<HALF-20)){cx=A[0].x;cz=A[0].z;}
-    ZONES.push({i:ZONES.length,id:D.id,name:D.name,x:cx,z:cz,areas:A,bx:[x0,z0,x1,z1],rm:rm,pr:D.pr,cs:D.cs,code:D.code,st:D.st,text:D.text,owner:D.owner,
+    ZONES.push({i:ZONES.length,id:D.id,name:D.name,x:cx,z:cz,r0:D.r,areas:A,bx:[x0,z0,x1,z1],rm:rm,pr:D.pr,cs:D.cs,code:D.code,st:D.st,text:D.text,owner:D.owner,
       own:-1,who:-1,p:0,con:0,raz:0,nlm:0,n:[0,0,0],vk:'',lab:'🏛 '+D.name.toUpperCase(),vo:-9,vw:-9,vc:-9,vp:-9});
   });
   // dominanta (počátek modelu ve světě) → zóna: počátek v podzóně, jinak nejbližší střed do 2× poloměru
@@ -170,6 +171,9 @@ function zonApply(){
     }
   }
 }
+// letecká základna (Letiště Ruzyně): držitel zóny smí stavět Leteckou základnu uvnitř poloměru zóny a vyrábět pokročilé letectvo (reqOk: DEF.reqZone)
+function zonHeld(team,id){if(!ZON.on||!(team>=0&&team<3))return false;var Z=zonById(id);return !!Z&&Z.own===team;}
+function zonAirOk(team,x,z,r){var Z=zonById('ruzyne');return !!Z&&zonHeld(team,'ruzyne')&&Math.hypot(x-Z.x,z-Z.z)<=Z.r0-(r||0);}
 function zonRefresh(){if(!ZON.on)return;zonCount();zonApply();}
 function zonSim(dt){
   if(!ZON.on)return;
@@ -333,6 +337,7 @@ function zonMisReg(){
   var L=Array.isArray(window.PP_MISB2)?window.PP_MISB2:[];
   L.forEach(function(d){if(!d||typeof d!=='object'||typeof d.id!=='string')return;var E=misCheck(d);if(E.length){console.warn('Mise '+d.id+' neprošla kontrolou: '+E.join('; '));return;}MISX[d.id]=d;});
   var b=$('zmis');if(b){b.hidden=!MAP2.on||!MISX.b2_staromak;b.addEventListener('click',function(){if(!MREADY){loadNote();return;}menuFac='pra';misLoad('b2_staromak');});}
+  var b2=$('zmis2');if(b2){b2.hidden=!MAP2.on||!MISX.b2_ruzyne;b2.addEventListener('click',function(){if(!MREADY){loadNote();return;}menuFac='pra';misLoad('b2_ruzyne');});}
 }
 window.__zon={get on(){return ZON.on;},get Z(){return ZONES;},get PR(){return PRESTIGE;},get ZB(){return ZB;},get ZDK(){return ZDK;},get data(){return ZDATA;},get ZLM(){return ZLM;},get man(){return ZMAN;},
   at:function(x,z){return zonAt(x,z);},trainK:function(t,ty){return zonTrainK(t,ty);},set sel(v){ZON.sel=v;},get sel(){return ZON.sel;},get mesh(){return ZON.mesh;}};

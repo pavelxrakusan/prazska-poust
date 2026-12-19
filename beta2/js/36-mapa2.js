@@ -20,7 +20,7 @@ function legP(c,a,b){return c[0]+c[1]*a+c[2]*b+c[3]*a*a+c[4]*a*b+c[5]*b*b;}
 var MAP2={on:!/(?:^|[?&#])legacy(?:[=&]|$)/.test(location.search+'&'+location.hash.replace(/^#/,'')),ok:false,err:null,sig:'',bounds:null,man:null,B:null,poi:[],stats:{},surr:false};
 var MAP2RS=8;   // krok vykreslovací sítě terénu bitvy (m); H má 2 m
 // místa bitvy mimo starou mapu (svět W2, převod z WGS84 přes pyproj, pipeline/common/crs.py); 4. prvek = souřadnice už ve světě
-var MAP2PL={stmesto:['Staré Město',1194,-10990,1],kacerov:['Kačerov',3198,-5585,1],barrandov:['Barrandov',-3014,-5216,1],letnany:['Letňany',9199,-14778,1]};
+var MAP2PL={stmesto:['Staré Město',1194,-10990,1],kacerov:['Kačerov',3198,-5585,1],barrandov:['Barrandov',-3014,-5216,1],letnany:['Letňany',9199,-14778,1],ruzyne:['Letiště Ruzyně',-10100,-14700,1]};
 function winXZ(w){if(!w)w=WINS.klasik;if(w[3])return [w[1],w[2]];return MAP2.on?[legP(LEGX.x,w[1],w[2]),legP(LEGX.z,w[1],w[2])]:[w[1],w[2]];}
 // výřez v mezích dat: stará mapa ±(4000 − hw); nová data = obálka dlaždic L3 bez okraje hw, střed na 8 m
 function winClamp(x,z,hw){
