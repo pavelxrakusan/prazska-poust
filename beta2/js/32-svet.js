@@ -205,8 +205,8 @@ var W2=(function(){
     ' vec3 n=normalize(vec3(n0.x*mix(1.0,2.4,smoothstep(1500.0,25000.0,vDepth)),n0.y,n0.z*mix(1.0,2.4,smoothstep(1500.0,25000.0,vDepth))));',   // z dálky zvýrazněný reliéf (jinak město shora splývá)
     ' float sl=1.0-n0.y,h=vW.y;float fnear=1.0-smoothstep(5000.0,22000.0,vDepth);float mpp=length(fwidth(vW.xz));',   // metry na pixel
     ' vec3 dl=texture2D(detTex,vW.xz/330.0+vec2(0.71)).rgb;vec3 dm=texture2D(detTex,vW.xz/47.0+vec2(0.37)).rgb;vec3 dk=texture2D(detTex,vW.xz/2600.0+vec2(0.13)).rgb;',
-    ' vec3 sand=vec3(0.64,0.535,0.39);',
-    ' vec3 col=mix(sand*vec3(0.94,0.90,0.85),sand*vec3(1.06,1.05,1.04),smoothstep(185.0,420.0,h));',   // níž tepleji a tmavěji, výš světleji
+    ' vec3 sand=vec3(0.40,0.40,0.25);',   // V1: vyschlá tráva (slámová), ne písek
+    ' vec3 col=mix(sand*vec3(0.95,0.94,0.88),sand*vec3(0.98,1.06,0.95),smoothstep(185.0,420.0,h));',   // níž tepleji a tmavěji, výš světleji
     ' col*=1.0+(dk.r-0.5)*0.42+((dl.b-0.5)*0.32+(dm.g-0.5)*0.2*(1.0-smoothstep(1.5,5.0,mpp)))*fnear;',
     ' float mud=smoothstep(0.56,0.78,dk.g+(dl.r-0.5)*0.35*fnear);col=mix(col,col*vec3(0.86,0.79,0.70),mud*0.5);',   // velké skvrny hlíny a polí
     ' float rk=smoothstep(0.06,0.28,sl);col=mix(col,col*vec3(0.6121,0.5156,0.4281),rk*0.5);',   // svahy: štěrk a skála
@@ -225,10 +225,10 @@ var W2=(function(){
     '  col*=mix(1.0,acc,fd);}',
     '#endif',
     ' {vec4 ub;vec4 lt=w2Lu(vW.xz+uOrg,mpp,ub);float lv=clamp(dot(col,LW)/dot(sand,LW),0.55,1.6);col=col*(1.0-lt.a)+lt.rgb*lv;col=col*(1.0-ub.a)+ub.rgb*lv;}',   // plochy z OSM (les, park, pole…) a v dálce střechy budov (rastr přehledu)
-    ' float wv=0.0;if(uRiv.z*uRivK>0.5){float fi=clamp((vW.z+uOrg.y-uRiv.x)/uRiv.y,0.0,62.999);int ri=int(fi);float lv=max(uRivL[ri],uRivL[ri+1]);wv=(1.0-smoothstep(lv+0.3,lv+1.4,h))*(1.0-smoothstep(0.03,0.12,sl));}',   // Vltava zatím jen podle výšky: hladina z profilu (W2 ji měří z L0), pod ní voda
+    ' float wv=0.0;if(uRiv.z*uRivK>0.5){float fi=clamp((vW.z+uOrg.y-uRiv.x)/uRiv.y,0.0,62.999);int ri=int(fi);float lv=max(uRivL[ri],uRivL[ri+1]);wv=(1.0-smoothstep(lv+0.3,lv+1.4,h))*(1.0-smoothstep(0.03,0.12,sl));float sb=(1.0-smoothstep(lv+1.4,lv+1.6+1.6*dk.g+1.0*dl.r,h))*(1.0-wv)*(1.0-smoothstep(0.05,0.22,sl));col=mix(col,vec3(0.42,0.385,0.30)*(0.85+0.3*dm.g),sb*0.78);}',   // pruh obnaženého náplavu (štěrk) nad hladinou, šířka šumem   // Vltava zatím jen podle výšky: hladina z profilu (W2 ji měří z L0), pod ní voda
     ' vec3 vd=normalize(cameraPosition-vW);float fr=0.04+0.96*pow(1.0-max(vd.y,0.0),5.0);',
     ' float nl=max(dot(n,uSunD),0.0);vec3 irr=uSunC*nl*w2Sh(vW,n0,nl)+mix(uHemiG,uHemiS,0.5*n.y+0.5);',
-    ' vec3 c=col*irr*0.3183099;if(wv>0.0)c=mix(c,mix(vec3(0.020,0.038,0.045)*(uHemiS.g+uSunC.g*0.25),uSkyC,fr*0.85),wv*0.92);',
+    ' vec3 c=col*irr*0.3183099;if(wv>0.0)c=mix(c,mix(vec3(0.048,0.076,0.062)*(uHemiS.g+uSunC.g*0.25),uSkyC,fr*0.8),wv*0.92);',
     ' c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));',
     ' gl_FragColor=vec4(c,1.0);',
     '#include <tonemapping_fragment>',
@@ -246,7 +246,7 @@ var W2=(function(){
     SCN=new THREE.Scene();SCN.background=scene.background;GRP=new THREE.Group();SCN.add(GRP);
     SKY2=new THREE.Mesh(skyDome.geometry,skyDome.material);SKY2.frustumCulled=false;SKY2.renderOrder=-10;SCN.add(SKY2);
     // okolí za obálkou dat: písečná rovina pod terénem (díry NODATA a okraj dat)
-    PLANE=new THREE.Mesh(new THREE.PlaneGeometry(400000,400000),new THREE.MeshBasicMaterial({color:0x8f7450,fog:false}));PLANE.rotation.x=-Math.PI/2;PLANE.position.y=140;PLANE.renderOrder=-5;SCN.add(PLANE);
+    PLANE=new THREE.Mesh(new THREE.PlaneGeometry(400000,400000),new THREE.MeshBasicMaterial({color:0x857a52,fog:false}));PLANE.rotation.x=-Math.PI/2;PLANE.position.y=140;PLANE.renderOrder=-5;SCN.add(PLANE);
   }
   // ---------- výběr uzlů (každý snímek) ----------
   var K=1,tris=0,calls=0,CNT=[[0,0],[0,0],[0,0],[0,0],[0,0]];
@@ -495,8 +495,8 @@ var W2=(function(){
     var U=SHU;U.uFog.value.set(fn,ff);_c.copy(scene.fog.color);U.uFogC.value.set(_c.r,_c.g,_c.b);
     U.uSunD.value.copy(SUNDIR);U.uSunC.value.set(sun.color.r,sun.color.g,sun.color.b).multiplyScalar(sun.intensity);
     U.uHemiS.value.set(hemi.color.r,hemi.color.g,hemi.color.b).multiplyScalar(hemi.intensity);U.uHemiG.value.set(hemi.groundColor.r,hemi.groundColor.g,hemi.groundColor.b).multiplyScalar(hemi.intensity);
-    U.uSkyC.value.set(SKYH.r,SKYH.g,SKYH.b);
-    PLANE.material.color.copy(scene.fog.color).lerp(_c.setRGB(.42,.30,.16),.55);
+    U.uSkyC.value.set(SKYH.r+(SKYZ.r-SKYH.r)*.4,SKYH.g+(SKYZ.g-SKYH.g)*.4,SKYH.b+(SKYZ.b-SKYH.b)*.4);
+    PLANE.material.color.copy(scene.fog.color).lerp(_c.setRGB(.30,.26,.13),.55);
     U.uTime.value=now2/1000;
     select();layersFrame();dispatch();vDispatch();var a0=performance.now();activate();vActivate(a0,4);if(FR%30===0){evictLRU();vEvict();}
     api.hooks.frame.forEach(function(f){f(dt);});
@@ -596,7 +596,7 @@ var W2=(function(){
     U.uFog.value.set(f.near,f.far);_fc.copy(f.color);U.uFogC.value.set(_fc.r,_fc.g,_fc.b);
     U.uSunD.value.copy(SUNDIR);U.uSunC.value.set(sun.color.r,sun.color.g,sun.color.b).multiplyScalar(sun.intensity);
     U.uHemiS.value.set(hemi.color.r,hemi.color.g,hemi.color.b).multiplyScalar(hemi.intensity);U.uHemiG.value.set(hemi.groundColor.r,hemi.groundColor.g,hemi.groundColor.b).multiplyScalar(hemi.intensity);
-    U.uSkyC.value.set(SKYH.r,SKYH.g,SKYH.b);U.uTime.value=performance.now()/1000;
+    U.uSkyC.value.set(SKYH.r+(SKYZ.r-SKYH.r)*.4,SKYH.g+(SKYZ.g-SKYH.g)*.4,SKYH.b+(SKYZ.b-SKYH.b)*.4);U.uTime.value=performance.now()/1000;
     select();layersFrame();dispatch();vDispatch();var a0=performance.now();activate();vActivate(a0,3);if(FR%30===0){evictLRU();vEvict();}
     api.hooks.bframe.forEach(function(f){f();});
     var st=api.stats;st.calls=calls;st.tris=Math.round(tris);st.tau=Math.round(tau*100)/100;

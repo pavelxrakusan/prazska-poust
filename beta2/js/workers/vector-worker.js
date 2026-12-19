@@ -189,11 +189,11 @@ function dp(r, eps) {   // Douglas-Peucker uzavřeného kruhu
 
 // ---------- palety ----------
 // plochy (OSM areas cls) + voda 40, silnice 41, tratě 42: [sRGB, síla]
-const LU = {
-  1: [0x56653a, .78], 2: [0x75854a, .62], 3: [0x87904f, .45], 4: [0xa3a060, .42], 5: [0xc0a266, .34], 6: [0x86904c, .52], 7: [0x958955, .5],
-  8: [0x84935a, .5], 9: [0x67744a, .58], 10: [0x938b7e, .46], 11: [0xb09878, .36], 12: [0x9f9384, .42], 13: [0xb19c7e, .26], 14: [0x7d8f4e, .52],
-  15: [0x767b45, .58], 16: [0x66755a, .58], 17: [0xcfb789, .3], 18: [0x75726c, .55], 19: [0x9f977b, .32], 20: [0x86796a, .46], 21: [0xb3a67c, .3],
-  22: [0x6f6d67, .62], 23: [0xb3a288, .3], 24: [0xb4a996, .58], 25: [0xa39780, .34], 40: [0x2c464c, .92], 41: [0x4f4c48, .85], 42: [0x5f5447, .7]
+const LU = {   // V1 „vyprahlá Praha“: tráva slámová/olivová, les tmavě olivový, pole světlá hlína, zástavba a beton neutrální šedá
+  1: [0x4d6234, .8], 2: [0x6f7f42, .62], 3: [0x808a48, .45], 4: [0xb2a65c, .46], 5: [0xcdb98a, .36], 6: [0x7f8a44, .52], 7: [0x8f8a52, .5],
+  8: [0x81905a, .5], 9: [0x5f6e44, .58], 10: [0x8c8c88, .46], 11: [0xa8a08a, .36], 12: [0x9a9690, .42], 13: [0xa8a496, .28], 14: [0x7d8f4a, .52],
+  15: [0x727843, .58], 16: [0x5f7056, .58], 17: [0xc3b896, .3], 18: [0x75726c, .55], 19: [0x98957f, .32], 20: [0x7e7c78, .46], 21: [0xa9a06c, .3],
+  22: [0x6f6d67, .62], 23: [0xa9a498, .3], 24: [0xafaba2, .58], 25: [0x9d998c, .34], 40: [0x2c464c, .92], 41: [0x4f4c48, .85], 42: [0x5f5447, .7]
 };
 const LUL = new Float32Array(256 * 4);   // lineární premultiplikované
 for (const k in LU) { const c = hex3(LU[k][0]), a = LU[k][1]; LUL[k * 4] = lin(c[0]) * a; LUL[k * 4 + 1] = lin(c[1]) * a; LUL[k * 4 + 2] = lin(c[2]) * a; LUL[k * 4 + 3] = a; }
@@ -718,7 +718,7 @@ function pierBox(g, x, z, ux, uz, th, w, y0, y1) {
 
 // ---------- stromy ----------
 // druhy: 0 listnatý, 1 jehličnatý, 2 ovocný, 3 keř. Instance: p = (x, y, z, výška), c = (sRGB, natočení)
-const TCOL = [[0x6f7a3c, 0x7a8442, 0x66733a, 0x838a48, 0x5f6b35, 0x75703a], [0x4a5a36, 0x52603a, 0x44543a, 0x56643e], [0x7f8a45, 0x8a9450, 0x93904c], [0x7a7f45, 0x6d7440, 0x857f4a]];
+const TCOL = [[0x5c7634, 0x66803a, 0x557030, 0x6c8640, 0x4d672c, 0x687a38], [0x3f5a34, 0x47603a, 0x3a5438, 0x4c6640], [0x6a8638, 0x748f42, 0x7a8a40], [0x667a3a, 0x5a7036, 0x748040]];   // V1: listnaté a jehličnaté tmavší a zelenější než vyschlá tráva
 async function opTrees(m) {
   const [ipr, osm, areas] = await Promise.all([m.urls[0], m.urls[1], m.osm].map(u => u ? fetch(u).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && G.PPVectorDecode.decodeTile(b)).catch(() => null) : null));
   const tx = m.tx, tz = m.tz, hl = await heightFn(m.ter, tx, tz);

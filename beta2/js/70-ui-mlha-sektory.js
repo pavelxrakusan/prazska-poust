@@ -449,7 +449,7 @@ function paintOwn(){
   for(var j=0;j<NF;j++)for(var i=0;i<NF;i++){
     var k=j*NF+i,s=SECT[k],o=SECTORS[s].owner,col=OWNC[o<0?3:o];
     var bd=(i>0&&SECT[k-1]!==s)||(i<NF-1&&SECT[k+1]!==s)||(j>0&&SECT[k-NF]!==s)||(j<NF-1&&SECT[k+NF]!==s);
-    var a=bd?(o<0?95:215):(o<0?0:40);
+    var a=bd?(o<0?60:90):(o<0?0:14);   // V1: hranice sektoru 215→90 a vnitřek 40→14 (na světlé zemi dělaly sněhobílomodrý závoj)
     ownData[k*4]=col[0];ownData[k*4+1]=col[1];ownData[k*4+2]=col[2];ownData[k*4+3]=a;
     d[k*4]=col[0];d[k*4+1]=col[1];d[k*4+2]=col[2];d[k*4+3]=bd?(o<0?110:230):(o<0?0:70);
   }

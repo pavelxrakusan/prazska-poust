@@ -55,31 +55,37 @@ function carveWater(){
 
 // ---------- textura terénu ----------
 var TEX=LOWQ?2048:4096,groundCanvas;
-var ACOL={farm:'#d4b274',meadow:'#c8ad72',resid:'#ccbb98',indus:'#b8a990',allot:'#bba56c',orchard:'#ad9c60',cemet:'#ab9d72',park:'#b0a066',scrub:'#a5915c',forest:'#8b7d4e',pitch:'#ad9f62',runway:'#c4ad78',water:'#3e6d79'};
+// V1 „vyprahlá Praha“: tráva slámová až olivová, pole světlá hlína, les tmavě olivový, zástavba a beton neutrálně šedé (ne béžové), voda zelenohnědomodrá
+var ACOL={farm:'#c4ae7c',meadow:'#a39c56',resid:'#999a62',indus:'#85857d',allot:'#a2985a',orchard:'#8e9448',cemet:'#9a9a60',park:'#8f9249',scrub:'#868848',forest:'#4f6234',pitch:'#8e9a4c',runway:'#a8a499',water:'#3d6660'};
 var RW=[22,12,7,4.5,3.2,1.6,20],RC=['#5c5953','#6b675f','#7c776d','#8b8579','#a58f66','#cfbf96','#9ea866'];
 function buildGroundCanvas(){
   var c=document.createElement('canvas');c.width=c.height=TEX;var g=c.getContext('2d');
   var s=TEX/(2*HALF);
   g.setTransform(s,0,0,s,HALF*s,HALF*s);
-  g.fillStyle='#dcbc82';g.fillRect(-HALF-50,-HALF-50,2*HALF+100,2*HALF+100);
+  g.fillStyle='#9c9758';g.fillRect(-HALF-50,-HALF-50,2*HALF+100,2*HALF+100);
   // šum
   var n=document.createElement('canvas');n.width=n.height=256;var ng=n.getContext('2d'),id=ng.createImageData(256,256);
   for(var i=0;i<id.data.length;i+=4){var v=Math.random()*255;id.data[i]=id.data[i+1]=id.data[i+2]=v;id.data[i+3]=26;}
   ng.putImageData(id,0,0);
   g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle=g.createPattern(n,'repeat');g.fillRect(0,0,TEX,TEX);g.restore();
   // velké skvrny (pole různých odstínů)
-  for(i=0;i<500;i++){g.fillStyle='rgba('+(Math.random()<.5?'120,95,50':'235,215,160')+','+(.06+Math.random()*.08)+')';g.beginPath();g.ellipse((Math.random()*2-1)*HALF,(Math.random()*2-1)*HALF,40+Math.random()*160,30+Math.random()*120,Math.random()*3,0,6.3);g.fill();}
+  for(i=0;i<500;i++){g.fillStyle='rgba('+(Math.random()<.5?'92,88,42':'222,208,146')+','+(.06+Math.random()*.08)+')';g.beginPath();g.ellipse((Math.random()*2-1)*HALF,(Math.random()*2-1)*HALF,40+Math.random()*160,30+Math.random()*120,Math.random()*3,0,6.3);g.fill();}
   // plochy
   var stripe=document.createElement('canvas');stripe.width=stripe.height=16;var sg=stripe.getContext('2d');sg.fillStyle='rgba(90,70,30,.16)';sg.fillRect(0,0,16,3);
   MAPD.a.forEach(function(a){
     pathR(g,ringsOf(a));
     g.fillStyle=ACOL[a[0]]||'#c00';g.globalAlpha=a[0]==='water'?1:.92;g.fill('evenodd');g.globalAlpha=1;
-    if(a[0]==='forest'||a[0]==='scrub'){g.fillStyle='rgba(60,40,15,.22)';g.fill('evenodd');}
+    if(a[0]==='forest'||a[0]==='scrub'){g.fillStyle='rgba(18,34,10,.26)';g.fill('evenodd');}
     if(a[0]==='farm'){g.save();g.clip('evenodd');g.setTransform(1,0,0,1,0,0);g.fillStyle=g.createPattern(stripe,'repeat');g.fillRect(0,0,TEX,TEX);g.restore();}
   });
+  // obnažené náplavy: světlý pruh štěrku kolem vody (hladina v extrémním suchu nízko), voda se přes vnitřní půlku přemaluje
+  MAPD.a.forEach(function(a){if(a[0]!=='water')return;var rr=ringsOf(a);
+    pathR(g,rr);g.strokeStyle='rgba(172,162,126,.6)';g.lineWidth=11;g.stroke();
+    pathR(g,rr);g.strokeStyle='rgba(146,134,100,.5)';g.lineWidth=5;g.stroke();
+    pathR(g,rr);g.fillStyle=ACOL.water;g.fill('evenodd');});
   // potoky
   g.lineCap='round';g.lineJoin='round';
-  MAPD.w.forEach(function(w){var p=pts(w[1],1);g.beginPath();p.forEach(function(q,i){i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});g.strokeStyle=w[0]?'#4a7a80':'#8a8466';g.lineWidth=w[0]?3:2;g.stroke();});
+  MAPD.w.forEach(function(w){var p=pts(w[1],1);g.beginPath();p.forEach(function(q,i){i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});g.strokeStyle=w[0]?'#486f66':'#8a8466';g.lineWidth=w[0]?3:2;g.stroke();});
   // železnice
   MAPD.rl.forEach(function(r){var p=pts(r[1],1);g.beginPath();p.forEach(function(q,i){i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});g.strokeStyle='#8a8078';g.lineWidth=4;g.stroke();g.strokeStyle='#4d4640';g.lineWidth=1.6;g.setLineDash([.6,1.4]);g.stroke();g.setLineDash([]);});
   // silnice (od nejmenších)
@@ -98,9 +104,9 @@ function buildGroundCanvas(){
   // navátý písek: dlouhé vlnky dun a jazyky přes silnice
   var WA=Math.atan2(.6,.8);
   for(i=0;i<700;i++){var dx0=(Math.random()*2-1)*HALF,dz0=(Math.random()*2-1)*HALF,rr0=30+Math.random()*120;g.save();g.translate(dx0,dz0);g.rotate(WA+(Math.random()-.5)*.3);g.scale(1,.16+Math.random()*.12);
-    var gd=g.createRadialGradient(0,0,0,0,0,rr0);gd.addColorStop(0,Math.random()<.5?'rgba(238,212,160,.20)':'rgba(150,112,62,.14)');gd.addColorStop(1,'rgba(220,188,130,0)');g.fillStyle=gd;g.beginPath();g.arc(0,0,rr0,0,6.3);g.fill();g.restore();}
-  MAPD.r.forEach(function(r){if(r[1]===2||r[0]>4)return;var p=pts(r[2],1);for(var k=0;k<p.length-1;k++){if(Math.random()>.16)continue;var a=p[k],b=p[k+1],t=Math.random(),x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t,rr=6+Math.random()*18;
-    g.save();g.translate(x,z);g.rotate(WA+(Math.random()-.5)*.5);g.scale(1,.38+Math.random()*.25);var gd2=g.createRadialGradient(0,0,0,0,0,rr);gd2.addColorStop(0,'rgba(222,190,132,.92)');gd2.addColorStop(.55,'rgba(222,190,132,.55)');gd2.addColorStop(1,'rgba(222,190,132,0)');g.fillStyle=gd2;g.beginPath();g.arc(0,0,rr,0,6.3);g.fill();g.restore();}});
+    var gd=g.createRadialGradient(0,0,0,0,0,rr0);gd.addColorStop(0,Math.random()<.5?'rgba(216,206,150,.12)':'rgba(88,84,44,.12)');gd.addColorStop(1,'rgba(200,190,130,0)');g.fillStyle=gd;g.beginPath();g.arc(0,0,rr0,0,6.3);g.fill();g.restore();}
+  MAPD.r.forEach(function(r){if(r[1]===2||r[0]>4)return;var p=pts(r[2],1);for(var k=0;k<p.length-1;k++){if(Math.random()>.05)continue;var a=p[k],b=p[k+1],t=Math.random(),x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t,rr=6+Math.random()*18;
+    g.save();g.translate(x,z);g.rotate(WA+(Math.random()-.5)*.5);g.scale(1,.38+Math.random()*.25);var gd2=g.createRadialGradient(0,0,0,0,0,rr);gd2.addColorStop(0,'rgba(196,182,134,.6)');gd2.addColorStop(.55,'rgba(196,182,134,.35)');gd2.addColorStop(1,'rgba(196,182,134,0)');g.fillStyle=gd2;g.beginPath();g.arc(0,0,rr,0,6.3);g.fill();g.restore();}});
   // měkké halo kolem půdorysů (kontaktní stín na zemi, pod stopou)
   var aoT1=performance.now();
   var OFS=TEX*1.5,OFSW=OFS/s;g.save();g.shadowColor='rgba(28,20,12,.6)';g.shadowBlur=28*TEX/4096;g.shadowOffsetX=-OFS;g.fillStyle='#000';g.beginPath();   // tvar mimo plátno, jen stín dopadá na místo; shadowOffset je v pixelech (transformace na něj nepůsobí), proto se tvar posouvá ve světě o OFS/s
@@ -272,10 +278,10 @@ function buildTerrainMesh(){
     var sp=[],si=[],E=[[-1,-1,1,-1],[1,-1,1,1],[1,1,-1,1],[-1,1,-1,-1]];
     E.forEach(function(e){var n0=sp.length/3;for(var t=0;t<=seg;t++){var x=HALF*(e[0]+(e[2]-e[0])*t/seg),z=HALF*(e[1]+(e[3]-e[1])*t/seg),y=H(x,z);sp.push(x,y,z,x,y-40,z);if(t){var b0=n0+2*(t-1);si.push(b0,b0+1,b0+2,b0+2,b0+1,b0+3);}}});
     var sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));sg.setIndex(si);sg.computeVertexNormals();
-    scene.add(new THREE.Mesh(sg,fogPatch(new THREE.MeshLambertMaterial({color:0x9a7c55,side:THREE.DoubleSide}))));
+    scene.add(new THREE.Mesh(sg,fogPatch(new THREE.MeshLambertMaterial({color:0x7b6f4a,side:THREE.DoubleSide}))));
   }
   // okolí mimo mapu
-  var sk=new THREE.Mesh(new THREE.PlaneGeometry(30000,30000),fogPatch(new THREE.MeshLambertMaterial({color:0xb89a6a})));
+  var sk=new THREE.Mesh(new THREE.PlaneGeometry(30000,30000),fogPatch(new THREE.MeshLambertMaterial({color:0x9a9660})));
   sk.rotation.x=-Math.PI/2;sk.position.y=150;scene.add(sk);
   if(MAPD.v2){var hmn=1e9;for(var hq=0;hq<HT.length;hq+=7)if(HT[hq]<hmn)hmn=HT[hq];sk.position.y=hmn-30;}   // beta2: pod nejnižším místem výseku (okolí z W2 leží nad ní)
   // okraj – tmavý val
@@ -283,7 +289,7 @@ function buildTerrainMesh(){
   edge.position.y=150;edge.visible=false;scene.add(edge);
 }
 function buildWater(){
-  var mat=waterPatch(fogPatch(new THREE.MeshStandardMaterial({color:0x3f6f7c,roughness:.2,metalness:.2,transparent:true,opacity:.92})));
+  var mat=waterPatch(fogPatch(new THREE.MeshStandardMaterial({color:0x42685c,roughness:.22,metalness:.2,transparent:true,opacity:.92})));
   WATERS.forEach(function(w){
    classify(w.rs).forEach(function(sh){
     var v=sh.o.map(function(q){return new THREE.Vector2(q[0],q[1]);});

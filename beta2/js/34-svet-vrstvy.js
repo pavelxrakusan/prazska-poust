@@ -67,7 +67,7 @@ var W2V=(function(){
     ' vec3 n=normalize(vec3((d1.r+d2.g-1.0)*0.22*wk,1.0,(d1.g+d2.r-1.0)*0.22*wk));',   // vlny jen blízko (z dálky by zrnily)
     ' vec3 V=normalize(cameraPosition-vW);float fr=0.03+0.97*pow(1.0-max(dot(V,n),0.0),5.0);',
     ' float nl=max(dot(n,uSunD),0.0),sh=w2Sh(vW,vec3(0.0,1.0,0.0),nl);',
-    ' vec3 deep=vec3(0.020,0.040,0.046)*(uHemiS.g+uSunC.g*0.25)*(0.85+0.3*d1.b);',
+    ' vec3 deep=vec3(0.048,0.076,0.062)*(uHemiS.g+uSunC.g*0.25)*(0.85+0.3*d1.b);',
     ' vec3 c=mix(deep,uSkyC*(0.75+0.25*sh),fr*0.85);',
     ' vec3 hv=normalize(uSunD+V);c+=uSunC*pow(max(dot(n,hv),0.0),160.0)*0.18*sh;',   // odlesk slunce
     ' c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));gl_FragColor=vec4(c,0.95);',

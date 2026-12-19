@@ -3,9 +3,9 @@
 // Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
 // ================= stage 3: den/noc, písečná bouře, provoz, voda =================
 var DAYLEN=1500,WX={k:0,target:0,next:170,left:0,wx:.8,wz:.35,rt:0,dt:0,r:0,dr:0,flood:0};
-var SKC={dH:new THREE.Color(0xeec597),dZ:new THREE.Color(0x93a4ae),sH:new THREE.Color(0xe88c55),sZ:new THREE.Color(0x5a4a6a),nH:new THREE.Color(0x2a2236),nZ:new THREE.Color(0x0c0a16),st:new THREE.Color(0xc0905a)};
-var SUNC={d:new THREE.Color(0xffd29a),s:new THREE.Color(0xff9048),n:new THREE.Color(0x9c90d0)};
-var HEMS={d:new THREE.Color(0xf2e2c6),n:new THREE.Color(0x6e6488)},HEMG={d:new THREE.Color(0xb59d7e),n:new THREE.Color(0x3a3044)};
+var SKC={dH:new THREE.Color(0xe2cfae),dZ:new THREE.Color(0x5f8fc4),sH:new THREE.Color(0xe88c55),sZ:new THREE.Color(0x5a4a6a),nH:new THREE.Color(0x2a2236),nZ:new THREE.Color(0x0c0a16),st:new THREE.Color(0xc0905a)};
+var SUNC={d:new THREE.Color(0xfff1dc),s:new THREE.Color(0xff9048),n:new THREE.Color(0x9c90d0)};
+var HEMS={d:new THREE.Color(0xeee8d8),n:new THREE.Color(0x6e6488)},HEMG={d:new THREE.Color(0x9a8c64),n:new THREE.Color(0x3a3044)};
 var _ca=new THREE.Color(),_cb=new THREE.Color(),TOD=.3;
 function sstep(a,b,x){var t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);}
 function weatherReset(){WX.k=0;WX.target=0;WX.rt=0;WX.dt=0;WX.r=0;WX.dr=0;WX.flood=0;WX.next=mission===3?45:150+SRND()*80;WX.left=0;}
@@ -34,7 +34,7 @@ function envFrame(rdt){   // vizuál oblohy, světel a prachu po snímku; mimo h
   SUNDIR.set(Math.cos(az)*Math.cos(e),Math.sin(e),Math.sin(az)*Math.cos(e)).normalize();
   _ca.copy(SKC.nH).lerp(SKC.dH,day).lerp(SKC.sH,dusk*.75).lerp(SKC.st,k*.85);SKYH.copy(_ca);if(WX.r>.01)SKYH.lerp(RAINC,WX.r*.75);if(WX.dr>.01)SKYH.lerp(DRYC,WX.dr*.25);
   _ca.copy(SKC.nZ).lerp(SKC.dZ,day).lerp(SKC.sZ,dusk*.6).lerp(SKC.st,k*.7);SKYZ.copy(_ca);
-  scene.background.copy(SKYH);scene.fog.color.copy(SKYH);
+  scene.background.copy(SKYH);scene.fog.color.copy(SKYH).lerp(SKYZ,.16);
   _ca.copy(SUNC.n).lerp(SUNC.d,day).lerp(SUNC.s,dusk*.7);sun.color.copy(_ca);
   sun.intensity=(LIGHT_K.sunN*.26+LIGHT_K.sun*1.02*day)*(1-.55*k)*(1-.45*WX.r)*(1+.12*WX.dr);
   hemi.color.copy(HEMS.n).lerp(HEMS.d,day);hemi.groundColor.copy(HEMG.n).lerp(HEMG.d,day);hemi.intensity=LIGHT_K.hemiN*.26+LIGHT_K.hemi*.17*day;
