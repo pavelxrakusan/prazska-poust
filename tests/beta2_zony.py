@@ -99,7 +99,7 @@ def zony(b):
     need = ['staromestske_namesti', 'karluv_most', 'prazsky_hrad', 'narodni_divadlo', 'rudolfinum', 'obecni_dum', 'petrin']
     check(r['on'] and all(i in r['ids'] for i in need), 'Staré Město: zóny zapnuté, ve výseku %s' % ', '.join(r['ids']))
     check(r['mesh'] and r['mvis'] and r['nmesh'] == 1, 'kruhy zón jako jedna síť ve scéně')
-    check(re.search(r'\+z[0-9a-f]+\.[0-9a-f]+$', r['sha']) and not r['sha'].endswith('.0'), 'otisk dat zón a manifestu dominant v __heights.sha (%s)' % r['sha'])
+    check(re.search(r'\+z[0-9a-f]+\.[0-9a-f]+(\+m[0-9a-f]+\.[0-9a-f]+)?$', r['sha']) and not re.sub(r'\+m.*$', '', r['sha']).endswith('.0'), 'otisk dat zón a manifestu dominant v __heights.sha (%s)' % r['sha'])
     own = dict(r['own'])
     check(own['staromestske_namesti'] == 1 and own['karluv_most'] == 1, 'počáteční vlastník: Syndikát (1 soupeř) = tým 1')
     check(r['lmz'] > 0, 'modely dominant navázané na zóny (%d)' % r['lmz'])

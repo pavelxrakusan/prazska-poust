@@ -113,6 +113,7 @@ function helpHTML(){
   '<div class="hb"><h3>Sektory a výsek</h3><p>Bitva se hraje ve výseku '+km+' × '+km+' km kdekoli v Praze (57 městských částí) a ten je rozdělený na '+ns+' sektorů s vlajkou. Postav k vlajce jednotky a zabereš ji. Stavět můžeš v celém svém sektoru.</p></div>'+
   '<div class="hb"><h3>Dominanty</h3><p>Zóny kolem dominant (Staroměstské náměstí, Pražský hrad, letiště Ruzyně a další) dobyješ a udržíš jednotkami. Každá dává bonus, třeba radar, dělostřelectvo nebo cukr navíc, a prestiž.</p></div>'+
   '<div class="hb"><h3>Vltava a mosty</h3><p>Řeka je nízká, ale přechody přes ni jsou úzká místa. Most zničí jen výbušné zbraně a nálož pěchoty a zničený most přechod uzavře. Mostovku hlídej a zvaž, jestli ji nechceš sám vyhodit.</p></div>'+
+  '<div class="hb"><h3>Metro</h3><p>V centru Prahy jsou vstupy do metra (ikona M, klávesa <kbd>`</kbd> vlevo od 1, na české klávesnici <kbd>;</kbd>, ukáže tunely a stanice). Pěchota vstoupí na jednom vstupu (<kbd>R</kbd> Metrem), zmizí a vynoří se u jiného, jízdní doba je z jízdního řádu PID. <kbd>V</kbd> vstup zaminuje: první nepřítel, který jím projde, utrpí těžké ztráty. Vstup, u kterého stojí jen nepřítel, je <b>zablokovaný</b> a vlak cestující vyloží jinde.</p></div>'+
   '<div class="hb"><h3>Budovy a posádky</h3><p>Pěchota obsadí budovu, střílí z oken a má kryt podle konstrukce. Nemocnice léčí. Když budovu zasáhne dělostřelectvo, posádka ji vyklidí nebo se s ní zřítí.</p></div>'+
   '<div class="hb"><h3>Voda a benzín</h3><p>Na mapě jsou zdroje vody (modrá kapka) a benzínu (oranžový kanystr). Zaber je jednotkami jako sektory a postav k nim <b>Čerpací stanici</b> nebo <b>Palivový sklad</b>: v kruhu drženého zdroje jedou naplno, jinde jen jako nouzová studna (čtvrtina). Bez benzínu vozidla zpomalí a nejdou vyrábět, bez vody je pěchota pomalejší a slabší. Platí to i pro nepřítele.</p></div>'+
   '<div class="hb"><h3>Letiště Točná a Ruzyně</h3><p>Kdo drží sektor Točné, postaví Heliport a vyrábí bitevní vrtulníky. Na letišti Ruzyně se navíc staví letecká základna: bitevní letoun, těžký vrtulník a průzkumný letoun. Proti nim pomůže PVO a raketometníci.</p></div>'+
@@ -570,6 +571,7 @@ function stateHash(){
   if(ZON.on)h=zonHash(h);   // zóny dominant (37-zony)
   if(GARB.length)h=garHash(h);   // posádky budov (38-budovy-vyska)
   if(BRG.list.length)h=brgHash(h);   // mosty (39-mosty)
+  if(MET.on)h=metHash(h);   // metro (41-metro)
   return (h>>>0).toString(16);
 }
 function mpHashCmp(n){
@@ -663,7 +665,7 @@ function frame(now){
       placing.ghost.material.color.setHex(placing.ok?(placing.yl<1?0xffc040:0x3de6d3):0xff5a4a);
     }
   }
-  rsZoneFrame();zonFrame();brgFrame(rdt);visFrame(rdt);landmarksFrame(rdt);game6Frame(rdt);flushBuildings();treeLodFrame();envUFrame();propsFrame();flushTrees();fxFrame();auFrame(rdt);
+  rsZoneFrame();zonFrame();brgFrame(rdt);metFrame();visFrame(rdt);landmarksFrame(rdt);game6Frame(rdt);flushBuildings();treeLodFrame();envUFrame();propsFrame();flushTrees();fxFrame();auFrame(rdt);
   // během načítání modelů v menu na velmi pomalém zařízení (snímek > 100 ms) se nevykresluje každý snímek: parsování a pečení (ugCpu) se střídá se snímky
   // a každý vykreslený snímek by ho zdržel o celou svou dobu. Za bitvy a na běžném stroji (snímek pod 100 ms) se vykresluje vždy.
   // Při přeskočení odhad doby snímku klesá, takže jeden pomalý snímek nevypne vykreslování na celou dobu načítání.

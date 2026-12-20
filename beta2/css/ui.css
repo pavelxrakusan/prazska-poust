@@ -189,8 +189,8 @@ button.b.pulse{animation:bpulse .5s ease-out}
 
 /* ---------- 3. U3: inspektor · Mapa Prahy · překryvy (hra pro dva, nápověda) · kampaň a mapa tažení · vzkazy ---------- */
 /* inspektor (pravý sloupec): jeden vzhled pro dominanty, budovy, zóny, mosty a posádky; skládá ho inspHTML() z js/32-svet.js */
-#w2info,#brgp,#zonl{position:relative;padding:12px 14px;background:var(--panel);border:1px solid var(--line2);border-radius:var(--r-hud);font-size:var(--fs12);line-height:1.45;color:var(--sandstone);overflow-y:auto;scrollbar-width:thin;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-#w2info,#brgp{border-top-color:var(--patina)}
+#w2info,#brgp,#metp,#zonl{position:relative;padding:12px 14px;background:var(--panel);border:1px solid var(--line2);border-radius:var(--r-hud);font-size:var(--fs12);line-height:1.45;color:var(--sandstone);overflow-y:auto;scrollbar-width:thin;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#w2info,#brgp,#metp{border-top-color:var(--patina)}
 #w2info.hide,body:not(.w2on):not(.w2bsel) #w2info{display:none}
 #zonl[hidden],body.w2bsel #zonl,body.inmenu #zonl{display:none}
 .ins{position:relative;display:flex;flex-direction:column;gap:9px}

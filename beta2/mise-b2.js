@@ -78,6 +78,25 @@
    kolona:'Kolona vyrazila od Letné! Nálož, tank, cokoliv, ale most musí dolů.',
    most:'Most je dole, kolona uvízla na druhém břehu. Udržte předmostí, ať nezkusí přebrodit řeku.',
    vyhra:'Předmostí drží. Syndikát se přes Vltavu tady nedostane.'},
-  solve:[['bridge','all'],['wait','obj','drz']]}
+  solve:[['bridge','all'],['wait','obj','drz']]},
+ {id:'b2_metro',n:'Metro pod linií',act:8,win:'stmesto',nen:1,el:1,metro:true,
+  b:'Syndikát drží linii mezi <b>Vyšehradem</b> a centrem a váš malý oddíl by v čelním boji nepřežil. Pod zemí ale jede <b>metro C</b>. <b>Vyber pěchotu, stiskni R (Metrem) a vyber cíl Hlavní nádraží</b> (klikem na vstup nebo v seznamu stanic). Oddíl dojde ke vstupu, zmizí v síti a po jízdě se vynoří u Hlavního nádraží (jízdní doby jsou z jízdního řádu PID, v bitvě čtvrtinové). Vstup, u kterého stojí nepřítel a nikdo z vašich, je zablokovaný. Pak <b>obsaďte nádraží a udržte ho 15 s</b>. Čas je omezený: za 7 minut Syndikát přivede posily a výsadek je ztracený. Klávesa <b>`</b> ukáže tunely a stanice.',
+  start:{base:false,foe:false,res2:false,cr:0,water:150,fuel:150,
+   units:[['soldier',0,528,-8324],['soldier',0,540,-8320],['soldier',0,552,-8327],['soldier',0,564,-8324],['soldier',0,575,-8330],['soldier',0,588,-8327],['rocket',0,536,-8308],['rocket',0,572,-8313],['medic',0,554,-8310],
+    ['soldier',1,441,-8949,'linie'],['soldier',1,460,-8960,'linie'],['soldier',1,481,-8955,'linie'],['soldier',1,500,-8965,'linie'],['soldier',1,521,-8960,'linie'],['soldier',1,539,-8971,'linie'],['soldier',1,560,-8965,'linie'],['rocket',1,468,-8978,'linie'],['rocket',1,507,-8983,'linie'],['rocket',1,547,-8989,'linie'],['tank',1,494,-8936,'linie'],['tank',1,533,-8942,'linie'],
+    ['soldier',1,828,-10552,'garn'],['soldier',1,877,-10614,'garn'],['soldier',1,757,-10648,'garn'],['rocket',1,830,-10538,'garn']]},
+  obj:[
+   {id:'metro',t:'metro',n:'Proveďte oddíl metrem pod linií Syndikátu',cnt:6},
+   {id:'dobyt',t:'hold',n:'Obsaďte Hlavní nádraží a udržte ho 15 s',x:818,z:-10631,r:90,T:15,hid:true}],
+  trig:[
+   {id:'t0',when:{t:'time',T:1},do:[{a:'radio',k:'start'}]},
+   {id:'t1',when:{t:'objDone',id:'metro'},do:[{a:'obj',id:'dobyt'},{a:'radio',k:'metro'}]},
+   {id:'t2',when:{t:'objDone',id:'dobyt'},do:[{a:'radio',k:'vyhra'},{a:'win'}]},
+   {id:'t3',when:{t:'time',T:420},do:[{a:'radio',k:'cas'},{a:'lose'}]}],
+  radio:{start:'Tady velení. Syndikát drží linii u Vyšehradu. Vyberte pěchotu, stiskněte R a pošlete ji metrem C na Hlavní nádraží. Čas běží.',
+   metro:'Oddíl je za linií! Obsaďte Hlavní nádraží a udržte ho.',
+   vyhra:'Nádraží je naše. Syndikát si linii u Vyšehradu může nechat, ale už nemá zásobování.',
+   cas:'Čas vypršel, Syndikát přivedl posily a výsadek je ztracený.'},
+  solve:[['metro','all'],['wait','obj','metro'],['amove','all',818,-10631],['wait','obj','dobyt']]}
 );
 })();

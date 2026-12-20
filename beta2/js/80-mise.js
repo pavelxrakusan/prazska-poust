@@ -72,8 +72,9 @@ function misLoad(m,c2){
   if(!d||typeof d!=='object'||typeof d.id!=='string'||MP.on)return false;
   if(typeof m==='object'&&MISD.indexOf(d)<0)MISX[d.id]=d;
   C2RUN=c2===true&&!!CAMP2&&MISD.indexOf(d)>=0&&camp2Ids().indexOf(d.id)>=0;   // mise kampaně 2 (velitel z CAMP2, výhra zapíše postup)
-  if(d.win&&(MISD.indexOf(d)>=0||((d.zones||d.bridges)&&MISX[d.id]===d))){var w=misWin(d);if(!sameWin(w)){menuFac=menuFac||'pra';rebootTo(w,C2RUN?{mis2:d.id,c2:1,auto:1}:{mis2:d.id,auto:1});return 'reboot';}}
+  if(d.win&&(MISD.indexOf(d)>=0||((d.zones||d.bridges||d.metro)&&MISX[d.id]===d))){var w=misWin(d);if(!sameWin(w)||(d.metroD&&MET.rawD===null&&BOOT.mis2!==d.id)){menuFac=menuFac||'pra';rebootTo(w,C2RUN?{mis2:d.id,c2:1,auto:1}:{mis2:d.id,auto:1});return 'reboot';}}
   if(d.bridges&&!brgMisOk(d))return false;   // úkol bridge / cross bez mostu ve výseku: nespouštět (39-mosty)
+  if(d.metro&&!metMisOk(d))return false;   // úkol metro bez stanic ve výseku: nespouštět (41-metro)
   if(d.zones&&!zonMisOk(d))return false;   // úkol zone bez zóny ve výseku: nespouštět (hláška v zonMisOk, 37-zony)
   CAMPI=-1;MISSEL=d;newGame();state='play';hideMenu();return true;
 }
@@ -130,7 +131,7 @@ function misApply(){
 }
 function misNoBase(){return !!MSTATE&&!MSTATE.base;}   // mise bez základny (do akce base): stavební lišta se nenabízí
 // kontrola dat mise: každý odkaz (who, id, k, rec, obj, typy jednotek, kroky solve) existuje; vrací seznam chyb (prázdný = v pořádku)
-var MISOT={reach:1,kill:1,destroy:1,hold:1,escort:1,rescue:1,heal:1,survive:1,collect:1,charge:1,stealth:1,keep:1,have:1,hero:1,zone:1,bridge:1,cross:1},MISWT={objDone:1,objFail:1,area:1,time:1,unitDead:1,own:1,recruited:1,trig:1,alarm:1,all:1,zthr:1,zlost:1},MISAT={obj:1,radio:1,spawn:1,recruit:1,unlock:1,lock:1,base:1,res:1,amove:1,win:1,lose:1};
+var MISOT={reach:1,kill:1,destroy:1,hold:1,escort:1,rescue:1,heal:1,survive:1,collect:1,charge:1,stealth:1,keep:1,have:1,hero:1,zone:1,bridge:1,cross:1,metro:1},MISWT={objDone:1,objFail:1,area:1,time:1,unitDead:1,own:1,recruited:1,trig:1,alarm:1,all:1,zthr:1,zlost:1},MISAT={obj:1,radio:1,spawn:1,recruit:1,unlock:1,lock:1,base:1,res:1,amove:1,win:1,lose:1};
 function misCheck(d){
   var E=[],has=Object.prototype.hasOwnProperty;
   if(!d||typeof d!=='object')return ['mise není objekt'];
@@ -170,6 +171,7 @@ function misCheck(d){
     if(o.t==='have'&&!has.call(DEF,o.type))E.push('obj '+o.id+': neznámý typ '+o.type);
     if(o.t==='hero'&&o.st!=='learn'&&o.st!=='cast')E.push('obj '+o.id+': st má být learn / cast');
     if(o.t==='zone'&&(typeof o.z!=='string'||!d.zones))E.push('obj '+o.id+': zone potřebuje z (id dominanty) a zones:true');
+    if(o.t==='metro'&&(!d.metro||!(o.cnt>0)))E.push('obj '+o.id+': metro potřebuje cnt a metro:true');
     if((o.t==='bridge'||o.t==='cross')&&(!d.bridges||!isNum(o.x)||!isNum(o.z)))E.push('obj '+o.id+': '+o.t+' potřebuje x, z (bod u mostu) a bridges:true');
     if(o.t==='cross'&&(!isNum(o.x2)||!isNum(o.z2)||!(o.cnt>0)))E.push('obj '+o.id+': cross potřebuje x2, z2 (náš břeh) a cnt');});
   if(d.pat!==undefined&&!Array.isArray(d.pat))E.push('pat: není pole');
@@ -242,6 +244,7 @@ function misCount(k,x,z,r){
     if(e.mk===k||e.mg===k)misC1(e.team,e.x,e.z,e.hp,e.maxhp,x,z,r);
     if(e.cargo)for(var j=0;j<e.cargo.length;j++){var c=e.cargo[j];if(c.mk===k||c.mg===k)misC1(e.team,e.x,e.z,c.h,c.mh,x,z,r);}}
   if(GARB.length)garMis(k,x,z,r);   // posádky budov (38-budovy-vyska)
+  if(MET.G.length)metMis(k,x,z,r);   // cestující metra (41-metro)
   return MC;
 }
 // jednotky týmu t (t<0 = nepřátelé týmu 0: týmy 1 a 2) v kruhu; budovy jen u nepřátel
@@ -270,6 +273,7 @@ function misObj(o,dt){   // nový stav aktivního úkolu (1 = trvá, 2 = splněn
   case 'keep':c=misCount(o.who,0,0,0);if(M.k[o.who]&&c.all<o.cnt)return 3;return M.o[o.until]===2?2:1;
   case 'survive':M.p[o.id]=(M.p[o.id]||0)+dt;return M.p[o.id]>=(o.T||60)?2:1;
   case 'collect':var v=o.res==='water'?water[0]:(o.res==='fuel'?fuel[0]:credits[0]);return v>=(o.amt||0)?2:1;
+  case 'metro':return MET.mv[0]>=(o.cnt||1)?2:1;   // počet jednotek přepravených metrem (41-metro)
   case 'bridge':var bq=brgNear(x,z,r===40?120:r);return bq&&bq.dead?2:1;   // zničený most poblíž bodu (39-mosty)
   case 'cross':var bc=brgNear(x,z,120);if(bc&&bc.dead)return 2;return brgFoes(misLX(o.x2,o.z2),misLZ(o.x2,o.z2),o.r2||120)>=o.cnt?3:1;   // nepřátelé na našem břehu dřív než padl most
   case 'zone':var zq=zonById(o.z);if(zq&&ZON.on&&zq.own===zonMisT())M.p[o.id]=(M.p[o.id]||0)+dt;else M.p[o.id]=0;return M.p[o.id]>=(o.T||180)?2:1;   // zóna dominanty (beta2, 37-zony): držet T s v kuse
@@ -388,6 +392,7 @@ function misTick(dt){
   for(i=0;i<T.length;i++){var g=T[i];if(M.f[g.id])continue;if(misWhen(g.when)){M.f[g.id]=1;misDo(g.do);if(state!=='play')return;}}
   for(i=0;i<O.length;i++)if(!O[i].side&&M.o[O[i].id]===3){endGame(false,'mission');return;}
   for(i=0;i<ents.length;i++)if(!ents[i].dead&&ents[i].team===0)return;
+  if(metPop(0)>0)return;   // cestující v metru (41-metro) jsou pořád naši
   endGame(false,'mission');   // tým 0 nemá nic
 }
 function misHash(h){
@@ -422,7 +427,7 @@ function misRestore(m){
 }
 // ---- UI mise (po snímku, mimo simulaci): panel úkolů #obj, rádio z RADQ (hláška + řeč / vysílačka) ----
 var MUIK='',MUIO={},MUID=null;
-function misObjTxt(o){var M=MSTATE,s=o.n||o.id;if(o.t==='cross'&&M.o[o.id]===1)s+=' (na našem břehu '+brgFoes(misLX(o.x2,o.z2),misLZ(o.x2,o.z2),o.r2||120)+' / '+o.cnt+' nepřátel)';if((o.t==='hold'||o.t==='survive'||o.t==='charge'||o.t==='zone')&&M.o[o.id]===1&&(M.p[o.id]>0||(o.t==='charge'&&misMarkOk(o))))s+=' ('+Math.floor(M.p[o.id]||0)+' / '+(o.T||(o.t==='hold'?30:(o.t==='charge'?10:(o.t==='zone'?180:60))))+' s)';return s;}
+function misObjTxt(o){var M=MSTATE,s=o.n||o.id;if(o.t==='metro'&&M.o[o.id]===1)s+=' ('+Math.min(o.cnt,MET.mv[0])+' / '+o.cnt+')';if(o.t==='cross'&&M.o[o.id]===1)s+=' (na našem břehu '+brgFoes(misLX(o.x2,o.z2),misLZ(o.x2,o.z2),o.r2||120)+' / '+o.cnt+' nepřátel)';if((o.t==='hold'||o.t==='survive'||o.t==='charge'||o.t==='zone')&&M.o[o.id]===1&&(M.p[o.id]>0||(o.t==='charge'&&misMarkOk(o))))s+=' ('+Math.floor(M.p[o.id]||0)+' / '+(o.T||(o.t==='hold'?30:(o.t==='charge'?10:(o.t==='zone'?180:60))))+' s)';return s;}
 function misResHTML(){var M=MSTATE;if(!M)return '';var h='<ul class="mres">';(M.d.obj||[]).forEach(function(o){var v=M.o[o.id];if(!v)return;h+='<li>'+(v===2?'✔ ':(v===3?'✖ ':'… '))+esc(o.n||o.id)+'</li>';});return h+'</ul>';}
 function misSpeak(s){
   AU.duckT=performance.now()+2600;var v=voiceOn&&window.speechSynthesis?czVoice():null;
@@ -436,7 +441,7 @@ function misUI(){
   if(MUID!==M){MUID=M;MUIK='';MUIO={};(M.d.obj||[]).forEach(function(o){MUIO[o.id]=M.o[o.id];});}
   while(RADQ.length){var q=RADQ.shift(),tx=M.d.radio&&M.d.radio[q.k];if(typeof tx==='string'&&state!=='menu'){msg('📻 '+tx,7000);misSpeak(tx);}}
   var h='<div class="mt">'+esc(M.d.n)+'</div>',key='',goal='';
-  (M.d.obj||[]).forEach(function(o){var v=M.o[o.id];key+=v+(o.t==='hold'||o.t==='survive'||o.t==='charge'||o.t==='zone'?Math.floor(M.p[o.id]||0):(o.t==='cross'?brgFoes(misLX(o.x2,o.z2),misLZ(o.x2,o.z2),o.r2||120):''))+',';
+  (M.d.obj||[]).forEach(function(o){var v=M.o[o.id];key+=v+(o.t==='hold'||o.t==='survive'||o.t==='charge'||o.t==='zone'?Math.floor(M.p[o.id]||0):(o.t==='cross'?brgFoes(misLX(o.x2,o.z2),misLZ(o.x2,o.z2),o.r2||120):(o.t==='metro'?MET.mv[0]:'')))+',';
     if(v!==MUIO[o.id]){if(v===2&&state==='play')auChime('ready');MUIO[o.id]=v;}
     if(!v)return;h+='<div class="mo'+(o.side?' sd':'')+(v===2?' ok':(v===3?' ko':''))+'"><i>'+(v===2?'✔ ':(v===3?'✖ ':'▸ '))+'</i>'+esc(misObjTxt(o))+'</div>';if(v===1&&!o.side&&!goal)goal=misObjTxt(o);});
   if(key!==MUIK){MUIK=key;el.innerHTML=h;var gl=$('goal');if(gl)gl.textContent=goal;}
@@ -494,7 +499,7 @@ function snapshot(){
   var o={v:1,wm:MAP2.on?2:1,camp:CAMPI,diff:diff,fac:FACT,mission:mission,missionT:missionT,airHold:airHold,credits:credits,wat:water,fuel:fuel,time:time,nextWorm:nextWorm,aiT:aiT,aiWave:aiWave,aiw:AIWV,nen:NEN,win:[WOX,WOZ,HALF],tdead:DEAD,hero:HERO.map(function(q){return {lvl:q.lvl,xp:q.xp,pts:q.pts,rk:q.rk,tree:q.tree,gear:q.gear,cd:q.cd,resp:q.resp,rec:q.rec,kills:q.kills};}),base:BASEP,rally:enemyRally,enr:ENR,holdT:holdT,secoff:SECOFF,
     cam:[cam.x,cam.z,cam.dist,cam.yaw],
     sec:SECTORS.map(function(S){return [S.owner,S.cap];}),res2:RULES.res2?1:undefined,rs:RULES.res2?rsSave():undefined,
-    f:fields.map(function(f){return [f.x,f.z,f.max,f.amt];}),zon:zonSave(),gar:garSave(),brg:brgSave(),
+    f:fields.map(function(f){return [f.x,f.z,f.max,f.amt];}),zon:zonSave(),gar:garSave(),brg:brgSave(),met:metSave(),mD:MET.dOn?1:undefined,
     dead:[],e:[],eb:[],expl:rleEnc(EXPL)},nu=[];
   BINFO.forEach(function(b,i){if(b.dead)o.dead.push(i);});
   ents.forEach(function(e){if(e.dead||e.osm)return;
@@ -525,6 +530,7 @@ function loadGame(key){
   if(!o||typeof o!=='object'||!Array.isArray(o.fac)||o.fac.length<1||!Array.isArray(o.f)||!Array.isArray(o.sec)||o.sec.length<SECTORS.length||!Array.isArray(o.e)||!Array.isArray(o.dead)||!Array.isArray(o.base)||!Array.isArray(o.cam)||o.cam.length<4||typeof o.expl!=='string'||!isNum(o.credits&&o.credits[0])||!isNum(o.time)||(o.hero!==undefined&&!Array.isArray(o.hero))){msg('Uložená hra je poškozená',4500);return false;}
   if(o.win&&(o.wm===2)!==MAP2.on){msg(MAP2.on?'Uložená hra je ze staré mapy, na nové mapě ji nelze načíst.':'Uložená hra je z nové mapy, na staré mapě ji nelze načíst.',5000);return false;}   // wm: souřadnice výseku (2 = svět S-JTSK z beta2/data, jinak stará mapa)
   if(o.win&&!sameWin(o.win)){rebootTo(o.win,{load:key||'pp_save',ws:'vlastni'});return false;}
+  if(o.mD===1&&!MET.dOn&&BOOT.metroD!==1){rebootTo(o.win||[WOX,WOZ,HALF],{load:key||'pp_save',ws:'vlastni',metroD:1});return false;}   // save s trasou D: znovu načíst stránku s daty trasy D (BOOT.metroD brání smyčce)
   MISSEL=misFromSave(o.mis);if(MISSEL)CAMPI=-1;C2RUN=!!(MISSEL&&o.c2===1&&CAMP2&&MISD.indexOf(MISSEL)>=0);   // mise ze stavebnice: newGame ji připraví, stav úkolů se obnoví níž (misRestore)
   diff=o.diff||diff;menuFac=o.fac[0];RSQUIET=true;newGame();RSQUIET=false;
   FACT=o.fac;mission=o.mission||0;CAMPI=(o.camp!=null&&o.camp>=0&&CAMP&&!MISSEL)?o.camp:-1;missionT=o.missionT||0;airHold=o.airHold||0;wormK=mission===3?.45:1;
@@ -558,6 +564,7 @@ function loadGame(key){
   if(MISSEL)misRestore(o.mis);
   garRestore(o.gar);   // posádky budov (38-budovy-vyska): volitelné pole, starý save bez něj = bez posádek
   brgRestore(o.brg);   // mosty (39-mosty): volitelné pole, starý save bez něj = všechny celé
+  metRestore(o.met);   // metro (41-metro): volitelné pole, starý save bez něj = bez cestujících a min
   zonRestore(o.zon);   // zóny dominant (beta2, 37-zony): volitelné pole, starý save bez něj = počáteční stav
   VISS.forEach(function(v){v.fill(0);});EXPS.forEach(function(v){v.fill(0);});FOGD.fill(0);rleDec(o.expl,EXPL);fogUpdate(true);
   cam.x=o.cam[0];cam.z=o.cam[1];cam.dist=o.cam[2];cam.yaw=o.cam[3];

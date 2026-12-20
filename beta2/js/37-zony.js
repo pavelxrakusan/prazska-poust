@@ -338,6 +338,7 @@ function zonMisReg(){
   L.forEach(function(d){if(!d||typeof d!=='object'||typeof d.id!=='string')return;var E=misCheck(d);if(E.length){console.warn('Mise '+d.id+' neprošla kontrolou: '+E.join('; '));return;}MISX[d.id]=d;});
   var b=$('zmis');if(b){b.hidden=!MAP2.on||!MISX.b2_staromak;b.addEventListener('click',function(){if(!MREADY){loadNote();return;}menuFac='pra';misLoad('b2_staromak');});}
   var b3=$('zmis3');if(b3){b3.hidden=!MAP2.on||!MISX.b2_most;b3.addEventListener('click',function(){if(!MREADY){loadNote();return;}menuFac='pra';misLoad('b2_most');});}
+  var b4=$('zmis4');if(b4){b4.hidden=!MAP2.on||!MISX.b2_metro;b4.addEventListener('click',function(){if(!MREADY){loadNote();return;}menuFac='pra';misLoad('b2_metro');});}
   var b2=$('zmis2');if(b2){b2.hidden=!MAP2.on||!MISX.b2_ruzyne;b2.addEventListener('click',function(){if(!MREADY){loadNote();return;}menuFac='pra';misLoad('b2_ruzyne');});}
 }
 window.__zon={get on(){return ZON.on;},get Z(){return ZONES;},get PR(){return PRESTIGE;},get ZB(){return ZB;},get ZDK(){return ZDK;},get data(){return ZDATA;},get ZLM(){return ZLM;},get man(){return ZMAN;},

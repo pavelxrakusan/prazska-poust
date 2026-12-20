@@ -3,6 +3,7 @@
 // Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
 // ===== UI: vlastní SVG ikony =====
 var ICO={
+ metro:'<path d="M5 31V9h4l11 14L31 9h4v22h-4V17L20 31 9 17v14z"/>',
  hero:'<path d="M20 3l4.6 10.4L36 14.6l-8.6 7.6 2.6 11.2L20 27.6 10 33.4l2.6-11.2L4 14.6l11.4-1.2z"/>',
  hgren:'<circle cx="18" cy="24" r="10"/><path d="M22 10h6v5h-6z"/><path d="M27 8l6-4" stroke="currentColor" stroke-width="2.5" fill="none"/>',
  hrally:'<path d="M9 4v32h3V22h18l-4-6 4-6H12V4z"/>',
@@ -111,7 +112,7 @@ function refreshPanel(){
   $('actRow').style.display=(hasU||silo)?'':'none';
   btabsSync();
   var apc=own.some(function(e){return e.def.cap;}),inf=apc&&own.some(function(e){return !e.def.cap&&cargoUnit(e);}),stk=own.some(function(e){return e.type==='strike';}),rcn=own.some(function(e){return e.type==='recon';});   // transportér: Nastoupit (s pěšáky ve výběru), Vystoupit
-  document.querySelectorAll('#actRow button').forEach(function(b){var g=b.dataset.grp;b.style.display=((g==='u'&&hasU)||(g==='o'&&hasU&&garInfSel(own))||(g==='s'&&silo)||(g==='a'&&inf)||(g==='b'&&apc)||(g==='n'&&stk)||(g==='m'&&rcn)||(g==='p'&&brgArmSel(own))||(g==='q'&&brgInfSel(own)))?'':'none';});
+  document.querySelectorAll('#actRow button').forEach(function(b){var g=b.dataset.grp;b.style.display=((g==='u'&&hasU)||(g==='o'&&hasU&&garInfSel(own))||(g==='s'&&silo)||(g==='a'&&inf)||(g==='b'&&apc)||(g==='n'&&stk)||(g==='m'&&rcn)||(g==='p'&&brgArmSel(own))||(g==='q'&&brgInfSel(own))||(g==='r'&&metInfSel(own))||(g==='t'&&metMineSel(own)))?'':'none';});
   if(pendingBuild)showPending();
   if(MAP2.ok)m2SelInfo();   // beta2: vybraná budova mapy → údaje RÚIAN (36-mapa2)
 }
@@ -157,7 +158,7 @@ function updateUI(){
     var fm=function(t){t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+(t%60<10?'0':'')+t%60;},hs=$('hold');
     var hF=0;for(var ht=0;ht<3;ht++)if(ht!==ME)hF=Math.max(hF,holdT[ht]||0);
     if(holdT[ME]>0){hs.textContent='Nadvláda za '+fm(HOLD-holdT[ME]);hs.className='mine';}else if(hF>0){hs.textContent='Nepřítel vyhraje za '+fm(HOLD-hF);hs.className='foe';}else hs.textContent='';}
-  misUI();zonUI();garUI();brgUI();
+  misUI();zonUI();garUI();brgUI();metUI();
   var m=Math.floor(time/60),s=Math.floor(time%60);$('clock').textContent=m+':'+(s<10?'0':'')+s;
   var bt=document.querySelectorAll('#btns button');
   for(var i=0;i<bt.length;i++){
@@ -270,6 +271,7 @@ function drawOverlay(){
   zonOverlay(W,Hh);   // zóny dominant (37-zony)
   garOverlay(W,Hh);   // posádky budov (38-budovy-vyska)
   brgOverlay(W,Hh);   // mosty (39-mosty)
+  metOverlay(W,Hh);   // vstupy do metra (41-metro)
   if(MSTATE)misOverlay(W,Hh);   // značky úkolů mise a odpočet nálože
   // cukr – ikony při oddálení
   if(cam.dist>700)for(i=0;i<fields.length;i++){var fd=fields[i];if(fd.amt<=0||!fd.known)continue;var sf=toScreen(fd.x,H(fd.x,fd.z)+2,fd.z);if(sf.z>1)continue;octx.fillStyle=UIT.gold;octx.strokeStyle=UIT.slate;octx.lineWidth=2;octx.beginPath();octx.arc(sf.x,sf.y,5,0,6.3);octx.fill();octx.stroke();}
@@ -301,7 +303,7 @@ function drawMini(){
   SECTORS.forEach(function(Q){var qx=(Q.x+HALF)/(2*HALF)*S,qz=(Q.z+HALF)/(2*HALF)*S;c.fillStyle=Q.owner<0?UIT.sand:TCS[Q.owner];c.strokeStyle=UIT.slate;c.lineWidth=1.5;c.fillRect(qx-1,qz-12,2.5,13);c.beginPath();c.moveTo(qx+1,qz-12);c.lineTo(qx+11,qz-8);c.lineTo(qx+1,qz-4);c.closePath();c.fill();c.stroke();});
   var X=function(v){return(v+HALF)/(2*HALF)*S;},i;
   if(RSRC.length)rsMini(c,S);
-  zonMini(c,S);garMini(c,S);brgMini(c,S);
+  zonMini(c,S);garMini(c,S);brgMini(c,S);metMini(c,S);
   if(MSTATE)misMini(c,S);
   for(i=0;i<fields.length;i++){var f=fields[i];if(f.amt<=0||!f.known)continue;c.fillStyle=UIT.gold;c.strokeStyle=UIT.slate;c.lineWidth=2;c.beginPath();c.arc(X(f.x),X(f.z),5,0,6.3);c.fill();c.stroke();}
   for(i=0;i<ents.length;i++){
@@ -553,6 +555,7 @@ function newGame(){
   credits=[0,1,2].map(function(t){return HUMAN[t]?700:D.cred;});water=[150,150,150];fuel=[150,150,150];AINS={};time=0;nextWorm=240;aiT=0;aiWave=D.wave;AIWV=[0,D.wave,D.wave];aipReset();paused=false;shake=0;holdT=[0,0,0];secT=0;SECOFF=false;
   garReset();   // posádky budov (38-budovy-vyska)
   brgReset();   // mosty (39-mosty): všechny celé, nálože pryč (NAV obnovil resetWorld)
+  metReset();   // metro (41-metro): bez cestujících a min
   zonReset();   // zóny dominant (37-zony): vlastníci podle dat dřív než první fogUpdate (zonVis nesmí vidět stav minulé hry)
   var bp=pickBases();BASEP[0]=bp[0];BASEP[1]=bp[1];if(NEN>1)BASEP[2]=bp[2];
   RULES.res2=!(MISSEL&&MISSEL.start&&MISSEL.start.res2===false);RSDRY=[[0,0],[0,0],[0,0]];RSRC=[];   // boj o vodu a benzín: nové hry (mise může vypnout start.res2:false); zdroje až po misApply

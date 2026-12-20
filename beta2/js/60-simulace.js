@@ -12,7 +12,7 @@ var BASEP=[[0,0],[0,0],[0,0]],enemyRally={x:0,z:0},ENR=[null,{x:0,z:0},{x:0,z:0}
 // Simulace nesmí číst ME (v multiplayeru má každý klient jiné ME, ale stejný stav). Neukládá se (ve hře jednoho hráče ME=0).
 var ME=0,HUMAN=[true,false,false],TNAME=['Modří','Červení','Žlutí'],TNAMEHQ=['Modré','Červené','Žluté'];
 function dist(a,b){return Math.hypot(a.x-b.x,a.z-b.z);}
-function popOf(team){var n=0;for(var i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&!e.b&&e.team===team){n++;if(e.cargo)n+=e.cargo.length;}}return n+garPop(team);}   // + posádky budov (38-budovy-vyska)   // posádka transportéru se počítá
+function popOf(team){var n=0;for(var i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&!e.b&&e.team===team){n++;if(e.cargo)n+=e.cargo.length;}}return n+garPop(team)+metPop(team);}   // + posádky budov (38-budovy-vyska)   // posádka transportéru se počítá
 
 function markDyn(e,v){
   var r=e.r+1,i0=Math.floor((e.x-r+HALF)/CS),i1=Math.floor((e.x+r+HALF)/CS),j0=Math.floor((e.z-r+HALF)/CS),j1=Math.floor((e.z+r+HALF)/CS);
@@ -1074,7 +1074,7 @@ function aiTick(){
     if(!intr&&Math.hypot(e.x-hq.x,e.z-hq.z)<450&&aiSeen(e.x,e.z))intr=e;   // vetřelec: jen ten, koho AI vidí
   }
   if(!intr)for(i=0;i<mine.length;i++){e=mine[i];if(e.b&&e.aiHitT>time-5&&e.aiHit&&!e.aiHit.dead&&Math.hypot(e.x-hq.x,e.z-hq.z)<600){intr=e.aiHit;break;}}   // nebo ten, kdo právě střílí do budovy u základny
-  if(intr){fight.forEach(function(u){if(u.aiop&&Math.hypot(u.x-hq.x,u.z-hq.z)>600)return;if(!u.order||u.order.type!=='attack'){if(!u.order||u.order.type!=='amove'||Math.hypot(u.order.x-intr.x,u.order.z-intr.z)>60)u.order={type:'amove',x:intr.x,z:intr.z};}});}
+  if(intr){fight.forEach(function(u){if(u.aiop&&Math.hypot(u.x-hq.x,u.z-hq.z)>600)return;if(!u.order||(u.order.type!=='attack'&&u.order.type!=='metro'&&u.order.type!=='mine')){if(!u.order||u.order.type!=='amove'||Math.hypot(u.order.x-intr.x,u.order.z-intr.z)>60)u.order={type:'amove',x:intr.x,z:intr.z};}});}
   // velitel AI: průběh operací a nový plán (útoky jen na to, co AI viděla; dřívější vlna na velitelství soupeře je teď taktika assault / feint)
   var PL=AIP[AIT];aiOps(PL);
   var free=fight.filter(function(m){return !m.aiop&&!(m.aisc>time&&m.order);});   // členové operací a průzkumník mají svůj úkol
@@ -1092,6 +1092,7 @@ function aiTick(){
   aiRes(free,hq,mine,cnt);   // zdroje vody a benzínu (jen RULES.res2)
   garAi(hq,fight,intr);   // posádky budov (38-budovy-vyska)
   brgAi(hq);   // nálož na most (39-mosty)
+  metAi(hq,fight);   // miny a metro (41-metro)
   // zabírání sektorů nečinnými jednotkami
   free.forEach(function(u){
     if(u.order||u.target||u.def.air)return;
