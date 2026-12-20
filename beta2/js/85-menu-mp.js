@@ -573,6 +573,7 @@ function stateHash(){
   if(GARB.length)h=garHash(h);   // posádky budov (38-budovy-vyska)
   if(BRG.list.length)h=brgHash(h);   // mosty (39-mosty)
   if(MET.on)h=metHash(h);   // metro (41-metro)
+  if(SIMD.on)h=simdHash(h);   // datum a mlha z mise / tažení (75-pocasi-ai), v rychlé bitvě nic
   if(FLD.on&&FLD.tgt>0)h=fldHash(h);   // povodeň (43-povoden), jen když už stoupá
   return (h>>>0).toString(16);
 }

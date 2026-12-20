@@ -428,7 +428,7 @@ var STRG=(function(){
   // ---------- API ----------
   api.load=load;api.newGame=newGame;api.loadSaved=loadSaved;api.readSaved=readSaved;api.save=save;api.valid=valid;api.hash=hash;api.endTurn=endTurn;
   api.income=income;api.upkeep=upkeep;api.secIncome=secIncome;api.hire=hire;api.canHire=canHire;api.move=move;api.canMove=canMove;api.edgeInfo=edgeInfo;
-  api.resolveAttack=resolveAttack;api.applyResult=applyResult;api.estimate=estimate;api.defOf=defOf;api.setBridge=setBridge;api.metroRoute=metroRoute;api.blowBridge=blowBridge;api.canBlow=canBlow;api.bridgesAt=function(i){return SEC[i].br;};api.lmFx=lmFx;api.visible=visible;api.routeText=routeText;api.bonText=bonText;api.metroLimit=metroLimit;api.airLimit=airLimit;api.tramEdge=tramEdge;api.aiBridge=aiBridge;api.canWeir=canWeir;api.openWeirs=openWeirs;api.aiWeir=aiWeir;api.floodOf=floodOf;api.aiTurn=aiTurn;api.heal=heal;
+  api.btDoy=btDoy;api.resolveAttack=resolveAttack;api.applyResult=applyResult;api.estimate=estimate;api.defOf=defOf;api.setBridge=setBridge;api.metroRoute=metroRoute;api.blowBridge=blowBridge;api.canBlow=canBlow;api.bridgesAt=function(i){return SEC[i].br;};api.lmFx=lmFx;api.visible=visible;api.routeText=routeText;api.bonText=bonText;api.metroLimit=metroLimit;api.airLimit=airLimit;api.tramEdge=tramEdge;api.aiBridge=aiBridge;api.canWeir=canWeir;api.openWeirs=openWeirs;api.aiWeir=aiWeir;api.floodOf=floodOf;api.aiTurn=aiTurn;api.heal=heal;
   api.armyAt=armyAt;api.armyById=armyById;api.lmHeld=lmHeld;api.count=function(f){return count(CAMP,f);};api.secOf=secOf;api.checkEnd=checkEnd;
   api.setState=function(c){CAMP=c;api.camp=c;ver++;};api.idx=function(code){return IDX[code];};api.rnd=rnd;api.ver=function(){return ver;};
 
@@ -685,6 +685,7 @@ var STRG=(function(){
     var r=resolveAttack(a,p.sec,'auto');CAMP.rs=rs;ver++;save();return r;
   }
   // --- stránka bitvy ---
+  function btDoy(turn){var t=typeof turn==='number'&&isFinite(turn)?Math.max(1,Math.min(9999,Math.floor(turn))):1;return (100+(t-1)*7-1)%365+1;}   // den v roce bitvy z tažení: start na jaře (den 100), 1 tah = 7 dní (7b)
   function btBoot(o){   // #boot je nedůvěryhodný: slouží jen jako ukazatel (sektor, semínko) a pro geometrii; síly se berou z uloženého pending (pp2_camp), nesedí-li, žádná bitva z tažení
     if(!o||typeof o!=='object')return null;var k=['sec','seed','cx','cz','dx','dz'],i,raw=null,p;
     for(i=0;i<k.length;i++)if(typeof o[k[i]]!=='number'||!isFinite(o[k[i]]))return null;
@@ -693,7 +694,7 @@ var STRG=(function(){
     k=['sec','seed','atkStr','defStr','defArmy','defMult'];for(i=0;i<k.length;i++)if(typeof p[k[i]]!=='number'||!isFinite(p[k[i]]))return null;
     if(p.sec!==o.sec||p.seed!==o.seed)return null;
     var dl=Math.hypot(o.dx,o.dz)||1;
-    return {sec:Math.max(0,Math.min(500,p.sec|0)),seed:p.seed>>>0,atkStr:Math.max(1,Math.min(200,p.atkStr)),defStr:Math.max(1,Math.min(400,p.defStr)),defArmy:Math.max(0,Math.min(RULES.armyMax,p.defArmy)),defMult:Math.max(.3,Math.min(6,p.defMult)),cx:o.cx,cz:o.cz,dx:o.dx/dl,dz:o.dz/dl,v0:[0,0],flood:(typeof p.fl==='number'&&p.fl>=1&&p.fl<=4&&Math.floor(p.fl)===p.fl)?p.fl:0};
+    return {sec:Math.max(0,Math.min(500,p.sec|0)),seed:p.seed>>>0,atkStr:Math.max(1,Math.min(200,p.atkStr)),defStr:Math.max(1,Math.min(400,p.defStr)),defArmy:Math.max(0,Math.min(RULES.armyMax,p.defArmy)),defMult:Math.max(.3,Math.min(6,p.defMult)),cx:o.cx,cz:o.cz,dx:o.dx/dl,dz:o.dz/dl,v0:[0,0],doy:btDoy(raw.turn),tod:.40,flood:(typeof p.fl==='number'&&p.fl>=1&&p.fl<=4&&Math.floor(p.fl)===p.fl)?p.fl:0};
   }
   function btBases(){   // obránce uprostřed sektoru (výsek je jím vystředěný), útočník na straně, odkud přichází, 900–1400 m od něj; cesta se hledá nejvýš 12× s menším rozpočtem, jinak první vhodné místo
     var b=STGB,M=HALF-380,E=findFree(Math.max(-M,Math.min(M,b.cx-WOX)),Math.max(-M,Math.min(M,b.cz-WOZ)),30,140),offs=[0,.5,-.5,1,-1,1.6,-1.6,3.14],P=null,first=null,tries=0,i,d,ang;

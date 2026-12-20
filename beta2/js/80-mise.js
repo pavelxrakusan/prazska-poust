@@ -107,6 +107,7 @@ function misBase(gx,gz,list){
 }
 // voláno z newGame po campApply: připraví mapu podle MISSEL.start
 function misApply(){
+  simEnvApply();   // datum, noc a mlha pro simulaci (75-pocasi-ai)
   fldReset();   // povodeň (43-povoden): nová hra = bez povodně, spuštění podle mise / tažení
   MSTATE=null;RADQ.length=0;RADLOG.length=0;
   var d=MISSEL;if(!d){refreshPanel();return;}
@@ -161,6 +162,8 @@ function misCheck(d){
   if(S.hero!==undefined){if(!pt(S.hero))E.push('start.hero: čekám [x,z]');keys.velitel=1;}
   if(S.hq!==undefined){if(!Array.isArray(S.hq)||!pt(S.hq))E.push('start.hq: čekám [x,z,[budovy]]');else blds(S.hq[2],'start.hq');}
   if(d.tod!==undefined&&!(isNum(d.tod)&&d.tod>=0&&d.tod<1))E.push('tod: čekám číslo 0–1');
+  if(d.date!==undefined){var DT=d.date;if(!DT||typeof DT!=='object'||Array.isArray(DT)||!(isNum(DT.doy)&&DT.doy>=1&&DT.doy<=365&&Math.floor(DT.doy)===DT.doy)||!(isNum(DT.tod)&&DT.tod>=0&&DT.tod<1))E.push('date: čekám {doy: 1–365, tod: 0–1}');}
+  if(d.fog!==undefined){var FG=d.fog;if(!FG||typeof FG!=='object'||Array.isArray(FG)||!isNum(FG.h)||FG.h<-100||FG.h>2000||!isNum(FG.k)||FG.k<0||FG.k>1)E.push('fog: čekám {h: výška v m n. m., k: 0–1}');}
   if(d.flood!==undefined){var FL=d.flood;
     if(!FL||typeof FL!=='object'||Array.isArray(FL)||!(isNum(FL.lvl)&&FL.lvl>=1&&FL.lvl<=4&&Math.floor(FL.lvl)===FL.lvl))E.push('flood: čekám {lvl: 1–4, at?, step?, weir?, walls?}');
     else{if(FL.at!==undefined&&!(isNum(FL.at)&&FL.at>=0&&FL.at<=3600))E.push('flood.at: čekám sekundy 0–3600');

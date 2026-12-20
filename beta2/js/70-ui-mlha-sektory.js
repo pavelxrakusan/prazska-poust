@@ -137,7 +137,7 @@ function selStHTML(d){   // vlastnosti jedné vybrané jednotky pod pruhem zdrav
   return (d.dmg?c('útok',n1(d.dmg)+(d.cd?' / '+n1(d.cd)+' s':'')):'')+(d.range?c('dostřel',Math.round(d.range)+' m'):'')+c('rychlost',n1(d.speed||0)+' m/s')+(d.sight?c('dohled',Math.round(d.sight)+' m'):'')+(d.cap?c('posádka',d.cap):'')+(d.carry?c('náklad',d.carry):'');
 }
 function updateUI(){
-  var tn=(TOD>.74||TOD<.26)?'moon':'sun';if(tn!==lastTi){lastTi=tn;$('todi').innerHTML=ico(tn);}
+  var tn=NIGHTU.value>.5?'moon':'sun';if(tn!==lastTi){lastTi=tn;$('todi').innerHTML=ico(tn);}
   var wxo=$('wxi'),wk=WX.k>.3?'storm':(WX.r>.3?'rain':(WX.dr>.3?'dry':''));if(wk){if(lastWxI!==wk){lastWxI=wk;wxo.innerHTML=ico(wk);}wxo.style.display='inline-flex';}else wxo.style.display='none';
   $('ore').textContent=Math.floor(credits[ME]);
   var rr=resRates(ME),wv=Math.floor(water[ME]),fv=Math.floor(fuel[ME]);
@@ -377,10 +377,10 @@ function stampVis(V,x,z,r){
 function fogUpdate(instant){fogSim();fogVis(instant);}
 function fogSim(){   // viditelnost pro simulaci (VISS, EXPS) pro každý lidský tým, volá se z pevného kroku
   fogTk=0;
-  var vk=1-.35*WX.k;
+  var vk=(1-.35*WX.k)*SIMD.nk;
   for(var t=0;t<3;t++){if(!HUMAN[t])continue;var V=VISS[t],X=EXPS[t],pk=PW[t].k;
     V.fill(0);
-    for(var i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&e.team===t){stampVis(V,e.x,e.z,(e.prog<1?e.def.sight*.5:e.def.sight)*vk*(e.type==='radar'&&pk<1?Math.max(.25,pk):1)*(e.zvk||1)*vysVK(e));
+    for(var i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&e.team===t){stampVisF(V,e.x,e.z,(e.prog<1?e.def.sight*.5:e.def.sight)*vk*(e.type==='radar'&&pk<1?Math.max(.25,pk):1)*(e.zvk||1)*vysVK(e));
       if(e.av&&e.av.tr.length)for(var rk=0;rk<e.av.tr.length;rk+=3)if(e.av.tr[rk+2]>time)stampVis(V,e.av.tr[rk],e.av.tr[rk+1],RECON_R);}}   // stopa průzkumného letounu (60-simulace)
     garVis(t,V,vk);   // posádky budov (38-budovy-vyska)
     for(var si=0;si<SECTORS.length;si++){var S=SECTORS[si];if(S.owner===t)stampVis(V,S.x,S.z,200);}

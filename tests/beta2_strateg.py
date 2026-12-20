@@ -687,6 +687,9 @@ def t_bitva(b):
     check(math.hypot(r['E'][0] - r['c'][0], r['E'][1] - r['c'][1]) < 200, 'obránce stojí uprostřed výseku u středu sektoru (%.0f m od středu)' % math.hypot(r['E'][0] - r['c'][0], r['E'][1] - r['c'][1]))
     check(800 <= r['dist'] <= 1500 and r['dot'] > 0.5, 'útočník startuje %.0f m od obránce na straně, odkud útočí (kosinus směru %.2f)' % (r['dist'], r['dot']))
     check(r['B']['n'][0] >= 2 and r['B']['n'][1] >= 1 and (r['B']['n'][0] >= r['B']['n'][1]) == (r['B']['atk'] >= r['B']['def'] * r['B']['mult']), 'síly úměrné atkStr/defStr: přidané jednotky %s : %s, hodnota %.0f : %.0f kreditů (1 síla = 20 kreditů, obránce ×násobek terénu)' % (r['B']['n'][0], r['B']['n'][1], r['B']['v0'][0], r['B']['v0'][1]))
+    d7 = pg.evaluate("()=>{const g=window.__game,sv=JSON.parse(localStorage.getItem('pp2_camp'));return {turn:sv.turn,doy:g.STGB.doy,sd:window.__wx2.simd()}}")
+    check(d7['doy'] == (100 + (d7['turn'] - 1) * 7 - 1) % 365 + 1 and d7['sd']['dt'] and d7['sd']['doy'] == d7['doy'] and d7['sd']['fogK'] == 0 and 0.6 <= d7['sd']['nk'] <= 1,
+          'bitva z tažení má datum: tah %s → den %s (start den 100, tah = 7 dní), simulace ho zná %s' % (d7['turn'], d7['doy'], d7['sd']))
     pg.screenshot(path=os.path.join(OUT, 'bitva_start_z_tazeni.png'))
     sv = pg.evaluate("()=>{const r={a:saveGame('pp_auto'),s:saveGame('pp_save')};menuBtns();r.dis=document.getElementById('sv').disabled;r.title=document.getElementById('sv').title;r.auto=localStorage.getItem('pp2_auto');r.save=localStorage.getItem('pp2_save');return r}")
     check(sv['a'] is False and sv['s'] is False and sv['dis'] and 'nelze uložit' in sv['title'] and sv['auto'] == 'AUTO0' and sv['save'] == 'SAVE0', 'bitva z tažení neukládá (ani autosave): pp2_auto a pp2_save beze změny, tlačítko Uložit zablokované (%s)' % sv['title'])

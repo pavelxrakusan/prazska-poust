@@ -60,6 +60,7 @@
    vyhra:'Letiště je vaše – v bitvě na Letišti Ruzyně a v kampani teď můžete stavět Leteckou základnu.'},
   solve:[['amove','all',-11143,-13140],['wait','obj','vez'],['amove','all',-11101,-13323],['wait','obj','t1'],['amove','all',-11196,-13043],['wait','obj','t2'],['wait','obj','dobyt'],['amove','all',-12150,-13310],['wait','time',330],['amove','all',-12651,-13310],['wait','obj','ranv']]},
  {id:'b2_most',n:'Most přes Vltavu',act:8,win:'stmesto',nen:1,el:1,bridges:true,
+  date:{doy:290,tod:.30},fog:{h:205,k:.9},   // 7b: říjnové ráno těsně po východu slunce, mlha nad řekou (do 205 m n. m.): dohled v údolí ×0,64
   b:'Kolona Syndikátu míří z Letné k <b>Čechovu mostu</b> a chce se dostat do Starého Města. Most je jediná cesta přes řeku v dosahu. Tvůj oddíl je na straně Starého Města: <b>zničte most dřív, než ho kolona přejde</b>. Pěchota položí nálož (tlačítko <b>Nálož na most</b>, klávesa <b>N</b>, trvá 15 s), tank a raketomety ho umí rozstřílet (<b>Zničit most</b>, klávesa <b>Z</b>), puška ne. Pak <b>udržte předmostí</b>. Pozor: když na našem břehu stanou tři vojáci Syndikátu, mise je ztracená.',
   start:{base:false,foe:false,res2:false,cr:0,water:150,fuel:150,
    units:[['soldier',0,-335,-11500],['soldier',0,-327,-11508],['soldier',0,-343,-11508],['soldier',0,-319,-11516],['soldier',0,-351,-11516],
