@@ -519,7 +519,7 @@ function snapshot(){
 var EBNEW={mech:1,medic:1,engi:1,sniper:1,apc:1,strike:1,hcarrier:1,recon:1,airbase:1},SAVEEB={pump:1,depot:1,mech:1,medic:1,engi:1,sniper:1,apc:1,strike:1,hcarrier:1,recon:1,airbase:1};   // typy, které ostrá verze nezná (ukládají se do eb, fronty do qx)
 function resLoad(a){var r=[150,150,150];if(Array.isArray(a))for(var i=0;i<3;i++)if(isNum(a[i])&&a[i]>=0)r[i]=a[i];return r;}
 function saveGame(key){
-  if(window.__benchOn||MP.on)return false;   // v multiplayeru se neukládá
+  if(window.__benchOn||MP.on||STGB)return false;   // v multiplayeru se neukládá; bitva z tažení nepřepíše uložené hry (výsledek jde do pp2_camp)
   try{localStorage.setItem(SK(key||'pp_save'),JSON.stringify(snapshot()));return true;}catch(e){return false;}
 }
 function loadGame(key){

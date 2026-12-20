@@ -30,7 +30,7 @@ var STRG=(function(){
     blow:{benzin:8},aiBlowRatio:1.5,             // vyhození mostu: 8 benzínu a akce armády v sektoru; AI ho vyhodí, když soused přes řeku má 1,5× její obranu
     metroCap:20,airRange:12000,                  // metro: armáda do 20 × kapacita linky (1–5); vrtulník z letiště do 12 km
     // AI: prvních 5 tahů jen mobilizace (najímá, neútočí), pak nejvýš 2 útoky za tah a frakci, útočí od odhadu 1,6
-    winLm:15,winSec:0,lmGar:.4,aiGrace:6,aiAtkMax:2,startRes:{cukr:40,nabor:20,benzin:6,voda:6},aiHires:3,aiRatio:1.6,logMax:40
+    btCred:20,btDist:1400,winLm:15,winSec:0,lmGar:.4,aiGrace:6,aiAtkMax:2,startRes:{cukr:40,nabor:20,benzin:6,voda:6},aiHires:3,aiRatio:1.6,logMax:40
   };
   api.RULES=RULES;api.FN=FN;api.FCOL=FCOL;
   var D=null,SEC=[],IDX={},BR={},MS={},LM=[],NS=0,HRAD=-1,BB=null;   // data
@@ -80,7 +80,7 @@ var STRG=(function(){
   // ---------- stav ----------
   function newState(seed,opt){
     opt=opt||{};seed=seed>>>0;
-    var C={v:1,seed:seed,rs:seed,turn:1,nid:1,owner:[],armies:[],res:[],hired:[],bridgesDown:[],mu:[0,0,0],au:[0,0,0],out:[],log:[],end:null,mode:opt.free?'free':'camp'};
+    var C={v:1,seed:seed,rs:seed,turn:1,nid:1,owner:[],armies:[],res:[],hired:[],bridgesDown:[],mu:[0,0,0],au:[0,0,0],out:[],pending:null,log:[],end:null,mode:opt.free?'free':'camp'};
     var own=null;
     if(opt.free){var f=D.sectors.start.free[String(opt.free)];if(f&&f.owners&&f.owners.length===NS)own=f.owners;C.free=opt.free;}
     for(var i=0;i<NS;i++){var o=own?own[i]:D.sectors.start.campaign[String(SEC[i].id)];var f2=FID.indexOf(o);C.owner.push(f2<0?2:f2);}
@@ -135,6 +135,7 @@ var STRG=(function(){
   // ---------- najmutí ----------
   function canHire(f,sec){
     if(CAMP.end)return {ok:false,reason:'Tažení skončilo.'};
+    if(CAMP.pending)return {ok:false,reason:'Nedohraná bitva čeká na vyřízení.'};
     if(sec<0||sec>=NS||CAMP.owner[sec]!==f)return {ok:false,reason:'Najímat lze jen ve vlastním sektoru.'};
     if(CAMP.hired.indexOf(sec)>=0)return {ok:false,reason:'V tomto sektoru se už tento tah najímalo.'};
     var a=armyAt(sec,f);if(a&&a.str>=RULES.armyMax)return {ok:false,reason:'Armáda je na maximu síly.'};
@@ -198,6 +199,7 @@ var STRG=(function(){
     var a=typeof armyId==='object'?armyId:armyById(armyId);
     if(!a)return {ok:false,reason:'Armáda neexistuje.'};
     if(CAMP.end)return {ok:false,reason:'Tažení skončilo.'};
+    if(CAMP.pending)return {ok:false,reason:'Nedohraná bitva čeká na vyřízení.'};
     if(a.moved)return {ok:false,reason:'Armáda se už v tomto tahu hýbala.'};
     if(to<0||to>=NS||to===a.sec)return {ok:false,reason:'Neplatný cíl.'};
     var e=edgeInfo(a.fac,a.sec,to);if(!e.ok)return e;
@@ -224,6 +226,7 @@ var STRG=(function(){
   // ---------- mosty: vyhození ----------
   function canBlow(f,sec,id){
     if(CAMP.end)return {ok:false,reason:'Tažení skončilo.'};
+    if(CAMP.pending)return {ok:false,reason:'Nedohraná bitva čeká na vyřízení.'};
     var b=BR[id];if(!b||SEC[sec].br.indexOf(id)<0)return {ok:false,reason:'Tento most k sektoru nepatří.'};
     if(CAMP.owner[sec]!==f)return {ok:false,reason:'Most lze vyhodit jen z vlastního sektoru.'};
     if(b.heritage)return {ok:false,reason:'Památku (Karlův most) nikdo nevyhazuje.'};
@@ -336,6 +339,7 @@ var STRG=(function(){
   // ---------- tah ----------
   function endTurn(){
     if(!CAMP||CAMP.end)return {ok:false};
+    if(CAMP.pending)return {ok:false,reason:'Nedohraná bitva čeká na vyřízení.'};
     payUpkeep(0);
     var acts=0;
     for(var f=1;f<3&&!CAMP.end;f++){if(count(CAMP,f)===0)continue;acts+=aiTurn(f);heal(f);}
@@ -369,14 +373,21 @@ var STRG=(function(){
     if(!Array.isArray(c.mu)||c.mu.length!==3||!c.mu.every(function(v){return isInt(v)&&v>=0&&v<100;})||!Array.isArray(c.au)||c.au.length!==3||!c.au.every(function(v){return isInt(v)&&v>=0&&v<100;}))return false;
     if(!Array.isArray(c.out)||!c.out.every(function(v){return v===1||v===2;}))return false;
     if(c.startSec!==undefined&&!(isInt(c.startSec)&&c.startSec>=0&&c.startSec<NS))return false;
+    var p=c.pending;
+    if(p!==null){   // rozehraná taktická bitva: útočná armáda Odboje v sousedním sektoru, cíl cizí
+      if(!p||typeof p!=='object'||!isInt(p.atk)||!ids[p.atk]||!isInt(p.sec)||p.sec<0||p.sec>=NS||!isInt(p.from)||p.from<0||p.from>=NS||c.owner[p.sec]===0||c.owner[p.from]!==0)return false;
+      if(!isInt(p.seed)||p.seed<0||p.seed>4294967295||!isInt(p.defFac)||p.defFac!==c.owner[p.sec])return false;
+      if(typeof p.atkStr!=='number'||!(p.atkStr>=1&&p.atkStr<=RULES.armyMax*2)||typeof p.defStr!=='number'||!(p.defStr>=1&&p.defStr<=RULES.armyMax*4)||typeof p.defMult!=='number'||!(p.defMult>=.3&&p.defMult<=6)||typeof p.defArmy!=='number'||!(p.defArmy>=0&&p.defArmy<=RULES.armyMax&&p.defArmy<=p.defStr))return false;
+      var pa=null;for(var q=0;q<c.armies.length;q++)if(c.armies[q].id===p.atk)pa=c.armies[q];if(!pa||pa.sec!==p.from||pa.fac!==0)return false;
+    }
     return true;
   }
   function save(){try{localStorage.setItem('pp2_camp',JSON.stringify(CAMP));}catch(_){}}
   function readSaved(){var t=null;try{t=localStorage.getItem('pp2_camp');}catch(_){}if(!t)return null;var c=null;try{c=JSON.parse(t);}catch(_){return null;}norm(c);return valid(c)?c:null;}
-  function norm(c){if(!c||typeof c!=='object')return;if(c.mu===undefined)c.mu=[0,0,0];if(c.au===undefined)c.au=[0,0,0];if(c.out===undefined)c.out=[];}   // stav z 6a bez těchto polí
+  function norm(c){if(!c||typeof c!=='object')return;if(c.mu===undefined)c.mu=[0,0,0];if(c.au===undefined)c.au=[0,0,0];if(c.out===undefined)c.out=[];if(c.pending===undefined)c.pending=null;}   // stav z 6a bez těchto polí
   function loadSaved(){var c=readSaved();if(!c)return false;CAMP=c;api.camp=CAMP;ver++;return true;}
   function hash(){   // otisk stavu (testy: stejné semínko a povely = stejný otisk)
-    var s=JSON.stringify([CAMP.turn,CAMP.rs,CAMP.owner,CAMP.armies,CAMP.res,CAMP.hired,CAMP.bridgesDown,CAMP.mu,CAMP.au,CAMP.out,CAMP.end]),h=2166136261;
+    var s=JSON.stringify([CAMP.turn,CAMP.rs,CAMP.owner,CAMP.armies,CAMP.res,CAMP.hired,CAMP.bridgesDown,CAMP.mu,CAMP.au,CAMP.out,CAMP.end,CAMP.pending||0]),h=2166136261;
     for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}
     return (h>>>0).toString(16);
   }
@@ -462,12 +473,12 @@ var STRG=(function(){
         S.br.forEach(function(id){if(CAMP.bridgesDown.indexOf(id)>=0||BR[id].heritage)return;var cb=canBlow(0,SEL,id);acts.push({id:'stgd_'+id,t:'Vyhodit most: '+BR[id].name+' ('+RULES.blow.benzin+' benzín)',off:!cb.ok,why:cb.reason,cls:'danger'});});}
       var srcs=[],seenA={};for(i=0;i<S.nb.length;i++){a=armyAt(S.nb[i].i,0);if(a){srcs.push(a);seenA[a.id]=1;}}
       if(o===0)for(i=0;i<CAMP.armies.length;i++){a=CAMP.armies[i];if(a.fac===0&&!seenA[a.id]&&a.sec!==SEL)srcs.push(a);}   // dál než sousedé: metro a letecky
-      for(i=0;i<srcs.length&&acts.length<9;i++){a=srcs[i];var j=a.sec,nbr=seenA[a.id]===1;if(j===SEL)continue;
+      for(i=0;i<srcs.length&&acts.length<13;i++){a=srcs[i];var j=a.sec,nbr=seenA[a.id]===1;if(j===SEL)continue;
         var c=canMove(a,SEL),nm=SEC[j].short||SEC[j].name;if(!nbr&&!c.ok)continue;
         if(o===0&&c.ok&&!c.attack)acts.push({id:'stgm'+a.id,t:'Přesunout sem z '+nm+' ('+Math.round(a.str)+')'+(c.mode!=='road'?' – '+routeText(c):'')});
-        else if(o!==0&&nbr){var e=estimate(a,SEL);acts.push({id:'stga'+a.id,t:'Zaútočit z '+nm+' ('+Math.round(a.str)+' proti '+Math.round(e.def)+')',off:!c.ok,why:c.reason,cls:'danger'});}
+        else if(o!==0&&nbr){var e=estimate(a,SEL);acts.push({id:'stga'+a.id,t:'Zaútočit z '+nm+' ('+Math.round(a.str)+' proti '+Math.round(e.def)+')',off:!c.ok,why:c.reason,cls:'danger'});
+          acts.push({id:'stgbt'+a.id,t:'Hrát bitvu z '+nm,off:!c.ok,why:c.reason||'Taktická bitva ve výseku 4 × 4 km'});}
         else if(o===0&&nbr&&!c.ok&&c.reason)acts.push({id:'stgm'+a.id,t:'Přesunout sem z '+nm+' ('+Math.round(a.str)+')',off:true,why:c.reason});}
-      if(o!==0)acts.push({id:'stgb',t:'Hrát bitvu',off:true,why:'Taktická bitva v tažení přijde v další části (6b).'});
     }
     var tag=ownTag(o);
     w.hidden=false;
@@ -481,6 +492,7 @@ var STRG=(function(){
     if(id==='stgh'){r=hire(0,SEL);flash(r.ok?'Najato: +'+RULES.hireStr+' síly v sektoru '+SEC[SEL].name+'.':r.reason);return;}
     if(id.indexOf('stgd_')===0){r=blowBridge(0,SEL,id.slice(5));flash(r.ok?'Most vyhozen do vzduchu: '+BR[id.slice(5)].name+'.':r.reason);return;}
     if(id.indexOf('stgm')===0){r=move(+id.slice(4),SEL);flash(r.ok?'Armáda přesunuta do '+SEC[SEL].name+(r.route?' ('+r.route+')':'')+'.'+(r.lost>0?' '+Math.round(r.lost)+' síly propadlo (limit armády '+RULES.armyMax+').':''):r.reason);return;}
+    if(id.indexOf('stgbt')===0){r=btStart(+id.slice(5),SEL);if(!r.ok){flash(r.reason);return;}flash('Připravuji bitvu…');btLaunch();return;}
     if(id.indexOf('stga')===0){var a=armyById(+id.slice(4)),nm=SEC[SEL].name;if(!a)return;r=resolveAttack(a,SEL,'auto');
       flash(!r.ok?r.reason:r.won?'Vítězství! '+nm+' je dobyt (ztráty útočníka '+Math.round(r.atkLoss)+', obránce '+Math.round(r.defLoss)+').':'Útok na '+nm+' selhal (ztráty útočníka '+Math.round(r.atkLoss)+').');}
   }
@@ -493,10 +505,15 @@ var STRG=(function(){
     var n=[count(CAMP,0),count(CAMP,1),count(CAMP,2)];
     h+='<span class="hi stgf">';for(var f=0;f<3;f++)h+='<i style="background:'+FCOL[f]+'"></i>'+esc(FSH[f])+' <b>'+n[f]+'</b>';h+='</span>';
     h+='<span class="hi" title="Ke Hradu a dominantám">'+ico('landmark')+'<b>'+lmHeld(0)+'/'+LM.length+'</b></span>';
-    h+='<button type="button" class="tb pri" id="stgend">Konec tahu</button><button type="button" class="tb" id="stgnew" title="Smaže uložené tažení a začne nové">'+(newAsk?'Opravdu? Smazat postup':'Nové tažení')+'</button>';
+    h+='<button type="button" class="tb pri" id="stgend"'+(CAMP.pending?' disabled title="Nejdřív vyřeš nedohranou bitvu"':'')+'>Konec tahu</button><button type="button" class="tb" id="stgnew" title="Smaže uložené tažení a začne nové">'+(newAsk?'Opravdu? Smazat postup':'Nové tažení')+'</button>';
     w.innerHTML=h;
     var lg=$('stglog');if(lg){var L=CAMP.log.slice(-5).map(function(s){return '<div>'+esc(s)+'</div>';}).join('');if(L!==lastLog){lastLog=L;lg.innerHTML=L;}}
-    if(CAMP.end)endScreen();
+    if(CAMP.end)endScreen();else if(CAMP.pending)pendScreen();else if(pendShown){pendShown=0;var pe=$('stgendw');if(pe)pe.hidden=true;}
+  }
+  var pendShown=0;
+  function pendScreen(){   // rozehraná bitva (hráč odešel do menu nebo zavřel stránku): vyhodnotit automaticky, nebo hrát znovu
+    var e=$('stgendw'),p=CAMP.pending;if(!e||!p||pendShown===p.seed+1)return;pendShown=p.seed+1;
+    e.hidden=false;e.innerHTML='<div class="stgc"><b>Bitva nedohrána</b><p>'+esc('Bitva u sektoru '+(SEC[p.sec].short||SEC[p.sec].name)+' nebyla dohrána (síla útoku '+Math.round(p.atkStr)+' proti '+Math.round(p.defStr)+'). Dokud se nevyřeší, tah skončit nejde.')+'</p><div><button type="button" class="tb pri" id="stgpa">Vyhodnotit automaticky</button><button type="button" class="tb" id="stgpr">Hrát znovu</button></div></div>';
   }
   function endScreen(){
     var e=$('stgendw');if(!e)return;
@@ -512,10 +529,12 @@ var STRG=(function(){
   }
   document.addEventListener('click',function(e){
     if(!api.on)return;var b=e.target.closest&&e.target.closest('#stgbar button,#stgendw button');if(!b)return;
-    if(b.id==='stgend'){if(CAMP&&!CAMP.end){var r=endTurn();SEL=SEL>=0&&SEL<NS?SEL:-1;flash('Tah '+(r.turn||CAMP.turn)+': Syndikát a klany se přesunuly ('+r.acts+' akcí).');refresh();}}
+    if(b.id==='stgend'){if(CAMP&&CAMP.pending){flash('Nejdřív vyřeš nedohranou bitvu.');}else if(CAMP&&!CAMP.end){var r=endTurn();SEL=SEL>=0&&SEL<NS?SEL:-1;flash('Tah '+(r.turn||CAMP.turn)+': Syndikát a klany se přesunuly ('+r.acts+' akcí).');refresh();}}
     else if(b.id==='stgnew'){if(!newAsk){newAsk=1;clearTimeout(resetT);resetT=setTimeout(function(){newAsk=0;lastBar='';bar();},4000);bar();}else newCampaign();}
     else if(b.id==='stgagain')newCampaign();
     else if(b.id==='stgcl2'){$('stgendw').hidden=true;}
+    else if(b.id==='stgpa'){var pr=btAuto();flash(pr.ok?(pr.won?'Vyhodnoceno automaticky: sektor dobyt.':'Vyhodnoceno automaticky: útok se nezdařil.'):pr.reason);refresh();}
+    else if(b.id==='stgpr')btLaunch();
   });
   // klik bez tažení = výběr sektoru (tažení posouvá kameru v 32-svet); panel budovy z 33 hned zavřu
   var dn=null,dn0=-1;   // dn0 = druhý prst: dvojdotyk výběr neprovede
@@ -599,6 +618,85 @@ var STRG=(function(){
     var u=$('stgui');if(u)u.hidden=true;var p=$('stgp');if(p){p.hidden=true;p.innerHTML='';}var e=$('stgendw');if(e)e.hidden=true;
     W2.setTint(null);W2.noLbl=false;if(TEX){TEX.dispose();TEX=null;}dropLines();W2.attrX('stg',null);SEL=-1;lastPanel='';save();
   }
+  // ---------- bitva z tažení (6b2) ----------
+  // Odboj útočí: btStart zapíše CAMP.pending (a zaplatí útok), btLaunch přenačte stránku s výsekem u sektoru (rebootTo, #boot.stg). Na stránce bitvy (70-ui newGame/endGame) čtou
+  // STRG.btBoot/btBases/btForces/btEnd parametry z globální STGB; výsledek se zapíše přímo do uloženého tažení (pp2_camp) a hráč se vrací přes #mapa&tazeni.
+  function btStart(armyId,sec){
+    var a=typeof armyId==='object'?armyId:armyById(armyId);if(!a)return {ok:false,reason:'Armáda neexistuje.'};
+    if(a.fac!==0)return {ok:false,reason:'Taktickou bitvu hraje jen Pražský odboj.'};
+    var r=resolveAttack(a,sec,'battle');if(!r.ok||!r.pending)return r;
+    pay(a.fac,RULES.atk);
+    CAMP.pending={atk:a.id,sec:sec,from:a.sec,seed:Math.floor(rnd()*4294967295),atkStr:Math.round(r.atkStr*10)/10,defArmy:Math.round(r.defStr*10)/10,defStr:Math.round(Math.max(1,r.defStr+r.garrison)*10)/10,defMult:Math.round(r.defMult*100)/100,defFac:r.defFac};
+    ver++;save();return {ok:true,pending:CAMP.pending};
+  }
+  function btParams(p){   // parametry pro stránku bitvy: sektor, semínko, síly a směr, odkud útočník přichází
+    var S=SEC[p.sec],F=SEC[p.from],d=Math.hypot(F.centroid[0]-S.centroid[0],F.centroid[1]-S.centroid[1])||1;
+    return {sec:p.sec,seed:p.seed,cx:Math.round(S.centroid[0]),cz:Math.round(S.centroid[1]),dx:Math.round((F.centroid[0]-S.centroid[0])/d*1000)/1000,dz:Math.round((F.centroid[1]-S.centroid[1])/d*1000)/1000};
+  }
+  function btLaunch(){
+    var p=CAMP&&CAMP.pending;if(!p)return false;var b=btParams(p);
+    if(typeof rebootTo!=='function'||typeof winClamp!=='function')return false;
+    rebootTo(winClamp(b.cx,b.cz,2000),{ws:'mapa',mis:'0',nen:'1',auto:1,fac:'pra',diff:'normal',stg:b});return true;
+  }
+  function btAuto(){   // nedohraná bitva: automatické vyhodnocení se semínkem bitvy (útok je zaplacený, vrátí se a zaplatí znovu uvnitř resolveAttack)
+    var p=CAMP&&CAMP.pending;if(!p)return {ok:false,reason:'Žádná nedohraná bitva.'};
+    var a=armyById(p.atk);CAMP.pending=null;
+    if(!a||CAMP.owner[p.sec]===a.fac){ver++;save();return {ok:false,reason:'Bitva už nemá smysl, zrušena.'};}
+    addRes(a.fac,RULES.atk);var rs=CAMP.rs;CAMP.rs=p.seed;
+    var r=resolveAttack(a,p.sec,'auto');CAMP.rs=rs;ver++;save();return r;
+  }
+  // --- stránka bitvy ---
+  function btBoot(o){   // #boot je nedůvěryhodný: slouží jen jako ukazatel (sektor, semínko) a pro geometrii; síly se berou z uloženého pending (pp2_camp), nesedí-li, žádná bitva z tažení
+    if(!o||typeof o!=='object')return null;var k=['sec','seed','cx','cz','dx','dz'],i,raw=null,p;
+    for(i=0;i<k.length;i++)if(typeof o[k[i]]!=='number'||!isFinite(o[k[i]]))return null;
+    try{raw=JSON.parse(localStorage.getItem('pp2_camp')||'null');}catch(_){raw=null;}
+    p=raw&&typeof raw==='object'?raw.pending:null;if(!p||typeof p!=='object')return null;
+    k=['sec','seed','atkStr','defStr','defArmy','defMult'];for(i=0;i<k.length;i++)if(typeof p[k[i]]!=='number'||!isFinite(p[k[i]]))return null;
+    if(p.sec!==o.sec||p.seed!==o.seed)return null;
+    var dl=Math.hypot(o.dx,o.dz)||1;
+    return {sec:Math.max(0,Math.min(500,p.sec|0)),seed:p.seed>>>0,atkStr:Math.max(1,Math.min(200,p.atkStr)),defStr:Math.max(1,Math.min(400,p.defStr)),defArmy:Math.max(0,Math.min(RULES.armyMax,p.defArmy)),defMult:Math.max(.3,Math.min(6,p.defMult)),cx:o.cx,cz:o.cz,dx:o.dx/dl,dz:o.dz/dl,v0:[0,0]};
+  }
+  function btBases(){   // obránce uprostřed sektoru (výsek je jím vystředěný), útočník na straně, odkud přichází, 900–1400 m od něj; cesta se hledá nejvýš 12× s menším rozpočtem, jinak první vhodné místo
+    var b=STGB,M=HALF-380,E=findFree(Math.max(-M,Math.min(M,b.cx-WOX)),Math.max(-M,Math.min(M,b.cz-WOZ)),30,140),offs=[0,.5,-.5,1,-1,1.6,-1.6,3.14],P=null,first=null,tries=0,i,d,ang;
+    for(i=0;i<offs.length&&!P&&tries<12;i++){ang=Math.atan2(b.dz,b.dx)+offs[i];
+      for(d=RULES.btDist;d>=900&&!P&&tries<12;d-=125){var px=E[0]+Math.cos(ang)*d,pz=E[1]+Math.sin(ang)*d;if(Math.abs(px)>M||Math.abs(pz)>M)continue;
+        var q=findFree(px,pz,30,140);if(!areaFree(q[0],q[1],30)||Math.hypot(q[0]-E[0],q[1]-E[1])<800)continue;
+        if(!first)first=q;tries++;var pth=findPath(q[0],q[1],E[0],E[1],true,150000*(HALF/2000)*(HALF/2000));if(pth&&pth.found)P=q;}}
+    return [P||first||findFree(Math.max(-M,Math.min(M,E[0]-b.dx*1200)),Math.max(-M,Math.min(M,E[1]-b.dz*1200)),30,200),E];
+  }
+  function btValue(tm){   // hodnota živých bojových jednotek týmu (cena × zdraví), bez sběračů a velitele
+    var v=0;for(var i=0;i<ents.length;i++){var e=ents[i];if(e.dead||e.team!==tm||e.b||e.type==='harv'||e.type==='hero'||!DEF[e.type])continue;v+=DEF[e.type].cost*Math.max(0,Math.min(1,e.hp/DEF[e.type].hp));}
+    return v;
+  }
+  function btForces(P,E){   // síla tažení → počáteční jednotky: 1 síla = btCred kreditů v jednotkách (tank, pěšák, raketometník, pěšák), obránci navíc ×obranný násobek sektoru
+    var cyc=['tank','soldier','rocket','soldier'];
+    function fill(B,tm,str){var cred=str*RULES.btCred,k=0;
+      while(k<40){var t=null,j;for(j=0;j<4;j++){var tj=cyc[(k+j)%4];if(DEF[tj].cost<=cred){t=tj;break;}}if(!t)break;cred-=DEF[t].cost;var a=k*1.1+tm*.7,r=48+(k>>3)*16,q=findFree(B[0]+Math.cos(a)*r,B[1]+Math.sin(a)*r,4,80);spawn(t,tm,q[0],q[1]);k++;}
+      return k;}
+    var na=fill(P,0,STGB.atkStr),nd=fill(E,1,STGB.defStr*STGB.defMult);
+    STGB.v0=[btValue(0),btValue(1)];STGB.n=[na,nd];
+  }
+  function btEnd(win){   // konec bitvy: zbylá síla z přeživších jednotek vůči začátku (z pending v uložení, ne z URL), oříznutá na původní síly a limit armády; zápis do pp2_camp asynchronně
+    var b=STGB,ra=b.v0[0]>0?Math.min(1,btValue(0)/b.v0[0]):0,rd=b.v0[1]>0?Math.min(1,btValue(1)/b.v0[1]):0;
+    b.done=load().then(function(){
+      var c=readSaved();if(!c||!c.pending)return null;var p=c.pending;if(p.sec!==b.sec||p.seed!==b.seed)return null;
+      var atk=win?Math.max(1,Math.round(p.atkStr*Math.max(.15,ra))):Math.round(p.atkStr*Math.min(.6,ra));atk=Math.max(0,Math.min(atk,Math.round(p.atkStr),RULES.armyMax));
+      var def=win?0:Math.max(1,Math.round(p.defStr*Math.max(.25,rd)));def=win?0:Math.max(p.defArmy>=1?1:0,Math.min(def,Math.round(p.defArmy),RULES.armyMax));
+      var r={won:!!win,atkStr:atk,defStr:def,atkLoss:p.atkStr-atk,defLoss:p.defArmy-def};b.res=r;
+      CAMP=c;api.camp=c;ver++;
+      var a=armyById(p.atk);CAMP.pending=null;if(a)applyResult(a,p.sec,r);else{ver++;save();}
+      return CAMP.log.length?CAMP.log[CAMP.log.length-1]:'';
+    }).catch(function(e){console.warn('Výsledek bitvy se nezapsal do tažení:',e&&e.message);return null;});
+    return b.done;
+  }
+  function btBind(done){   // obrazovka výsledku: tlačítko Zpět do tažení čeká na zápis výsledku (nejvýš 8 s)
+    var bt=$('stgbback');if(!bt)return;
+    function ready(msg){var r=$('stgbres');if(r&&msg)r.textContent=msg;bt.disabled=false;var sm=bt.querySelector('small');if(sm)sm.textContent='otevře Mapu Prahy s výsledkem v deníku';}
+    bt.addEventListener('click',function(){try{location.hash='#mapa&tazeni';}catch(_){}location.reload();});
+    var tm=setTimeout(function(){ready('Zápis výsledku do tažení trvá dlouho. Tažení si bitvu případně nabídne k vyhodnocení.');},8000);
+    done.then(function(m){clearTimeout(tm);ready(m===null?'Výsledek se nepodařilo zapsat do tažení. Bitva zůstává nedohraná, tažení nabídne automatické vyhodnocení.':m);},function(){clearTimeout(tm);ready('Výsledek se nepodařilo zapsat do tažení.');});
+  }
+  api.btStart=btStart;api.btLaunch=btLaunch;api.btAuto=btAuto;api.btParams=btParams;api.btBoot=btBoot;api.btBases=btBases;api.btForces=btForces;api.btEnd=btEnd;api.btBind=btBind;api.btValue=btValue;
   // vstup z menu Kampaň (96-kampan-ucet): karta „Bitva o Prahu“ a spuštění (Pokračovat / Nové) přes Mapu Prahy
   function savedInfo(){var t=null,c=null;try{t=localStorage.getItem('pp2_camp');}catch(_){}if(!t)return null;try{c=JSON.parse(t);}catch(_){return null;}
     if(!c||typeof c!=='object')return null;if(api.ready){norm(c);if(!valid(c))return null;}

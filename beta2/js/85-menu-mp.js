@@ -148,6 +148,7 @@ function hideMenu(){$('modal').className='hide';document.body.classList.remove('
 function menuBtns(){
   $('mpnav').style.display=(MP.on||state==='pause')?'none':'';
   var pz=state==='pause'||MP.menu;$('bcont').style.display=pz?'':'none';$('sv').style.display=pz&&!MP.on?'':'none';$('ld').style.display=hasSave()?'':'none';
+  $('sv').disabled=!!STGB;$('sv').title=STGB?'Bitvu z tažení nelze uložit, výsledek se zapíše do tažení':'';
   $('mstat').textContent=MREADY?'':($('go').textContent||'Načítám mapu…');
 }
 function resumeGame(){if(MP.menu){MP.menu=false;hideMenu();return;}if(state==='pause'){state='play';hideMenu();}}
@@ -179,7 +180,7 @@ menuBtns();
 function openMenu(){if(state!=='play')return;if(MP.on){MP.menu=true;showMenu('pause');return;}state='pause';showMenu('pause');}   // MP: menu hru nezastaví (simulace běží dál u obou)
 $('menuBtn').addEventListener('click',openMenu);
 $('go').addEventListener('click',function(){
-  if(!MREADY||MP.on)return;CAMPI=-1;MISSEL=null;C2RUN=false;var ww=wantWin();if(!sameWin(ww)){rebootTo(ww,{auto:1});return;}newGame();state='play';hideMenu();
+  if(!MREADY||MP.on)return;CAMPI=-1;MISSEL=null;C2RUN=false;STGB=null;STGP=null;var ww=wantWin();if(!sameWin(ww)){rebootTo(ww,{auto:1});return;}newGame();state='play';hideMenu();
 });
 document.querySelectorAll('[data-df]').forEach(function(b){b.addEventListener('click',function(){diff=b.dataset.df;document.querySelectorAll('[data-df]').forEach(function(q){q.className='tb'+(q===b?' on':'');});});});
 

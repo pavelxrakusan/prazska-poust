@@ -539,7 +539,10 @@ function placeFields(P,E,X){
     if(areaFree(q[0],q[1],26)&&ok(q[0],q[1])&&BS.every(function(B){return Math.hypot(q[0]-B[0],q[1]-B[1])>480;}))list.push([q[0],q[1],2600+SRND()*1200]);}
   list.forEach(function(f){makeField(f[0],f[1],Math.round(f[2]));});
 }
+// bitva z tažení (42-strateg, STRG.bt*): STGP = parametry z #boot čekající na další newGame (jen auto start po přenačtení), STGB = parametry běžící bitvy; každé jiné newGame je vynuluje
+var STGB=null,STGP=null;
 function newGame(){
+  STGB=STGP;STGP=null;if(STGB){SIMSEED=STGB.seed;MISSEL=null;CAMPI=-1;C2RUN=false;$('mis').value='0';if($('nen'))$('nen').value='1';}   // bitva z tažení je vždy rychlá 1v1 bez mise
   warmPending();   // modely došly až po limitu čekání: shadery se přeloží teď (start bitvy), ne v prvním boji
   envReset();nextId=1;FSTAMP=0;tickNo=0;CMDQ=[];cmdSeq=0;RSTAT[0]=RSTAT[1]=RSTAT[2]=RSTAT[3]=0;
   srndSeed(SIMSEED!==null?SIMSEED:(typeof window.__simSeed==='number'?window.__simSeed:(Math.random()*4294967296)>>>0));SIMSEED=null;   // MP/testy: window.__simSeed (nebo SIMSEED) před newGame
@@ -557,7 +560,7 @@ function newGame(){
   brgReset();   // mosty (39-mosty): všechny celé, nálože pryč (NAV obnovil resetWorld)
   metReset();   // metro (41-metro): bez cestujících a min
   zonReset();   // zóny dominant (37-zony): vlastníci podle dat dřív než první fogUpdate (zonVis nesmí vidět stav minulé hry)
-  var bp=pickBases();BASEP[0]=bp[0];BASEP[1]=bp[1];if(NEN>1)BASEP[2]=bp[2];
+  var bp=STGB?STRG.btBases():pickBases();BASEP[0]=bp[0];BASEP[1]=bp[1];if(NEN>1)BASEP[2]=bp[2];
   RULES.res2=!(MISSEL&&MISSEL.start&&MISSEL.start.res2===false);RSDRY=[[0,0],[0,0],[0,0]];RSRC=[];   // boj o vodu a benzín: nové hry (mise může vypnout start.res2:false); zdroje až po misApply
   var P=BASEP[0],E=BASEP[1],X=NEN>1?BASEP[2]:null;
   spawn('hq',0,P[0],P[1]);spawn('hq',1,E[0],E[1]);if(X)spawn('hq',2,X[0],X[1]);
@@ -566,9 +569,10 @@ function newGame(){
   var s0=sectorAt(P[0],P[1]),s1=sectorAt(E[0],E[1]);if(s0>=0){SECTORS[s0].owner=0;SECTORS[s0].cap=100;}if(s1>=0){SECTORS[s1].owner=1;SECTORS[s1].cap=-100;SECTORS[s1].who=1;}if(X){var s2=sectorAt(X[0],X[1]);if(s2>=0){SECTORS[s2].owner=2;SECTORS[s2].cap=-100;SECTORS[s2].who=2;}}paintOwn();
   function near(e,type,n){for(var k=0;k<n;k++){var a=k*1.3+.5,q=findFree(e[0]+Math.cos(a)*35,e[1]+Math.sin(a)*35,4,80);spawn(type,e===P?0:(e===E?1:2),q[0],q[1]);}}
   [P,E,X].forEach(function(B,tm){if(!B)return;near(B,'harv',2);near(B,'soldier',HUMAN[tm]?4:3);if(HUMAN[tm]||!MISSEL)near(B,'scout',1);});   // lidský tým: 4 pěšáci a průzkumník, AI: 3 pěšáci a průzkumník (velitel AI vidí jen to, co prozkoumá); mise ze stavebnice si síly určují samy
+  if(STGB){SECOFF=true;STRG.btForces(P,E);msg('⚔ Tažení: zničte nepřátelské velitelství uprostřed sektoru.',7000);}   // síly z armád tažení
   enemyRally={x:E[0]-(E[0]-P[0])*.08,z:E[1]-(E[1]-P[1])*.08};ENR[1]=enemyRally;ENR[2]=X?{x:X[0]-(X[0]-P[0])*.08,z:X[1]-(X[1]-P[1])*.08}:{x:0,z:0};
   VISS.forEach(function(v){v.fill(0);});EXPS.forEach(function(v){v.fill(0);});FOGD.fill(0);fogUpdate(true);
-  cam.x=BASEP[ME][0];cam.z=BASEP[ME][1]+30;cam.dist=TOUCH?380:320;cam.yaw=0;cam.pa=true;cam.top=false;
+  if(!(typeof W2!=='undefined'&&W2.on)){cam.x=BASEP[ME][0];cam.z=BASEP[ME][1]+30;cam.dist=TOUCH?380:320;cam.yaw=0;cam.pa=true;cam.top=false;}   // na Mapě Prahy (otevřené dřív než doběhl init, např. #mapa&tazeni) kameru nepřebíjet
   boxMode=false;amoveMode=false;['tbBox','tbAtk'].forEach(function(id){$(id).classList.remove('on');});
   setSel([]);$('banner').className='';radioClear();setSpeed(1);
   applyMission();campApply();misApply();
@@ -596,7 +600,8 @@ function endGame(win,reason){
   $('card').dataset.res=win?'win':'lose';
   var sc1=function(k,v){return '<div><span>'+esc(k)+'</span><b>'+esc(String(v))+'</b></div>';};
   var st='<div class="pst rst">'+sc1('Čas',$('clock').textContent)+sc1('Ztráty',RSTAT[0]+' '+(RSTAT[0]===1?'jednotka':RSTAT[0]>=2&&RSTAT[0]<=4?'jednotky':'jednotek'))+sc1('Zničeno',RSTAT[1]+' nepřátel'+(RSTAT[3]?' a '+RSTAT[3]+' staveb':''))+sc1('Sektory',ownedCount(ME)+' / '+SECTORS.length)+(ZON.on?sc1('Prestiž',Math.round(PRESTIGE[ME])):'')+(HERO[ME].rec?sc1(hkit(ME).name,'úroveň '+HERO[ME].lvl):'')+'</div>',h;
-  if(CAMPI>=0){var ce=campEnd(win);var sc=win&&reason==='sectors'&&!SECOFF;h=ce+st+'<div class="ctas">'+(sc?'<button class="cta pri" data-act="secoff">Pokračovat v boji<small>do zničení nepřítele</small></button>':'')+(win?camp2NextBtn(!sc):'')+'<button class="cta'+(win?'':' pri')+'" data-cm="'+CAMPI+'">Hrát misi znovu</button><button class="cta" data-t="camp">Přehled kampaně</button></div>';}
+  if(STGB){var bt=STRG.btEnd(win);h='<p id="stgbres">'+esc(win?'Sektor je dobytý. Armáda se vrací do tažení se zbylou silou.':'Útok se nezdařil. Zbytky armády se stahují.')+'</p>'+st+'<div class="ctas"><button class="cta pri" id="stgbback" disabled>Zpět do tažení<small>výsledek se zapisuje…</small></button></div>';}
+  else if(CAMPI>=0){var ce=campEnd(win);var sc=win&&reason==='sectors'&&!SECOFF;h=ce+st+'<div class="ctas">'+(sc?'<button class="cta pri" data-act="secoff">Pokračovat v boji<small>do zničení nepřítele</small></button>':'')+(win?camp2NextBtn(!sc):'')+'<button class="cta'+(win?'':' pri')+'" data-cm="'+CAMPI+'">Hrát misi znovu</button><button class="cta" data-t="camp">Přehled kampaně</button></div>';}
   else if(MSTATE&&C2RUN)h=camp2End(win)+misResHTML()+st+'<div class="ctas">'+(win?camp2NextBtn(true):'')+'<button class="cta'+(win&&camp2Next()?'':' pri')+'" data-act="misagain">Hrát misi znovu</button><button class="cta" data-t="camp">Přehled kampaně</button></div>';
   else if(MSTATE&&MSTATE.d.id==='vycvik'){if(win)vycvikDone();h='<p>'+(win?'Výcvik je hotový. Teď už víš, jak se hýbat, bojovat, stavět, hlídat suroviny a používat velitele. Kampaň na tebe čeká, ale nikam nespěchá.':'Tentokrát to nevyšlo, výcvik můžeš kdykoli zopakovat.')+'</p>'+misResHTML()+st+'<div class="ctas">'+(win?'<button class="cta pri" data-t="camp">Začít kampaň<small>první mise je Výsadek u Chuchle</small></button>':'')+'<button class="cta'+(win?'':' pri')+'" data-act="misagain">Hrát výcvik znovu</button><button class="cta" data-t="home">Hlavní menu</button></div>';}
   else if(MSTATE)h='<p>'+(win?'Úkol splněn. ':'Tentokrát to nevyšlo. ')+esc(MSTATE.d.n)+'</p>'+misResHTML()+st+'<div class="ctas"><button class="cta pri" data-act="misagain">Hrát misi znovu</button><button class="cta" data-t="home">Hlavní menu</button></div>';
@@ -604,6 +609,7 @@ function endGame(win,reason){
   else if(win&&reason==='sectors'&&!SECOFF)h='<p>Praha je tvoje. Můžeš skončit, nebo dál bojovat o zničení nepřátelského velitelství.</p>'+st+'<div class="ctas"><button class="cta pri" data-act="secoff">Pokračovat v boji<small>do zničení nepřítele</small></button><button class="cta" data-act="again">Hrát znovu<small>stejné nastavení</small></button><button class="cta" data-t="skirm">Změnit nastavení</button><button class="cta" data-t="home">Hlavní menu</button></div>';
   else h='<p>'+(win?'Praha je tvoje a červ se zahrabal zpět do písku.':'Zkus to znovu: zabírej sektory včas, chraň sběrače a postav PVO, pokud má nepřítel letiště.')+'</p>'+st+'<div class="ctas"><button class="cta pri" data-act="again">Hrát znovu<small>stejné nastavení</small></button><button class="cta" data-t="skirm">Změnit nastavení</button><button class="cta" data-t="home">Hlavní menu</button></div>';
   $('mb').innerHTML=h;if(MP.on)mpRmUI();
+  if(STGB)STRG.btBind(bt);
 }
 var introHTML=null,MTAB='home',MREADY=false;
 window.__ppLoaded.push('70-ui-mlha-sektory');

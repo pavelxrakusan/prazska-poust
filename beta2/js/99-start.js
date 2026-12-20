@@ -98,7 +98,7 @@ function init(data){
   assetsWait(function(){
     MREADY=true;loadDone();$('go').disabled=false;$('go').textContent='Spustit bitvu';if(state==='menu'&&!boot.auto&&!boot.load)mtab(MTAB);
     if(boot.load&&!MP.on){setTimeout(function(){if(loadGame(boot.load)){state='play';hideMenu();}},50);}
-    else if(boot.auto&&!MP.on){setTimeout(function(){newGame();state='play';hideMenu();},50);}
+    else if(boot.auto&&!MP.on){setTimeout(function(){STGP=boot.stg?STRG.btBoot(boot.stg):null;newGame();state='play';hideMenu();if(boot.stg&&!STGB)msg('Bitva z tažení: parametry nesedí s uloženým tažením, spuštěna běžná bitva.',7000);},50);}
   },MP.on?0:ASSETWAIT);
   if(MP.on){hideMenu();setTimeout(mpBoot,0);}
   window.__stats={tris:nb,trees:nt};

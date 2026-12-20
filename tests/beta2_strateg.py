@@ -2,7 +2,7 @@
 
     docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/beta2_strateg.py [--only data,start,...] [--quick]
 
-Sekce (--only čárkami): data, start, prijem, pohyb, boj, ai, ulozeni, bot, logistika, mosty, bonusy, bal, free, menu, snimky.
+Sekce (--only čárkami): data, start, prijem, pohyb, boj, ai, ulozeni, bot, logistika, mosty, bonusy, bal, free, bitva, menu, snimky.
   data     57 sektorů, sousedé symetričtí, silnice a mosty (via_bridges, bridges.sectors) konzistentní (Python) a totéž ve hře (STRG.sectors, sousedé);
   start    rozdělení start.campaign (odboj = Praha 12, Libuš, Kunratice, Šeberov), po jedné armádě v sektoru, platný stav, volný režim ze semínka;
   prijem   příjem za tah = součet score držených sektorů podle vzorce (nezávisle v Pythonu), po konci tahu zásoby = před − údržba + příjem;
@@ -15,6 +15,7 @@ Sekce (--only čárkami): data, start, prijem, pohyb, boj, ai, ulozeni, bot, log
   mosty    vyhození mostu (8 benzínu, akce armády, trvalé uložení, památka ne), blokace přechodu, AI vyhodí most při silné nevýhodě u řeky;
   bonusy   bonus.code dominant → efekty (cukr, nábor, obnova, dohled, metro, letecky, přechod u Karlova mostu), vypadnutí frakce bez sektorů;
   bal      vyvážení: pasivní hráč drží do 10. tahu aspoň 2 sektory, jednoduchý agresivní bot vyhraje za ~25–45 tahů, chytřejší bot do 60 tahů aspoň 4 z 5 semínek;
+  bitva    Hrát bitvu z panelu: pending (uložení, validace, blokace tahu), výsek u sektoru a síly z atkStr/defStr, návrat výsledku (výhra i prohra) přes „Zpět do tažení", přerušení + Vyhodnotit automaticky, stateHash normální bitvy beze změny;
   free     volný režim (start.free): 5 semínek dává platný stav a výchozí sektor hráče;
   menu     karta „Bitva o Prahu“ v Kampani (Začít / Pokračovat / Nové), spuštění Mapy v režimu Tažení;
   snimky   Mapa Prahy v režimu Tažení: barvy sektorů (tint v terénu), hranice, značky, výběr klikem na plátno, panel, lišta, akce, konec tažení,
@@ -25,7 +26,7 @@ if '--page' not in sys.argv:
     sys.argv += ['--page', 'beta2/index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
-smoke.EXTRA += "camSet:camSet,get cam(){return cam},setPost:setPost,get postOn(){return postOn},"
+smoke.EXTRA += "get STGB(){return STGB},get WOX(){return WOX},get WOZ(){return WOZ},camSet:camSet,get cam(){return cam},setPost:setPost,get postOn(){return postOn},"
 from smoke import BASE, ROOT, TEST, wait_js
 from playwright.sync_api import sync_playwright   # noqa: E402
 
@@ -586,6 +587,203 @@ def t_menu(b):
     pg.context.close()
 
 
+# ---------- 16. bitva z tažení ----------
+NORMAL_HASH = ['ab5c4303', 21]   # otisk rychlé bitvy (výsek 1800, -9800, semínko smoke.SEED, 60 s) změřený PŘED napojením tažení (6b2)
+
+
+def normal_hash(b):
+    """Rychlá bitva ve výseku se semínkem, 60 s simulace, stateHash (nesmí se změnit napojením tažení)."""
+    from urllib.parse import quote
+    bt = {'fac': 'pra', 'mis': '0', 'nen': '1', 'diff': 'normal', 'win': [1800, -9800, 2000], 'ws': 'vlastni'}
+    pg = newpage(b, '#boot=' + quote(json.dumps(bt, separators=(',', ':'))))
+    wait_js(pg, "document.getElementById('go').disabled===false", 300)
+    pg.evaluate("()=>{window.__simSeed=%d;document.querySelector('#mnav [data-tab=skirm]').click();document.getElementById('go').click();window.__game.paused=true;}" % smoke.SEED)
+    wait_js(pg, "window.__game&&window.__game.state==='play'", 240)
+    h = pg.evaluate("()=>{const g=window.__game;g.paused=true;g.step(1/30,30*60);return [g.stateHash(),g.ents.length]}")
+    pg.context.close()
+    return h
+
+
+def wait_nav(pg, js, secs=300):
+    """wait_js přes přenačtení stránky (kontext zaniká, volání na chvíli selže)."""
+    t0 = time.time()
+    while time.time() - t0 < secs:
+        try:
+            if pg.evaluate("()=>{try{return !!(%s)}catch(e){return false}}" % js):
+                return True
+        except Exception:
+            pass
+        time.sleep(1.5)
+    raise RuntimeError('časový limit: ' + js)
+
+
+P4I = 500119
+ATK_SETUP = """([P12,P4])=>{const S=window.__strateg,I=c=>S.idx(c);S.load();const C=S.newGame(5);C.res[0].benzin=10;
+  const a=S.armyAt(I(P12),0);a.str=a.max=17;S.refresh();S.select(I(P4));return {atk:a.id,sec:I(P4)}}"""
+
+
+def t_bitva_logika(pg):
+    print('16a) bitva z tažení: stav a pravidla (logika)')
+    r = pg.evaluate("""([P12,P4])=>{const S=window.__strateg,I=c=>S.idx(c),out={};
+      let C=S.newGame(5);C.res[0].benzin=10;const a=S.armyAt(I(P12),0);a.str=a.max=17;const h0=S.hash();
+      const b=S.btStart(a.id,I(P4));out.b={ok:b.ok,p:C.pending};out.fuel=C.res[0].benzin;out.valid=S.valid(C);out.hashDiff=S.hash()!==h0;
+      out.params=S.btParams(C.pending);const dd=S.defOf(I(P4));out.defSum=[C.pending.defStr,dd.str+dd.garrison,C.pending.defArmy,dd.str];
+      out.endTurn=S.endTurn();out.move=S.canMove(a,I(P4));out.hire=S.canHire(0,I(P12));out.blow=S.canBlow(0,I(P12),'prazsky_okruh');
+      out.again=S.btStart(a.id,I(P4));
+      const snap=JSON.stringify(C);
+      // uložení a načtení s pending
+      S.save();S.setState(null);out.loaded=S.loadSaved()&&!!S.camp.pending&&S.camp.pending.seed===JSON.parse(snap).pending.seed;
+      // poškozený pending se odmítne
+      const bad=[c=>{c.pending.atk=999},c=>{c.pending.sec=I(P12)},c=>{c.pending.seed=-1},c=>{c.pending.atkStr=NaN},c=>{c.pending.defMult=0},c=>{c.pending.defFac=0},c=>{c.pending=5}];
+      out.bad=bad.map(f=>{const c=JSON.parse(snap);f(c);return S.valid(c)});
+      // automatické vyhodnocení se stejným semínkem je deterministické a stojí jednou 3 benzín
+      S.setState(JSON.parse(snap));const f0=S.camp.res[0].benzin;const r1=S.btAuto();const h1=S.hash(),f1=S.camp.res[0].benzin,pend1=S.camp.pending,rs1=S.camp.rs;
+      S.setState(JSON.parse(snap));S.btAuto();const h2=S.hash();
+      out.auto={ok:r1.ok,won:r1.won,same:h1===h2,fuel:f0-f1,pend:pend1,valid:S.valid(S.camp),rsKept:rs1===JSON.parse(snap).rs};
+      // hlavní hra se neudržuje: výsledek po btAuto je stejný jako přímé auto se semínkem bitvy
+      S.setState(JSON.parse(snap));const C2=S.camp;C2.pending=null;C2.res[0].benzin=f0;C2.rs=JSON.parse(snap).pending.seed;const dir=S.resolveAttack(S.armyAt(I(P12),0),I(P4),'auto');out.sameAsDirect=dir.won===r1.won&&Math.round(dir.atkStr)===Math.round(r1.atkStr);
+      // slabá armáda se při bitvě nepočítá stejně jako hráč (zbytek síly 0 = armáda zanikne)
+      S.setState(JSON.parse(snap));const C3=S.camp,p3=C3.pending;C3.pending=null;const ar=S.armyById(p3.atk);const ap=S.applyResult(ar,p3.sec,{won:false,atkStr:0,defStr:5,atkLoss:17,defLoss:5});out.lostAll={armyGone:S.armyById(p3.atk)===null,owner:C3.owner[p3.sec],valid:S.valid(C3)};
+      return out}""", [P12, P4I])
+    check(r['b']['ok'] and r['b']['p']['atkStr'] == 17 and r['b']['p']['defStr'] > 0 and r['b']['p']['defMult'] >= 1 and r['valid'] and r['hashDiff'], 'btStart zapíše CAMP.pending (síla útoku 17 proti %s, násobek ×%s), stav platný, otisk se změní' % (r['b']['p']['defStr'], r['b']['p']['defMult']))
+    check(r['fuel'] == 7, 'útok stojí 3 benzín hned při startu bitvy (10 → %s)' % r['fuel'])
+    check(not r['endTurn']['ok'] and not r['move']['ok'] and not r['hire']['ok'] and not r['blow']['ok'] and not r['again']['ok'], 'pending blokuje Konec tahu, přesuny, najímání, vyhazování mostů i další bitvu: %s' % r['endTurn'].get('reason'))
+    check(r['loaded'], 'pending přežije uložení a načtení (pp2_camp)')
+    check(not any(r['bad']), 'poškozený pending se odmítne (7 variant: armáda, cíl vlastní, semínko, NaN, násobek, frakce, nesmysl)')
+    au = r['auto']
+    check(au['ok'] and au['same'] and au['fuel'] == 0 and au['pend'] is None and au['valid'] and au['rsKept'], 'automatické vyhodnocení: pending zmizí, deterministické (2× stejný otisk), útok se neplatí podruhé (zaplacen při startu), stav kostek tažení se nemění')
+    check(r['sameAsDirect'], 'automatické vyhodnocení pending = auto útok se semínkem bitvy')
+    check(r['lostAll']['armyGone'] and r['lostAll']['owner'] != 0 and r['lostAll']['valid'], 'prohra s nulovou zbylou silou: armáda zanikne, sektor zůstane nepříteli')
+    check(abs(r['defSum'][0] - r['defSum'][1]) < 0.06 and abs(r['defSum'][2] - r['defSum'][3]) < 0.06, 'pending: obrana = síla armády + posádka sektoru (%s = %s), z toho armáda %s' % (r['defSum'][0], round(r['defSum'][1], 1), r['defSum'][2]))
+    p = r['params']
+    check(abs(p['dx'] ** 2 + p['dz'] ** 2 - 1) < 0.01 and p['cx'] != 0, 'parametry bitvy: střed sektoru (%s, %s), směr útoku (%s, %s)' % (p['cx'], p['cz'], p['dx'], p['dz']))
+
+
+def t_bitva(b):
+    print('16b) bitva z tažení: spuštění, návrat, přerušení')
+    h = normal_hash(b)
+    check(h == NORMAL_HASH, 'rychlá bitva se semínkem: stateHash beze změny oproti stavu před napojením tažení (%s, %s entit)' % (h[0], h[1]))
+    # --- spuštění z panelu sektoru ---
+    pg = newpage(b, '#mapa&tazeni')
+    wait_js(pg, "window.__strateg&&window.__strateg.on&&window.__strateg.tex()", 300)
+    st = pg.evaluate(ATK_SETUP, [P12, P4I])
+    frames(pg, 4)
+    pg.evaluate("()=>{localStorage.setItem('pp2_auto','AUTO0');localStorage.setItem('pp2_save','SAVE0')}")
+    btns = pg.evaluate("()=>[...document.querySelectorAll('#stgp .ia button')].filter(b=>b.id.indexOf('stgbt')===0).map(b=>[b.id,b.textContent,b.disabled])")
+    bid = 'stgbt%d' % st['atk']
+    check(btns and any(x[0] == bid and not x[2] for x in btns), 'panel nepřátelského sektoru nabízí „Hrát bitvu z …“: %s' % btns)
+    pg.evaluate("()=>window.__game.camSet(1851,-5545,9000,0,.95)")
+    frames(pg, 3)
+    pg.screenshot(path=os.path.join(OUT, 'bitva_tlacitko.png'))
+    pg.evaluate("()=>{setTimeout(()=>document.getElementById(%s).click(),0)}" % json.dumps(bid))
+    wait_nav(pg, "window.__game&&window.__game.state==='play'&&window.__game.STGB", 300)
+    pg.evaluate("()=>{window.__game.paused=true}")
+    frames(pg, 3)
+    r = pg.evaluate("""()=>{const g=window.__game,B=g.STGB,sv=JSON.parse(localStorage.getItem('pp2_camp')),e=B?g.BASEP:null;
+      const cost={tank:170,soldier:60,rocket:90,scout:120},mob=t=>g.ents.filter(x=>!x.dead&&x.team===t&&!x.b&&x.type!=='harv'&&x.type!=='hero').length;
+      const E=g.BASEP[1],P=g.BASEP[0],cx=B.cx-g.WOX,cz=B.cz-g.WOZ;
+      return {B:{sec:B.sec,seed:B.seed,atk:B.atkStr,def:B.defStr,mult:B.defMult,n:B.n,v0:B.v0},pend:sv.pending,E,P,c:[cx,cz],dist:Math.hypot(P[0]-E[0],P[1]-E[1]),
+        dot:((P[0]-E[0])*B.dx+(P[1]-E[1])*B.dz)/Math.hypot(P[0]-E[0],P[1]-E[1]),half:g.HALF||0,wox:g.WOX,woz:g.WOZ,mob0:mob(0),mob1:mob(1),sim:typeof g.state,diff:document.getElementById('banner')?0:0}}""")
+    pe = r['pend']
+    check(r['B']['sec'] == st['sec'] and r['B']['seed'] == pe['seed'] and r['B']['atk'] == pe['atkStr'] and r['B']['def'] == pe['defStr'], 'bitva běží s parametry z pending (sektor %s, semínko %s, síly %s / %s)' % (r['B']['sec'], r['B']['seed'], r['B']['atk'], r['B']['def']))
+    check(math.hypot(r['E'][0] - r['c'][0], r['E'][1] - r['c'][1]) < 200, 'obránce stojí uprostřed výseku u středu sektoru (%.0f m od středu)' % math.hypot(r['E'][0] - r['c'][0], r['E'][1] - r['c'][1]))
+    check(800 <= r['dist'] <= 1500 and r['dot'] > 0.5, 'útočník startuje %.0f m od obránce na straně, odkud útočí (kosinus směru %.2f)' % (r['dist'], r['dot']))
+    check(r['B']['n'][0] >= 2 and r['B']['n'][1] >= 1 and (r['B']['n'][0] >= r['B']['n'][1]) == (r['B']['atk'] >= r['B']['def'] * r['B']['mult']), 'síly úměrné atkStr/defStr: přidané jednotky %s : %s, hodnota %.0f : %.0f kreditů (1 síla = 20 kreditů, obránce ×násobek terénu)' % (r['B']['n'][0], r['B']['n'][1], r['B']['v0'][0], r['B']['v0'][1]))
+    pg.screenshot(path=os.path.join(OUT, 'bitva_start_z_tazeni.png'))
+    sv = pg.evaluate("()=>{const r={a:saveGame('pp_auto'),s:saveGame('pp_save')};menuBtns();r.dis=document.getElementById('sv').disabled;r.title=document.getElementById('sv').title;r.auto=localStorage.getItem('pp2_auto');r.save=localStorage.getItem('pp2_save');return r}")
+    check(sv['a'] is False and sv['s'] is False and sv['dis'] and 'nelze uložit' in sv['title'] and sv['auto'] == 'AUTO0' and sv['save'] == 'SAVE0', 'bitva z tažení neukládá (ani autosave): pp2_auto a pp2_save beze změny, tlačítko Uložit zablokované (%s)' % sv['title'])
+    # --- výhra: obránce padl, útočník ztratil polovinu jednotek ---
+    pg.evaluate("""()=>{const g=window.__game;g.ents.filter(x=>!x.dead&&x.team===0&&!x.b&&x.type!=='harv'&&x.type!=='hero').forEach((x,i)=>{if(i%2)x.hp=Math.max(1,x.hp*.4)});
+      g.paused=false;g.endGame(true,'');}""")
+    wait_js(pg, "(()=>{const b=document.getElementById('stgbback');return !!b&&!b.disabled})()", 120)
+    res = pg.evaluate("()=>({t:document.getElementById('mt').textContent,p:document.getElementById('stgbres').textContent,b:document.getElementById('stgbback').innerText,btns:[...document.querySelectorAll('#mb button')].map(b=>b.id||b.dataset.act)})")
+    check(res['t'] == 'Vítězství!' and 'Zpět do tažení' in res['b'] and res['btns'] == ['stgbback'], 'obrazovka výsledku: %s, jediné tlačítko „Zpět do tažení“ (text: %s)' % (res['t'], res['p']))
+    pg.screenshot(path=os.path.join(OUT, 'bitva_vysledek.png'))
+    pg.evaluate("()=>{setTimeout(()=>document.getElementById('stgbback').click(),0)}")
+    wait_nav(pg, "window.__strateg&&window.__strateg.on&&window.__strateg.camp&&window.__strateg.camp.turn===1&&window.__strateg.tex()", 300)
+    check(pg.evaluate("()=>[localStorage.getItem('pp2_auto'),localStorage.getItem('pp2_save')]") == ['AUTO0', 'SAVE0'], 'po návratu do tažení jsou pp2_auto a pp2_save pořád původní')
+    d = pg.evaluate("""([sec,atk])=>{const S=window.__strateg,C=S.camp,a=S.armyById(atk);return {pend:C.pending,owner:C.owner[sec],a:a?{sec:a.sec,str:a.str,moved:a.moved}:null,log:C.log[C.log.length-1],valid:S.valid(C),bar:document.getElementById('stgbar').innerText,end:document.getElementById('stgend').disabled}}""", [st['sec'], st['atk']])
+    check(d['pend'] is None and d['owner'] == 0 and d['a'] and d['a']['sec'] == st['sec'] and 1 <= d['a']['str'] <= 17 and d['a']['moved'] and d['valid'], 'návrat do tažení: pending zmizel, sektor dobyt, armáda v něm se zbytkem síly %s z 17, stav platný' % (d['a'] and d['a']['str']))
+    check('dobyl' in d['log'] and not d['end'], 'deník tažení: „%s“, Konec tahu zase povolený' % d['log'])
+    wait_js(pg, "window.__w2.idle()&&window.__w2.drawn()>0", 300)
+    frames(pg, 3)
+    cd = pg.evaluate("()=>window.__game.cam.dist")
+    check(cd >= 20000, 'po návratu z bitvy je kamera Mapy Prahy přehledová (vzdálenost %d m), init bitvy ji nepřebil' % cd)
+    pg.evaluate("()=>{window.__game.camSet(1851,-5545,16000,0,1.1);window.__strateg.select(window.__strateg.idx(%d))}" % P4I)
+    wait_js(pg, "window.__w2.idle()&&window.__w2.drawn()>0", 300)
+    for _ in range(6):
+        frames(pg, 4)
+        wait_js(pg, "window.__w2.idle()", 300)
+    check(pg.evaluate("()=>window.__w2.drawn()") > 0, 'po návratu z bitvy se terén Mapy Prahy načte (dlaždic: %s)' % pg.evaluate("()=>window.__w2.drawn()"))
+    pg.screenshot(path=os.path.join(OUT, 'bitva_navrat_tazeni.png'))
+    pg.context.close()
+    # --- prohra + přerušení ---
+    pg = newpage(b, '#mapa&tazeni')
+    wait_js(pg, "window.__strateg&&window.__strateg.on&&window.__strateg.tex()", 300)
+    st = pg.evaluate(ATK_SETUP, [P12, P4I])
+    frames(pg, 4)
+    bid = 'stgbt%d' % st['atk']
+    pg.evaluate("()=>{setTimeout(()=>document.getElementById(%s).click(),0)}" % json.dumps(bid))
+    wait_nav(pg, "window.__game&&window.__game.state==='play'&&window.__game.STGB", 300)
+    pg.evaluate("()=>{window.__game.paused=true}")
+    # odchod bez dohrání: stránka znovu na mapě tažení (pending zůstává v úložišti)
+    pg.goto('about:blank')
+    pg.goto(BASE + TEST.replace(os.sep, '/') + '#mapa&tazeni')
+    wait_js(pg, "window.__strateg&&window.__strateg.on&&window.__strateg.camp&&window.__strateg.tex()", 300)
+    frames(pg, 4)
+    q = pg.evaluate("""()=>{const e=document.getElementById('stgendw'),S=window.__strateg;return {vis:!e.hidden,txt:e.innerText,pend:!!S.camp.pending,end:document.getElementById('stgend').disabled,btns:[...e.querySelectorAll('button')].map(b=>b.id)}}""")
+    check(q['pend'] and q['vis'] and 'nedohrána' in q['txt'] and q['btns'] == ['stgpa', 'stgpr'], 'po odchodu z bitvy nabídka: „%s“' % q['txt'].replace('\n', ' | '))
+    check(q['end'], 'Konec tahu je zakázaný, dokud se pending nevyřeší')
+    pg.screenshot(path=os.path.join(OUT, 'bitva_nedohrana.png'))
+    pg.evaluate("()=>document.getElementById('stgpa').click()")
+    frames(pg, 4)
+    z = pg.evaluate("""([sec])=>{const S=window.__strateg,C=S.camp;return {pend:C.pending,valid:S.valid(C),log:C.log[C.log.length-1],hidden:document.getElementById('stgendw').hidden,end:document.getElementById('stgend').disabled,fuel:C.res[0].benzin,saved:JSON.parse(localStorage.getItem('pp2_camp')).pending}}""", [st['sec']])
+    check(z['pend'] is None and z['saved'] is None and z['valid'] and z['hidden'] and not z['end'] and z['fuel'] == 7, 'Vyhodnotit automaticky: pending vyřešen a uložen, nabídka zmizela, benzín 10 − 3 = %s: „%s“' % (z['fuel'], z['log']))
+    # prohra v taktické bitvě: obrazovka porážky, armáda zanikne a sektor zůstane
+    st = pg.evaluate(ATK_SETUP, [P12, P4I])
+    frames(pg, 3)
+    bid = 'stgbt%d' % st['atk']
+    pg.evaluate("()=>{setTimeout(()=>document.getElementById(%s).click(),0)}" % json.dumps(bid))
+    wait_nav(pg, "window.__game&&window.__game.state==='play'&&window.__game.STGB", 300)
+    pg.evaluate("()=>{const g=window.__game;g.ents.filter(x=>!x.dead&&x.team===0&&!x.b).forEach(x=>{x.hp=0;x.dead=true});g.paused=false;g.endGame(false,'');}")
+    wait_js(pg, "(()=>{const b=document.getElementById('stgbback');return !!b&&!b.disabled})()", 120)
+    check(pg.evaluate("()=>document.getElementById('mt').textContent") == 'Porážka', 'prohra: obrazovka Porážka s tlačítkem Zpět do tažení')
+    pg.screenshot(path=os.path.join(OUT, 'bitva_prohra.png'))
+    pg.evaluate("()=>{setTimeout(()=>document.getElementById('stgbback').click(),0)}")
+    wait_nav(pg, "window.__strateg&&window.__strateg.on&&window.__strateg.camp&&window.__strateg.tex()", 300)
+    l = pg.evaluate("([sec,atk])=>{const S=window.__strateg,C=S.camp;return {pend:C.pending,owner:C.owner[sec],gone:S.armyById(atk)===null,def:S.armyAt(sec,C.owner[sec]),log:C.log[C.log.length-1],valid:S.valid(C)}}", [st['sec'], st['atk']])
+    check(l['pend'] is None and l['owner'] != 0 and l['gone'] and l['def'] and l['valid'], 'po prohře: sektor zůstal nepříteli, útočná armáda zanikla, obránce přežil, deník: „%s“' % l['log'])
+    pg.context.close()
+    # --- podvržený #boot: síly se berou z uloženého pending, ne z URL; nesedící sektor/semínko = běžná bitva ---
+    pg = newpage(b, '#mapa&tazeni')
+    wait_js(pg, "window.__strateg&&window.__strateg.on&&window.__strateg.tex()", 300)
+    st = pg.evaluate(ATK_SETUP, [P12, P4I])
+    pg.evaluate("()=>{const S=window.__strateg;S.btStart(%d,S.sel());}" % st['atk'])
+    pe = pg.evaluate("()=>window.__strateg.camp.pending")
+    pg.evaluate("""([forgeSeed])=>{const S=window.__strateg,b=S.btParams(S.camp.pending);b.atkStr=200;b.defStr=400;b.defMult=6;b.defArmy=90;if(forgeSeed)b.seed=b.seed+1;
+      rebootTo(winClamp(b.cx,b.cz,2000),{ws:'mapa',mis:'0',nen:'1',auto:1,fac:'pra',diff:'normal',stg:b});}""", [False])
+    wait_nav(pg, "window.__game&&window.__game.state==='play'&&window.__game.STGB", 300)
+    f = pg.evaluate("()=>{const B=window.__game.STGB;return {a:B.atkStr,d:B.defStr,m:B.defMult,ar:B.defArmy}}")
+    check(f['a'] == pe['atkStr'] and f['d'] == pe['defStr'] and f['m'] == pe['defMult'], 'podvržené síly v #boot (200 / 400 / ×6) se ignorují, bitva běží se silami z pending: %s' % f)
+    pg.evaluate("()=>{const g=window.__game;g.paused=true;g.ents.filter(x=>!x.dead&&x.team===0&&!x.b&&x.type!=='harv'&&x.type!=='hero').forEach((x,i)=>{if(i)x.hp=x.hp*.5});g.paused=false;g.endGame(true,'');}")
+    wait_js(pg, "(()=>{const b=document.getElementById('stgbback');return !!b&&!b.disabled})()", 120)
+    pg.evaluate("()=>{setTimeout(()=>document.getElementById('stgbback').click(),0)}")
+    wait_nav(pg, "window.__strateg&&window.__strateg.on&&window.__strateg.camp&&window.__strateg.tex()", 300)
+    o = pg.evaluate("([atk])=>{const S=window.__strateg,a=S.armyById(atk);return {str:a&&a.str,max:S.RULES.armyMax,valid:S.valid(S.camp)}}", [st['atk']])
+    check(o['str'] is not None and 1 <= o['str'] <= pe['atkStr'] and o['str'] <= o['max'] and o['valid'], 'výsledek je oříznutý na původní sílu útočníka (%s ≤ %s, limit armády %s)' % (o['str'], pe['atkStr'], o['max']))
+    pg.context.close()
+    pg = newpage(b, '#mapa&tazeni')
+    wait_js(pg, "window.__strateg&&window.__strateg.on&&window.__strateg.tex()", 300)
+    st = pg.evaluate(ATK_SETUP, [P12, P4I])
+    pg.evaluate("()=>{const S=window.__strateg;S.btStart(%d,S.sel());}" % st['atk'])
+    pg.evaluate("""()=>{const S=window.__strateg,b=S.btParams(S.camp.pending);b.seed=b.seed+1;
+      rebootTo(winClamp(b.cx,b.cz,2000),{ws:'mapa',mis:'0',nen:'1',auto:1,fac:'pra',diff:'normal',stg:b});}""")
+    wait_nav(pg, "window.__game&&window.__game.state==='play'", 300)
+    nb = pg.evaluate("()=>({stg:!!window.__game.STGB,msg:document.getElementById('msgs')?document.getElementById('msgs').innerText:'',pend:!!JSON.parse(localStorage.getItem('pp2_camp')).pending})")
+    check(not nb['stg'] and nb['pend'], 'nesedící semínko v #boot: žádná bitva z tažení (běžná bitva), pending v uložení zůstává')
+    pg.context.close()
+
+
 # ---------- 15. snímky ----------
 def t_snimky(b):
     print('15) Mapa Prahy v režimu Tažení')
@@ -642,7 +840,7 @@ def t_snimky(b):
     pg.evaluate("()=>window.__strateg.select(window.__strateg.idx(500119))")
     frames(pg, 3)
     atk = pg.evaluate("()=>[...document.querySelectorAll('#stgp .ia button')].map(b=>[b.id,b.textContent,b.disabled])")
-    check(any(a[0].startswith('stga') and not a[2] for a in atk) and any(a[0] == 'stgb' and a[2] for a in atk), 'panel nepřítele: Zaútočit z vlastní armády, Hrát bitvu zatím vypnuto: %s' % [a[1] for a in atk])
+    check(any(a[0].startswith('stga') and not a[2] for a in atk) and any(a[0].startswith('stgbt') and not a[2] for a in atk), 'panel nepřítele: Zaútočit z vlastní armády i Hrát bitvu (taktická bitva): %s' % [a[1] for a in atk])
     pg.screenshot(path=os.path.join(OUT, 'panel_nepritel.png'))
     t0 = pg.evaluate("()=>window.__strateg.camp.turn")
     pg.evaluate("()=>document.getElementById('stgend').click()")
@@ -723,12 +921,18 @@ def main():
     try:
         with sync_playwright() as p:
             b = p.chromium.launch(headless=True, executable_path=os.environ.get('CHROME') or None, args=os.environ.get('CHROME_ARGS', '').split() or None)
-            if any(want(n) for n in ('data', 'start', 'prijem', 'pohyb', 'boj', 'ai', 'ulozeni', 'bot', 'logistika', 'mosty', 'bonusy', 'bal', 'free')):
+            if '--hash-only' in sys.argv:
+                print('HASH', normal_hash(b))
+                b.close()
+                return
+            if any(want(n) for n in ('data', 'start', 'prijem', 'pohyb', 'boj', 'ai', 'ulozeni', 'bot', 'logistika', 'mosty', 'bonusy', 'bal', 'free', 'bitva')):
                 pg = logic_page(b)
-                for n, f in (('data', t_data), ('start', t_start), ('prijem', t_prijem), ('pohyb', t_pohyb), ('boj', t_boj), ('ai', t_ai), ('ulozeni', t_ulozeni), ('bot', t_bot), ('logistika', t_logistika), ('mosty', t_mosty), ('bonusy', t_bonusy), ('bal', t_bal), ('free', t_free)):
+                for n, f in (('data', t_data), ('start', t_start), ('prijem', t_prijem), ('pohyb', t_pohyb), ('boj', t_boj), ('ai', t_ai), ('ulozeni', t_ulozeni), ('bot', t_bot), ('logistika', t_logistika), ('mosty', t_mosty), ('bonusy', t_bonusy), ('bal', t_bal), ('free', t_free), ('bitva', t_bitva_logika)):
                     if want(n):
                         f(pg)
                 pg.context.close()
+            if want('bitva'):
+                t_bitva(b)
             if want('menu'):
                 t_menu(b)
             if want('snimky'):
