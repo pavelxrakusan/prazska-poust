@@ -33,14 +33,14 @@ var W2B=(function(){
     ' if(abs(n.y)<0.5)col*=0.84;',   // průměr fasády (okna) jako u plné LOD, ať přechod LOD neproblikne jasem
     '#endif',
     ' float nl=max(dot(n,uSunD),0.0);vec3 irr=uSunC*nl*w2Sh(vW,n,nl)+mix(uHemiG,uHemiS,0.5*n.y+0.5);',
-    ' vec3 c=col*irr*0.3183099;c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));',
+    ' vec3 c=col*irr*0.3183099;c=w2FogH(c,uFogC,vW.y,vDepth);c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));',
     ' gl_FragColor=vec4(c,1.0);',
     '#include <tonemapping_fragment>',
     '#include <colorspace_fragment>',
     '}'].join('\n');}
   function mats(){
     if(MATF)return;
-    var U=W2.uniforms(),u={uSunD:U.uSunD,uSunC:U.uSunC,uHemiS:U.uHemiS,uHemiG:U.uHemiG,uFogC:U.uFogC,uFog:U.uFog,uShT:U.uShT,uShM:U.uShM,uShP:U.uShP,uCut:U.uCut};
+    var U=W2.uniforms(),u={uSunD:U.uSunD,uSunC:U.uSunC,uHemiS:U.uHemiS,uHemiG:U.uHemiG,uFogC:U.uFogC,uFog:U.uFog,uFogHK:U.uFogHK,uShT:U.uShT,uShM:U.uShM,uShP:U.uShP,uCut:U.uCut};
     MATF=new THREE.ShaderMaterial({uniforms:u,vertexShader:VS,fragmentShader:fs(),defines:{W2_FAC:''}});
     MATS=new THREE.ShaderMaterial({uniforms:u,vertexShader:VS,fragmentShader:fs()});
     SHMAT=new THREE.ShaderMaterial({vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'void main(){gl_FragColor=vec4(1.0);}',side:THREE.DoubleSide});

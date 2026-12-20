@@ -4,9 +4,25 @@
 // ================= stage 3: den/noc, písečná bouře, provoz, voda =================
 var DAYLEN=1500,WX={k:0,target:0,next:170,left:0,wx:.8,wz:.35,rt:0,dt:0,r:0,dr:0,flood:0};
 var SKC={dH:new THREE.Color(0xe2cfae),dZ:new THREE.Color(0x5f8fc4),sH:new THREE.Color(0xe88c55),sZ:new THREE.Color(0x5a4a6a),nH:new THREE.Color(0x2a2236),nZ:new THREE.Color(0x0c0a16),st:new THREE.Color(0xc0905a)};
-var SUNC={d:new THREE.Color(0xfff1dc),s:new THREE.Color(0xff9048),n:new THREE.Color(0x9c90d0)};
+var SUNC={d:new THREE.Color(0xfff1dc),s:new THREE.Color(0xff9048),n:new THREE.Color(0x8c9ed8)};   // n = měsíc (chladný, slabý)
 var HEMS={d:new THREE.Color(0xeee8d8),n:new THREE.Color(0x6e6488)},HEMG={d:new THREE.Color(0x9a8c64),n:new THREE.Color(0x3a3044)};
 var _ca=new THREE.Color(),_cb=new THREE.Color(),TOD=.3;
+// ---- skutečná poloha slunce nad Prahou (7b) ----
+// SUNDOY = den v roce 1–365 (výchozí 172 = 21. 6.), čas = TOD (0–1 den) v SEČ (UTC+1, letní čas se neřeší). Mimo hru (menu, Mapa Prahy) zůstává dnešní vzhled, dokud SUNFORCE není true.
+var SUNDOY=172,SUNFORCE=false,WXFOG={h:0,k:0},SJNORTH=7.8356*Math.PI/180;   // WXFOG: výšková mlha (hladina m n. m., hustota 0–1); SJNORTH: o kolik je zeměpisný sever stočený od −z světa (S-JTSK)
+function sunPosPraha(doy,tod){   // NOAA zjednodušeně; 50,08° N, 14,42° E → {el, az} v radiánech (az od severu po směru hodin)
+  var g=2*Math.PI/365*(doy-1+(tod*24-12)/24),lat=50.08*Math.PI/180,lon=14.42;
+  var eqt=229.18*(.000075+.001868*Math.cos(g)-.032077*Math.sin(g)-.014615*Math.cos(2*g)-.040849*Math.sin(2*g));
+  var dec=.006918-.399912*Math.cos(g)+.070257*Math.sin(g)-.006758*Math.cos(2*g)+.000907*Math.sin(2*g)-.002697*Math.cos(3*g)+.00148*Math.sin(3*g);
+  var ha=((tod*1440+eqt+4*lon-60)/4-180)*Math.PI/180;
+  var sz=Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(ha);
+  return {el:Math.asin(Math.max(-1,Math.min(1,sz))),az:Math.atan2(Math.sin(ha),Math.cos(ha)*Math.sin(lat)-Math.tan(dec)*Math.cos(lat))+Math.PI};
+}
+function sunWorldDir(az,el,out){   // azimut od zeměpisného severu → směr ve světě (sever = −z, stočený o SJNORTH)
+  var a=az+SJNORTH,c=Math.cos(el);return out.set(Math.sin(a)*c,Math.sin(el),-Math.cos(a)*c);
+}
+var WXTODF=null,SUNLEG=false;
+var _sdS=new THREE.Vector3(),_sdM=new THREE.Vector3();
 function sstep(a,b,x){var t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);}
 function weatherReset(){WX.k=0;WX.target=0;WX.rt=0;WX.dt=0;WX.r=0;WX.dr=0;WX.flood=0;WX.next=mission===3?45:150+SRND()*80;WX.left=0;}
 function envSim(gdt){   // počasí: simulace v pevném kroku
@@ -28,16 +44,24 @@ function envFrame(rdt){   // vizuál oblohy, světel a prachu po snímku; mimo h
   }
   var k=WX.k;
   // den a noc
-  TOD=((MSTATE&&isNum(MSTATE.d.tod)?MSTATE.d.tod:0.30)+time/DAYLEN)%1;   // mise může začít v noci (d.tod), jen vizuál
-  var el=Math.sin((TOD-.25)*6.2832),day=sstep(-.10,.22,el),dusk=Math.max(0,1-Math.abs(el)/.38);
-  var e=Math.max(.15,Math.abs(el)*1.15),az=-.9+(TOD-.25)*2.2;
-  SUNDIR.set(Math.cos(az)*Math.cos(e),Math.sin(e),Math.sin(az)*Math.cos(e)).normalize();
+  TOD=WXTODF!==null?WXTODF:((MSTATE&&isNum(MSTATE.d.tod)?MSTATE.d.tod:0.30)+time/DAYLEN)%1;   // mise může začít v noci (d.tod), jen vizuál
+  var el,day,dusk,real=(state!=='menu'||SUNFORCE)&&!SUNLEG;
+  if(real){   // skutečné slunce: pod obzorem svítí měsíc (opačná strana oblohy), v přechodu se směr plynule prolíná
+    var sp=sunPosPraha(SUNDOY,TOD);el=Math.sin(sp.el);day=sstep(-.10,.22,el);dusk=Math.max(0,1-Math.abs(el)/.38);
+    sunWorldDir(sp.az,Math.max(.15,sp.el),_sdS);sunWorldDir(sp.az+Math.PI,.75,_sdM);
+    SUNDIR.copy(_sdM).lerp(_sdS,day).normalize();
+  }else{
+    el=Math.sin((TOD-.25)*6.2832);day=sstep(-.10,.22,el);dusk=Math.max(0,1-Math.abs(el)/.38);
+    var e=Math.max(.15,Math.abs(el)*1.15),az=-.9+(TOD-.25)*2.2;
+    SUNDIR.set(Math.cos(az)*Math.cos(e),Math.sin(e),Math.sin(az)*Math.cos(e)).normalize();
+  }
   _ca.copy(SKC.nH).lerp(SKC.dH,day).lerp(SKC.sH,dusk*.75).lerp(SKC.st,k*.85);SKYH.copy(_ca);if(WX.r>.01)SKYH.lerp(RAINC,WX.r*.75);if(WX.dr>.01)SKYH.lerp(DRYC,WX.dr*.25);
   _ca.copy(SKC.nZ).lerp(SKC.dZ,day).lerp(SKC.sZ,dusk*.6).lerp(SKC.st,k*.7);SKYZ.copy(_ca);
   scene.background.copy(SKYH);scene.fog.color.copy(SKYH).lerp(SKYZ,.16);
   _ca.copy(SUNC.n).lerp(SUNC.d,day).lerp(SUNC.s,dusk*.7);sun.color.copy(_ca);
   sun.intensity=(LIGHT_K.sunN*.26+LIGHT_K.sun*1.02*day)*(1-.55*k)*(1-.45*WX.r)*(1+.12*WX.dr);
   hemi.color.copy(HEMS.n).lerp(HEMS.d,day);hemi.groundColor.copy(HEMG.n).lerp(HEMG.d,day);hemi.intensity=LIGHT_K.hemiN*.26+LIGHT_K.hemi*.17*day;
+  if(real){var nt=1-day;sun.intensity*=1+1.2*nt;hemi.intensity=hemi.intensity*(1+4*nt)+LIGHT_K.hemi*.4*day;hemi.groundColor.lerp(hemi.color,.5);}   // strmé stínové svahy (ambient z dolní polosféry) nesmí být černé ani ve dne   // noc musí být čitelná (měsíc a modravý rozptyl nebe), ne černá
   NIGHTU.value=1-sstep(-.12,.10,el);HZ.el=el;HZ.haze=day*sstep(.25,.7,el)*(1-k)+WX.dr*.5*day;HZ.ray=Math.max(k*.9,dusk*.45)*Math.max(.25,day);
   // prach bouře
   if(k>.04&&state==='play'){
@@ -381,4 +405,6 @@ function aiAnnounce(){
       msg(o.tac==='raid'?'⚠ Nájezd na naše zásobování ze směru '+nm+'!':o.tac==='drop'?'⚠ Nepřátelské vrtulníky v týlu – '+nm+'!':o.tac==='siege'?'⚠ Nepřátelské dělostřelectvo obléhá naše věže ('+nm+')!':'⚔ Nepřítel útočí ze směru '+nm+'!',4500);
       auChime('deny');return;}}
 }
+// ladicí API 7b (testy, snímky): __wx2.fog(h,k) výšková mlha, .doy(d) den v roce, .tod(t) pevná denní doba (null = zpět na hodiny hry), .real(true/false) skutečné slunce i v menu
+window.__wx2={pos:function(d,t){return sunPosPraha(d,t);},dir:function(d,t){var q=sunPosPraha(d,t);return sunWorldDir(q.az,q.el,new THREE.Vector3()).toArray();},fog:function(h,k){WXFOG.h=h;WXFOG.k=k;},doy:function(d){SUNDOY=d;SUNFORCE=true;},tod:function(t){WXTODF=t;SUNFORCE=true;},real:function(b){SUNFORCE=!!b;},legacy:function(b){SUNLEG=!!b;}};
 window.__ppLoaded.push('75-pocasi-ai');

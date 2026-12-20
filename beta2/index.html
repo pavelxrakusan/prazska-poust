@@ -79,7 +79,7 @@
    <button class="mn" data-tab="forum">Vzkazy<small>v této verzi vypnuté</small></button>
    <button class="mn" data-tab="set">Nastavení<small>zvuk, grafika, ovládání</small></button>
   </nav>
-  <div class="src"><a class="fc4" href="https://www.airepublic.cz/" target="_blank" rel="noopener">© 2026 Pavel X. Rakušan</a><br>Mapa © přispěvatelé OpenStreetMap (ODbL)<br>Výškopis DMR 5G a ortofoto © ČÚZK (CC BY 4.0)<br>Výšky budov © IPR Praha (CC BY 4.0)<span id="lmsrc" hidden><br>Dominanty: data base © IPR Praha, CC BY 4.0; © přispěvatelé OpenStreetMap, ODbL</span><br>3D modely: Quaternius, kazuma (CC0); <a href="https://poly.pizza/m/DNbUoMtG3H" target="_blank" rel="noopener">Drone</a> © NateGazzard (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>) · <a href="https://github.com/pavelxrakusan/prazska-poust/blob/main/assets/LICENSES.md" target="_blank" rel="noopener">licence</a> · písmo Archivo (OFL)</div>
+  <div class="src"><a class="fc4" href="https://www.airepublic.cz/" target="_blank" rel="noopener">© 2026 Pavel X. Rakušan</a><br>Mapa © přispěvatelé OpenStreetMap (ODbL)<br>Výškopis DMR 5G a ortofoto © ČÚZK (CC BY 4.0)<br>Výšky budov a záplavová území © IPR Praha (CC BY 4.0)<span id="lmsrc" hidden><br>Dominanty: data base © IPR Praha, CC BY 4.0; © přispěvatelé OpenStreetMap, ODbL</span><br>3D modely: Quaternius, kazuma (CC0); <a href="https://poly.pizza/m/DNbUoMtG3H" target="_blank" rel="noopener">Drone</a> © NateGazzard (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>) · <a href="https://github.com/pavelxrakusan/prazska-poust/blob/main/assets/LICENSES.md" target="_blank" rel="noopener">licence</a> · písmo Archivo (OFL)</div>
  </aside>
  <section id="mpane">
   <header id="mhd"><h2 id="mt">Pražská poušť</h2><p id="ms"></p></header>
@@ -93,7 +93,7 @@
    <section class="sg"><h3>Pravidla</h3><div class="sgb"><label for="mis">Režim</label><select id="mis"><option value="0">Boj o Prahu</option><option value="1">Mise 1 – Obrana Modřan</option><option value="2">Mise 2 – Dobytí letiště</option><option value="3">Mise 3 – Bouřková válka</option></select></div></section>
   </div>
   <div class="sgo"><button id="go" disabled>Načítám mapu…</button></div>
-  <section class="sg" id="zmisg"><h3>Mise ve městě</h3><div class="sgb"><button class="tb" id="zmis" hidden title="Mise ve výseku Staré Město: dobyj zónu dominanty a udrž ji 3 minuty">Mise: Staroměstské náměstí</button><button class="tb" id="zmis2" hidden title="Mise ve výseku Letiště Ruzyně: výsadek, dobytí věže a terminálů, obrana ranvejí proti Syndikátu s bitevními letouny">Mise: Letiště Ruzyně</button><button class="tb" id="zmis3" hidden title="Mise ve výseku Staré Město: kolona Syndikátu míří přes most, vyhoď ho do vzduchu dřív, než přejde, a ubraň předmostí">Mise: Most přes Vltavu</button><button class="tb" id="zmis4" hidden title="Mise v centru Prahy: Syndikát drží linii mezi Vyšehradem a centrem, projdi pod ní metrem C a obsaď Hlavní nádraží">Mise: Metro pod linií</button></div></section>
+  <section class="sg" id="zmisg"><h3>Mise ve městě</h3><div class="sgb"><button class="tb" id="zmis" hidden title="Mise ve výseku Staré Město: dobyj zónu dominanty a udrž ji 3 minuty">Mise: Staroměstské náměstí</button><button class="tb" id="zmis2" hidden title="Mise ve výseku Letiště Ruzyně: výsadek, dobytí věže a terminálů, obrana ranvejí proti Syndikátu s bitevními letouny">Mise: Letiště Ruzyně</button><button class="tb" id="zmis3" hidden title="Mise ve výseku Staré Město: kolona Syndikátu míří přes most, vyhoď ho do vzduchu dřív, než přejde, a ubraň předmostí">Mise: Most přes Vltavu</button><button class="tb" id="zmis4" hidden title="Mise v centru Prahy: Syndikát drží linii mezi Vyšehradem a centrem, projdi pod ní metrem C a obsaď Hlavní nádraží">Mise: Metro pod linií</button><button class="tb" id="zmis5" hidden title="Mise v Karlíně a Holešovicích: Syndikát tlačí přes záplavové území, otevři jezy a nech Vltavu stoupnout">Mise: Povodeň v Karlíně</button></div></section>
   </div>
  </section>
 </div></div>
@@ -101,7 +101,7 @@
 <div id="w2ui"><div class="w2bar"><div class="w2t"><b>Mapa Prahy</b><span>celé město z výškopisu, bez bitvy</span></div><div class="w2a"><button class="tb" id="w2taz" title="Tažení: tahová kampaň o 57 městských částí Prahy">Tažení</button><button class="tb pri" id="w2bat" title="Rychlá bitva ve výřezu 4 × 4 km se středem uprostřed obrazovky">Bitva tady</button><button class="tb" id="w2dbgb" title="Ladicí údaje (klávesa `)">Ladění</button><button class="tb" id="w2back" title="Zpět do menu (Esc)">Zpět do menu</button></div></div><span id="w2hint">WASD nebo tažení: posun · kolečko: zoom · Q/E: otáčení · PgUp/PgDn: náklon · Home: shora · Esc: zpět · <kbd>`</kbd>: ladění</span><div class="src" id="w2src">Výškopis: DMR 5G © ČÚZK, CC BY 4.0 (převzorkováno)</div>
 <div id="stgui" hidden><div id="stgbar" class="hg"></div><div id="stglog"></div><div id="stghint"></div></div><div id="stgendw" hidden></div></div>
 <pre id="w2dbg"></pre>
-<div id="rcol"><div id="obj"></div><div id="brgp" hidden></div><div id="metp" hidden></div><div id="stgp" hidden></div>
+<div id="rcol"><div id="obj"></div><div id="brgp" hidden></div><div id="metp" hidden></div><div id="fldp" hidden></div><div id="stgp" hidden></div>
 <div id="w2info" class="hide"><button class="tb" id="w2infox" title="Zavřít">×</button><div id="w2infob"></div><div id="w2zon" hidden></div><div id="w2gar" hidden></div></div>
 <div id="zonl" hidden></div></div>
 <div id="mpst"><div id="mpsttx"></div><div id="mplb">
@@ -131,7 +131,7 @@ setTimeout(window.__ppLoadFail,30000);
 <script>
 // Předčasný start stahování (souběžně s Three.js): kód hry, mapa a výšky budov. Dřív se mapa začala stahovat až po načtení Three.js a všech js,
 // takže se řetěz sčítal. Zavaděč níže a js/99-start.js si hotové sliby vezmou z window.__ppSrcP a window.__ppPre.
-const PPJS=window.PPJS=['00-zaklad','10-render','20-zvuk','30-teren','32-svet','33-svet-budovy','34-svet-vrstvy','35-svet-dominanty','36-mapa2','37-zony','38-budovy-vyska','39-mosty','40-budovy-prostredi','41-metro','42-strateg','50-jednotky-modely','60-simulace','65-update-ovladani','70-ui-mlha-sektory','75-pocasi-ai','80-mise','85-menu-mp','90-vizual-hud','94-velitel','96-kampan-ucet','99-start'];
+const PPJS=window.PPJS=['00-zaklad','10-render','20-zvuk','30-teren','32-svet','33-svet-budovy','34-svet-vrstvy','35-svet-dominanty','36-mapa2','37-zony','38-budovy-vyska','39-mosty','40-budovy-prostredi','41-metro','42-strateg','43-povoden','50-jednotky-modely','60-simulace','65-update-ovladani','70-ui-mlha-sektory','75-pocasi-ai','80-mise','85-menu-mp','90-vizual-hud','94-velitel','96-kampan-ucet','99-start'];
 if(!window.__noGL2){
   window.__ppSrcP=PPJS.map(function(n){var p=fetch('js/'+n+'.js',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('js/'+n+'.js: '+r.status);return r.text();});p.catch(function(){});return p;});
   // stará mapa (map.json + heights.json) jen v režimu #legacy; bitva beta2 staví výřez z beta2/data (js/36-mapa2.js)

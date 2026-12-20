@@ -382,6 +382,7 @@ function execCmd(team,c){
   case 'ab':return brgCmdAtk(team,c);   // útok na most (39-mosty)
   case 'bm':return brgCmdChg(team,c);   // nálož na most
   case 'mt':return metCmdGo(team,c);   // přesun pěchoty metrem (41-metro)
+  case 'fw':return fldCmdWeir(team,c);   // otevřít jezy (43-povoden)
   case 'mn':return metCmdMine(team,c);   // mina na vstupu do metra
   case 'gb':return garCmd(team,c);   // obsadit budovu (38-budovy-vyska)
   case 'gx':return garCmdX(team,c);   // vyklidit budovu

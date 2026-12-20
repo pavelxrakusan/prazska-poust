@@ -27,6 +27,7 @@ var STRG=(function(){
     upBenzin:30,upVoda:50,upLoss:.1,             // údržba: ⌊síla / 30⌋ benzínu a ⌊síla / 50⌋ vody za tah; při nedostatku armády ztratí 10 %
     garBase:5,defPer:.03,defLm:.25,riverMal:.85, // posádka sektoru 5 + ⌊obrana / 2⌋ + ⌊0,4 × součet prestiže dominant⌋, násobek obrany 1 + 0,03 × obrana (+0,25 Vyšehrad), útok přes řeku ×0,85
     dice:.1,                                     // kostky ±10 % na každé straně
+    weir:{benzin:6},weirMin:.05,floodTurns:3,floodInc:.5,floodAtk:.85,   // povodeň: otevřít jezy 6 benzínu, sektor s Q100 nad 5 %, 3 tahy pod vodou, příjem ×0,5, útok do vody ×0,85
     blow:{benzin:8},aiBlowRatio:1.5,             // vyhození mostu: 8 benzínu a akce armády v sektoru; AI ho vyhodí, když soused přes řeku má 1,5× její obranu
     metroCap:20,airRange:12000,                  // metro: armáda do 20 × kapacita linky (1–5); vrtulník z letiště do 12 km
     // AI: prvních 5 tahů jen mobilizace (najímá, neútočí), pak nejvýš 2 útoky za tah a frakci, útočí od odhadu 1,6
@@ -80,7 +81,7 @@ var STRG=(function(){
   // ---------- stav ----------
   function newState(seed,opt){
     opt=opt||{};seed=seed>>>0;
-    var C={v:1,seed:seed,rs:seed,turn:1,nid:1,owner:[],armies:[],res:[],hired:[],bridgesDown:[],mu:[0,0,0],au:[0,0,0],out:[],pending:null,log:[],end:null,mode:opt.free?'free':'camp'};
+    var C={v:1,seed:seed,rs:seed,turn:1,nid:1,owner:[],armies:[],res:[],hired:[],bridgesDown:[],flood:[],mu:[0,0,0],au:[0,0,0],out:[],pending:null,log:[],end:null,mode:opt.free?'free':'camp'};
     var own=null;
     if(opt.free){var f=D.sectors.start.free[String(opt.free)];if(f&&f.owners&&f.owners.length===NS)own=f.owners;C.free=opt.free;}
     for(var i=0;i<NS;i++){var o=own?own[i]:D.sectors.start.campaign[String(SEC[i].id)];var f2=FID.indexOf(o);C.owner.push(f2<0?2:f2);}
@@ -98,7 +99,8 @@ var STRG=(function(){
   function say(t){CAMP.log.push(t);if(CAMP.log.length>RULES.logMax)CAMP.log.splice(0,CAMP.log.length-RULES.logMax);}
   function totalStr(f){var n=0;for(var i=0;i<CAMP.armies.length;i++)if(CAMP.armies[i].fac===f)n+=CAMP.armies[i].str;return n;}
   // ---------- ekonomika ----------
-  function secIncome(i){var s=SEC[i].score,m=RULES.incMul;return {cukr:Math.ceil(s.cukr*m.cukr),nabor:Math.ceil(s.nabor*m.nabor),benzin:Math.ceil(s.benzin*m.benzin),voda:Math.ceil(s.voda*m.voda)};}
+  function floodOf(i){if(!CAMP||!CAMP.flood)return null;for(var k=0;k<CAMP.flood.length;k++)if(CAMP.flood[k].sec===i)return CAMP.flood[k];return null;}   // sektor pod vodou po otevření jezů
+  function secIncome(i){var s=SEC[i].score,m=RULES.incMul,f=floodOf(i)?RULES.floodInc:1;return {cukr:Math.ceil(s.cukr*m.cukr*f),nabor:Math.ceil(s.nabor*m.nabor*f),benzin:Math.ceil(s.benzin*m.benzin*f),voda:Math.ceil(s.voda*m.voda*f)};}
   function lmHeld(f){var n=0;for(var i=0;i<LM.length;i++)if(CAMP.owner[LM[i].sec]===f)n++;return n;}
   // bonusy dominant podle bonus.code (držitel = vlastník sektoru dominanty)
   var BONT={radar:'odkryje celou mapu: vidíš síly armád všude',artillery:'+3 nábor za tah (Vítkov)',sugar_center:'+{c} cukru za tah (obchod v centru)',legitimacy:'+6 cukru za tah a všem armádám +1 obnova síly',
@@ -242,6 +244,35 @@ var STRG=(function(){
     say('Tah '+CAMP.turn+': '+FN[f]+' vyhodil most '+BR[id].name+' ('+(SEC[sec].short||SEC[sec].name)+').');
     ver++;if(f===0)save();return {ok:true,id:id};
   }
+  // ---------- povodeň: otevřít jezy ----------
+  function weirSrc(f){   // nepoužitá armáda ve vlastním sektoru s říční nivou (Q20 nad 2 %): hlídá jezy nad městem
+    for(var i=0;i<CAMP.armies.length;i++){var a=CAMP.armies[i];if(a.fac===f&&!a.moved&&CAMP.owner[a.sec]===f&&SEC[a.sec].fl&&SEC[a.sec].fl.q20>.02)return a;}
+    return null;
+  }
+  function canWeir(f,sec){
+    if(CAMP.end)return {ok:false,reason:'Tažení skončilo.'};
+    if(CAMP.pending)return {ok:false,reason:'Nedohraná bitva čeká na vyřízení.'};
+    var S=SEC[sec];if(!S||!S.fl||!(S.fl.q100>RULES.weirMin))return {ok:false,reason:'Sektor neleží v záplavovém území (Q100 nad '+Math.round(RULES.weirMin*100)+' % plochy).'};
+    if(CAMP.owner[sec]===f)return {ok:false,reason:'Vlastní sektor nezaplavíš.'};
+    if(floodOf(sec))return {ok:false,reason:'Sektor je už pod vodou.'};
+    if(!afford(f,RULES.weir))return {ok:false,reason:'Na jezy chybí benzín ('+RULES.weir.benzin+').'};
+    if(!weirSrc(f))return {ok:false,reason:'Chybí nepoužitá armáda ve vlastním sektoru u řeky, která jezy otevře.'};
+    return {ok:true};
+  }
+  function openWeirs(f,sec){
+    var c=canWeir(f,sec);if(!c.ok)return c;
+    pay(f,RULES.weir);weirSrc(f).moved=true;var lvl=SEC[sec].fl.q100>.15?3:2;CAMP.flood.push({sec:sec,t:RULES.floodTurns+(f===0?0:1),lvl:lvl});   // AI se otevírá před odečtem v endTurn, proto +1: stejně dlouho jako od hráče
+    CAMP.flood.sort(function(p,q){return p.sec-q.sec;});
+    say('Tah '+CAMP.turn+': '+FN[f]+' otevřel jezy, '+(SEC[sec].short||SEC[sec].name)+' je pod vodou ('+RULES.floodTurns+' tahy).');
+    ver++;if(f===0)save();return {ok:true,lvl:lvl};
+  }
+  function aiWeir(f){   // jen Syndikát, každý 4. tah po počáteční lhůtě, jen proti hráči s 20+ sektory (vyrovnávání) a jen s benzínem navíc k údržbě; zaplaví sektor hráče s největší nivou
+    if(f!==1||CAMP.end||CAMP.turn<RULES.aiGrace+2||CAMP.turn%4!==0||count(CAMP,0)<20)return 0;
+    if(CAMP.res[f].benzin-RULES.weir.benzin<upkeep(f).benzin)return 0;
+    var best=-1,bv=0;
+    for(var i=0;i<NS;i++){if(CAMP.owner[i]!==0||!canWeir(f,i).ok)continue;if(SEC[i].fl.q100>bv){bv=SEC[i].fl.q100;best=i;}}
+    return best>=0&&openWeirs(f,best).ok?1:0;
+  }
   // ---------- dohled hráče: vlastní sektory a sousedé, radar (Žižkov) vše, vyhlídky (Petřín, Pankrácké věže) do 2 kroků od dominanty ----------
   var VISV=-1,VIS=null;
   function visible(i){
@@ -257,7 +288,7 @@ var STRG=(function(){
     var S=SEC[sec],a=armyAt(sec,CAMP.owner[sec]),g=RULES.garBase+(S.score.obrana>>1)+Math.floor(S.lm.reduce(function(t,l){return t+l.prestige;},0)*RULES.lmGar),m=1+RULES.defPer*S.score.obrana+(lmDef(sec)?RULES.defLm:0);
     return {army:a,str:a?a.str:0,garrison:g,mult:m,eff:((a?a.str:0)+g)*m};
   }
-  function estimate(a,sec){var e=edgeInfo(a.fac,a.sec,sec),d=defOf(sec),p=a.str*(e.river?RULES.riverMal:1);return {atk:p,def:d.eff,ratio:p/d.eff,river:!!e.river,d:d};}
+  function estimate(a,sec){var e=edgeInfo(a.fac,a.sec,sec),d=defOf(sec),p=a.str*(e.river?RULES.riverMal:1)*(floodOf(sec)?RULES.floodAtk:1);return {atk:p,def:d.eff,ratio:p/d.eff,river:!!e.river,d:d};}
   // resolveAttack(atk, sec, mode): mode 'auto' vyhodnotí hned (kostky z generátoru stavu) a použije výsledek; 'battle' jen připraví popis bitvy (část 6b ji spustí a výsledek vrátí
   // přes applyResult). Vrací {ok, won, ...} nebo {ok:false, reason}.
   function resolveAttack(atk,sec,mode){
@@ -327,6 +358,7 @@ var STRG=(function(){
       if(best>=0){resolveAttack(a,best,'auto');acts++;atkN++;}
     }
     if(!CAMP.end)acts+=aiBridge(f);   // 2b. vyhodit most, když je obránce u řeky v silné nevýhodě
+    if(!CAMP.end)acts+=aiWeir(f);   // 2c. Syndikát občas otevře jezy
     // 3. nevyužité armády z vnitrozemí se posunou k hranici (nejkratší cesta po vlastních sektorech)
     var dist=[],q=[];for(i=0;i<NS;i++){dist.push(-1);if(CAMP.owner[i]===f&&enemyNb(f,i)>0){dist[i]=0;q.push(i);}}
     for(var qi=0;qi<q.length;qi++){var u=q[qi];for(k=0;k<SEC[u].nb.length;k++){var v=SEC[u].nb[k].i;if(dist[v]<0&&CAMP.owner[v]===f&&edgeInfo(f,u,v).ok){dist[v]=dist[u]+1;q.push(v);}}}
@@ -345,6 +377,7 @@ var STRG=(function(){
     for(var f=1;f<3&&!CAMP.end;f++){if(count(CAMP,f)===0)continue;acts+=aiTurn(f);heal(f);}
     for(var i=0;i<CAMP.armies.length;i++){CAMP.armies[i].moved=false;delete CAMP.armies[i].tr;}CAMP.hired.length=0;CAMP.mu=[0,0,0];CAMP.au=[0,0,0];
     CAMP.turn++;
+    CAMP.flood.forEach(function(q){q.t--;});var wasF=CAMP.flood.length;CAMP.flood=CAMP.flood.filter(function(q){return q.t>0;});if(CAMP.flood.length<wasF)say('Tah '+CAMP.turn+': voda v zaplavených sektorech opadla.');
     if(!CAMP.end){addRes(0,income(0));heal(0);checkEnd();}
     checkEnd();
     say('Tah '+CAMP.turn+': Odboj '+count(CAMP,0)+', Syndikát '+count(CAMP,1)+', Klany '+count(CAMP,2)+' sektorů.');
@@ -369,6 +402,7 @@ var STRG=(function(){
     if(!Array.isArray(c.bridgesDown)||!c.bridgesDown.every(function(b){return typeof b==='string'&&!!BR[b];}))return false;
     if(!Array.isArray(c.log)||c.log.length>200||!c.log.every(function(s){return typeof s==='string'&&s.length<400;}))return false;
     if(c.end!==null&&!(c.end&&typeof c.end==='object'&&(c.end.r==='win'||c.end.r==='lose')&&isInt(c.end.f)&&c.end.f>=-1&&c.end.f<=2))return false;
+    if(c.flood!==undefined&&(!Array.isArray(c.flood)||c.flood.length>NS||!c.flood.every(function(q){return q&&typeof q==='object'&&isInt(q.sec)&&q.sec>=0&&q.sec<NS&&isInt(q.t)&&q.t>=1&&q.t<=9&&isInt(q.lvl)&&q.lvl>=1&&q.lvl<=4;})||c.flood.some(function(q,i){return c.flood.some(function(o,j){return j>i&&o.sec===q.sec;});})))return false;
     if(c.mode!=='camp'&&c.mode!=='free')return false;
     if(!Array.isArray(c.mu)||c.mu.length!==3||!c.mu.every(function(v){return isInt(v)&&v>=0&&v<100;})||!Array.isArray(c.au)||c.au.length!==3||!c.au.every(function(v){return isInt(v)&&v>=0&&v<100;}))return false;
     if(!Array.isArray(c.out)||!c.out.every(function(v){return v===1||v===2;}))return false;
@@ -376,7 +410,7 @@ var STRG=(function(){
     var p=c.pending;
     if(p!==null){   // rozehraná taktická bitva: útočná armáda Odboje v sousedním sektoru, cíl cizí
       if(!p||typeof p!=='object'||!isInt(p.atk)||!ids[p.atk]||!isInt(p.sec)||p.sec<0||p.sec>=NS||!isInt(p.from)||p.from<0||p.from>=NS||c.owner[p.sec]===0||c.owner[p.from]!==0)return false;
-      if(!isInt(p.seed)||p.seed<0||p.seed>4294967295||!isInt(p.defFac)||p.defFac!==c.owner[p.sec])return false;
+      if(!isInt(p.seed)||p.seed<0||p.seed>4294967295||!isInt(p.defFac)||p.defFac!==c.owner[p.sec]||(p.fl!==undefined&&!(isInt(p.fl)&&p.fl>=0&&p.fl<=4)))return false;
       if(typeof p.atkStr!=='number'||!(p.atkStr>=1&&p.atkStr<=RULES.armyMax*2)||typeof p.defStr!=='number'||!(p.defStr>=1&&p.defStr<=RULES.armyMax*4)||typeof p.defMult!=='number'||!(p.defMult>=.3&&p.defMult<=6)||typeof p.defArmy!=='number'||!(p.defArmy>=0&&p.defArmy<=RULES.armyMax&&p.defArmy<=p.defStr))return false;
       var pa=null;for(var q=0;q<c.armies.length;q++)if(c.armies[q].id===p.atk)pa=c.armies[q];if(!pa||pa.sec!==p.from||pa.fac!==0)return false;
     }
@@ -384,17 +418,17 @@ var STRG=(function(){
   }
   function save(){try{localStorage.setItem('pp2_camp',JSON.stringify(CAMP));}catch(_){}}
   function readSaved(){var t=null;try{t=localStorage.getItem('pp2_camp');}catch(_){}if(!t)return null;var c=null;try{c=JSON.parse(t);}catch(_){return null;}norm(c);return valid(c)?c:null;}
-  function norm(c){if(!c||typeof c!=='object')return;if(c.mu===undefined)c.mu=[0,0,0];if(c.au===undefined)c.au=[0,0,0];if(c.out===undefined)c.out=[];if(c.pending===undefined)c.pending=null;}   // stav z 6a bez těchto polí
+  function norm(c){if(!c||typeof c!=='object')return;if(c.mu===undefined)c.mu=[0,0,0];if(c.au===undefined)c.au=[0,0,0];if(c.out===undefined)c.out=[];if(c.pending===undefined)c.pending=null;if(c.flood===undefined)c.flood=[];}   // stav z 6a bez těchto polí
   function loadSaved(){var c=readSaved();if(!c)return false;CAMP=c;api.camp=CAMP;ver++;return true;}
   function hash(){   // otisk stavu (testy: stejné semínko a povely = stejný otisk)
-    var s=JSON.stringify([CAMP.turn,CAMP.rs,CAMP.owner,CAMP.armies,CAMP.res,CAMP.hired,CAMP.bridgesDown,CAMP.mu,CAMP.au,CAMP.out,CAMP.end,CAMP.pending||0]),h=2166136261;
+    var s=JSON.stringify([CAMP.turn,CAMP.rs,CAMP.owner,CAMP.armies,CAMP.res,CAMP.hired,CAMP.bridgesDown,CAMP.flood&&CAMP.flood.length?CAMP.flood:0,CAMP.mu,CAMP.au,CAMP.out,CAMP.end,CAMP.pending||0]),h=2166136261;
     for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}
     return (h>>>0).toString(16);
   }
   // ---------- API ----------
   api.load=load;api.newGame=newGame;api.loadSaved=loadSaved;api.readSaved=readSaved;api.save=save;api.valid=valid;api.hash=hash;api.endTurn=endTurn;
   api.income=income;api.upkeep=upkeep;api.secIncome=secIncome;api.hire=hire;api.canHire=canHire;api.move=move;api.canMove=canMove;api.edgeInfo=edgeInfo;
-  api.resolveAttack=resolveAttack;api.applyResult=applyResult;api.estimate=estimate;api.defOf=defOf;api.setBridge=setBridge;api.metroRoute=metroRoute;api.blowBridge=blowBridge;api.canBlow=canBlow;api.bridgesAt=function(i){return SEC[i].br;};api.lmFx=lmFx;api.visible=visible;api.routeText=routeText;api.bonText=bonText;api.metroLimit=metroLimit;api.airLimit=airLimit;api.tramEdge=tramEdge;api.aiBridge=aiBridge;api.aiTurn=aiTurn;api.heal=heal;
+  api.resolveAttack=resolveAttack;api.applyResult=applyResult;api.estimate=estimate;api.defOf=defOf;api.setBridge=setBridge;api.metroRoute=metroRoute;api.blowBridge=blowBridge;api.canBlow=canBlow;api.bridgesAt=function(i){return SEC[i].br;};api.lmFx=lmFx;api.visible=visible;api.routeText=routeText;api.bonText=bonText;api.metroLimit=metroLimit;api.airLimit=airLimit;api.tramEdge=tramEdge;api.aiBridge=aiBridge;api.canWeir=canWeir;api.openWeirs=openWeirs;api.aiWeir=aiWeir;api.floodOf=floodOf;api.aiTurn=aiTurn;api.heal=heal;
   api.armyAt=armyAt;api.armyById=armyById;api.lmHeld=lmHeld;api.count=function(f){return count(CAMP,f);};api.secOf=secOf;api.checkEnd=checkEnd;
   api.setState=function(c){CAMP=c;api.camp=c;ver++;};api.idx=function(code){return IDX[code];};api.rnd=rnd;api.ver=function(){return ver;};
 
@@ -464,6 +498,8 @@ var STRG=(function(){
     if(S.tram.length)dop.push('tramvaj do '+S.tram.map(function(t){return SEC[t.i].short||SEC[t.i].name;}).join(', ')+' (+1 pohyb po trati, +1 obnova)');
     if(airSrc(SEL))dop.push('letecky do vlastních sektorů do 12 km');
     if(dop.length)rows.push(['Doprava',dop.join('; ')]);
+    if(S.fl){var fq=floodOf(SEL),pc=function(v){return fmt(v*100,1)+' %';};
+      rows.push(['Povodeň','záplavové území: Q5 '+pc(S.fl.q5)+', Q20 '+pc(S.fl.q20)+', Q100 '+pc(S.fl.q100)+' plochy, rozliv 2013 '+pc(S.fl.r13)+' (IPR Praha, CC BY 4.0)'+(fq?'. POD VODOU ještě '+fq.t+' tahy: příjem −50 %, útok jen do vody (bitva se zaplaveným územím)':'')]);}
     if(S.br.length)rows.push(['Mosty',S.br.map(function(id){return BR[id].name+(CAMP.bridgesDown.indexOf(id)>=0?' (zničen)':' (celý)');}).join(', ')]);
     rows.push(['Sousedé',S.nb.map(function(n){return (SEC[n.i].short||SEC[n.i].name)+' ('+FSH[CAMP.owner[n.i]]+')';}).join(', ')]);
     var ar=armyAt(SEL),seen=o===0||visible(SEL);
@@ -471,6 +507,7 @@ var STRG=(function(){
     if(!CAMP.end){
       if(o===0){var ch=canHire(0,SEL);acts.push({id:'stgh',t:'Najmout (+'+RULES.hireStr+' síly)',off:!ch.ok,why:ch.reason});
         S.br.forEach(function(id){if(CAMP.bridgesDown.indexOf(id)>=0||BR[id].heritage)return;var cb=canBlow(0,SEL,id);acts.push({id:'stgd_'+id,t:'Vyhodit most: '+BR[id].name+' ('+RULES.blow.benzin+' benzín)',off:!cb.ok,why:cb.reason,cls:'danger'});});}
+      if(o!==0&&S.fl&&S.fl.q100>RULES.weirMin&&!floodOf(SEL)){var cw=canWeir(0,SEL);acts.push({id:'stgw',t:'Otevřít jezy ('+RULES.weir.benzin+' benzín)',off:!cw.ok,why:cw.reason,cls:'danger'});}
       var srcs=[],seenA={};for(i=0;i<S.nb.length;i++){a=armyAt(S.nb[i].i,0);if(a){srcs.push(a);seenA[a.id]=1;}}
       if(o===0)for(i=0;i<CAMP.armies.length;i++){a=CAMP.armies[i];if(a.fac===0&&!seenA[a.id]&&a.sec!==SEL)srcs.push(a);}   // dál než sousedé: metro a letecky
       for(i=0;i<srcs.length&&acts.length<13;i++){a=srcs[i];var j=a.sec,nbr=seenA[a.id]===1;if(j===SEL)continue;
@@ -483,12 +520,13 @@ var STRG=(function(){
     var tag=ownTag(o);
     w.hidden=false;
     w.innerHTML=inspHTML({ic:S.lm.length?'landmark':'flag',name:S.name,type:'sektor · městská část',close:'stgx',tag:tag,rows:rows,acts:acts,
-      src:'Hranice: IPR Praha (CC BY 4.0); budovy a byty RÚIAN © ČÚZK; obchody, nemocnice, mosty, vodárny © přispěvatelé OpenStreetMap (ODbL); terén DMR 5G © ČÚZK.'});
+      src:'Hranice a záplavová území: IPR Praha (CC BY 4.0); budovy a byty RÚIAN © ČÚZK; obchody, nemocnice, mosty, vodárny © přispěvatelé OpenStreetMap (ODbL); terén DMR 5G © ČÚZK.'});
     var x=w.querySelector('#stgx');if(x)x.addEventListener('click',function(){select(-1);});
     var bs=w.querySelectorAll('.ia button');for(i=0;i<bs.length;i++){(function(b){var ac=null;for(var q=0;q<acts.length;q++)if(acts[q].id===b.id)ac=acts[q];if(ac&&ac.why&&ac.off)b.title=ac.why;b.addEventListener('click',function(){act(b.id);});})(bs[i]);}
   }
   function act(id){
     if(!CAMP||CAMP.end)return;var r;
+    if(id==='stgw'){r=openWeirs(0,SEL);flash(r.ok?'Jezy otevřeny: '+SEC[SEL].name+' je pod vodou ('+RULES.floodTurns+' tahy).':r.reason);return;}
     if(id==='stgh'){r=hire(0,SEL);flash(r.ok?'Najato: +'+RULES.hireStr+' síly v sektoru '+SEC[SEL].name+'.':r.reason);return;}
     if(id.indexOf('stgd_')===0){r=blowBridge(0,SEL,id.slice(5));flash(r.ok?'Most vyhozen do vzduchu: '+BR[id.slice(5)].name+'.':r.reason);return;}
     if(id.indexOf('stgm')===0){r=move(+id.slice(4),SEL);flash(r.ok?'Armáda přesunuta do '+SEC[SEL].name+(r.route?' ('+r.route+')':'')+'.'+(r.lost>0?' '+Math.round(r.lost)+' síly propadlo (limit armády '+RULES.armyMax+').':''):r.reason);return;}
@@ -606,7 +644,7 @@ var STRG=(function(){
       else if(!CAMP&&!loadSaved()){var had=null;try{had=localStorage.getItem('pp2_camp');}catch(_){}bad=!!had;newGame((Date.now()&0x7fffffff)>>>0);if(bad)say('Uložené tažení bylo poškozené, začíná nové.');}
       endShown=false;W2.noLbl=true;api.on=true;SEL=-1;newAsk=0;lastBar='';document.body.classList.add('stgon');
       $('stgui').hidden=false;$('stghint').textContent=HINT;
-      W2.attrX('stg','Tažení: hranice MČ IPR Praha; byty RÚIAN; obchody, mosty OSM (ODbL); metro PID © ROPID');
+      W2.attrX('stg','Tažení: hranice MČ a záplavová území IPR Praha; byty RÚIAN; obchody, mosty OSM (ODbL); metro PID © ROPID');
       var cx=(BB[0]+BB[2])/2,cz=(BB[1]+BB[3])/2;camSet(cx,cz+1500,Math.min(34000,DMAX),0,1.15);
       refresh();
       if(CAMP.mode==='free'&&CAMP.startSec!==undefined&&CAMP.turn===1){var ss=SEC[CAMP.startSec];camSet(ss.centroid[0],ss.centroid[1]+1500,14000,0,1.1);select(CAMP.startSec);}   // volný režim: pohled na výchozí sektor hráče
@@ -627,6 +665,7 @@ var STRG=(function(){
     var r=resolveAttack(a,sec,'battle');if(!r.ok||!r.pending)return r;
     pay(a.fac,RULES.atk);
     CAMP.pending={atk:a.id,sec:sec,from:a.sec,seed:Math.floor(rnd()*4294967295),atkStr:Math.round(r.atkStr*10)/10,defArmy:Math.round(r.defStr*10)/10,defStr:Math.round(Math.max(1,r.defStr+r.garrison)*10)/10,defMult:Math.round(r.defMult*100)/100,defFac:r.defFac};
+    var fq=floodOf(sec);if(fq)CAMP.pending.fl=Math.max(2,Math.min(3,fq.lvl));   // bitva v zaplaveném sektoru: povodeň stupně 2–3 (43-povoden)
     ver++;save();return {ok:true,pending:CAMP.pending};
   }
   function btParams(p){   // parametry pro stránku bitvy: sektor, semínko, síly a směr, odkud útočník přichází
@@ -654,7 +693,7 @@ var STRG=(function(){
     k=['sec','seed','atkStr','defStr','defArmy','defMult'];for(i=0;i<k.length;i++)if(typeof p[k[i]]!=='number'||!isFinite(p[k[i]]))return null;
     if(p.sec!==o.sec||p.seed!==o.seed)return null;
     var dl=Math.hypot(o.dx,o.dz)||1;
-    return {sec:Math.max(0,Math.min(500,p.sec|0)),seed:p.seed>>>0,atkStr:Math.max(1,Math.min(200,p.atkStr)),defStr:Math.max(1,Math.min(400,p.defStr)),defArmy:Math.max(0,Math.min(RULES.armyMax,p.defArmy)),defMult:Math.max(.3,Math.min(6,p.defMult)),cx:o.cx,cz:o.cz,dx:o.dx/dl,dz:o.dz/dl,v0:[0,0]};
+    return {sec:Math.max(0,Math.min(500,p.sec|0)),seed:p.seed>>>0,atkStr:Math.max(1,Math.min(200,p.atkStr)),defStr:Math.max(1,Math.min(400,p.defStr)),defArmy:Math.max(0,Math.min(RULES.armyMax,p.defArmy)),defMult:Math.max(.3,Math.min(6,p.defMult)),cx:o.cx,cz:o.cz,dx:o.dx/dl,dz:o.dz/dl,v0:[0,0],flood:(typeof p.fl==='number'&&p.fl>=1&&p.fl<=4&&Math.floor(p.fl)===p.fl)?p.fl:0};
   }
   function btBases(){   // obránce uprostřed sektoru (výsek je jím vystředěný), útočník na straně, odkud přichází, 900–1400 m od něj; cesta se hledá nejvýš 12× s menším rozpočtem, jinak první vhodné místo
     var b=STGB,M=HALF-380,E=findFree(Math.max(-M,Math.min(M,b.cx-WOX)),Math.max(-M,Math.min(M,b.cz-WOZ)),30,140),offs=[0,.5,-.5,1,-1,1.6,-1.6,3.14],P=null,first=null,tries=0,i,d,ang;

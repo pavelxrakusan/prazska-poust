@@ -41,7 +41,13 @@ var W2SH_GLSL=['uniform sampler2D uShT;uniform mat4 uShM;uniform vec4 uShP;',
   ' float e=uShP.z;vec2 tc=s.xy/e-0.5;vec2 f=fract(tc);vec2 b=(floor(tc)+0.5)*e;float z=s.z-uShP.w;',
   ' float a=step(z,texture2D(uShT,b).r),bb=step(z,texture2D(uShT,b+vec2(e,0.0)).r),cc=step(z,texture2D(uShT,b+vec2(0.0,e)).r),dd=step(z,texture2D(uShT,b+vec2(e)).r);',
   ' float sh=mix(mix(a,bb,f.x),mix(cc,dd,f.x),f.y);vec2 q=abs(s.xy-0.5)*2.0;',
-  ' return 0.2+0.8*mix(sh,1.0,smoothstep(0.8,1.0,max(q.x,q.y)));}'].join('\n');   // stín nikdy úplně bez slunce (rozptyl), shora zůstanou ulice čitelné
+  ' return 0.2+0.8*mix(sh,1.0,smoothstep(0.8,1.0,max(q.x,q.y)));}',
+  // výšková mlha (7b): uFogHK.x = hladina v m n. m., .y = hustota 0–1 (0 = vypnuto). Pod hladinou plná, nad ní plynule mizí; s vzdáleností houstne.
+  // Volají ji terén, budovy, silnice, voda i dominanty (33–35): c=w2FogH(c,uFogC,vW.y,vDepth); uniform uFogHK je v W2.uniforms().
+  'uniform vec2 uFogHK;',
+  'vec3 w2FogH(vec3 c,vec3 fc,float h,float d){if(uFogHK.y<=0.0)return c;',
+  ' float lay=1.0-smoothstep(uFogHK.x-40.0,uFogHK.x+75.0,h);float f=uFogHK.y*lay*lay*(1.0-exp(-d/420.0))*0.7;',   // houstne k dnu údolí a se vzdáleností, nikdy plně neprosvítá
+  ' float l=dot(fc,vec3(0.2126,0.7152,0.0722));return mix(c,vec3(l)*vec3(0.74,0.86,1.04)*0.85,f);}'].join('\n');   // stín nikdy úplně bez slunce (rozptyl), shora zůstanou ulice čitelné
 var W2MAPA=/(?:^|[#&])mapa(?:&|$)/.test(location.hash);   // režim Mapa Prahy z adresy (init v 99-start hash maže, proto se čte hned)
 var W2=(function(){
   var ND=65535,BASE='data/terrain/';
@@ -230,7 +236,7 @@ var W2=(function(){
     ' float nl=max(dot(n,uSunD),0.0);vec3 irr=uSunC*nl*w2Sh(vW,n0,nl)+mix(uHemiG,uHemiS,0.5*n.y+0.5);',
     ' vec3 c=col*irr*0.3183099;if(wv>0.0)c=mix(c,mix(vec3(0.048,0.076,0.062)*(uHemiS.g+uSunC.g*0.25),uSkyC,fr*0.8),wv*0.92);',
     ' if(uTzK.x>0.5){vec2 tu=(vW.xz+uOrg-uTzB.xy)/uTzB.zw;if(tu.x>=0.0&&tu.y>=0.0&&tu.x<=1.0&&tu.y<=1.0){vec4 tz=texture2D(uTz,tu);c=mix(c,tz.rgb*clamp(dot(c,LW)*5.0,0.35,1.25),uTzK.y*tz.a);}}',   // tažení (42-strateg): barva vlastníka sektoru přes terén, reliéf zůstává
- ' c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));',
+ ' c=w2FogH(c,uFogC,h,vDepth);c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));',
     ' gl_FragColor=vec4(c,1.0);',
     '#include <tonemapping_fragment>',
     '#include <colorspace_fragment>',
@@ -241,7 +247,7 @@ var W2=(function(){
       uFogC:{value:new THREE.Vector3()},uFog:{value:new THREE.Vector2(1e5,2e5)},uRiv:{value:new THREE.Vector3(-25600,640,0)},uRivL:{value:new Float32Array(64)},uSkyC:{value:new THREE.Vector3()},
       detTex:{value:DET},tDiff:TERU.tDiff,tMean:TERU.tMean,uTexOn:TERU.uTexOn,uRivK:{value:1},uTime:{value:0},
       uLuO:{value:null},uLuU:{value:null},uLuI:{value:null},uLuD:{value:null},uLuB:{value:new THREE.Vector4(0,0,1,1)},uLuK:{value:new THREE.Vector4(0,0,0,0)},
-      uTz:{value:null},uTzB:{value:new THREE.Vector4(0,0,1,1)},uTzK:{value:new THREE.Vector4(0,.5,0,0)},
+      uFogHK:{value:new THREE.Vector2(0,0)},uTz:{value:null},uTzB:{value:new THREE.Vector4(0,0,1,1)},uTzK:{value:new THREE.Vector4(0,.5,0,0)},
       uShT:{value:null},uShM:{value:new THREE.Matrix4()},uShP:{value:new THREE.Vector4(0,0,1,0)},
       uCut:{value:new THREE.Vector4(1e9,1e9,-1e9,-1e9)},uOrg:{value:new THREE.Vector2(0,0)}};
     luBlank();TZ0=new THREE.DataTexture(new Uint8Array(4),1,1,THREE.RGBAFormat,THREE.UnsignedByteType);TZ0.needsUpdate=true;SHU.uTz.value=TZ0;
@@ -494,7 +500,7 @@ var W2=(function(){
     var p=cam.pitch,fk=1+1.4*cl((p-.6)/.9,0,1),fn=(cam.dist*2.2+1500)*fk,ff=(cam.dist*5+9000)*fk;
     var nr=Math.max(1,Math.round(cam.dist*.01)),fr=Math.min(400000,Math.max(20000,ff*1.15));
     if(camera.near!==nr||camera.far!==fr){camera.near=nr;camera.far=fr;camera.updateProjectionMatrix();}
-    var U=SHU;U.uFog.value.set(fn,ff);_c.copy(scene.fog.color);U.uFogC.value.set(_c.r,_c.g,_c.b);
+    var U=SHU;U.uFog.value.set(fn,ff);U.uFogHK.value.set(WXFOG.h,WXFOG.k);_c.copy(scene.fog.color);U.uFogC.value.set(_c.r,_c.g,_c.b);
     U.uSunD.value.copy(SUNDIR);U.uSunC.value.set(sun.color.r,sun.color.g,sun.color.b).multiplyScalar(sun.intensity);
     U.uHemiS.value.set(hemi.color.r,hemi.color.g,hemi.color.b).multiplyScalar(hemi.intensity);U.uHemiG.value.set(hemi.groundColor.r,hemi.groundColor.g,hemi.groundColor.b).multiplyScalar(hemi.intensity);
     U.uSkyC.value.set(SKYH.r+(SKYZ.r-SKYH.r)*.4,SKYH.g+(SKYZ.g-SKYH.g)*.4,SKYH.b+(SKYZ.b-SKYH.b)*.4);
@@ -596,7 +602,7 @@ var W2=(function(){
   api.battleFrame=function(){
     if(!BAT.on||api.on||!api.ready)return;
     FR++;var U=SHU,f=scene.fog;
-    U.uFog.value.set(f.near,f.far);_fc.copy(f.color);U.uFogC.value.set(_fc.r,_fc.g,_fc.b);
+    U.uFog.value.set(f.near,f.far);U.uFogHK.value.set(WXFOG.h,WXFOG.k);_fc.copy(f.color);U.uFogC.value.set(_fc.r,_fc.g,_fc.b);
     U.uSunD.value.copy(SUNDIR);U.uSunC.value.set(sun.color.r,sun.color.g,sun.color.b).multiplyScalar(sun.intensity);
     U.uHemiS.value.set(hemi.color.r,hemi.color.g,hemi.color.b).multiplyScalar(hemi.intensity);U.uHemiG.value.set(hemi.groundColor.r,hemi.groundColor.g,hemi.groundColor.b).multiplyScalar(hemi.intensity);
     U.uSkyC.value.set(SKYH.r+(SKYZ.r-SKYH.r)*.4,SKYH.g+(SKYZ.g-SKYH.g)*.4,SKYH.b+(SKYZ.b-SKYH.b)*.4);U.uTime.value=performance.now()/1000;

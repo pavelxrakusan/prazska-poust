@@ -55,7 +55,7 @@ var W2V=(function(){
     opaque?' if(cl==32.0&&a<0.45)discard;':'',
     ' float nl=max(dot(n,uSunD),0.0);vec3 irr=uSunC*nl*w2Sh(vW,n,nl)+mix(uHemiG,uHemiS,0.5*n.y+0.5);',
     ' vec3 c=wet>0.5?col*(0.35+0.65*w2Sh(vW,n,nl)):col*irr*0.3183099;',
-    ' c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));',
+    ' c=w2FogH(c,uFogC,vW.y,vDepth);c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));',
     ' gl_FragColor=vec4(c,'+(opaque?'1.0':'a')+');',
     '#include <tonemapping_fragment>','#include <colorspace_fragment>','}'].join('\n');}
   var WVS=['uniform vec2 uBias;varying vec3 vW;varying float vDepth;',
@@ -70,7 +70,7 @@ var W2V=(function(){
     ' vec3 deep=vec3(0.048,0.076,0.062)*(uHemiS.g+uSunC.g*0.25)*(0.85+0.3*d1.b);',
     ' vec3 c=mix(deep,uSkyC*(0.75+0.25*sh),fr*0.85);',
     ' vec3 hv=normalize(uSunD+V);c+=uSunC*pow(max(dot(n,hv),0.0),160.0)*0.18*sh;',   // odlesk slunce
-    ' c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));gl_FragColor=vec4(c,0.95);',
+    ' c=w2FogH(c,uFogC,vW.y,vDepth);c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));gl_FragColor=vec4(c,0.95);',
     '#include <tonemapping_fragment>','#include <colorspace_fragment>','}'].join('\n');
   var TVS=['attribute vec4 aP;attribute vec4 aQ;attribute float aK;','varying vec3 vW;varying vec3 vN;varying vec3 vC;varying float vDepth;varying float vK;varying float vY;',
     'void main(){',
@@ -86,10 +86,10 @@ var W2V=(function(){
     'void main(){W2CUT(vW.xz)',
     ' vec3 n=normalize(vN);vec3 col=vK>0.5?pow(vC,vec3(2.2))*mix(0.62,1.08,smoothstep(0.25,0.95,vY)):vec3(0.085,0.062,0.042);',
     ' float nl=max(dot(n,uSunD)*0.75+0.25,0.0);vec3 irr=uSunC*nl*w2Sh(vW,n,nl)+mix(uHemiG,uHemiS,0.5*n.y+0.5);',
-    ' vec3 c=col*irr*0.3183099;c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));gl_FragColor=vec4(c,1.0);',
+    ' vec3 c=col*irr*0.3183099;c=w2FogH(c,uFogC,vW.y,vDepth);c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));gl_FragColor=vec4(c,1.0);',
     '#include <tonemapping_fragment>','#include <colorspace_fragment>','}'].join('\n');
   var M={};
-  function uni(extra){var U=W2.uniforms(),u={};['uSunD','uSunC','uHemiS','uHemiG','uFogC','uFog','uSkyC','detTex','uTime','uShT','uShM','uShP','uCut'].forEach(function(k){u[k]=U[k];});for(var k in extra)u[k]=extra[k];return u;}
+  function uni(extra){var U=W2.uniforms(),u={};['uSunD','uSunC','uHemiS','uHemiG','uFogC','uFog','uFogHK','uSkyC','detTex','uTime','uShT','uShM','uShP','uCut'].forEach(function(k){u[k]=U[k];});for(var k in extra)u[k]=extra[k];return u;}
   function mats(){
     if(M.road)return;
     M.road=new THREE.ShaderMaterial({uniforms:uni({uBias:{value:new THREE.Vector2(.0024,.0003)}}),vertexShader:RVS,fragmentShader:rfs(false),transparent:true,depthWrite:false});

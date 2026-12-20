@@ -125,14 +125,14 @@ var W2LM=(function(){
       'varying vec3 vW;varying vec3 vN;varying vec3 vC;varying float vDepth;',
       'void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 col=vC;if(abs(n.y)<0.5)col*=0.84;',   // jako stěny budov LOD 1 (33)
       ' float nl=max(dot(n,uSunD),0.0);vec3 irr=uSunC*nl*w2Sh(vW,n,nl)+mix(uHemiG,uHemiS,0.5*n.y+0.5);',
-      ' vec3 c=col*irr*0.3183099;c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));',
+      ' vec3 c=col*irr*0.3183099;c=w2FogH(c,uFogC,vW.y,vDepth);c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));',
       ' gl_FragColor=vec4(c,1.0);',
       '#include <tonemapping_fragment>',
       '#include <colorspace_fragment>',
       '}'].join('\n');
     for(var l=0;l<2;l++){
       UV[l]={value:new Float32Array(n)};
-      MAT[l]=new THREE.ShaderMaterial({uniforms:{uVis:UV[l],uSunD:U.uSunD,uSunC:U.uSunC,uHemiS:U.uHemiS,uHemiG:U.uHemiG,uFogC:U.uFogC,uFog:U.uFog,uShT:U.uShT,uShM:U.uShM,uShP:U.uShP},
+      MAT[l]=new THREE.ShaderMaterial({uniforms:{uVis:UV[l],uSunD:U.uSunD,uSunC:U.uSunC,uHemiS:U.uHemiS,uHemiG:U.uHemiG,uFogC:U.uFogC,uFog:U.uFog,uFogHK:U.uFogHK,uShT:U.uShT,uShM:U.uShM,uShP:U.uShP},
         vertexShader:VS,fragmentShader:FS,defines:{LMN:n},side:THREE.DoubleSide});
       SHM[l]=new THREE.ShaderMaterial({uniforms:{uVis:UV[l]},defines:{LMN:n},side:THREE.DoubleSide,
         vertexShader:'uniform float uVis[LMN];attribute float aId;void main(){if(uVis[int(aId+0.5)]<0.5){gl_Position=vec4(2.0,2.0,2.0,1.0);return;}gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',

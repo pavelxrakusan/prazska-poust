@@ -283,7 +283,7 @@ function speedAt0(u){
   if(u.def.veh){if(f&4)s*=1.25;else if(f&8)s*=.55;}
   else if(f&8)s*=.85;
   s*=1-.12*WX.r;if(FLOODY>-900&&H(u.x,u.z)<FLOODY)s*=.55;
-  if(u.buffT>time)s*=u.buffK||1;if(u.slowT>time)s*=.5;if(u.spdK)s*=u.spdK;
+  if(u.buffT>time)s*=u.buffK||1;if(u.slowT>time)s*=.5;if(u.spdK)s*=u.spdK;if(u.fldS)s*=u.fldS;if(u.fldW>0)s=0;   // povodeň (43-povoden)
   return s;
 }
 var ST_AX=0,ST_AZ=0;

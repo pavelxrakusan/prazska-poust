@@ -82,7 +82,7 @@ function init(data){
   buildGroundCanvas();buildTerrainMesh();buildWater();carsInit();
   buildNav();NAV0=NAV.slice();NAVF0=NAVF.slice();
   var nb=buildBuildings(),nt=buildTrees();treeLodInit();
-  sectorInit();lampsInit();landmarksInit();zonInit();garInit();brgInit();metInit();TRK.mesh.material.uniforms.fogTex.value=fogTex;TRK.mesh.material.uniforms.fogHalf.value=HALF;
+  sectorInit();lampsInit();landmarksInit();zonInit();garInit();brgInit();metInit();fldInit();TRK.mesh.material.uniforms.fogTex.value=fogTex;TRK.mesh.material.uniforms.fogHalf.value=HALF;
   buildMiniBg();
   if(MAPD.v2)m2Surround();   // okolí výřezu (W2) se dočítá na pozadí, bitva na něm nezávisí
   if(BOOT.camp!=null&&CAMP){CAMPI=+BOOT.camp;menuFac=CAMP.fac;}
@@ -160,7 +160,7 @@ function mapStart(){
     return mapLegacy();});
 }
 zonMisReg();   // mise jen pro beta2 (mise-b2.js) do MISX, před mapStart (výsek mise)
-mapStart().then(function(d){return ZONP.then(function(t){zonData(t);return d;});}).then(function(d){return metLoad().then(function(a){metData(a);return d;});}).then(function(d){loadProg(.55,'Připravuji mapu',true);return new Promise(function(ok){paintThen(function(){ok(d);});});}).then(init)
+mapStart().then(function(d){return ZONP.then(function(t){zonData(t);return d;});}).then(function(d){return metLoad().then(function(a){metData(a);return d;});}).then(function(d){return fldLoad(d).then(function(){return d;});}).then(function(d){loadProg(.55,'Připravuji mapu',true);return new Promise(function(ok){paintThen(function(){ok(d);});});}).then(init)
   .catch(function(err){if(window.__ppGateOpen)window.__ppGateOpen();loadDone();$('go').textContent='Mapu se nepodařilo načíst ('+err.message+')';menuBtns();});
 // menu je použitelné hned (Jak hrát, Nastavení, Vzkazy…): úvodní stránka se vykreslí, ještě než dorazí mapa; start hry čeká na MREADY
 if(!MPP&&!/(?:^|[#&])(?:boot|bench|mp)=?/.test(location.hash)&&state==='menu')mtab(MTAB);

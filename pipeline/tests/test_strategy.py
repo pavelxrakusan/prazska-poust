@@ -98,6 +98,20 @@ def test_sectors():
     print('  57 sektorů, sousednost vzájemná, polygony ~50 m (plocha ±2 %%, vrcholy ≤ 80 %%), Praha %.0f km², %.2f mil. obyvatel' % (tot, pop / 1e6))
 
 
+def test_flood_share():
+    d = J('sectors.json')['sectors']
+    for s in d:
+        f = s['fl']
+        assert set(f) == {'q5', 'q20', 'q100', 'r13'}, s['id']
+        assert all(0 <= v <= 1 for v in f.values()), (s['id'], f)
+        assert f['q5'] <= f['q20'] + 0.002 and f['q20'] <= f['q100'] + 0.002, (s['id'], f)
+    # Holešovice (Praha 7), Troja, Zbraslav, Lipence jsou skutečně ohrožené; jih (Libuš) jen drobně v rozlivu 2013
+    assert sec(500186)['fl']['q100'] > 0.2 and sec(547328)['fl']['q100'] > 0.2 and sec(539864)['fl']['q100'] > 0.3
+    assert sec(547051)['fl']['q100'] == 0 and sec(500186)['fl']['r13'] > sec(500186)['fl']['q5'] * 0.9
+    print('  záplavy: podíl plochy sektoru v q5/q20/q100/rozlivu 2013 (Praha 7 Q100 %.0f %%, Zbraslav %.0f %%)' % (
+        sec(500186)['fl']['q100'] * 100, sec(539864)['fl']['q100'] * 100))
+
+
 def test_economy_real_data():
     d = J('sectors.json')['sectors']
     nab = sorted(s['raw']['byty_bd'] for s in d)
@@ -343,7 +357,7 @@ def test_deterministic():
     print('  dva běhy a soubory na disku mají stejné sha256 (%d souborů)' % len(docs1))
 
 
-TESTS = [test_manifest, test_sectors, test_economy_real_data, test_start_distribution, test_graph_and_bridges, test_metro_links,
+TESTS = [test_manifest, test_sectors, test_flood_share, test_economy_real_data, test_start_distribution, test_graph_and_bridges, test_metro_links,
          test_entrances, test_landmarks, test_deterministic]
 
 if __name__ == '__main__':

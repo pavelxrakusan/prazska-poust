@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 from pipeline.common import crs  # noqa: E402
 from pipeline.build import strategy_data as D  # noqa: E402
 from pipeline.build import strategy_econ as E  # noqa: E402
+from pipeline.build import strategy_flood as FL  # noqa: E402
 from pipeline.build import strategy_landmarks as LMK  # noqa: E402
 from pipeline.build import strategy_lib as L  # noqa: E402
 from pipeline.build import strategy_links as K  # noqa: E402
@@ -56,6 +57,7 @@ def sectors_doc(S, osm):
     raw_keys = ('populace', 'byty_bd', 'byty_rd', 'bd_count', 'budov', 'ind_m2', 'prum_m2', 'fuel', 'river_m', 'water_m2',
                 'waterworks', 'shops', 'services', 'sluzby_m2', 'hospitals', 'hospital_m2', 'clinics', 'relief_m',
                 'slope_deg', 'h_mean', 'nabor_raw', 'benzin_raw', 'voda_raw', 'cukr_raw', 'lecba_raw', 'obrana_raw')
+    fl = FL.shares(S)
     items = []
     for i, s in enumerate(S.items):
         polys = [[np.round(r, 1).ravel().tolist() for r in rs] for rs in simp[i]]
@@ -63,7 +65,7 @@ def sectors_doc(S, osm):
             id=s['code'], name=s['name'], short=s['short'], centroid=s['centroid'], area_km2=s['area_km2'],
             bbox=s['bbox'], polygons=polys, neighbors=s['neighbors'],
             score={k: int(scores[k][i]) for k in E.RESOURCES},
-            populace=int(R['populace'][i]),
+            populace=int(R['populace'][i]), fl=fl[i],
             raw={k: _num(R[k][i]) for k in raw_keys},
             start_owner=camp[s['code']]))
     free = {}

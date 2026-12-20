@@ -400,6 +400,7 @@ function destroyOSM(b){
   // navigace: trosky jsou průchozí, ale pomalé
   var bb=bbox(b.p),i0=Math.floor((bb[0]+HALF)/CS)-1,i1=Math.floor((bb[2]+HALF)/CS)+1,j0=Math.floor((bb[1]+HALF)/CS)-1,j1=Math.floor((bb[3]+HALF)/CS)+1;
   for(var j=j0;j<=j1;j++)for(var ii=i0;ii<=i1;ii++){if(ii<1||j<1||ii>=NC-1||j>=NC-1)continue;var kk=j*NC+ii;if(NAVF[kk]&2){var cx=ii*CS-HALF+CS/2,cz=j*CS-HALF+CS/2;if(pip(cx,cz,b.p)||!NAV[kk]){NAVF[kk]=(NAVF[kk]&~2)|8;if(!(NAVF[kk]&1))NAV[kk]=6;}}}
+  fldFix(i0,j0,i1,j1);   // povodeň (43-povoden): zbořeniště v zaplavené zóně zůstává pod vodou
   calcNAVV(i0-1,j0-1,i1+1,j1+1);
 }
 function makeRubble(b){

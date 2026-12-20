@@ -97,6 +97,32 @@
    metro:'Oddíl je za linií! Obsaďte Hlavní nádraží a udržte ho.',
    vyhra:'Nádraží je naše. Syndikát si linii u Vyšehradu může nechat, ale už nemá zásobování.',
    cas:'Čas vypršel, Syndikát přivedl posily a výsadek je ztracený.'},
-  solve:[['metro','all'],['wait','obj','metro'],['amove','all',818,-10631],['wait','obj','dobyt']]}
+  solve:[['metro','all'],['wait','obj','metro'],['amove','all',818,-10631],['wait','obj','dobyt']]},
+ {id:'b2_povoden',n:'Povodeň v Karlíně',act:8,win:'karlin',nen:1,el:1,
+  flood:{lvl:3,at:70,step:50,weir:true,walls:[[1754,-12000,220]]},
+  b:'Syndikát se valí z <b>Holešovic</b> přes mosty na <b>Karlín</b>. Tvůj oddíl drží Karlínské náměstí a <b>protipovodňová stěna</b> (budova u nábřeží) chrání severní okraj čtvrti před vodou. Zbytek údolí je záplavové území podle IPR Praha: <b>Q5, Q20, Q100, nakonec rozliv z roku 2013</b>. Voda se zvedne sama za minutu a čtvrt a pak každých 50 s, ale můžeš ji <b>pustit dřív tlačítkem Otevřít jezy</b> (každých 75 s o stupeň výš), právě když vlna Syndikátu stojí v nivě. Kdo stojí v právě zaplavené buňce, utrpí škodu (pěchota víc), na chvíli ztuhne a voda ho vyplaví na suché místo; ve vodě se jednotky pomalu plahočí a cesty mimo mosty jsou zavřené. Dej pozor, ať stěnu nezbourá nepřítel (a ať voda nezasáhne i tvé vlastní): <b>udrž Karlínské náměstí 5 minut</b>.',
+  start:{base:false,foe:false,res2:false,cr:0,water:150,fuel:150,
+   units:[['tank',0,1890,-11686],['tank',0,1906,-11690],['scout',0,1874,-11680],['rocket',0,1880,-11662],['rocket',0,1898,-11660],['medic',0,1870,-11700],
+    ['soldier',0,1888,-11676],['soldier',0,1896,-11676],['soldier',0,1904,-11676],['soldier',0,1912,-11678],['soldier',0,1880,-11672],['soldier',0,1872,-11668]]},
+  obj:[
+   {id:'drz',t:'hold',n:'Udrž Karlínské náměstí 5 minut',x:1889,z:-11670,r:130,T:300},
+   {id:'vlna',t:'kill',n:'Vedlejší: zastav první vlnu Syndikátu',who:'vlna1',side:1}],
+  trig:[
+   {id:'t0',when:{t:'time',T:1},do:[{a:'radio',k:'start'}]},
+   {id:'t1',when:{t:'time',T:8},do:[{a:'spawn',units:[['soldier',1,1238,-12972,'vlna1'],['soldier',1,1230,-12964,'vlna1'],['soldier',1,1246,-12980,'vlna1'],['soldier',1,1222,-12956,'vlna1'],['soldier',1,1254,-12988,'vlna1'],['rocket',1,1238,-12952,'vlna1']]},
+    {a:'amove',who:'vlna1',x:1889,z:-11670},{a:'radio',k:'vlna'}]},
+   {id:'t2',when:{t:'time',T:70},do:[{a:'spawn',units:[['soldier',1,1318,-12902,'vlna2'],['soldier',1,1310,-12894,'vlna2'],['soldier',1,1326,-12910,'vlna2'],['soldier',1,1302,-12886,'vlna2'],['tank',1,1334,-12918,'vlna2'],['rocket',1,1318,-12882,'vlna2']]},
+    {a:'amove',who:'vlna2',x:1889,z:-11670},{a:'radio',k:'jezy'}]},
+   {id:'t3',when:{t:'time',T:140},do:[{a:'spawn',units:[['soldier',1,1158,-13041,'vlna3'],['soldier',1,1150,-13033,'vlna3'],['soldier',1,1166,-13049,'vlna3'],['tank',1,1142,-13025,'vlna3'],['tank',1,1174,-13057,'vlna3']]},
+    {a:'amove',who:'vlna3',x:1889,z:-11670},{a:'radio',k:'tanky'}]},
+   {id:'t4',when:{t:'objDone',id:'drz'},do:[{a:'radio',k:'vyhra'},{a:'win'}]},
+   {id:'t5',when:{t:'time',T:900},do:[{a:'radio',k:'cas'},{a:'lose'}]}],
+  radio:{start:'Tady velení. Syndikát míří z Holešovic na Karlín. Držte náměstí, voda v nivě Vltavy brzy začne stoupat.',
+   vlna:'První vlna Syndikátu jde od Holešovic přes mosty. Zatím je údolí suché.',
+   jezy:'Druhá vlna s tankem je v nivě! Teď je čas otevřít jezy: voda zpomalí a poškodí všechno, co stojí v záplavovém území.',
+   tanky:'Třetí vlna se dvěma tanky. Hlídejte protipovodňovou stěnu u nábřeží, bez ní voda zaplaví i severní Karlín.',
+   vyhra:'Náměstí drží. Voda i naše jednotky odvedly svoje, Syndikát se v nivě Vltavy zasekl.',
+   cas:'Čas vypršel, Syndikát obsadil Karlín.'},
+  solve:[['amove','all',1889,-11670],['wait','obj','drz']]}
 );
 })();

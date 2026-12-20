@@ -102,7 +102,7 @@ function homeHTML(){
   else h+='<button class="cta'+(vyn?'':' pri')+'" data-t="camp">Začít kampaň<small>'+(vyn?'až budeš chtít':'doporučeno pro začátek')+'</small></button>';
   if(misDef('vycvik')&&!vyn)h+=vycvikBtn(false);
   h+='<button class="cta" data-t="skirm">Rychlá bitva<small>výsek 4 × 4 km kdekoli v Praze</small></button></div>';
-  h+='<p class="mcopy">© 2026 <a href="https://www.airepublic.cz/" target="_blank" rel="noopener">Pavel X. Rakušan</a> · mapa © OpenStreetMap, výškopis a ortofoto © ČÚZK, výšky budov © IPR Praha (CC BY 4.0) · modely: Quaternius, kazuma (CC0); <a href="https://poly.pizza/m/DNbUoMtG3H" target="_blank" rel="noopener">Drone</a> © NateGazzard (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>) · <a href="https://github.com/pavelxrakusan/prazska-poust/blob/main/assets/LICENSES.md" target="_blank" rel="noopener">licence</a></p>';
+  h+='<p class="mcopy">© 2026 <a href="https://www.airepublic.cz/" target="_blank" rel="noopener">Pavel X. Rakušan</a> · mapa © OpenStreetMap, výškopis a ortofoto © ČÚZK, výšky budov a záplavová území © IPR Praha (CC BY 4.0) · modely: Quaternius, kazuma (CC0); <a href="https://poly.pizza/m/DNbUoMtG3H" target="_blank" rel="noopener">Drone</a> © NateGazzard (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>) · <a href="https://github.com/pavelxrakusan/prazska-poust/blob/main/assets/LICENSES.md" target="_blank" rel="noopener">licence</a></p>';
   return h;
 }
 function helpHTML(){
@@ -573,6 +573,7 @@ function stateHash(){
   if(GARB.length)h=garHash(h);   // posádky budov (38-budovy-vyska)
   if(BRG.list.length)h=brgHash(h);   // mosty (39-mosty)
   if(MET.on)h=metHash(h);   // metro (41-metro)
+  if(FLD.on&&FLD.tgt>0)h=fldHash(h);   // povodeň (43-povoden), jen když už stoupá
   return (h>>>0).toString(16);
 }
 function mpHashCmp(n){
@@ -607,6 +608,7 @@ function simTick(dt){
   time+=dt;update(dt);
   if(state!=='play')return;
   if(MSTATE){misTick(dt);if(state!=='play')return;}   // stavebnice misí (po AI a pohybu; bez mise nic)
+  fldSim(dt);   // povodeň (43-povoden)
   envSim(dt);floodSim(dt);missilesUpdate(dt);cloudsUpdate(dt);radsUpdate(dt);
   if(++fogTk>=6)fogSim();   // viditelnost pro simulaci každých 6 ticků (0,2 s herního času)
 }
@@ -666,7 +668,7 @@ function frame(now){
       placing.ghost.material.color.setHex(placing.ok?(placing.yl<1?0xffc040:0x3de6d3):0xff5a4a);
     }
   }
-  rsZoneFrame();zonFrame();brgFrame(rdt);metFrame();visFrame(rdt);landmarksFrame(rdt);game6Frame(rdt);flushBuildings();treeLodFrame();envUFrame();propsFrame();flushTrees();fxFrame();auFrame(rdt);
+  rsZoneFrame();zonFrame();brgFrame(rdt);metFrame();fldFrame(rdt);visFrame(rdt);landmarksFrame(rdt);game6Frame(rdt);flushBuildings();treeLodFrame();envUFrame();propsFrame();flushTrees();fxFrame();auFrame(rdt);
   // během načítání modelů v menu na velmi pomalém zařízení (snímek > 100 ms) se nevykresluje každý snímek: parsování a pečení (ugCpu) se střídá se snímky
   // a každý vykreslený snímek by ho zdržel o celou svou dobu. Za bitvy a na běžném stroji (snímek pod 100 ms) se vykresluje vždy.
   // Při přeskočení odhad doby snímku klesá, takže jeden pomalý snímek nevypne vykreslování na celou dobu načítání.
