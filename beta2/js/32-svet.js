@@ -52,7 +52,7 @@ var W2=(function(){
   var LBL=[['Točná',201,1750],['Modřany',-1341,-2030],['Pražský hrad',-372,-11859],['Václavské náměstí',1388,-10309],['Zličín',-8593,-8611],['Petřín',-642,-10624]];
   var api={on:false,ready:false,man:null,stats:{},cfg:QC,err:null,labels:LBL};
   var N={},ROOTS=[],PQ=[],JOBS={},RES=[],WK=[],wkI=0,jobId=0,inflight=0,FR=0,bytes=0,initP=null;
-  var DRAWN=[],SCN=null,GRP=null,SKY2=null,PLANE=null,SHU=null,GEO={},tau=QC.tau,save=null,dbgT=0;
+  var TZ0=null,DRAWN=[],SCN=null,GRP=null,SKY2=null,PLANE=null,SHU=null,GEO={},tau=QC.tau,save=null,dbgT=0;
   var STB={built:0,wms:0,wmax:0,ums:0,umax:0,fail:0,ev:0};
   var _fr=new THREE.Frustum(),_pm=new THREE.Matrix4(),_bx=new THREE.Box3();
   function key(li,tx,tz){return li+':'+tx+':'+tz;}
@@ -188,7 +188,7 @@ var W2=(function(){
     ' wp.y=y;vW=wp.xyz;vUv=(aGrid.xy+0.5)/uInfo.y;vL=aGrid.xy/(uInfo.y-1.0);',
     ' vec4 mv=modelViewMatrix*vec4(aGrid.x*uInfo.x,y,aGrid.y*uInfo.x,1.0);',   // poloha relativně k dlaždici, modelView v dvojité přesnosti z CPU: bez chvění
     ' vDepth=-mv.z;gl_Position=projectionMatrix*mv;}'].join('\n');
-  var FS=['uniform vec2 uOrg;',W2CUT_GLSL,'uniform sampler2D uNt;uniform float uMask;uniform vec3 uSunD;uniform vec3 uSunC;uniform vec3 uHemiS;uniform vec3 uHemiG;uniform vec3 uFogC;uniform vec2 uFog;uniform vec3 uRiv;uniform float uRivL[64];uniform vec3 uSkyC;',
+  var FS=['uniform vec2 uOrg;',W2CUT_GLSL,'uniform sampler2D uNt;uniform float uMask;uniform vec3 uSunD;uniform vec3 uSunC;uniform vec3 uHemiS;uniform vec3 uHemiG;uniform vec3 uFogC;uniform vec2 uFog;uniform vec3 uRiv;uniform float uRivL[64];uniform vec3 uSkyC;uniform sampler2D uTz;uniform vec4 uTzB;uniform vec4 uTzK;',
     'uniform sampler2D detTex;uniform highp sampler2DArray tDiff;uniform vec3 tMean[6];uniform float uTexOn;uniform float uRivK;',
     W2LU_GLSL,W2SH_GLSL,
     'varying vec3 vW;varying vec2 vUv;varying vec2 vL;varying float vOk;varying float vDepth;',
@@ -229,7 +229,8 @@ var W2=(function(){
     ' vec3 vd=normalize(cameraPosition-vW);float fr=0.04+0.96*pow(1.0-max(vd.y,0.0),5.0);',
     ' float nl=max(dot(n,uSunD),0.0);vec3 irr=uSunC*nl*w2Sh(vW,n0,nl)+mix(uHemiG,uHemiS,0.5*n.y+0.5);',
     ' vec3 c=col*irr*0.3183099;if(wv>0.0)c=mix(c,mix(vec3(0.048,0.076,0.062)*(uHemiS.g+uSunC.g*0.25),uSkyC,fr*0.8),wv*0.92);',
-    ' c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));',
+    ' if(uTzK.x>0.5){vec2 tu=(vW.xz+uOrg-uTzB.xy)/uTzB.zw;if(tu.x>=0.0&&tu.y>=0.0&&tu.x<=1.0&&tu.y<=1.0){vec4 tz=texture2D(uTz,tu);c=mix(c,tz.rgb*clamp(dot(c,LW)*5.0,0.35,1.25),uTzK.y*tz.a);}}',   // tažení (42-strateg): barva vlastníka sektoru přes terén, reliéf zůstává
+ ' c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));',
     ' gl_FragColor=vec4(c,1.0);',
     '#include <tonemapping_fragment>',
     '#include <colorspace_fragment>',
@@ -240,9 +241,10 @@ var W2=(function(){
       uFogC:{value:new THREE.Vector3()},uFog:{value:new THREE.Vector2(1e5,2e5)},uRiv:{value:new THREE.Vector3(-25600,640,0)},uRivL:{value:new Float32Array(64)},uSkyC:{value:new THREE.Vector3()},
       detTex:{value:DET},tDiff:TERU.tDiff,tMean:TERU.tMean,uTexOn:TERU.uTexOn,uRivK:{value:1},uTime:{value:0},
       uLuO:{value:null},uLuU:{value:null},uLuI:{value:null},uLuD:{value:null},uLuB:{value:new THREE.Vector4(0,0,1,1)},uLuK:{value:new THREE.Vector4(0,0,0,0)},
+      uTz:{value:null},uTzB:{value:new THREE.Vector4(0,0,1,1)},uTzK:{value:new THREE.Vector4(0,.5,0,0)},
       uShT:{value:null},uShM:{value:new THREE.Matrix4()},uShP:{value:new THREE.Vector4(0,0,1,0)},
       uCut:{value:new THREE.Vector4(1e9,1e9,-1e9,-1e9)},uOrg:{value:new THREE.Vector2(0,0)}};
-    luBlank();
+    luBlank();TZ0=new THREE.DataTexture(new Uint8Array(4),1,1,THREE.RGBAFormat,THREE.UnsignedByteType);TZ0.needsUpdate=true;SHU.uTz.value=TZ0;
     SCN=new THREE.Scene();SCN.background=scene.background;GRP=new THREE.Group();SCN.add(GRP);
     SKY2=new THREE.Mesh(skyDome.geometry,skyDome.material);SKY2.frustumCulled=false;SKY2.renderOrder=-10;SCN.add(SKY2);
     // okolí za obálkou dat: písečná rovina pod terénem (díry NODATA a okraj dat)
@@ -512,10 +514,11 @@ var W2=(function(){
   }
   function labels(){
     var W=innerWidth,Hh=innerHeight;octx.clearRect(0,0,W,Hh);octx.textAlign='center';octx.lineJoin='round';octx.font='600 14px system-ui,sans-serif';
-    for(var i=0;i<LBL.length;i++){var L=LBL[i],h=heightAt(L[1],L[2]);if(h!==h)continue;
+    for(var i=0;i<LBL.length&&!api.noLbl;i++){var L=LBL[i],h=heightAt(L[1],L[2]);if(h!==h)continue;
       var s=toScreen(L[1],h+20,L[2]);if(s.z>1||s.x<-50||s.x>W+50||s.y<-20||s.y>Hh+20)continue;
       octx.fillStyle='rgba(255,236,200,.95)';octx.strokeStyle='rgba(30,18,8,.85)';octx.lineWidth=3.5;
       octx.beginPath();octx.arc(s.x,s.y+8,3,0,6.3);octx.fill();octx.strokeText(L[0],s.x,s.y);octx.fillText(L[0],s.x,s.y);}
+    for(i=0;i<api.hooks.label.length;i++)api.hooks.label[i](W,Hh);
   }
   function counts(){
     for(var i=0;i<5;i++)CNT[i][1]=0;var q=0;
@@ -606,7 +609,7 @@ var W2=(function(){
   api.hCam=hCam;api.clampCam=clampCam;api.debugBg=debugBg;api.nodeCount=function(){return Object.keys(N).length;};
   api.toWorld=function(E,Nn){return {x:E-api.E0,z:-(Nn-api.N0)};};api.toSJTSK=function(x,z){return {E:x+api.E0,N:api.N0-z};};
   api.idle=function(){return PQ.length===0&&inflight===0&&RES.length===0&&VQ.length===0&&vin===0&&VRES.length===0;};
-  api.hooks={enter:[],exit:[],frame:[],battle:[],bframe:[]};api.addLayer=addLayer;api.layers=LAYS;api.shCast=function(m){SHL.push(m);};api.attrib=attrib;
+  api.hooks={enter:[],exit:[],frame:[],battle:[],bframe:[],label:[]};api.addLayer=addLayer;api.layers=LAYS;api.shCast=function(m){SHL.push(m);};api.attrib=attrib;
   api.attrX=function(k,t){t=t||null;if(XATTR[k]===t)return;XATTR[k]=t;attrib();};
   api.vcfg=function(m){VCFG=Object.assign({op:'cfg'},m);VW.forEach(function(w){w.postMessage(VCFG);});};
   api.lu={put:luPut,det:luDet,free:luDetFree,bld:luBld};api.lq=LQ;api.vstats=VST;
@@ -618,6 +621,7 @@ var W2=(function(){
   api.layerStats=function(){var o={};LAYS.forEach(function(L){var s={tiles:0,built:0,rd:0,shown:0,inView:0,want:0,mem:Math.round(L.mem/1048576),calls:L.calls,tris:L.tris};
     for(var k in L.T){var t=L.T[k];s.tiles++;if(t.o)s.built++;if(t.rd)s.rd++;if(t.sl>=0)s.shown++;if(t.vis)s.inView++;if(t.want>=1)s.want++;}o[L.id]=s;});return o;};
   api.drawn=function(){return DRAWN.length;};
+  api.setTint=function(tex,x0,z0,w,h,k){SHU.uTz.value=tex||TZ0;SHU.uTzB.value.set(x0||0,z0||0,w||1,h||1);SHU.uTzK.value.x=tex?1:0;if(k!==undefined)SHU.uTzK.value.y=k;};   // 42-strateg: průsvitná rastrová barva přes terén (sRGB textura, souřadnice světa)
   api.camPos=camPos;api.batWin=function(){return BAT.on?BAT.cw:null;};   // poloha kamery ve světě; okno bitvy ve světě [x0,z0,x1,z1] (jen když je okolí bitvy připojené)
   return api;
 })();
