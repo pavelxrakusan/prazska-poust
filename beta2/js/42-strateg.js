@@ -8,7 +8,9 @@
 // (seřazeno podle kódu MČ). Žádný Math.random: všechna náhoda (kostky bitev) jde z mulberry32 ve stavu (rs), takže stejné semínko + stejné povely = stejný průběh.
 // Armáda stojí jen ve vlastním sektoru (přijde-li sektor o vlastníka, armáda v něm zanikla), v sektoru je nejvýš jedna armáda frakce (další se slévají).
 // Hra tažení se nedotýká simulace bitvy (60/65) ani stateHash. Rozhraní pro část 6b: resolveAttack(atk, sec, 'auto'|'battle') + applyResult(atk, sec, r),
-// setBridge(id, down), edgeInfo(fac, a, b) (cesta po silnici/mostu; metro a tramvaj přidá 6b), vlastní příjem a bonusy v income().
+// setBridge(id, down), edgeInfo(fac, a, b) (silnice a mosty; mezi nesousedy ve vlastním území i metro a vzduch, příznak tram u tramvajové trati), vlastní příjem a bonusy v income().
+// Stav 6b1 navíc: mu[3] a au[3] (kolikrát frakce v tahu použila metro a letecký přesun), out[] (vypadlé frakce), startSec (volný režim), armáda smí mít tr (po tramvaji ještě jeden tramvajový pohyb);
+// bridgesDown se dá vyhodit akcí (blowBridge), dohled hráče visible(), bonusy dominant lmFx().
 // Vizuál: barvy vlastníků jako jedna rastrová textura přes terén (W2.setTint, 1 uniform a 1 vzorek ve fragment shaderu terénu), hranice jako jedno LineSegments,
 // značky a popisky na 2D plátně (hook W2.hooks.label), panel sektoru přes inspHTML (32-svet). Nic z toho se nekreslí mimo režim Tažení.
 var STG_URL=/[#&]tazeni(?:&|$)/.test(location.hash);   // #mapa&tazeni: Mapa Prahy rovnou v režimu Tažení (init v 99-start hash maže, proto se čte hned)
@@ -23,15 +25,19 @@ var STRG=(function(){
     hire:{cukr:14,nabor:6,voda:3},hireStr:8,armyMax:100,   // najmutí oddílu: +8 síly (nejvýš jednou za tah v sektoru, armáda do 100)
     atk:{benzin:3},                              // útok stojí benzín
     upBenzin:30,upVoda:50,upLoss:.1,             // údržba: ⌊síla / 30⌋ benzínu a ⌊síla / 50⌋ vody za tah; při nedostatku armády ztratí 10 %
-    garBase:3,defPer:.03,defLm:.25,riverMal:.85, // posádka sektoru 3 + ⌊obrana / 2⌋, násobek obrany 1 + 0,03 × obrana (+0,25 Vyšehrad), útok přes řeku ×0,85
+    garBase:5,defPer:.03,defLm:.25,riverMal:.85, // posádka sektoru 5 + ⌊obrana / 2⌋ + ⌊0,4 × součet prestiže dominant⌋, násobek obrany 1 + 0,03 × obrana (+0,25 Vyšehrad), útok přes řeku ×0,85
     dice:.1,                                     // kostky ±10 % na každé straně
-    winLm:15,startRes:{cukr:40,nabor:20,benzin:6,voda:6},aiHires:5,aiRatio:1.25,logMax:40
+    blow:{benzin:8},aiBlowRatio:1.5,             // vyhození mostu: 8 benzínu a akce armády v sektoru; AI ho vyhodí, když soused přes řeku má 1,5× její obranu
+    metroCap:20,airRange:12000,                  // metro: armáda do 20 × kapacita linky (1–5); vrtulník z letiště do 12 km
+    // AI: prvních 5 tahů jen mobilizace (najímá, neútočí), pak nejvýš 2 útoky za tah a frakci, útočí od odhadu 1,6
+    winLm:15,winSec:0,lmGar:.4,aiGrace:6,aiAtkMax:2,startRes:{cukr:40,nabor:20,benzin:6,voda:6},aiHires:3,aiRatio:1.6,logMax:40
   };
   api.RULES=RULES;api.FN=FN;api.FCOL=FCOL;
-  var D=null,SEC=[],IDX={},BR={},LM=[],NS=0,HRAD=-1,BB=null;   // data
+  var D=null,SEC=[],IDX={},BR={},MS={},LM=[],NS=0,HRAD=-1,BB=null;   // data
   var CAMP=null,ver=0;   // CAMP = stav; ver = čítač změn (překreslení UI a rastru)
   // ---------- generátor ----------
-  function rnd(){var a=(CAMP.rs=(CAMP.rs+0x6D2B79F5)>>>0),t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;}
+  function rndOf(C){var a=(C.rs=(C.rs+0x6D2B79F5)>>>0),t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;}
+  function rnd(){return rndOf(CAMP);}
   // ---------- data ----------
   function load(){
     if(api.loading)return api.loading;
@@ -50,6 +56,15 @@ var STRG=(function(){
     BR={};ld.bridges.forEach(function(b){BR[b.id]=b;});
     LM=md.landmarks.map(function(l){var j=IDX[l.sector];return {id:l.id,name:l.name,sec:j===undefined?-1:j,prestige:l.prestige,bonus:l.bonus};}).filter(function(l){return l.sec>=0;});
     LM.forEach(function(l){SEC[l.sec].lm.push(l);if(l.id==='prazsky_hrad')HRAD=l.sec;});
+    // metro: stanice a úseky (zavřené úseky vynechány), úsek C přes Nuselský most patří k mostu; tramvaj: hrany mezi sousedy
+    MS={};for(i=0;i<NS;i++){SEC[i].ms=[];SEC[i].tram=[];SEC[i].br=[];}
+    ld.metro.stations.forEach(function(st){var j=IDX[st.sector];if(j===undefined||st.closed)return;var o={id:st.id,name:st.name,sec:j,adj:[]};MS[st.id]=o;SEC[j].ms.push(o);});
+    ld.metro.links.forEach(function(q){if(q.closed)return;var a=MS[q.from_station],b=MS[q.to_station];if(!a||!b)return;
+      var br=q.line==='C'&&((q.from_name==='Vyšehrad'&&q.to_name==='Pražského povstání')||(q.to_name==='Vyšehrad'&&q.from_name==='Pražského povstání'))?'nuselsky_most':null;
+      a.adj.push({s:b,line:q.line,t:q.time_s,cap:q.capacity,br:br});b.adj.push({s:a,line:q.line,t:q.time_s,cap:q.capacity,br:br});});
+    ld.tram.forEach(function(q){var a=IDX[q.a],b=IDX[q.b];if(a===undefined||b===undefined)return;SEC[a].tram.push({i:b,lines:q.lines});SEC[b].tram.push({i:a,lines:q.lines});});
+    for(k in BR)BR[k].sectors.forEach(function(c){var j=IDX[c];if(j!==undefined&&SEC[j].br.indexOf(k)<0)SEC[j].br.push(k);});
+    for(i=0;i<NS;i++)SEC[i].br.sort();
     var x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;
     for(i=0;i<NS;i++){k=SEC[i].bbox;x0=Math.min(x0,k[0]);z0=Math.min(z0,k[1]);x1=Math.max(x1,k[2]);z1=Math.max(z1,k[3]);}
     BB=[x0-300,z0-300,x1+300,z1+300];
@@ -65,16 +80,18 @@ var STRG=(function(){
   // ---------- stav ----------
   function newState(seed,opt){
     opt=opt||{};seed=seed>>>0;
-    var C={v:1,seed:seed,rs:seed,turn:1,nid:1,owner:[],armies:[],res:[],hired:[],bridgesDown:[],log:[],end:null,mode:opt.free?'free':'camp'};
+    var C={v:1,seed:seed,rs:seed,turn:1,nid:1,owner:[],armies:[],res:[],hired:[],bridgesDown:[],mu:[0,0,0],au:[0,0,0],out:[],log:[],end:null,mode:opt.free?'free':'camp'};
     var own=null;
     if(opt.free){var f=D.sectors.start.free[String(opt.free)];if(f&&f.owners&&f.owners.length===NS)own=f.owners;C.free=opt.free;}
     for(var i=0;i<NS;i++){var o=own?own[i]:D.sectors.start.campaign[String(SEC[i].id)];var f2=FID.indexOf(o);C.owner.push(f2<0?2:f2);}
     for(i=0;i<NS;i++){var s0=6+(SEC[i].score.nabor>>1);C.armies.push({id:C.nid++,fac:C.owner[i],sec:i,str:s0,max:s0,moved:false});}
     for(i=0;i<3;i++)C.res.push({cukr:RULES.startRes.cukr,nabor:RULES.startRes.nabor,benzin:RULES.startRes.benzin,voda:RULES.startRes.voda});
+    if(opt.free){var mine=[];for(i=0;i<NS;i++)if(C.owner[i]===0)mine.push(i);   // výchozí sektor hráče ve volném režimu: náhodně ze semínka mezi sektory Odboje
+      if(mine.length){C.startSec=mine[Math.floor(rndOf(C)*mine.length)];C.armies[C.startSec].str+=4;C.armies[C.startSec].max+=4;}}
     C.log.push('Tah 1: tažení začíná. Pražský odboj drží '+count(C,0)+' ze '+NS+' sektorů.');
     return C;
   }
-  function newGame(seed,opt){CAMP=newState(seed,opt);api.camp=CAMP;ver++;save();return CAMP;}
+  function newGame(seed,opt){CAMP=newState(seed,opt);api.camp=CAMP;say('Syndikát a klany se první tahy opevňují.');ver++;save();return CAMP;}
   function count(C,f){var n=0;for(var i=0;i<NS;i++)if(C.owner[i]===f)n++;return n;}
   function armyAt(sec,fac){for(var i=0;i<CAMP.armies.length;i++){var a=CAMP.armies[i];if(a.sec===sec&&(fac===undefined||a.fac===fac))return a;}return null;}
   function armyById(id){for(var i=0;i<CAMP.armies.length;i++)if(CAMP.armies[i].id===id)return CAMP.armies[i];return null;}
@@ -83,17 +100,33 @@ var STRG=(function(){
   // ---------- ekonomika ----------
   function secIncome(i){var s=SEC[i].score,m=RULES.incMul;return {cukr:Math.ceil(s.cukr*m.cukr),nabor:Math.ceil(s.nabor*m.nabor),benzin:Math.ceil(s.benzin*m.benzin),voda:Math.ceil(s.voda*m.voda)};}
   function lmHeld(f){var n=0;for(var i=0;i<LM.length;i++)if(CAMP.owner[LM[i].sec]===f)n++;return n;}
+  // bonusy dominant podle bonus.code (držitel = vlastník sektoru dominanty)
+  var BONT={radar:'odkryje celou mapu: vidíš síly armád všude',artillery:'+3 nábor za tah (Vítkov)',sugar_center:'+{c} cukru za tah (obchod v centru)',legitimacy:'+6 cukru za tah a všem armádám +1 obnova síly',
+    research_recruit:'+2 nábor za tah (Václavské náměstí)',defense:'obrana sektoru +25 %',spotter:'dohled na sektory do 2 kroků od dominanty',bridge_ped:'pěchota přejde Vltavu u Karlova mostu i bez dalšího mostu',
+    metro_c_link:'drží metro C přes údolí; po zničení Nuselského mostu linka C mezi Vyšehradem a Pražského povstání stojí',sniper:'dohled na sektory do 2 kroků od dominanty',
+    logistics:'+1 přesun metrem za tah',morale:'+1 cukr za tah',heli:'armáda odsud se přesune vrtulníkem do vlastního sektoru do 12 km (1× za tah)',airbase:'armáda odsud se přesune letecky do vlastního sektoru do 12 km (1× za tah)'};
+  function bonText(l){var c=l.bonus&&l.bonus.code;return (BONT[c]||l.bonus&&l.bonus.text||'').replace('{c}',2*(l.bonus&&l.bonus.strength||1));}
+  function lmFx(f){
+    var r={cukr:0,nabor:0,heal:0,metro:0,air:0,radar:false,spot:[],ped:false};
+    for(var i=0;i<LM.length;i++){var l=LM[i];if(CAMP.owner[l.sec]!==f)continue;var c=l.bonus&&l.bonus.code,st=l.bonus&&l.bonus.strength||1;
+      if(c==='radar')r.radar=true;else if(c==='artillery')r.nabor+=3;else if(c==='sugar_center')r.cukr+=2*st;else if(c==='legitimacy'){r.cukr+=6;r.heal+=1;}
+      else if(c==='research_recruit')r.nabor+=2;else if(c==='spotter'||c==='sniper')r.spot.push(l.sec);else if(c==='logistics')r.metro+=1;else if(c==='morale')r.cukr+=1;
+      else if(c==='heli'||c==='airbase')r.air+=1;else if(c==='bridge_ped')r.ped=true;}
+    return r;
+  }
   function income(f){
     var r={cukr:0,nabor:0,benzin:0,voda:0};
     for(var i=0;i<NS;i++)if(CAMP.owner[i]===f){var q=secIncome(i);for(var k=0;k<4;k++)r[RK[k]]+=q[RK[k]];}
     for(i=0;i<LM.length;i++)if(CAMP.owner[LM[i].sec]===f)r.cukr+=Math.floor(LM[i].prestige/2);
+    var fx=lmFx(f);r.cukr+=fx.cukr;r.nabor+=fx.nabor;
     return r;
   }
   function upkeep(f){var t=totalStr(f);return {benzin:Math.floor(t/RULES.upBenzin),voda:Math.floor(t/RULES.upVoda)};}
   function addRes(f,q){for(var k=0;k<4;k++)CAMP.res[f][RK[k]]+=q[RK[k]]||0;}
   function afford(f,c){for(var k in c)if(CAMP.res[f][k]<c[k])return false;return true;}
   function pay(f,c){for(var k in c)CAMP.res[f][k]-=c[k];}
-  function heal(f){var h=0;for(var i=0;i<CAMP.armies.length;i++){var a=CAMP.armies[i];if(a.fac!==f||a.str>=a.max)continue;var l=SEC[a.sec].score.lecba,g=(l+1)>>1;a.str=Math.min(a.max,a.str+g);h++;}return h;}
+  function tramSupply(f,sec){for(var k=0;k<SEC[sec].tram.length;k++)if(CAMP.owner[SEC[sec].tram[k].i]===f)return true;return false;}   // tramvajová trať k vlastnímu sektoru = zásobování (+1 obnova)
+  function heal(f){var h=0,fx=lmFx(f);for(var i=0;i<CAMP.armies.length;i++){var a=CAMP.armies[i];if(a.fac!==f||a.str>=a.max)continue;var l=SEC[a.sec].score.lecba,g=((l+1)>>1)+fx.heal+(tramSupply(f,a.sec)?1:0);a.str=Math.min(a.max,a.str+g);h++;}return h;}
   function payUpkeep(f){   // údržba na konci tahu frakce; nedostatek = armády slábnou
     var u=upkeep(f),short=false;
     ['benzin','voda'].forEach(function(k){if(CAMP.res[f][k]>=u[k])CAMP.res[f][k]-=u[k];else{CAMP.res[f][k]=0;short=true;}});
@@ -118,15 +151,49 @@ var STRG=(function(){
   // ---------- pohyb ----------
   function bridgeUsable(f,id){var b=BR[id];if(!b||CAMP.bridgesDown.indexOf(id)>=0)return false;
     for(var i=0;i<b.sectors.length;i++){var j=IDX[b.sectors[i]];if(j!==undefined&&CAMP.owner[j]===f)return true;}return false;}
-  // hrana mezi sektory a, b pro frakci f: {ok, reason, river, via (id mostu)}; metro a tramvaj přidá 6b
-  function edgeInfo(f,a,b){
-    var nb=null,i;for(i=0;i<SEC[a].nb.length;i++)if(SEC[a].nb[i].i===b){nb=SEC[a].nb[i];break;}
-    if(!nb)return {ok:false,reason:'Sektory spolu nesousedí.'};
-    var r=nb.r;if(!r||!r.river)return {ok:true,river:false};
-    var list=(r.via_bridges||[]).concat(r.via_other||[]);
-    for(i=0;i<list.length;i++)if(bridgeUsable(f,list[i]))return {ok:true,river:true,via:list[i]};
-    return {ok:false,river:true,reason:list.length?'Přes Vltavu vede jen zničený nebo nedržený most.':'Mezi těmito sektory není přes Vltavu žádný most.'};
+  // metro: nejkratší trasa mezi stanicemi sektorů a, b po úsecích, jejichž oba konce frakce drží (podzemí řeku neřeší); úsek C přes Nuselský most stojí se zničeným mostem
+  function metroRoute(f,a,b){
+    var A=SEC[a].ms,B=SEC[b].ms,i,k;if(!A.length||!B.length)return null;
+    var dist={},prev={},done={};for(i=0;i<A.length;i++)dist[A[i].id]=0;
+    for(;;){
+      var u=null,ud=1e18;for(k in dist)if(!done[k]&&dist[k]<ud){ud=dist[k];u=k;}
+      if(u===null)break;done[u]=1;var U=MS[u];
+      for(i=0;i<U.adj.length;i++){var e=U.adj[i],v=e.s;
+        if(CAMP.owner[v.sec]!==f||(e.br&&CAMP.bridgesDown.indexOf(e.br)>=0))continue;
+        var nd=ud+e.t;if(dist[v.id]===undefined||nd<dist[v.id]){dist[v.id]=nd;prev[v.id]={u:u,e:e};}}
+    }
+    var best=null,bd=1e18;for(i=0;i<B.length;i++){var d=dist[B[i].id];if(d!==undefined&&d<bd){bd=d;best=B[i];}}
+    if(!best)return null;
+    var lines=[],cap=9,stops=0,cur=best.id,first=best.name;
+    while(prev[cur]){var p=prev[cur];if(lines.indexOf(p.e.line)<0)lines.unshift(p.e.line);cap=Math.min(cap,p.e.cap||1);stops++;cur=p.u;first=MS[cur].name;}
+    if(!stops)return null;
+    return {lines:lines,from:first,to:best.name,stops:stops,time:bd,cap:cap,text:'metrem: '+lines.join('→')+' '+first+' → '+best.name};
   }
+  function airSrc(sec){for(var i=0;i<SEC[sec].lm.length;i++){var c=SEC[sec].lm[i].bonus&&SEC[sec].lm[i].bonus.code;if(c==='heli'||c==='airbase')return true;}return false;}
+  function tramEdge(a,b){for(var i=0;i<SEC[a].tram.length;i++)if(SEC[a].tram[i].i===b)return SEC[a].tram[i];return null;}
+  function metroLimit(f){return 1+lmFx(f).metro;}
+  function airLimit(f){return Math.min(1,lmFx(f).air);}
+  // hrana mezi sektory a, b pro frakci f: {ok, reason, river, via (most), mode 'metro'|'air' (jen do vlastního sektoru), metro, tram}; silnice sousedům, přes Vltavu jen po mostě
+  function edgeInfo(f,a,b){
+    var nb=null,i,e=null;for(i=0;i<SEC[a].nb.length;i++)if(SEC[a].nb[i].i===b){nb=SEC[a].nb[i];break;}
+    if(nb){
+      var r=nb.r;
+      if(!r||!r.river)e={ok:true,river:false};
+      else{
+        var list=(r.via_bridges||[]).concat(r.via_other||[]);
+        if(lmFx(f).ped&&(SEC[a].lm.concat(SEC[b].lm)).some(function(l){return l.bonus&&l.bonus.code==='bridge_ped';}))list.push('karluv_most');
+        for(i=0;i<list.length;i++)if(bridgeUsable(f,list[i])){e={ok:true,river:true,via:list[i]};break;}
+        if(!e)e={ok:false,river:true,reason:list.length?'Přes Vltavu vede jen zničený nebo nedržený most.':'Mezi těmito sektory není přes Vltavu žádný most.'};
+      }
+      if(e.ok){e.tram=!!tramEdge(a,b);return e;}
+    }
+    if(CAMP.owner[a]===f&&CAMP.owner[b]===f){
+      var m=metroRoute(f,a,b);if(m)return {ok:true,river:false,mode:'metro',metro:m};
+      if(airSrc(a)&&Math.hypot(SEC[a].centroid[0]-SEC[b].centroid[0],SEC[a].centroid[1]-SEC[b].centroid[1])<=RULES.airRange)return {ok:true,river:false,mode:'air',km:Math.round(Math.hypot(SEC[a].centroid[0]-SEC[b].centroid[0],SEC[a].centroid[1]-SEC[b].centroid[1])/100)/10};
+    }
+    return nb?e:{ok:false,reason:'Sektory spolu nesousedí a nespojuje je metro ani letecká cesta.'};
+  }
+  function routeText(c){return c.mode==='metro'?c.metro.text:c.mode==='air'?'letecky ('+c.km+' km)':c.mode==='tram'?'tramvají (+1 pohyb)':'';}
   function canMove(armyId,to){
     var a=typeof armyId==='object'?armyId:armyById(armyId);
     if(!a)return {ok:false,reason:'Armáda neexistuje.'};
@@ -135,22 +202,56 @@ var STRG=(function(){
     if(to<0||to>=NS||to===a.sec)return {ok:false,reason:'Neplatný cíl.'};
     var e=edgeInfo(a.fac,a.sec,to);if(!e.ok)return e;
     var att=CAMP.owner[to]!==a.fac;
+    if(a.tr&&(att||!e.tram||e.mode))return {ok:false,reason:'Po tramvaji lze pokračovat jen další tramvajovou tratí do vlastního sektoru.'};
     if(att&&!afford(a.fac,RULES.atk))return {ok:false,reason:'Na útok chybí benzín ('+RULES.atk.benzin+').',attack:true,river:e.river};
-    return {ok:true,attack:att,river:e.river,via:e.via};
+    if(e.mode==='metro'){
+      if(CAMP.mu[a.fac]>=metroLimit(a.fac))return {ok:false,reason:'Tento tah už frakce jednou použila metro.',mode:'metro'};
+      if(a.str>e.metro.cap*RULES.metroCap)return {ok:false,reason:'Metro unese jen armádu do '+e.metro.cap*RULES.metroCap+' síly (kapacita linky '+e.metro.cap+').',mode:'metro'};
+    }
+    if(e.mode==='air'&&CAMP.au[a.fac]>=airLimit(a.fac))return {ok:false,reason:'Tento tah už frakce použila letecký přesun.',mode:'air'};
+    return {ok:true,attack:att,river:e.river,via:e.via,mode:e.mode||(e.tram&&!att?'tram':'road'),metro:e.metro,km:e.km,tram:e.tram};
   }
   function move(armyId,to){
     var a=typeof armyId==='object'?armyId:armyById(armyId),c=canMove(a,to);if(!c.ok||c.attack)return c.ok?{ok:false,reason:'Cíl patří nepříteli: použij útok.'}:c;
-    var from=a.sec,b=armyAt(to,a.fac);
+    var from=a.sec,b=armyAt(to,a.fac),f=a.fac;
     var lost=0;
-    if(b){lost=Math.max(0,b.str+a.str-RULES.armyMax);b.str=Math.min(RULES.armyMax,b.str+a.str);b.max=Math.min(RULES.armyMax,b.max+a.max);b.moved=true;CAMP.armies.splice(CAMP.armies.indexOf(a),1);a=b;}
-    else{a.sec=to;a.moved=true;}
-    ver++;if(a.fac===0)save();return {ok:true,army:a,from:from,to:to,lost:lost};
+    if(c.mode==='metro')CAMP.mu[f]++;else if(c.mode==='air')CAMP.au[f]++;
+    var tramFirst=c.mode==='tram'&&!a.tr;
+    if(b){lost=Math.max(0,b.str+a.str-RULES.armyMax);b.str=Math.min(RULES.armyMax,b.str+a.str);b.max=Math.min(RULES.armyMax,b.max+a.max);b.moved=true;delete b.tr;CAMP.armies.splice(CAMP.armies.indexOf(a),1);a=b;}
+    else{a.sec=to;if(tramFirst)a.tr=true;else{a.moved=true;delete a.tr;}}   // první přesun po tramvaji nechá armádě jeden další (tramvajový)
+    ver++;if(f===0)save();return {ok:true,army:a,from:from,to:to,lost:lost,mode:c.mode,route:routeText(c)};
+  }
+  // ---------- mosty: vyhození ----------
+  function canBlow(f,sec,id){
+    if(CAMP.end)return {ok:false,reason:'Tažení skončilo.'};
+    var b=BR[id];if(!b||SEC[sec].br.indexOf(id)<0)return {ok:false,reason:'Tento most k sektoru nepatří.'};
+    if(CAMP.owner[sec]!==f)return {ok:false,reason:'Most lze vyhodit jen z vlastního sektoru.'};
+    if(b.heritage)return {ok:false,reason:'Památku (Karlův most) nikdo nevyhazuje.'};
+    if(CAMP.bridgesDown.indexOf(id)>=0)return {ok:false,reason:'Most je už zničený.'};
+    var a=armyAt(sec,f);if(!a)return {ok:false,reason:'V sektoru není armáda, která by nálož položila.'};
+    if(a.moved)return {ok:false,reason:'Armáda se už v tomto tahu hýbala.'};
+    if(!afford(f,RULES.blow))return {ok:false,reason:'Na nálože chybí benzín ('+RULES.blow.benzin+').'};
+    return {ok:true};
+  }
+  function blowBridge(f,sec,id){
+    var c=canBlow(f,sec,id);if(!c.ok)return c;
+    pay(f,RULES.blow);armyAt(sec,f).moved=true;CAMP.bridgesDown.push(id);CAMP.bridgesDown.sort();
+    say('Tah '+CAMP.turn+': '+FN[f]+' vyhodil most '+BR[id].name+' ('+(SEC[sec].short||SEC[sec].name)+').');
+    ver++;if(f===0)save();return {ok:true,id:id};
+  }
+  // ---------- dohled hráče: vlastní sektory a sousedé, radar (Žižkov) vše, vyhlídky (Petřín, Pankrácké věže) do 2 kroků od dominanty ----------
+  var VISV=-1,VIS=null;
+  function visible(i){
+    if(VISV!==ver||!VIS){VISV=ver;VIS=new Uint8Array(NS);var fx=lmFx(0),k,j;
+      for(k=0;k<NS;k++){if(fx.radar||CAMP.owner[k]===0){VIS[k]=1;for(j=0;j<SEC[k].nb.length;j++)VIS[SEC[k].nb[j].i]=VIS[SEC[k].nb[j].i]||(CAMP.owner[k]===0||fx.radar?1:0);}}
+      fx.spot.forEach(function(sc){VIS[sc]=1;SEC[sc].nb.forEach(function(n){VIS[n.i]=1;SEC[n.i].nb.forEach(function(m){VIS[m.i]=1;});});});}
+    return VIS[i]===1;
   }
   function setBridge(id,down){var i=CAMP.bridgesDown.indexOf(id);if(!BR[id])return false;if(down&&i<0){CAMP.bridgesDown.push(id);CAMP.bridgesDown.sort();}else if(!down&&i>=0)CAMP.bridgesDown.splice(i,1);ver++;return true;}
   // ---------- boj ----------
   function lmDef(sec){for(var i=0;i<SEC[sec].lm.length;i++)if(SEC[sec].lm[i].bonus&&SEC[sec].lm[i].bonus.code==='defense')return true;return false;}
   function defOf(sec){
-    var S=SEC[sec],a=armyAt(sec,CAMP.owner[sec]),g=RULES.garBase+(S.score.obrana>>1),m=1+RULES.defPer*S.score.obrana+(lmDef(sec)?RULES.defLm:0);
+    var S=SEC[sec],a=armyAt(sec,CAMP.owner[sec]),g=RULES.garBase+(S.score.obrana>>1)+Math.floor(S.lm.reduce(function(t,l){return t+l.prestige;},0)*RULES.lmGar),m=1+RULES.defPer*S.score.obrana+(lmDef(sec)?RULES.defLm:0);
     return {army:a,str:a?a.str:0,garrison:g,mult:m,eff:((a?a.str:0)+g)*m};
   }
   function estimate(a,sec){var e=edgeInfo(a.fac,a.sec,sec),d=defOf(sec),p=a.str*(e.river?RULES.riverMal:1);return {atk:p,def:d.eff,ratio:p/d.eff,river:!!e.river,d:d};}
@@ -189,13 +290,22 @@ var STRG=(function(){
   }
   // ---------- konec tažení ----------
   function checkEnd(){
+    for(var f=1;f<3;f++)if(count(CAMP,f)===0&&CAMP.out.indexOf(f)<0){CAMP.out.push(f);say(FN[f]+': všechny sektory ztraceny, frakce vypadla z tažení.');}
     if(CAMP.end)return;
-    if(HRAD>=0&&CAMP.owner[HRAD]===0&&lmHeld(0)>=RULES.winLm){CAMP.end={r:'win',f:0};say('Pražský odboj ovládl Pražský hrad a '+lmHeld(0)+' dominant: vítězství.');return;}
+    if(HRAD>=0&&CAMP.owner[HRAD]===0&&lmHeld(0)>=RULES.winLm&&count(CAMP,0)>=RULES.winSec){CAMP.end={r:'win',f:0};say('Pražský odboj ovládl Pražský hrad a '+lmHeld(0)+' dominant: vítězství.');return;}
     if(count(CAMP,0)===0){CAMP.end={r:'lose',f:-1};say('Pražský odboj ztratil všechny sektory.');}
   }
   // ---------- AI frakcí ----------
   function enemyNb(f,i){var n=0;for(var k=0;k<SEC[i].nb.length;k++)if(CAMP.owner[SEC[i].nb[k].i]!==f&&edgeInfo(f,i,SEC[i].nb[k].i).ok)n++;return n;}
   function threat(f,i){var t=0;for(var k=0;k<SEC[i].nb.length;k++){var j=SEC[i].nb[k].i;if(CAMP.owner[j]!==f&&edgeInfo(f,i,j).ok){var e=armyAt(j,CAMP.owner[j]);t+=10+(e?e.str:0);}}return t+SEC[i].lm.length*3;}
+  function aiBridge(f){
+    for(var i=0;i<NS;i++){if(CAMP.owner[i]!==f)continue;var a=armyAt(i,f);if(!a||a.moved)continue;
+      for(var k=0;k<SEC[i].nb.length;k++){var n=SEC[i].nb[k],j=n.i,r=n.r;if(!r||!r.river||CAMP.owner[j]===f)continue;
+        var e=armyAt(j,CAMP.owner[j]);if(!e||e.str<=RULES.aiBlowRatio*defOf(i).eff)continue;
+        var list=(r.via_bridges||[]).concat(r.via_other||[]);
+        for(var m=0;m<list.length;m++)if(bridgeUsable(CAMP.owner[j],list[m])&&canBlow(f,i,list[m]).ok&&CAMP.res[f].benzin-RULES.blow.benzin>=upkeep(f).benzin)return blowBridge(f,i,list[m]).ok?1:0;}}
+    return 0;
+  }
   function aiTurn(f){
     var acts=0,i,k;
     addRes(f,income(f));
@@ -205,13 +315,15 @@ var STRG=(function(){
     var h=0;for(k=0;k<cand.length&&h<RULES.aiHires;k++)if(hire(f,cand[k].i).ok){h++;acts++;}
     // 2. útok na nejslabšího souseda s převahou (armády od nejsilnější)
     var arm=CAMP.armies.filter(function(a){return a.fac===f;}).sort(function(p,q){return q.str-p.str||p.id-q.id;});
-    for(k=0;k<arm.length&&!CAMP.end;k++){
+    var atkN=0;
+    for(k=0;k<arm.length&&!CAMP.end&&CAMP.turn>=RULES.aiGrace&&atkN<RULES.aiAtkMax;k++){
       var a=arm[k];if(a.moved||CAMP.armies.indexOf(a)<0||CAMP.owner[a.sec]!==f||!afford(f,RULES.atk))continue;
       var best=-1,br=0;
       for(i=0;i<SEC[a.sec].nb.length;i++){var j=SEC[a.sec].nb[i].i;if(CAMP.owner[j]===f)continue;var c=canMove(a,j);if(!c.ok)continue;
         var e=estimate(a,j),sc=e.ratio*(1+.1*SEC[j].lm.length);if(e.ratio>=RULES.aiRatio&&sc>br){br=sc;best=j;}}
-      if(best>=0){resolveAttack(a,best,'auto');acts++;}
+      if(best>=0){resolveAttack(a,best,'auto');acts++;atkN++;}
     }
+    if(!CAMP.end)acts+=aiBridge(f);   // 2b. vyhodit most, když je obránce u řeky v silné nevýhodě
     // 3. nevyužité armády z vnitrozemí se posunou k hranici (nejkratší cesta po vlastních sektorech)
     var dist=[],q=[];for(i=0;i<NS;i++){dist.push(-1);if(CAMP.owner[i]===f&&enemyNb(f,i)>0){dist[i]=0;q.push(i);}}
     for(var qi=0;qi<q.length;qi++){var u=q[qi];for(k=0;k<SEC[u].nb.length;k++){var v=SEC[u].nb[k].i;if(dist[v]<0&&CAMP.owner[v]===f&&edgeInfo(f,u,v).ok){dist[v]=dist[u]+1;q.push(v);}}}
@@ -227,9 +339,10 @@ var STRG=(function(){
     payUpkeep(0);
     var acts=0;
     for(var f=1;f<3&&!CAMP.end;f++){if(count(CAMP,f)===0)continue;acts+=aiTurn(f);heal(f);}
-    for(var i=0;i<CAMP.armies.length;i++)CAMP.armies[i].moved=false;CAMP.hired.length=0;
+    for(var i=0;i<CAMP.armies.length;i++){CAMP.armies[i].moved=false;delete CAMP.armies[i].tr;}CAMP.hired.length=0;CAMP.mu=[0,0,0];CAMP.au=[0,0,0];
     CAMP.turn++;
     if(!CAMP.end){addRes(0,income(0));heal(0);checkEnd();}
+    checkEnd();
     say('Tah '+CAMP.turn+': Odboj '+count(CAMP,0)+', Syndikát '+count(CAMP,1)+', Klany '+count(CAMP,2)+' sektorů.');
     ver++;save();
     return {ok:true,acts:acts,turn:CAMP.turn};
@@ -246,34 +359,38 @@ var STRG=(function(){
     var ids={},seen={};
     for(i=0;i<c.armies.length;i++){var a=c.armies[i];
       if(!a||typeof a!=='object'||!isInt(a.id)||a.id<1||a.id>=c.nid||ids[a.id]||!(a.fac===0||a.fac===1||a.fac===2)||!isInt(a.sec)||a.sec<0||a.sec>=NS)return false;
-      if(typeof a.str!=='number'||!isFinite(a.str)||a.str<1||a.str>RULES.armyMax||typeof a.max!=='number'||!isFinite(a.max)||a.max<1||a.max>RULES.armyMax||typeof a.moved!=='boolean')return false;
+      if(typeof a.str!=='number'||!isFinite(a.str)||a.str<1||a.str>RULES.armyMax||typeof a.max!=='number'||!isFinite(a.max)||a.max<1||a.max>RULES.armyMax||typeof a.moved!=='boolean'||(a.tr!==undefined&&typeof a.tr!=='boolean'))return false;
       if(c.owner[a.sec]!==a.fac||seen[a.sec])return false;ids[a.id]=1;seen[a.sec]=1;}
     if(!Array.isArray(c.hired)||!c.hired.every(function(h){return isInt(h)&&h>=0&&h<NS;}))return false;
     if(!Array.isArray(c.bridgesDown)||!c.bridgesDown.every(function(b){return typeof b==='string'&&!!BR[b];}))return false;
     if(!Array.isArray(c.log)||c.log.length>200||!c.log.every(function(s){return typeof s==='string'&&s.length<400;}))return false;
     if(c.end!==null&&!(c.end&&typeof c.end==='object'&&(c.end.r==='win'||c.end.r==='lose')&&isInt(c.end.f)&&c.end.f>=-1&&c.end.f<=2))return false;
     if(c.mode!=='camp'&&c.mode!=='free')return false;
+    if(!Array.isArray(c.mu)||c.mu.length!==3||!c.mu.every(function(v){return isInt(v)&&v>=0&&v<100;})||!Array.isArray(c.au)||c.au.length!==3||!c.au.every(function(v){return isInt(v)&&v>=0&&v<100;}))return false;
+    if(!Array.isArray(c.out)||!c.out.every(function(v){return v===1||v===2;}))return false;
+    if(c.startSec!==undefined&&!(isInt(c.startSec)&&c.startSec>=0&&c.startSec<NS))return false;
     return true;
   }
   function save(){try{localStorage.setItem('pp2_camp',JSON.stringify(CAMP));}catch(_){}}
-  function readSaved(){var t=null;try{t=localStorage.getItem('pp2_camp');}catch(_){}if(!t)return null;var c=null;try{c=JSON.parse(t);}catch(_){return null;}return valid(c)?c:null;}
+  function readSaved(){var t=null;try{t=localStorage.getItem('pp2_camp');}catch(_){}if(!t)return null;var c=null;try{c=JSON.parse(t);}catch(_){return null;}norm(c);return valid(c)?c:null;}
+  function norm(c){if(!c||typeof c!=='object')return;if(c.mu===undefined)c.mu=[0,0,0];if(c.au===undefined)c.au=[0,0,0];if(c.out===undefined)c.out=[];}   // stav z 6a bez těchto polí
   function loadSaved(){var c=readSaved();if(!c)return false;CAMP=c;api.camp=CAMP;ver++;return true;}
   function hash(){   // otisk stavu (testy: stejné semínko a povely = stejný otisk)
-    var s=JSON.stringify([CAMP.turn,CAMP.rs,CAMP.owner,CAMP.armies,CAMP.res,CAMP.hired,CAMP.bridgesDown,CAMP.end]),h=2166136261;
+    var s=JSON.stringify([CAMP.turn,CAMP.rs,CAMP.owner,CAMP.armies,CAMP.res,CAMP.hired,CAMP.bridgesDown,CAMP.mu,CAMP.au,CAMP.out,CAMP.end]),h=2166136261;
     for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}
     return (h>>>0).toString(16);
   }
   // ---------- API ----------
   api.load=load;api.newGame=newGame;api.loadSaved=loadSaved;api.readSaved=readSaved;api.save=save;api.valid=valid;api.hash=hash;api.endTurn=endTurn;
   api.income=income;api.upkeep=upkeep;api.secIncome=secIncome;api.hire=hire;api.canHire=canHire;api.move=move;api.canMove=canMove;api.edgeInfo=edgeInfo;
-  api.resolveAttack=resolveAttack;api.applyResult=applyResult;api.estimate=estimate;api.defOf=defOf;api.setBridge=setBridge;api.aiTurn=aiTurn;api.heal=heal;
+  api.resolveAttack=resolveAttack;api.applyResult=applyResult;api.estimate=estimate;api.defOf=defOf;api.setBridge=setBridge;api.metroRoute=metroRoute;api.blowBridge=blowBridge;api.canBlow=canBlow;api.bridgesAt=function(i){return SEC[i].br;};api.lmFx=lmFx;api.visible=visible;api.routeText=routeText;api.bonText=bonText;api.metroLimit=metroLimit;api.airLimit=airLimit;api.tramEdge=tramEdge;api.aiBridge=aiBridge;api.aiTurn=aiTurn;api.heal=heal;
   api.armyAt=armyAt;api.armyById=armyById;api.lmHeld=lmHeld;api.count=function(f){return count(CAMP,f);};api.secOf=secOf;api.checkEnd=checkEnd;
   api.setState=function(c){CAMP=c;api.camp=c;ver++;};api.idx=function(code){return IDX[code];};api.rnd=rnd;api.ver=function(){return ver;};
 
   // ========================================================================
   // UI: režim Tažení na Mapě Prahy
   // ========================================================================
-  var OWK='',SELH={sel:-2,h:[]},endShown=false,SEL=-1,TEX=null,CVT=null,LINES=null,LV=-1,hint0='',hintT=0,sayT=null,lastPanel='',lastBar='',lastLog='',fr=0,newAsk=0,resetT=null;
+  var STG_FRESH=false,OWK='',SELH={sel:-2,h:[]},endShown=false,SEL=-1,TEX=null,CVT=null,LINES=null,LV=-1,hint0='',hintT=0,sayT=null,lastPanel='',lastBar='',lastLog='',fr=0,newAsk=0,resetT=null;
   var _p=new THREE.Vector3(),_o=new THREE.Vector3(),_d=new THREE.Vector3(),PX=0,PY=0;
   var HINT='Klikni na městskou část: příjem, obrana a akce. Armády chodí po silnicích do sousedních sektorů, přes Vltavu jen po nezničeném mostě. Tah ukončíš tlačítkem nahoře.';
   function fmt(n,d){var m=Math.pow(10,d||0);return (Math.round(n*m)/m).toLocaleString('cs-CZ');}
@@ -330,16 +447,26 @@ var STRG=(function(){
     rows.push(['Léčba ('+sc.lecba+'/10)',raw.hospitals+' nemocnic (OSM): armády tu obnoví +'+((sc.lecba+1)>>1)+' síly za tah']);
     var d=defOf(SEL);
     rows.push(['Obrana ('+sc.obrana+'/10)','převýšení '+fmt(raw.relief_m)+' m, sklon '+fmt(raw.slope_deg,1)+'° (DMR 5G): posádka '+d.garrison+', násobek ×'+fmt(d.mult,2)]);
-    if(S.lm.length)rows.push(['Dominanty',S.lm.map(function(l){return l.name;}).join(', ')+' (+'+S.lm.reduce(function(s,l){return s+Math.floor(l.prestige/2);},0)+' cukr)']);
+    S.lm.forEach(function(l){rows.push([l.name,'Drží: '+FN[o]+' – '+bonText(l)]);});
+    var ml=[],mn=[];S.ms.forEach(function(st){mn.push(st.name);st.adj.forEach(function(e){if(ml.indexOf(e.line)<0)ml.push(e.line);});});ml.sort();
+    var dop=[];if(ml.length)dop.push('metro '+ml.join(', ')+' ('+mn.slice(0,4).join(', ')+(mn.length>4?'…':'')+')');
+    if(S.tram.length)dop.push('tramvaj do '+S.tram.map(function(t){return SEC[t.i].short||SEC[t.i].name;}).join(', ')+' (+1 pohyb po trati, +1 obnova)');
+    if(airSrc(SEL))dop.push('letecky do vlastních sektorů do 12 km');
+    if(dop.length)rows.push(['Doprava',dop.join('; ')]);
+    if(S.br.length)rows.push(['Mosty',S.br.map(function(id){return BR[id].name+(CAMP.bridgesDown.indexOf(id)>=0?' (zničen)':' (celý)');}).join(', ')]);
     rows.push(['Sousedé',S.nb.map(function(n){return (SEC[n.i].short||SEC[n.i].name)+' ('+FSH[CAMP.owner[n.i]]+')';}).join(', ')]);
-    var ar=armyAt(SEL);
-    rows.push(['Armáda',ar?FSH[ar.fac]+', síla '+Math.round(ar.str)+' z '+Math.round(ar.max)+(ar.moved?' (už se hýbala)':''):'žádná']);
+    var ar=armyAt(SEL),seen=o===0||visible(SEL);
+    rows.push(['Armáda',ar?FSH[ar.fac]+', '+(seen?'síla '+Math.round(ar.str)+' z '+Math.round(ar.max)+(ar.moved&&o===0?' (už se hýbala)':''):'síla ? (mimo dohled; radar a vyhlídky ji odkryjí)'):'žádná']);
     if(!CAMP.end){
-      if(o===0){var ch=canHire(0,SEL);acts.push({id:'stgh',t:'Najmout (+'+RULES.hireStr+' síly)',off:!ch.ok,why:ch.reason});}
-      for(i=0;i<S.nb.length&&acts.length<7;i++){var j=S.nb[i].i;a=armyAt(j,0);if(!a||j===SEL)continue;
-        var c=canMove(a,SEL),nm=SEC[j].short||SEC[j].name;
-        if(o===0&&c.ok&&!c.attack)acts.push({id:'stgm'+a.id,t:'Přesunout sem z '+nm+' ('+Math.round(a.str)+')'});
-        else if(o!==0){var e=estimate(a,SEL);acts.push({id:'stga'+a.id,t:'Zaútočit z '+nm+' ('+Math.round(a.str)+' proti '+Math.round(e.def)+')',off:!c.ok,why:c.reason,cls:'danger'});}}
+      if(o===0){var ch=canHire(0,SEL);acts.push({id:'stgh',t:'Najmout (+'+RULES.hireStr+' síly)',off:!ch.ok,why:ch.reason});
+        S.br.forEach(function(id){if(CAMP.bridgesDown.indexOf(id)>=0||BR[id].heritage)return;var cb=canBlow(0,SEL,id);acts.push({id:'stgd_'+id,t:'Vyhodit most: '+BR[id].name+' ('+RULES.blow.benzin+' benzín)',off:!cb.ok,why:cb.reason,cls:'danger'});});}
+      var srcs=[],seenA={};for(i=0;i<S.nb.length;i++){a=armyAt(S.nb[i].i,0);if(a){srcs.push(a);seenA[a.id]=1;}}
+      if(o===0)for(i=0;i<CAMP.armies.length;i++){a=CAMP.armies[i];if(a.fac===0&&!seenA[a.id]&&a.sec!==SEL)srcs.push(a);}   // dál než sousedé: metro a letecky
+      for(i=0;i<srcs.length&&acts.length<9;i++){a=srcs[i];var j=a.sec,nbr=seenA[a.id]===1;if(j===SEL)continue;
+        var c=canMove(a,SEL),nm=SEC[j].short||SEC[j].name;if(!nbr&&!c.ok)continue;
+        if(o===0&&c.ok&&!c.attack)acts.push({id:'stgm'+a.id,t:'Přesunout sem z '+nm+' ('+Math.round(a.str)+')'+(c.mode!=='road'?' – '+routeText(c):'')});
+        else if(o!==0&&nbr){var e=estimate(a,SEL);acts.push({id:'stga'+a.id,t:'Zaútočit z '+nm+' ('+Math.round(a.str)+' proti '+Math.round(e.def)+')',off:!c.ok,why:c.reason,cls:'danger'});}
+        else if(o===0&&nbr&&!c.ok&&c.reason)acts.push({id:'stgm'+a.id,t:'Přesunout sem z '+nm+' ('+Math.round(a.str)+')',off:true,why:c.reason});}
       if(o!==0)acts.push({id:'stgb',t:'Hrát bitvu',off:true,why:'Taktická bitva v tažení přijde v další části (6b).'});
     }
     var tag=ownTag(o);
@@ -352,7 +479,8 @@ var STRG=(function(){
   function act(id){
     if(!CAMP||CAMP.end)return;var r;
     if(id==='stgh'){r=hire(0,SEL);flash(r.ok?'Najato: +'+RULES.hireStr+' síly v sektoru '+SEC[SEL].name+'.':r.reason);return;}
-    if(id.indexOf('stgm')===0){r=move(+id.slice(4),SEL);flash(r.ok?'Armáda přesunuta do '+SEC[SEL].name+'.'+(r.lost>0?' '+Math.round(r.lost)+' síly propadlo (limit armády '+RULES.armyMax+').':''):r.reason);return;}
+    if(id.indexOf('stgd_')===0){r=blowBridge(0,SEL,id.slice(5));flash(r.ok?'Most vyhozen do vzduchu: '+BR[id.slice(5)].name+'.':r.reason);return;}
+    if(id.indexOf('stgm')===0){r=move(+id.slice(4),SEL);flash(r.ok?'Armáda přesunuta do '+SEC[SEL].name+(r.route?' ('+r.route+')':'')+'.'+(r.lost>0?' '+Math.round(r.lost)+' síly propadlo (limit armády '+RULES.armyMax+').':''):r.reason);return;}
     if(id.indexOf('stga')===0){var a=armyById(+id.slice(4)),nm=SEC[SEL].name;if(!a)return;r=resolveAttack(a,SEL,'auto');
       flash(!r.ok?r.reason:r.won?'Vítězství! '+nm+' je dobyt (ztráty útočníka '+Math.round(r.atkLoss)+', obránce '+Math.round(r.defLoss)+').':'Útok na '+nm+' selhal (ztráty útočníka '+Math.round(r.atkLoss)+').');}
   }
@@ -415,13 +543,20 @@ var STRG=(function(){
       var sx=PX,sy=PY;if(sx<-60||sx>W+60||sy<-30||sy>Hh+30)continue;
       var o=CAMP.owner[i],a=armyAt(i),sel=i===SEL;
       if(!far||sel){octx.strokeStyle='rgba(31,38,42,.9)';octx.fillStyle=sel?'#D6AE55':'#E9DDC6';var nm=S.short||S.name;nm=nm.replace('Praha-','').replace('Praha ','P');octx.strokeText(nm,sx,sy+22);octx.fillText(nm,sx,sy+22);}
-      if(a){var t=''+Math.round(a.str),bw=12+7*t.length;
+      if(a){var t=a.fac!==0&&!visible(i)?'?':''+Math.round(a.str),bw=12+7*t.length;
         octx.globalAlpha=a.fac===0&&a.moved?.55:1;octx.fillStyle=FCOL[a.fac];octx.fillRect(sx-bw/2,sy-9,bw,16);
         octx.strokeStyle=sel?'#D6AE55':'rgba(31,38,42,.95)';octx.lineWidth=sel?2.5:1.5;octx.strokeRect(sx-bw/2,sy-9,bw,16);octx.lineWidth=3;
         octx.fillStyle='#1F262A';octx.font='700 11px '+HFONT;octx.fillText(t,sx,sy+3);octx.font='600 11px '+HFONT;octx.globalAlpha=1;}
       else{octx.fillStyle=FCOL[o];octx.strokeStyle='rgba(31,38,42,.95)';octx.beginPath();octx.moveTo(sx,sy-6);octx.lineTo(sx+6,sy);octx.lineTo(sx,sy+6);octx.lineTo(sx-6,sy);octx.closePath();octx.fill();octx.stroke();}
       if(S.lm.length){octx.fillStyle='#D6AE55';octx.fillText('★',sx+(a?18:12),sy+3);}
     }
+    for(i=0;i<CAMP.bridgesDown.length;i++){   // zničené mosty: přeškrtnutá značka
+      var B0=BR[CAMP.bridgesDown[i]];if(!B0)continue;if(B0.y===undefined){var hb=W2.heightAt(B0.x,B0.z);if(hb!==hb)continue;B0.y=hb;}
+      if(proj(B0.x,B0.y+12,B0.z)>1||PX<-40||PX>W+40||PY<-30||PY>Hh+30)continue;
+      octx.lineWidth=2.5;octx.strokeStyle='#E2553F';octx.fillStyle='rgba(31,38,42,.85)';octx.beginPath();octx.arc(PX,PY,8,0,6.3);octx.fill();octx.stroke();
+      octx.beginPath();octx.moveTo(PX-5,PY-5);octx.lineTo(PX+5,PY+5);octx.moveTo(PX+5,PY-5);octx.lineTo(PX-5,PY+5);octx.stroke();
+      if(!far){octx.lineWidth=3;octx.strokeStyle='rgba(31,38,42,.9)';octx.fillStyle='#F2806C';octx.font='600 11px '+HFONT;octx.strokeText(B0.name,PX,PY+22);octx.fillText(B0.name,PX,PY+22);}}
+    octx.lineWidth=3;
     if(SEL>=0){   // obrys vybraného sektoru
       var SS=SEC[SEL];octx.lineWidth=3;octx.strokeStyle='#D6AE55';
       if(SELH.sel!==SEL){SELH.sel=SEL;SELH.h=[];   // výšky obrysu se počítají jednou při změně výběru
@@ -448,12 +583,14 @@ var STRG=(function(){
     return load().then(function(){
       if(api.on||!W2.on)return api;
       var bad=false;
-      if(!CAMP&&!loadSaved()){var had=null;try{had=localStorage.getItem('pp2_camp');}catch(_){}bad=!!had;newGame((Date.now()&0x7fffffff)>>>0);if(bad)say('Uložené tažení bylo poškozené, začíná nové.');}
+      if(STG_FRESH){STG_FRESH=false;CAMP=null;newGame((Date.now()&0x7fffffff)>>>0);}
+      else if(!CAMP&&!loadSaved()){var had=null;try{had=localStorage.getItem('pp2_camp');}catch(_){}bad=!!had;newGame((Date.now()&0x7fffffff)>>>0);if(bad)say('Uložené tažení bylo poškozené, začíná nové.');}
       endShown=false;W2.noLbl=true;api.on=true;SEL=-1;newAsk=0;lastBar='';document.body.classList.add('stgon');
       $('stgui').hidden=false;$('stghint').textContent=HINT;
       W2.attrX('stg','Tažení: hranice MČ IPR Praha; byty RÚIAN; obchody, mosty OSM (ODbL); metro PID © ROPID');
       var cx=(BB[0]+BB[2])/2,cz=(BB[1]+BB[3])/2;camSet(cx,cz+1500,Math.min(34000,DMAX),0,1.15);
       refresh();
+      if(CAMP.mode==='free'&&CAMP.startSec!==undefined&&CAMP.turn===1){var ss=SEC[CAMP.startSec];camSet(ss.centroid[0],ss.centroid[1]+1500,14000,0,1.1);select(CAMP.startSec);}   // volný režim: pohled na výchozí sektor hráče
       return api;
     });
   }
@@ -462,6 +599,30 @@ var STRG=(function(){
     var u=$('stgui');if(u)u.hidden=true;var p=$('stgp');if(p){p.hidden=true;p.innerHTML='';}var e=$('stgendw');if(e)e.hidden=true;
     W2.setTint(null);W2.noLbl=false;if(TEX){TEX.dispose();TEX=null;}dropLines();W2.attrX('stg',null);SEL=-1;lastPanel='';save();
   }
+  // vstup z menu Kampaň (96-kampan-ucet): karta „Bitva o Prahu“ a spuštění (Pokračovat / Nové) přes Mapu Prahy
+  function savedInfo(){var t=null,c=null;try{t=localStorage.getItem('pp2_camp');}catch(_){}if(!t)return null;try{c=JSON.parse(t);}catch(_){return null;}
+    if(!c||typeof c!=='object')return null;if(api.ready){norm(c);if(!valid(c))return null;}
+    return isInt(c.turn)&&c.turn>=1?{turn:c.turn,end:c.end&&c.end.r||null}:null;}
+  function menuHTML(){
+    if(typeof W2==='undefined'||typeof MAP2!=='undefined'&&!MAP2.on)return '';
+    var sv=savedInfo(),h='<section class="stgm"><div><b>Bitva o Prahu</b><span>Tahové tažení o 57 městských částí: příjem z reálných dat, metro a tramvaje, mosty přes Vltavu, dominanty. Boj o Pražský hrad.</span></div><div class="stgb">';
+    if(sv&&!sv.end)h+='<button class="tb pri" data-stg="go">Pokračovat (tah '+sv.turn+')</button><button class="tb" data-stg="new">Nové tažení</button>';
+    else if(sv)h+='<button class="tb pri" data-stg="go">Prohlédnout konec ('+(sv.end==='win'?'vítězství':'prohra')+')</button><button class="tb" data-stg="new">Nové tažení</button>';
+    else h+='<button class="tb pri" data-stg="new">Začít tažení</button>';
+    return h+'</div></section>';
+  }
+  var menuAsk=null;
+  function fromMenu(fresh,btn){
+    var sv=savedInfo();
+    if(fresh&&sv&&!sv.end&&!menuAsk){   // rozehrané tažení se nesmaže bez potvrzení (dvoustupňové tlačítko jako na liště)
+      menuAsk=setTimeout(function(){menuAsk=null;if(btn&&btn.isConnected)btn.textContent='Nové tažení';},4000);
+      if(btn){btn.textContent='Opravdu? Tažení v tahu '+sv.turn+' se smaže';btn.classList.add('danger');}
+      return;
+    }
+    clearTimeout(menuAsk);menuAsk=null;
+    STG_FRESH=!!fresh;STG_URL=true;W2.enter();   // staré uložení přepíše až open() novou hrou
+  }
+  api.menuHTML=menuHTML;api.fromMenu=fromMenu;api.savedInfo=savedInfo;
   api.open=open;api.close=close;api.select=select;api.pick=pickSector;api.refresh=refresh;api.act=act;api.sel=function(){return SEL;};api.labels=frameLabels;
   api.tex=function(){return TEX;};api.lines=function(){return LINES;};
   var tb=$('w2taz');if(tb)tb.addEventListener('click',function(){if(api.on)close();else open().catch(function(e){console.warn('Tažení:',e&&e.message||e);});});

@@ -331,10 +331,11 @@ function renderCamp(){
       h+='</ol>';});
     h+='</details>'+acc+'<p class="cres"><button class="lnk" id="creset">Nová kampaň (smaže dosavadní postup)</button></p>';
   }
-  $('mb').innerHTML=h;
+  $('mb').innerHTML=STRG.menuHTML()+h;   // karta „Bitva o Prahu“ (42-strateg)
 }
 $('mb').addEventListener('click',function(ev){
   var b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.stg){STRG.fromMenu(b.dataset.stg==='new',b);return;}
   if(b.dataset.cmk){C2SEL=b.dataset.cmk;var d=$('cmd');if(d)d.innerHTML=camp2Detail(C2SEL);document.querySelectorAll('#mb .cmk').forEach(function(m){m.classList.toggle('sel',m.dataset.cmk===C2SEL);});if(d&&d.scrollIntoView)d.scrollIntoView({block:'nearest',behavior:'smooth'});return;}
   if(b.dataset.cn){CAMP2=camp2New(b.dataset.cn==='poust'?'poust':'pra');camp2Save();campSync();renderCamp();return;}
   if(!MREADY&&!MP.on&&(b.dataset.vy||b.dataset.c2||b.dataset.cm!=null)){loadNote();return;}   // mapa a modely se ještě načítají: ať tlačítko neprojde bez odezvy

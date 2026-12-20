@@ -2,7 +2,7 @@
 
     docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/beta2_strateg.py [--only data,start,...] [--quick]
 
-Sekce (--only čárkami): data, start, prijem, pohyb, boj, ai, ulozeni, bot, snimky.
+Sekce (--only čárkami): data, start, prijem, pohyb, boj, ai, ulozeni, bot, logistika, mosty, bonusy, bal, free, menu, snimky.
   data     57 sektorů, sousedé symetričtí, silnice a mosty (via_bridges, bridges.sectors) konzistentní (Python) a totéž ve hře (STRG.sectors, sousedé);
   start    rozdělení start.campaign (odboj = Praha 12, Libuš, Kunratice, Šeberov), po jedné armádě v sektoru, platný stav, volný režim ze semínka;
   prijem   příjem za tah = součet score držených sektorů podle vzorce (nezávisle v Pythonu), po konci tahu zásoby = před − údržba + příjem;
@@ -11,6 +11,12 @@ Sekce (--only čárkami): data, start, prijem, pohyb, boj, ai, ulozeni, bot, sni
   ai       po 10 tazích AI něco udělala (síla vzrostla, armády se hýbaly), stav validní, žádné NaN, 2× stejný průběh = stejný otisk;
   ulozeni  uložení a načtení (pp2_camp) se shodným otiskem, poškozená data odmítnuta;
   bot      bot odehraje 30 tahů (najímá a útočí) bez chyb, stav konzistentní po každém tahu;
+  logistika metro (držení stanic na obou koncích, přerušení tratí, 1 přesun za tah, +1 s Hlavním nádražím), tramvaj (+1 pohyb po trati, zásobování), letecký přesun z Točné;
+  mosty    vyhození mostu (8 benzínu, akce armády, trvalé uložení, památka ne), blokace přechodu, AI vyhodí most při silné nevýhodě u řeky;
+  bonusy   bonus.code dominant → efekty (cukr, nábor, obnova, dohled, metro, letecky, přechod u Karlova mostu), vypadnutí frakce bez sektorů;
+  bal      vyvážení: pasivní hráč drží do 10. tahu aspoň 2 sektory, jednoduchý agresivní bot vyhraje za ~25–45 tahů, chytřejší bot do 60 tahů aspoň 4 z 5 semínek;
+  free     volný režim (start.free): 5 semínek dává platný stav a výchozí sektor hráče;
+  menu     karta „Bitva o Prahu“ v Kampani (Začít / Pokračovat / Nové), spuštění Mapy v režimu Tažení;
   snimky   Mapa Prahy v režimu Tažení: barvy sektorů (tint v terénu), hranice, značky, výběr klikem na plátno, panel, lišta, akce, konec tažení,
            rozpočet (draw cally +≤ 2 proti Mapě bez tažení, čas snímku), snímky do tests/out/strateg/.
 """
@@ -163,7 +169,7 @@ def t_pohyb(pg):
       // přes řeku do vlastního sektoru po drženém mostě, pak se zničeným mostem
       C=S.newGame(3);const zi=I(ZBR);C.owner[zi]=0;const za=S.armyAt(zi);za.fac=0;
       const a2=S.armyAt(I(P12),0);out.riverOwn=S.canMove(a2,zi);
-      S.setBridge('prazsky_okruh',true);out.riverOwnDown=S.canMove(a2,zi);S.setBridge('prazsky_okruh',false);
+      C.au=[9,9,9];S.setBridge('prazsky_okruh',true);out.riverOwnDown=S.canMove(a2,zi);S.setBridge('prazsky_okruh',false);
       const mv=S.move(a2,zi);out.riverMove={ok:mv.ok,valid:S.valid(C),at:S.armyAt(zi,0).str};
       // útok přes řeku bez benzínu
       C=S.newGame(3);C.res[0].benzin=0;out.noFuel=S.canMove(S.armyAt(I(P12),0),I(P4));
@@ -249,12 +255,14 @@ def t_ulozeni(pg):
       const raw=JSON.parse(txt);const bad=[];const t=(f)=>{const c=JSON.parse(txt);f(c);bad.push(S.valid(c));};
       t(c=>{c.v=2});t(c=>{c.owner.pop()});t(c=>{c.res[0].cukr=null});t(c=>{c.res[1].voda=-3});t(c=>{c.armies[0].sec=999});t(c=>{c.armies[0].str=NaN});
       t(c=>{c.armies[0].fac=(c.armies[0].fac+1)%3});t(c=>{c.bridgesDown=['neexistuje']});t(c=>{c.rs=-5});t(c=>{c.armies.push(Object.assign({},c.armies[0]))});t(c=>{c.log=[1]});t(c=>{c.end={r:'x',f:0}});
+      const old=JSON.parse(txt);delete old.mu;delete old.au;delete old.out;localStorage.setItem('pp2_camp',JSON.stringify(old));const mig=S.readSaved()!==null;
       localStorage.setItem('pp2_camp','{rozbite');const r1=S.readSaved();localStorage.setItem('pp2_camp',JSON.stringify({v:1}));const r2=S.readSaved();
       localStorage.setItem('pp2_camp',txt);
-      return {h,back,same,len:txt.length,bad,r1,r2,validRaw:S.valid(raw)}}""", [P12])
+      return {h,back,same,len:txt.length,bad,r1,r2,mig,validRaw:S.valid(raw)}}""", [P12])
     check(r['back'] and r['same'], 'uložit (pp2_camp, %d B) a načíst: stejný otisk stavu %s' % (r['len'], r['h']))
     check(r['validRaw'] and not any(r['bad']), 'poškozená data odmítnutá (%d variant: verze, délka owner, null a záporné zásoby, armáda mimo sektor, NaN, cizí frakce, neznámý most, rs, duplicita, log, konec)' % len(r['bad']))
     check(r['r1'] is None and r['r2'] is None, 'nečitelný JSON a neúplný objekt se nenačtou')
+    check(r['mig'], 'uložený stav z 6a (bez mu/au/out) se doplní a načte')
 
 
 # ---------- 8. bot ----------
@@ -296,9 +304,291 @@ def t_bot(pg):
     check(r['ms'] < 20000, 'výpočet 30 tahů je rychlý (%.0f ms)' % r['ms'])
 
 
-# ---------- 9. snímky ----------
+# ---------- 9. logistika ----------
+def t_logistika(pg):
+    print('9) logistika (metro, tramvaj, letecky)')
+    P2, P3, P5, P8, P11, P1_, P4_ = 500089, 500097, 500143, 500208, 547034, 500054, 500119
+    r = pg.evaluate("""([P1,P2,P4,P5,P8,P11])=>{
+      const S=window.__strateg,I=c=>S.idx(c);const out={};
+      const own=(...cs)=>{const C=S.newGame(1);for(const c of cs){C.owner[I(c)]=0;const a=S.armyAt(I(c));a.fac=0;}return C;};
+      let C=own(P4,P2,P1,P8,P5);
+      const a4=S.armyAt(I(P4),0);const c1=S.canMove(a4,I(P1));out.m1={ok:c1.ok,reason:c1.reason,mode:c1.mode,txt:c1.metro&&c1.metro.text,cap:c1.metro&&c1.metro.cap,stops:c1.metro&&c1.metro.stops};
+      out.adj=S.sectors[I(P4)].nb.some(n=>n.i===I(P1));
+      const mv=S.move(a4,I(P1));out.mv={ok:mv.ok,mode:mv.mode,route:mv.route,sec:S.armyAt(I(P1),0)!==null,mu:C.mu[0],valid:S.valid(C)};
+      const a5=S.armyAt(I(P5),0);out.second=S.move(a5,I(P8));out.mu2=C.mu[0];
+      S.endTurn();out.muReset=C.mu.join(',');
+      // neobsazený prostřední sektor přeruší trať (Praha 4 → Praha 8 vede přes Praha 2 a Praha 1)
+      C=own(P4,P2,P8);out.cut=S.canMove(S.armyAt(I(P4),0),I(P8));
+      C=own(P4,P2,P1,P8);out.full=S.canMove(S.armyAt(I(P4),0),I(P8));
+      // nepřítel na cíli: metro jen do vlastního sektoru
+      C=own(P4);out.enemy=S.canMove(S.armyAt(I(P4),0),I(P1));
+      // Nuselský most: Praha 11 → Praha 2 jede linkou C přes úsek Vyšehrad–Pražského povstání
+      C=own(P11,P4,P2);out.c0=S.canMove(S.armyAt(I(P11),0),I(P2));
+      S.setBridge('nuselsky_most',true);out.cDown=S.canMove(S.armyAt(I(P11),0),I(P2));out.cNear=S.canMove(S.armyAt(I(P11),0),I(P4));S.setBridge('nuselsky_most',false);
+      // kapacita: příliš silná armáda
+      C=own(P4,P2,P1);const mc=S.RULES.metroCap;S.RULES.metroCap=10;const big=S.armyAt(I(P4),0);big.str=big.max=70;const cc=S.canMove(big,I(P1));out.cap={ok:cc.ok,reason:cc.reason};big.str=big.max=30;out.cap2=S.canMove(big,I(P1)).ok;S.RULES.metroCap=mc;
+      // Hlavní nádraží (Praha 2) = 2. přesun metrem za tah
+      C=own(P4,P1,P2,P8,P5);out.lim=S.metroLimit(0);const C0=S.newGame(1);out.lim0=S.metroLimit(0);
+      return out}""", [P1_, P2, P4_, P5, P8, P11])
+    check(r['m1']['ok'] and r['m1']['mode'] == 'metro' and not r['adj'] and r['m1']['txt'].startswith('metrem: C ') and 'Vyšehrad' in r['m1']['txt'], 'metro mezi nesousedy (Praha 4 → Praha 1) při držení obou konců: %s (kapacita %s, %s zast.)' % (r['m1']['txt'] or r['m1'].get('reason') or r['m1'].get('reason'), r['m1']['cap'], r['m1']['stops']))
+    check(r['mv']['ok'] and r['mv']['mode'] == 'metro' and r['mv']['mu'] == 1 and r['mv']['valid'] and 'metrem' in r['mv']['route'], 'přesun metrem proběhl, počítadlo metra za tah = 1, stav platný')
+    check(r['second']['ok'] and r['mu2'] == 2, 'Hlavní nádraží: druhý přesun metrem v tahu projde (použito %s)' % r['mu2'])
+    check(r['muReset'] == '0,0,0', 'konec tahu vynuluje počítadla metra')
+    check(not r['cut']['ok'] and r['full']['ok'] and r['full']['mode'] == 'metro', 'trať přerušená nedrženým sektorem (Praha 1) nejede, s ním ano: %s' % r['full'].get('metro', {}).get('text'))
+    check(not r['enemy']['ok'], 'metro nevede do nepřátelského sektoru (nesousedí): %s' % r['enemy'].get('reason'))
+    check(r['c0']['ok'] and r['c0']['mode'] == 'metro' and not r['cDown']['ok'] and r['cNear']['ok'], 'Nuselský most zničený = linka C přerušená (Praha 11 → Praha 2 ne, do Prahy 4 ano)')
+    check(not r['cap']['ok'] and 'kapacita' in (r['cap'].get('reason') or '') and r['cap2'], 'kapacita linky omezuje sílu přesunu (70 ne, 30 ano při metroCap 10): %s' % r['cap'].get('reason'))
+    check(r['lim0'] == 1, 'bez Hlavního nádraží 1 přesun metrem za tah (limit %s)' % r['lim0'])
+    # Hlavní nádraží: +1 metro
+    r2 = pg.evaluate("""([P2,P4,P5,P1,P8])=>{const S=window.__strateg,I=c=>S.idx(c);const C=S.newGame(1);for(const c of [P2,P4,P5,P1,P8]){C.owner[I(c)]=0;S.armyAt(I(c)).fac=0;}
+      const lim=S.metroLimit(0);const a=S.armyAt(I(P4),0),b=S.armyAt(I(P5),0);const m1=S.move(a,I(P1)),m2=S.move(b,I(P8));return {lim,m1:m1.ok,m2:m2.ok&&m2.mode,mu:C.mu[0]}}""", [P2, P4_, P5, P1_, P8])
+    check(r2['lim'] == 2 and r2['m1'] and r2['m2'], 'Hlavní nádraží (Praha 2) dává 2 přesuny metrem za tah (limit %s, použito %s)' % (r2['lim'], r2['mu']))
+    # tramvaj
+    t = pg.evaluate("""()=>{const S=window.__strateg,I=c=>S.idx(c);const out={};
+      let trip=null;const SEC=S.sectors;
+      for(let a=0;a<SEC.length&&!trip;a++)for(const t1 of SEC[a].tram)for(const t2 of SEC[t1.i].tram){const b=t1.i,c=t2.i;if(c===a||SEC[a].nb.every(n=>n.i!==b)||SEC[b].nb.every(n=>n.i!==c))continue;
+        if(SEC[a].nb.some(n=>n.i===c))continue;
+        const C=S.newGame(1);[a,b,c].forEach(x=>{C.owner[x]=0;});C.armies=C.armies.filter(q=>q.sec!==b&&q.sec!==c);
+        C.armies.forEach(q=>{if(q.sec===a)q.fac=0;});
+        const army=S.armyAt(a,0);if(!army)continue;
+        if(S.edgeInfo(0,a,b).ok&&S.edgeInfo(0,b,c).ok&&S.edgeInfo(0,a,b).tram){trip=[a,b,c];break;}}
+      if(!trip)return {none:true};
+      const [a,b,c]=trip;const army=S.armyAt(a,0);
+      const m1=S.move(army,b);out.m1={ok:m1.ok,mode:m1.mode,moved:army.moved,tr:army.tr,at:army.sec===b};
+      // po tramvaji jen další tramvajová trať do vlastního sektoru
+      const m2=S.canMove(army,c);out.m2={ok:m2.ok,mode:m2.mode};
+      const m3=S.move(army,c);out.m3={ok:m3.ok,moved:army.moved,at:army.sec===c,valid:S.valid(S.camp)};
+      out.again=S.canMove(army,b).ok;
+      out.names=trip.map(i=>SEC[i].name);
+      // netramvajový následný pohyb po prvním tramvajovém přesunu se zamítne
+      const C2=S.newGame(1);[a,b,c].forEach(x=>{C2.owner[x]=0;});C2.armies=C2.armies.filter(q=>q.sec!==b&&q.sec!==c);C2.armies.forEach(q=>{if(q.sec===a)q.fac=0;});
+      const ar2=S.armyAt(a,0);S.move(ar2,b);let nt=null;for(const n of SEC[b].nb){if(n.i!==a&&n.i!==c&&!S.tramEdge(b,n.i)){nt=n.i;break;}}
+      out.nonTram=nt===null?null:S.canMove(ar2,nt);
+      // tramvajové zásobování: armáda ve vlastním sektoru s tramvají k vlastnímu sektoru obnoví o 1 víc
+      const C3=S.newGame(1);C3.owner[a]=0;C3.owner[b]=0;const g=S.armyAt(a);g.fac=0;g.max=60;g.str=20;const lecba=SEC[a].score.lecba;S.heal(0);out.heal=g.str-20;out.healExp=((lecba+1)>>1)+1+S.lmFx(0).heal;
+      return out}""")
+    check(not t.get('none'), 'našla se trojice sektorů s tramvajovou tratí a silnicí: %s' % t.get('names'))
+    if not t.get('none'):
+        check(t['m1']['ok'] and t['m1']['mode'] == 'tram' and not t['m1']['moved'] and t['m1']['tr'] and t['m1']['at'], 'tramvaj: první přesun po trati nechá armádě +1 pohyb')
+        check(t['m2']['ok'] and t['m3']['ok'] and t['m3']['moved'] and t['m3']['at'] and t['m3']['valid'] and not t['again'], 'tramvaj: druhý přesun přes 2 vlastní sektory v jednom tahu, pak armáda stojí')
+        check(t['nonTram'] is None or (not t['nonTram']['ok'] and 'tramvaj' in t['nonTram']['reason']), 'po tramvajovém přesunu nejde pokračovat mimo tramvajovou trať')
+        check(t['heal'] == t['healExp'], 'tramvajové zásobování: obnova síly %s = %s (léčba + 1 za tramvaj + bonus dominant)' % (t['heal'], t['healExp']))
+    a = pg.evaluate("""([P12,P11,Z])=>{const S=window.__strateg,I=c=>S.idx(c);const C=S.newGame(1);C.owner[I(P11)]=0;S.armyAt(I(P11)).fac=0;
+      const a=S.armyAt(I(P12),0);const c1=S.canMove(a,I(P11));const lim=S.airLimit(0);const m=S.move(a,I(P11));
+      const a2=S.armyAt(I(P11),0);const far=S.canMove(S.armyAt(I(P12),0)||a2,I(Z));return {c1:{ok:c1.ok,mode:c1.mode,km:c1.km},lim,m:{ok:m.ok,au:C.au[0]},route:m.route}}""", [P12, P11, 500054])
+    check(a['c1']['ok'] and a['c1']['mode'] == 'air' and a['lim'] == 1 and a['m']['ok'] and a['m']['au'] == 1, 'letiště Točná (Praha 12): letecký přesun do vlastní Prahy 11 (%s km), 1× za tah' % a['c1']['km'])
+
+
+# ---------- 10. mosty ----------
+def t_mosty(pg):
+    print('10) ničení mostů')
+    r = pg.evaluate("""([P12,P4,Z,P1])=>{const S=window.__strateg,I=c=>S.idx(c);const out={};
+      let C=S.newGame(1);out.lowFuel=S.canBlow(0,I(P12),'prazsky_okruh');
+      C.res[0].benzin=20;out.ok=S.canBlow(0,I(P12),'prazsky_okruh');out.list=S.bridgesAt(I(P12));
+      const be=C.res[0].benzin;const b=S.blowBridge(0,I(P12),'prazsky_okruh');
+      out.blow={ok:b.ok,fuel:be-C.res[0].benzin,down:C.bridgesDown.slice(),moved:S.armyAt(I(P12),0).moved,valid:S.valid(C),log:C.log[C.log.length-1]};
+      out.again=S.canBlow(0,I(P12),'prazsky_okruh');
+      out.noOwn=S.canBlow(0,I(P4),'barrandovsky_most');
+      out.wrong=S.canBlow(0,I(P12),'cechuv_most');
+      const h0=S.hash();S.endTurn();out.persist=C.bridgesDown.indexOf('prazsky_okruh')>=0;
+      S.setState(null);const lo=S.loadSaved();out.saved=lo&&S.camp.bridgesDown.indexOf('prazsky_okruh')>=0;
+      // zničený most blokuje přechod, i když sektor držím
+      C=S.newGame(1);C.res[0].benzin=20;C.owner[I(Z)]=0;S.armyAt(I(Z)).fac=0;S.blowBridge(0,I(P12),'prazsky_okruh');
+      const a=S.armyAt(I(Z),0);C.au=[9,9,9];out.cross=S.canMove(a,I(P12));
+      // památka
+      C=S.newGame(1);C.res[0].benzin=50;C.owner[I(P1)]=0;S.armyAt(I(P1)).fac=0;out.heritage=S.canBlow(0,I(P1),'karluv_most');out.manes=S.canBlow(0,I(P1),'manesuv_most').ok;
+      // bez armády v sektoru
+      C=S.newGame(1);C.res[0].benzin=50;C.armies=C.armies.filter(q=>q.sec!==I(P12));out.noArmy=S.canBlow(0,I(P12),'prazsky_okruh');
+      return out}""", [P12, P4, ZBR, P1])
+    check(not r['lowFuel']['ok'] and 'benzín' in r['lowFuel']['reason'], 'bez benzínu (8) most nelze vyhodit: %s' % r['lowFuel']['reason'])
+    check(r['ok']['ok'] and 'prazsky_okruh' in r['list'], 'z Prahy 12 jde vyhodit Pražský okruh (mosty sektoru: %s)' % r['list'])
+    b = r['blow']
+    check(b['ok'] and b['fuel'] == 8 and b['down'] == ['prazsky_okruh'] and b['moved'] and b['valid'] and 'vyhodil most' in b['log'], 'vyhození: -8 benzínu, akce armády spotřebována, most v bridgesDown, zápis do logu: %s' % b['log'])
+    check(not r['again']['ok'] and not r['noOwn']['ok'] and not r['wrong']['ok'] and not r['noArmy']['ok'], 'zničený/cizí/nepříslušný most a sektor bez armády se vyhodit nedá')
+    check(r['persist'] and r['saved'], 'bridgesDown přežije konec tahu i uložení a načtení')
+    check(not r['cross']['ok'] and 'most' in r['cross']['reason'], 'přes zničený most se neprojde: %s' % r['cross'].get('reason'))
+    check(not r['heritage']['ok'] and 'Památku' in r['heritage']['reason'] and r['manes'], 'Karlův most (památka) se nevyhazuje, Mánesův ano')
+    ai = pg.evaluate("""([P12,Z])=>{const S=window.__strateg,I=c=>S.idx(c);const C=S.newGame(1);
+      C.owner[I(P12)]=1;S.armyAt(I(P12)).fac=1;S.armyAt(I(P12)).str=S.armyAt(I(P12)).max=4;
+      const e=S.armyAt(I(Z));C.owner[I(Z)]=2;e.fac=2;e.str=e.max=70;C.res[1].benzin=30;
+      const used=S.aiBridge(1);return {used,down:C.bridgesDown.slice(),valid:S.valid(C),fuel:C.res[1].benzin}}""", [P12, ZBR])
+    check(ai['used'] == 1 and 'prazsky_okruh' in ai['down'] and ai['valid'] and ai['fuel'] == 22, 'AI vyhodí most, když je obránce u řeky v silné nevýhodě (benzín 30 → %s)' % ai['fuel'])
+    ai2 = pg.evaluate("""([P12,Z])=>{const S=window.__strateg,I=c=>S.idx(c);const C=S.newGame(1);
+      C.owner[I(P12)]=1;S.armyAt(I(P12)).fac=1;S.armyAt(I(P12)).str=S.armyAt(I(P12)).max=60;
+      C.owner[I(Z)]=2;S.armyAt(I(Z)).fac=2;C.res[1].benzin=30;return {used:S.aiBridge(1),down:C.bridgesDown.length}}""", [P12, ZBR])
+    check(ai2['used'] == 0 and ai2['down'] == 0, 'silný obránce most nevyhazuje')
+    ai3 = pg.evaluate("([P12,Z])=>{const S=window.__strateg,I=c=>S.idx(c);const C=S.newGame(1);C.owner[I(P12)]=1;const a=S.armyAt(I(P12));a.fac=1;a.str=a.max=4;const e=S.armyAt(I(Z));C.owner[I(Z)]=2;e.fac=2;e.str=e.max=70;C.res[1].benzin=8;return {used:S.aiBridge(1),need:S.upkeep(1).benzin,down:C.bridgesDown.length}}", [P12, ZBR])
+    check(ai3['need'] > 0 and ai3['used'] == 0 and ai3['down'] == 0, 'AI nevyhodí most, když by jí nezbyl benzín na údržbu (údržba %s)' % ai3['need'])
+
+
+# ---------- 11. bonusy dominant a vypadnutí frakce ----------
+def t_bonusy(pg):
+    print('11) bonusy dominant')
+    LMS = {}
+    for l in LMK['landmarks']:
+        LMS.setdefault(l['sector'], []).append(l)
+    def fx(secs):
+        r = dict(cukr=0, nabor=0)
+        for c in secs:
+            for l in LMS.get(c, []):
+                r['cukr'] += l['prestige'] // 2
+                code, st = l['bonus']['code'], l['bonus']['strength']
+                if code == 'sugar_center': r['cukr'] += 2 * st
+                elif code == 'legitimacy': r['cukr'] += 6
+                elif code == 'morale': r['cukr'] += 1
+                elif code == 'artillery': r['nabor'] += 3
+                elif code == 'research_recruit': r['nabor'] += 2
+        return r
+    for extra, name in (([P1], 'Praha 1 (Hrad, Staroměstské, Muzeum, Obecní dům, divadla)'), ([500097], 'Praha 3 (Vítkov, Žižkovský vysílač)')):
+        r = pg.evaluate("""([ex,P12])=>{const S=window.__strateg,I=c=>S.idx(c);const C=S.newGame(1);const b=S.income(0);ex.forEach(c=>{C.owner[I(c)]=0;S.armyAt(I(c)).fac=0;});const a=S.income(0);
+          let sec={cukr:0,nabor:0};ex.forEach(c=>{const q=S.secIncome(I(c));sec.cukr+=q.cukr;sec.nabor+=q.nabor});return {b,a,sec}}""", [extra, P12])
+        e = fx(extra)
+        check(r['a']['cukr'] - r['b']['cukr'] == r['sec']['cukr'] + e['cukr'] and r['a']['nabor'] - r['b']['nabor'] == r['sec']['nabor'] + e['nabor'],
+              '%s: příjem + %d cukru a + %d nábor z bonusů (nezávisle z dat): %s → %s' % (name, e['cukr'], e['nabor'], r['b'], r['a']))
+    v = pg.evaluate("""([P1,P3])=>{const S=window.__strateg,I=c=>S.idx(c);const out={};let C=S.newGame(1);const far=S.sectors.findIndex(s=>s.name==='Praha-Běchovice');const nei=S.sectors[I(%d)].nb[0].i;
+      out.far0=S.visible(far);out.nei=S.visible(nei);out.own=S.visible(I(%d));
+      C.owner[I(P3)]=0;S.armyAt(I(P3)).fac=0;S.setState(C);out.radar=S.visible(far);out.fx=S.lmFx(0).radar;
+      C=S.newGame(1);C.owner[I(P1)]=0;S.armyAt(I(P1)).fac=0;S.setState(C);const h2=S.sectors[I(P1)].nb[0].i;const h3=S.sectors[h2].nb[0].i;out.spot=S.visible(h3);out.spotFx=S.lmFx(0).spot.length;
+      out.legit=S.lmFx(0).heal;
+      return out}""" % (P12, P12), [P1, 500097])
+    check(not v['far0'] and v['nei'] and v['own'], 'dohled: vlastní sektor a sousedé vidět, vzdálený (Běchovice) ne („?“)')
+    check(v['fx'] and v['radar'], 'Žižkovský vysílač (radar) v držení: vidět síly všude')
+    check(v['spot'] and v['spotFx'] >= 1 and v['legit'] == 1, 'Petřín/vyhlídky: dohled do 2 kroků od dominanty; Hrad: +1 obnova všem armádám')
+    q = pg.evaluate("""()=>{const S=window.__strateg,I=c=>S.idx(c);const out={};
+      let C=S.newGame(1);[500054,500186].forEach(c=>{C.owner[I(c)]=0;S.armyAt(I(c)).fac=0;});
+      S.setBridge('cechuv_most',true);S.setBridge('stefanikuv_most',true);
+      const e=S.edgeInfo(0,I(500054),I(500186));out.ped={ok:e.ok,via:e.via};
+      C=S.newGame(1);C.owner[I(500186)]=0;S.armyAt(I(500186)).fac=0;S.setBridge('cechuv_most',true);S.setBridge('stefanikuv_most',true);
+      out.nop=S.edgeInfo(0,I(500186),I(500054)).ok;
+      // vypadnutí frakce
+      C=S.newGame(1);let keep=-1;for(let i=0;i<C.owner.length;i++){if(C.owner[i]===2){if(keep<0)keep=i;else{C.owner[i]=1;const a=S.armyAt(i);if(a)a.fac=1;}}}
+      const k=S.armyAt(keep,2);S.setState(C);
+      const nb=S.sectors[keep].nb.map(n=>n.i);let att=-1;for(const j of nb){if(C.owner[j]===1&&S.armyAt(j,1)){att=j;break;}}
+      const ar=S.armyAt(att,1);ar.str=ar.max=90;C.res[1].benzin=20;
+      out.cnt0=S.count(2);const r=S.applyResult(ar,keep,{won:true,atkStr:50,defStr:0});
+      out.out=C.out.slice();out.log=C.log.filter(l=>l.indexOf('vypadla')>=0);out.cnt=S.count(2);out.valid=S.valid(C);
+      const r2=C.res[2].cukr;const t=S.endTurn();out.after={ok:t.ok,valid:S.valid(C),res2:C.res[2].cukr===r2,turn:C.turn};
+      return out}""")
+    check(q['ped']['ok'] and q['ped']['via'] == 'karluv_most' and not q['nop'], 'Karlův most (bridge_ped): držitel Prahy 1 přejde Vltavu do Prahy 7 i při zničených mostech; bez něj ne')
+    check(q['cnt0'] == 1 and q['cnt'] == 0 and q['out'] == [2] and q['log'] and q['valid'], 'frakce bez sektorů vypadne z tažení a dostane zápis do logu: %s' % (q['log'][:1],))
+    check(q['after']['ok'] and q['after']['valid'] and q['after']['res2'] and q['after']['turn'] == 2, 'vypadlá frakce už v tahu nehraje (zásoby beze změny, stav platný)')
+    t = pg.evaluate("()=>window.__strateg.bonText({bonus:{code:'sugar_center',strength:3}})")
+    check('6 cukru' in t, 'text bonusu: %s' % t)
+
+
+# ---------- 12. vyvážení ----------
+BAL = """([mode,seeds])=>{
+  const S=window.__strateg;S.RULES.winLm=15;const res=[];
+  const simple=(seed,n)=>{const C=S.newGame(seed);
+    for(let t=0;t<n&&!C.end;t++){
+      const mine=S.sectors.map((s,i)=>i).filter(i=>C.owner[i]===0).map(i=>({i,e:S.sectors[i].nb.filter(q=>C.owner[q.i]!==0).length})).sort((a,b)=>b.e-a.e||a.i-b.i);
+      for(const m of mine)S.hire(0,m.i);
+      for(const a of C.armies.filter(x=>x.fac===0).slice()){
+        if(a.moved||C.armies.indexOf(a)<0)continue;let best=-1,br=0;
+        for(const q of S.sectors[a.sec].nb){if(C.owner[q.i]===0)continue;const c=S.canMove(a,q.i);if(!c.ok)continue;const e=S.estimate(a,q.i);if(e.ratio>1.15&&e.ratio>br){br=e.ratio;best=q.i;}}
+        if(best>=0)S.resolveAttack(a,best,'auto');}
+      S.endTurn();}
+    return C;};
+  const smart=(seed,n)=>{const C=S.newGame(seed);const SEC=S.sectors;
+    const threat=i=>{let t=0;for(const q of SEC[i].nb){if(C.owner[q.i]!==0){const e=S.armyAt(q.i,C.owner[q.i]);t+=10+(e?e.str:0);}}return t;};
+    for(let t=0;t<n&&!C.end;t++){
+      const mine=SEC.map((s,i)=>i).filter(i=>C.owner[i]===0).map(i=>({i,t:threat(i)})).filter(m=>m.t>0).sort((a,b)=>b.t-a.t||a.i-b.i);
+      for(const m of mine)S.hire(0,m.i);
+      const arms=C.armies.filter(x=>x.fac===0).sort((a,b)=>b.str-a.str||a.id-b.id);
+      for(const a of arms){
+        if(a.moved||C.armies.indexOf(a)<0)continue;let best=-1,br=0;
+        for(const q of SEC[a.sec].nb){if(C.owner[q.i]===0)continue;const c=S.canMove(a,q.i);if(!c.ok)continue;const e=S.estimate(a,q.i);const sc=e.ratio*(1+.15*SEC[q.i].lm.length);if(e.ratio>=1.25&&sc>br){br=sc;best=q.i;}}
+        if(best>=0)S.resolveAttack(a,best,'auto');}
+      for(let i=0;i<SEC.length;i++){if(C.owner[i]!==0)continue;const a=S.armyAt(i,0);if(!a||a.moved)continue;
+        for(const q of SEC[i].nb){if(!q.r||!q.r.river||C.owner[q.i]===0)continue;const e=S.armyAt(q.i,C.owner[q.i]);if(!e||e.str<=1.3*S.defOf(i).eff)continue;
+          const list=(q.r.via_bridges||[]).concat(q.r.via_other||[]);let done=false;for(const id of list){if(S.canBlow(0,i,id).ok&&C.res[0].benzin>=14){S.blowBridge(0,i,id);done=true;break;}}if(done)break;}}
+      const dist=new Array(SEC.length).fill(-1),q=[];
+      for(let i=0;i<SEC.length;i++)if(C.owner[i]===0&&SEC[i].nb.some(n=>C.owner[n.i]!==0)){dist[i]=0;q.push(i);}
+      for(let k=0;k<q.length;k++){const u=q[k];for(const n of SEC[u].nb)if(dist[n.i]<0&&C.owner[n.i]===0){dist[n.i]=dist[u]+1;q.push(n.i);}}
+      for(const a of C.armies.filter(x=>x.fac===0&&!x.moved).slice()){if(C.armies.indexOf(a)<0||dist[a.sec]<=0)continue;
+        for(const n of SEC[a.sec].nb){if(dist[n.i]===dist[a.sec]-1&&C.owner[n.i]===0&&S.move(a,n.i).ok)break;}}
+      S.endTurn();}
+    return C;};
+  for(const seed of seeds){
+    let C;
+    if(mode==='passive'){C=S.newGame(seed);for(let t=0;t<10;t++)S.endTurn();res.push({own:S.count(0),valid:S.valid(C),end:C.end&&C.end.r});}
+    else{C=mode==='simple'?simple(seed,90):smart(seed,90);res.push({win:!!(C.end&&C.end.r==='win'),turn:C.turn,own:S.count(0),valid:S.valid(C)});}
+  }
+  return res}"""
+
+
+def t_bal(pg):
+    print('12) vyvážení (RULES)')
+    seeds = [1, 2, 3, 4, 5]
+    p = pg.evaluate(BAL, ['passive', seeds])
+    check(all(x['own'] >= 2 and x['valid'] for x in p), 'pasivní hráč drží po 10 tazích aspoň 2 sektory: %s' % [x['own'] for x in p])
+    si = pg.evaluate(BAL, ['simple', seeds])
+    ts = sorted(x['turn'] for x in si)
+    check(all(x['win'] and x['valid'] for x in si) and 25 <= ts[2] <= 45 and ts[0] >= 18 and ts[-1] <= 60, 'jednoduchý agresivní bot vyhraje (všech 5 semínek), medián %d tahů (25–45), rozsah %d–%d: %s' % (ts[2], ts[0], ts[-1], ts))
+    sm = pg.evaluate(BAL, ['smart', seeds])
+    good = [x for x in sm if x['win'] and x['turn'] <= 60]
+    check(len(good) >= 4 and all(x['valid'] for x in sm), 'chytřejší bot (hranice, odhad ≥1,25, ochrana Vltavy, posily) vyhraje do 60 tahů v %d z 5 semínek: %s' % (len(good), [x['turn'] for x in sm]))
+    r2 = pg.evaluate(BAL, ['smart', seeds])
+    check(r2 == sm, 'vyvážení je deterministické (opakovaný běh = stejné výsledky)')
+
+
+# ---------- 13. volný režim ----------
+def t_free(pg):
+    print('13) volný režim (API)')
+    r = pg.evaluate("""()=>{const S=window.__strateg;const out=[];
+      for(let k=1;k<=5;k++){const C=S.newGame(100+k,{free:k});const C2=S.newGame(100+k,{free:k});
+        out.push({k,valid:S.valid(C),mode:C.mode,start:C.startSec,own:C.owner[C.startSec],same:C.startSec===C2.startSec,cnt:[0,1,2].map(f=>S.count(f)),str:S.armyAt(C.startSec,0).str,
+          base:6+(S.sectors[C.startSec].score.nabor>>1)+4,ok:C.owner.length===57});}
+      return out}""")
+    fr = SEC['start']['free']
+    for x in r:
+        v = fr[str(x['k'])]['value']
+        check(x['valid'] and x['mode'] == 'free' and x['own'] == 0 and x['same'] and all(c > 0 for c in x['cnt']) and x['str'] == x['base'] and (max(v) - min(v)) / max(v) < 0.05,
+              'free %d: stav platný, výchozí sektor hráče %s (Odboj, stejný při stejném semínku), sektory %s, hodnoty frakcí %s' % (x['k'], x['start'], x['cnt'], v))
+    check(len({x['start'] for x in r}) >= 3, 'výchozí sektory se mezi semínky liší (%s)' % sorted({x['start'] for x in r}))
+    f2 = pg.evaluate("""()=>{const S=window.__strateg;const C=S.newGame(7,{free:3});const h=S.hash();S.endTurn();S.endTurn();const ok=S.valid(S.camp);S.loadSaved();return {ok,mode:S.camp.mode,startKept:S.camp.startSec!==undefined}}""")
+    check(pg.evaluate("()=>window.__strateg.newGame(3).log.indexOf('Syndikát a klany se první tahy opevňují.')>=0"), 'tah 1: hráči se v logu řekne, že AI se první tahy opevňuje')
+    check(f2['ok'] and f2['mode'] == 'free' and f2['startKept'], 'volný režim jde hrát (tahy) a uložit včetně výchozího sektoru')
+
+
+# ---------- 14. menu ----------
+def t_menu(b):
+    print('14) menu Kampaň: Bitva o Prahu')
+    pg = newpage(b)
+    wait_js(pg, "window.__strateg&&document.getElementById('mnav')", 180)
+    pg.evaluate("()=>{try{localStorage.removeItem('pp2_camp')}catch(e){}}")
+    pg.evaluate("()=>document.querySelector('#mnav [data-tab=camp]').click()")
+    frames(pg, 2)
+    m = pg.evaluate("()=>{const s=document.querySelector('#mb .stgm');return s?{txt:s.innerText,btns:[...s.querySelectorAll('button')].map(b=>b.dataset.stg+':'+b.textContent)}:null}")
+    check(m and 'Bitva o Prahu' in m['txt'] and m['btns'] == ['new:Začít tažení'], 'Kampaň: karta „Bitva o Prahu“ s tlačítkem Začít tažení (bez uloženého): %s' % (m and m['btns']))
+    pg.screenshot(path=os.path.join(OUT, 'menu_bitva_o_praze.png'))
+    pg.evaluate("()=>window.__strateg.load()")
+    pg.evaluate("()=>{const S=window.__strateg;S.newGame(9);for(let i=0;i<4;i++)S.endTurn();document.querySelector('#mnav [data-tab=home]')&&document.querySelector('#mnav [data-tab=home]').click();document.querySelector('#mnav [data-tab=camp]').click();}")
+    frames(pg, 2)
+    m2 = pg.evaluate("()=>[...document.querySelectorAll('#mb .stgm button')].map(b=>b.dataset.stg+':'+b.textContent)")
+    check(m2 == ['go:Pokračovat (tah 5)', 'new:Nové tažení'], 's uloženým tažením: Pokračovat (tah 5) a Nové tažení: %s' % m2)
+    pg.screenshot(path=os.path.join(OUT, 'menu_bitva_o_praze_pokracovat.png'))
+    pg.evaluate("()=>document.querySelector('#mb .stgm [data-stg=go]').click()")
+    wait_js(pg, "window.__w2&&window.__w2.on&&window.__strateg.on&&window.__strateg.camp&&window.__strateg.tex()", 300)
+    check(pg.evaluate("()=>window.__strateg.camp.turn===5&&window.__strateg.camp.seed===9&&document.getElementById('modal').className==='hide'"), 'Pokračovat: Mapa Prahy v Tažení, stejný stav (tah 5, semínko 9), menu skryté')
+    pg.evaluate("()=>document.getElementById('w2back').click()")
+    frames(pg, 3)
+    wait_js(pg, "!window.__w2.on&&!window.__strateg.on", 60)
+    pg.evaluate("()=>{document.querySelector('#mnav [data-tab=camp]').click()}")
+    frames(pg, 2)
+    pg.evaluate("()=>document.querySelector('#mb .stgm [data-stg=new]').click()")
+    frames(pg, 2)
+    ask = pg.evaluate("()=>({t:document.querySelector('#mb .stgm [data-stg=new]').textContent,on:window.__w2.on,sv:!!localStorage.getItem('pp2_camp')})")
+    check('Opravdu' in ask['t'] and not ask['on'] and ask['sv'], 'Nové tažení z menu chce potvrzení, nic se nesmaže: %s' % ask['t'])
+    pg.evaluate("()=>document.querySelector('#mb .stgm [data-stg=new]').click()")
+    wait_js(pg, "window.__w2.on&&window.__strateg.on&&window.__strateg.camp&&window.__strateg.camp.turn===1", 300)
+    check(pg.evaluate("()=>{const t=localStorage.getItem('pp2_camp');return !!t&&JSON.parse(t).turn===1&&JSON.parse(t).seed!==9}"), 'Nové tažení: staré uložení smazáno, začíná tah 1 s novým semínkem')
+    pg.context.close()
+
+
+# ---------- 15. snímky ----------
 def t_snimky(b):
-    print('9) Mapa Prahy v režimu Tažení')
+    print('15) Mapa Prahy v režimu Tažení')
     pg = newpage(b, '#mapa')
     wait_js(pg, "window.__w2&&window.__w2.on&&window.__w2.ready&&window.__strateg", 240)
     pg.evaluate("()=>{try{localStorage.removeItem('pp2_camp')}catch(e){}}")
@@ -379,6 +669,28 @@ def t_snimky(b):
         pg.evaluate("()=>window.__strateg.select(window.__strateg.idx(500054))")
         frames(pg, 3)
         pg.screenshot(path=os.path.join(OUT, 'centrum_zblizka.png'))
+    # zničený most a panel s metrem (vlastní sektory Praha 4 + Praha 2 + Praha 1)
+    pg.evaluate("""()=>{const S=window.__strateg,I=c=>S.idx(c),C=S.camp;[500119,500089,500054,547107].forEach(c=>{C.owner[I(c)]=0;const a=S.armyAt(I(c));if(a)a.fac=0;});
+      [500119,547107].forEach(c=>{if(!S.armyAt(I(c),0)){const o=S.armyAt(I(c));if(o)C.armies.splice(C.armies.indexOf(o),1);C.armies.push({id:C.nid++,fac:0,sec:I(c),str:20,max:20,moved:false});}});
+      C.res[0].benzin=40;C.armies.forEach(a=>{if(a.fac===0)a.moved=false;});S.blowBridge(0,I(547107),'prazsky_okruh');S.refresh();}""")
+    pg.evaluate("()=>{const b=window.__strateg.bridges['prazsky_okruh'];window.__game.camSet(b.x,b.z,3500,0,.95)}")
+    idle()
+    pg.evaluate("()=>window.__strateg.select(window.__strateg.idx(547107))")
+    frames(pg, 4)
+    pt = pg.evaluate("()=>document.getElementById('stgp').innerText")
+    check('zničen' in pt, 'panel sektoru ukazuje stav mostu (zničen): Mosty ...')
+    pg.screenshot(path=os.path.join(OUT, 'zniceny_most.png'))
+    pg.evaluate("()=>{const s=window.__strateg.sectors[window.__strateg.idx(500054)];window.__game.camSet(s.centroid[0],s.centroid[1]+900,7000,0,.95)}")
+    idle()
+    pg.evaluate("()=>window.__strateg.select(window.__strateg.idx(500054))")
+    frames(pg, 4)
+    pt = pg.evaluate("()=>document.getElementById('stgp').innerText")
+    check('metrem: C' in pt and 'Drží:' in pt and 'Doprava' in pt, 'panel Prahy 1: řádek Doprava, dominanty „Drží: … – efekt“ a přesun metrem s trasou: %s' % pt.replace('\n', ' | ')[-700:])
+    lay = pg.evaluate("()=>{const dl=document.querySelector('#stgp dl.ir'),dt=dl.querySelector('dt'),dd=dl.querySelector('dd');return {dt:dt.getBoundingClientRect().width,dd:dd.getBoundingClientRect().width}}")
+    check(lay['dt'] <= 110 and lay['dd'] >= 120, 'panel: pevný sloupec popisků (%d px), hodnoty mají místo (%d px)' % (lay['dt'], lay['dd']))
+    pg.evaluate("()=>{const b=[...document.querySelectorAll('#stgp .ia button')].find(x=>x.textContent.indexOf('metrem')>=0);if(b)b.scrollIntoView({block:'end'});}")
+    frames(pg, 3)
+    pg.screenshot(path=os.path.join(OUT, 'panel_metro.png'))
     # konec tažení: obrazovka
     pg.evaluate("()=>{const S=window.__strateg;S.camp.end={r:'win',f:0};S.refresh()}")
     frames(pg, 3)
@@ -411,12 +723,14 @@ def main():
     try:
         with sync_playwright() as p:
             b = p.chromium.launch(headless=True, executable_path=os.environ.get('CHROME') or None, args=os.environ.get('CHROME_ARGS', '').split() or None)
-            if any(want(n) for n in ('data', 'start', 'prijem', 'pohyb', 'boj', 'ai', 'ulozeni', 'bot')):
+            if any(want(n) for n in ('data', 'start', 'prijem', 'pohyb', 'boj', 'ai', 'ulozeni', 'bot', 'logistika', 'mosty', 'bonusy', 'bal', 'free')):
                 pg = logic_page(b)
-                for n, f in (('data', t_data), ('start', t_start), ('prijem', t_prijem), ('pohyb', t_pohyb), ('boj', t_boj), ('ai', t_ai), ('ulozeni', t_ulozeni), ('bot', t_bot)):
+                for n, f in (('data', t_data), ('start', t_start), ('prijem', t_prijem), ('pohyb', t_pohyb), ('boj', t_boj), ('ai', t_ai), ('ulozeni', t_ulozeni), ('bot', t_bot), ('logistika', t_logistika), ('mosty', t_mosty), ('bonusy', t_bonusy), ('bal', t_bal), ('free', t_free)):
                     if want(n):
                         f(pg)
                 pg.context.close()
+            if want('menu'):
+                t_menu(b)
             if want('snimky'):
                 t_snimky(b)
             b.close()
