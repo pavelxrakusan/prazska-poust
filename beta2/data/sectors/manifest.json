@@ -1,0 +1,13 @@
+{
+ "format": "sectors",
+ "version": 1,
+ "file": "sectors.json",
+ "bytes": 118269,
+ "sha256": "f61ff864008be1147bb1b282a52e510f02ed753be53fcedd4f11c006171a0e09",
+ "count": 57,
+ "license": "CC BY 4.0",
+ "attribution": "data base © IPR Praha, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); zjednodušeno",
+ "simplifyToleranceM": 10.0,
+ "built": "2026-12-17",
+ "vertices": 6188
+}

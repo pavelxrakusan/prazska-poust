@@ -1,0 +1,2639 @@
+{
+ "format": "PVT1",
+ "version": 1,
+ "dataset": "flood",
+ "tileLod": 1,
+ "tileSize": 1280.0,
+ "crs": {
+  "epsg": 5514,
+  "E0": -744000.0,
+  "N0": -1054000.0,
+  "world": "world_x = E - E0, world_z = -(N - N0)"
+ },
+ "file": "L1/{tx}_{tz}.pvt (gzip, viz README.md)",
+ "license": "CC BY 4.0",
+ "attribution": "data base © IPR Praha, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); zjednodušeno a rozděleno do dlaždic",
+ "source": {
+  "name": "IPR Praha, záplavová území (ArcGIS FeatureServer, viz .cache/beta2/ipr_zaplavy/source.json)",
+  "downloaded": "2026-12-17",
+  "note": "Q5-Q100 provozní mapy 2009 (průtoky 1770/2720/3440/~4020 m3/s pod soutokem), rozliv 2013 = skutečný rozliv"
+ },
+ "built": "2026-12-17",
+ "classes": {
+  "kateg": {
+   "1": "Aktivní zóna",
+   "2": "Průtočná",
+   "3": "Neprůtočná",
+   "4": "Chráněná městem",
+   "5": "Chráněná individuálně"
+  },
+  "q_unit": "m3/s"
+ },
+ "layers": {
+  "q100": {
+   "kind": "polygon",
+   "quant": 0.1,
+   "columns": [
+    [
+     "q",
+     "u16"
+    ]
+   ],
+   "simplifyToleranceM": 1.5,
+   "sourceFeatures": 2,
+   "sourcePolygons": 1,
+   "droppedTinyPolygons": 1,
+   "droppedTinyAreaM2": 5.3,
+   "tileFeatures": 49,
+   "areaFullFeaturesBeforeM2": 22886703.3,
+   "areaFullFeaturesAfterM2": 22886573.6
+  },
+  "q50": {
+   "kind": "polygon",
+   "quant": 0.1,
+   "columns": [
+    [
+     "q",
+     "u16"
+    ]
+   ],
+   "simplifyToleranceM": 1.5,
+   "sourceFeatures": 2,
+   "sourcePolygons": 1,
+   "droppedTinyPolygons": 1,
+   "droppedTinyAreaM2": 0.1,
+   "tileFeatures": 47,
+   "areaFullFeaturesBeforeM2": 21819413.3,
+   "areaFullFeaturesAfterM2": 21819348.1
+  },
+  "q20": {
+   "kind": "polygon",
+   "quant": 0.1,
+   "columns": [
+    [
+     "q",
+     "u16"
+    ]
+   ],
+   "simplifyToleranceM": 1.5,
+   "sourceFeatures": 1,
+   "sourcePolygons": 1,
+   "droppedTinyPolygons": 0,
+   "droppedTinyAreaM2": 0.0,
+   "tileFeatures": 47,
+   "areaFullFeaturesBeforeM2": 20475357.8,
+   "areaFullFeaturesAfterM2": 20475185.6
+  },
+  "q5": {
+   "kind": "polygon",
+   "quant": 0.1,
+   "columns": [
+    [
+     "q",
+     "u16"
+    ]
+   ],
+   "simplifyToleranceM": 1.5,
+   "sourceFeatures": 3,
+   "sourcePolygons": 2,
+   "droppedTinyPolygons": 1,
+   "droppedTinyAreaM2": 0.0,
+   "tileFeatures": 46,
+   "areaFullFeaturesBeforeM2": 14786694.1,
+   "areaFullFeaturesAfterM2": 14786521.1
+  },
+  "zones": {
+   "kind": "polygon",
+   "quant": 0.1,
+   "columns": [
+    [
+     "kateg",
+     "u8"
+    ]
+   ],
+   "simplifyToleranceM": 1.5,
+   "sourceFeatures": 231,
+   "sourcePolygons": 197,
+   "droppedTinyPolygons": 34,
+   "droppedTinyAreaM2": 374.1,
+   "tileFeatures": 418,
+   "areaFullFeaturesBeforeM2": 29101476.5,
+   "areaFullFeaturesAfterM2": 29101408.8
+  },
+  "dvt": {
+   "kind": "polygon",
+   "quant": 0.1,
+   "columns": [
+    [
+     "kateg",
+     "u8"
+    ],
+    [
+     "cat",
+     "str"
+    ]
+   ],
+   "simplifyToleranceM": 1.5,
+   "sourceFeatures": 2199,
+   "sourcePolygons": 1516,
+   "droppedTinyPolygons": 683,
+   "droppedTinyAreaM2": 3123.8,
+   "tileFeatures": 2125,
+   "areaFullFeaturesBeforeM2": 10675626.1,
+   "areaFullFeaturesAfterM2": 10675370.6
+  },
+  "rozliv2013": {
+   "kind": "polygon",
+   "quant": 0.1,
+   "columns": [
+    [
+     "name",
+     "str"
+    ]
+   ],
+   "simplifyToleranceM": 1.5,
+   "sourceFeatures": 86,
+   "sourcePolygons": 86,
+   "droppedTinyPolygons": 0,
+   "droppedTinyAreaM2": 0.0,
+   "tileFeatures": 182,
+   "areaFullFeaturesBeforeM2": 24804985.0,
+   "areaFullFeaturesAfterM2": 24805204.2
+  }
+ },
+ "stats": {
+  "totalBytes": 373798,
+  "tileCount": 239,
+  "buildSeconds": 2.7
+ },
+ "tileFields": [
+  "tx",
+  "tz",
+  "bytes",
+  "sha256",
+  "features per layer"
+ ],
+ "tiles": [
+  [
+   -2,
+   -15,
+   254,
+   "b3c8a9bae4ee4389ba1e846ef838fbe307da0ebac80908f24cfc54cb93d627b6",
+   {
+    "dvt": 5
+   }
+  ],
+  [
+   -1,
+   -15,
+   218,
+   "f4b717f6ac94ba7bb88f1d67791b108c12de5d3c839a05ae6e51f88b3c2e2473",
+   {
+    "dvt": 3
+   }
+  ],
+  [
+   0,
+   -15,
+   608,
+   "602d0a03ad3b0a38ba7af0d3bd2f1b516da48c0c76ce34a974b1981bcb10e2c0",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1
+   }
+  ],
+  [
+   1,
+   -15,
+   100,
+   "7042faf0a85c22fc5012b4c9cc683765fca4874ae9e819ec68ba144032f64bc3",
+   {
+    "dvt": 1
+   }
+  ],
+  [
+   2,
+   -15,
+   345,
+   "21e1f57a5a94a9981aa858d8d7d787e18c072a0a69777eec1cd573f7f7705e2b",
+   {
+    "dvt": 4
+   }
+  ],
+  [
+   5,
+   -15,
+   168,
+   "d59a20d4d59de1fc1f9053c72ec213b5d1b3d21061460497589ebdce83ba4b10",
+   {
+    "dvt": 2
+   }
+  ],
+  [
+   6,
+   -15,
+   487,
+   "c6adbd3f149e749f56bf1a01f717f7cda1cded6a5ba247b8ce5ca09e51bd633c",
+   {
+    "dvt": 4
+   }
+  ],
+  [
+   7,
+   -15,
+   305,
+   "2714aa58b0030dae245f19c57bd0cd2f188648011211b06379b218b6870959d4",
+   {
+    "dvt": 3
+   }
+  ],
+  [
+   8,
+   -15,
+   590,
+   "38a0493135ec51a5b6d6cd280a929c7d5d2a3a5c02b067c2bc3c51eafb1d8a57",
+   {
+    "dvt": 4
+   }
+  ],
+  [
+   -1,
+   -14,
+   791,
+   "567c71c8a41f427d60d7efa01c3cc7459e4f7e0660852abf197cca8cb8e2815e",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 4,
+    "dvt": 3,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   0,
+   -14,
+   2835,
+   "b105b837510cec606d2f65cceef760fa22f936b568b977de5810b7f03860356c",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 9,
+    "dvt": 3,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   1,
+   -14,
+   432,
+   "90d47e92850446515b148e43bdb33d26aca148f6d226626eea1bbe2e3768cd8e",
+   {
+    "dvt": 2
+   }
+  ],
+  [
+   2,
+   -14,
+   1052,
+   "c1cf47746cbbfafa27bb80f8445145a9b92f71ca9c6c4e8212477ab69151a316",
+   {
+    "dvt": 13
+   }
+  ],
+  [
+   3,
+   -14,
+   354,
+   "e5dcc9144f79a5fc7a4df74949f4b91d84d53031bf94ebaceafb454915f2ecc9",
+   {
+    "dvt": 6
+   }
+  ],
+  [
+   5,
+   -14,
+   813,
+   "2255bdf5b14324fb0e45407e69aa449a0651b6a3ddffac3d63386cef8d3f68ec",
+   {
+    "dvt": 4
+   }
+  ],
+  [
+   6,
+   -14,
+   1089,
+   "c3dc76f19b2c898c4a5e23e56e6e0e6dbc1327bd0ed132d24ef83bd483d06e06",
+   {
+    "dvt": 3
+   }
+  ],
+  [
+   7,
+   -14,
+   657,
+   "f0591157725afc5d8cdf5a0fb4db87e3da23371ac9311c57c41106e725ff5f24",
+   {
+    "dvt": 3
+   }
+  ],
+  [
+   8,
+   -14,
+   831,
+   "68625bc9161fb38884cad07d51d8b1f689918fc024590bb6a0da5d8ef156da2a",
+   {
+    "dvt": 3
+   }
+  ],
+  [
+   -6,
+   -13,
+   227,
+   "d4a03ac3bf62d219c7351947b503b1b0c01c9271e00864e8761b2591cb05c6a2",
+   {
+    "dvt": 3
+   }
+  ],
+  [
+   -2,
+   -13,
+   502,
+   "07067a4059f089ef11025f847ca4bae474b6469c6bed360a8990c73cd1e15958",
+   {
+    "dvt": 6
+   }
+  ],
+  [
+   -1,
+   -13,
+   1260,
+   "bd8a5c217eeaa199f39bdbe33b4f17974c0c062f830a44315fe65a520a5dbee4",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 3,
+    "dvt": 3,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   0,
+   -13,
+   2539,
+   "12845649c91b66dd4bf9642c32a7ca4ede7df5390f741c3b443b4db17b194aac",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 9,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   10,
+   -13,
+   1880,
+   "5973cd56ceca9bb4908f6da94c3879418325c2d654931691986b3a93a81ad35d",
+   {
+    "dvt": 9
+   }
+  ],
+  [
+   11,
+   -13,
+   1197,
+   "10cd87a84e57b350d10798682938eb19295934bc269b78be14f1727284079095",
+   {
+    "dvt": 7
+   }
+  ],
+  [
+   -5,
+   -12,
+   305,
+   "82722b26d1762162e87c01400c3194f2cf1a3e999414a878e25760e53380d86e",
+   {
+    "dvt": 9
+   }
+  ],
+  [
+   -4,
+   -12,
+   1050,
+   "05db6b6787133ba8c888d9bd99be84ab1cf202d5e689ea10e5a1599369eea583",
+   {
+    "dvt": 9
+   }
+  ],
+  [
+   -3,
+   -12,
+   832,
+   "645f5d3abeece918ac5af93555985e36b7a09909937056088681cecd971f5b76",
+   {
+    "dvt": 6
+   }
+  ],
+  [
+   -2,
+   -12,
+   1331,
+   "231adcf45b4d4390536f443251ecdaee445488a92734a0ead70caf8d5a91687d",
+   {
+    "dvt": 18
+   }
+  ],
+  [
+   -1,
+   -12,
+   4326,
+   "e1fc60dde146333260d7a6dc2f4f718872b331fe5e33e5012c408c70869f8855",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 16,
+    "dvt": 13,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   0,
+   -12,
+   3392,
+   "4d16437a41c2238caa682fe727ae5d52d0763c33792c1b685b9cc609fd34dbac",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 9,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   1,
+   -12,
+   844,
+   "fcc7d07dfaa019c417fac03765025c1b546285eef4c2728a02b52b283f5f0f55",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 3,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   8,
+   -12,
+   287,
+   "8aa7e790198c05d928194094fc76a188b974cc49e572b992701074be6885401d",
+   {
+    "dvt": 5
+   }
+  ],
+  [
+   9,
+   -12,
+   168,
+   "8219b6eeb12c80f4c8ffb0e5c3fef265e290378d254f556755b749013a3fa364",
+   {
+    "dvt": 2
+   }
+  ],
+  [
+   10,
+   -12,
+   305,
+   "bfc337e956531a287c8334df59b5558afb52e93c75d9716b133b66a152b3f0b2",
+   {
+    "dvt": 3
+   }
+  ],
+  [
+   -6,
+   -11,
+   265,
+   "33a44bbbd0033ba845e53aaab57ec3b946af2e245e3b684a8294e50fc8602256",
+   {
+    "dvt": 1
+   }
+  ],
+  [
+   -5,
+   -11,
+   1375,
+   "1a1ebd078da2a091fe344cce4229bce04a66f5e82bfeeeaf44972d8c5d36e324",
+   {
+    "dvt": 7
+   }
+  ],
+  [
+   -4,
+   -11,
+   1249,
+   "02e06beac589e5d8703d9cb594394f154a0f80f613a4e80fe920aeedcd458e93",
+   {
+    "dvt": 10
+   }
+  ],
+  [
+   -3,
+   -11,
+   1743,
+   "a1c2b7df3931602b1a5aaed5d9741f082bb31fffb0f6d004c402d6a8aee5e3ba",
+   {
+    "dvt": 22
+   }
+  ],
+  [
+   -2,
+   -11,
+   868,
+   "b163b73841d358ca71a27c330322f8a8fa604ae14b8ac89e014b1152b0a66da3",
+   {
+    "dvt": 11
+   }
+  ],
+  [
+   -1,
+   -11,
+   902,
+   "e38f424b36a48be044ac843d14fed62faae7d78e303c971bb5df97ce87d2a203",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 7,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   0,
+   -11,
+   4260,
+   "95b5783979bf3e7aee11c87ae65ed3ae8b69661752aed9636c9ebd02721a466e",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 15,
+    "rozliv2013": 2
+   }
+  ],
+  [
+   1,
+   -11,
+   3252,
+   "f91ccb7115b9be8272476647ee4afd8cf7488d77fb83ca54601bb5931744fd0c",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 12,
+    "rozliv2013": 2
+   }
+  ],
+  [
+   2,
+   -11,
+   4280,
+   "949a0f5add821b87ec93beb07d4ad00b8ee9f29725e9d21e66046c699408b042",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 21,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   3,
+   -11,
+   2023,
+   "b715c3d2fa2863ca9d5e79667be007206970d0bffb6ac9df24be05cef56d8a16",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 7,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   4,
+   -11,
+   716,
+   "ecba0a0b336bb6eb8252f428a5e58ca55c6a4c91e67fcfcc2744bc51d55803c3",
+   {
+    "zones": 1,
+    "dvt": 14
+   }
+  ],
+  [
+   5,
+   -11,
+   159,
+   "fd2b888d0ed321d40fb1e0b3d236c8fdc08b25161eda6c862fc740de74d7fe35",
+   {
+    "dvt": 3
+   }
+  ],
+  [
+   -6,
+   -10,
+   108,
+   "e3d4650a33b96f81f7e37ac47f8b50a4ced1d72c31948cbd891a7689b359cc31",
+   {
+    "dvt": 1
+   }
+  ],
+  [
+   -5,
+   -10,
+   1380,
+   "397b9851b87bfa62c10905c31fed5766223627c85c7e1216c256e00c3746d434",
+   {
+    "dvt": 13
+   }
+  ],
+  [
+   -4,
+   -10,
+   944,
+   "5ab8606bd0f61847ccfa504e5d555c14ae8377b0dcbb17102dbc5062cc5845d2",
+   {
+    "dvt": 5
+   }
+  ],
+  [
+   0,
+   -10,
+   1196,
+   "867601340b6af8e7db15f992f7e3283bd18d6a2557814d0b4e48a29f5b179fc0",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 14,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   1,
+   -10,
+   2919,
+   "c167bfbab50b5583d5b344f158849e971b886e9fb12f6c3638b8ab27d43bc912",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 23,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   2,
+   -10,
+   3673,
+   "5e91d5949269e8d672e41997c0967a6295a71c111c1b32bf5544311754068806",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 20,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   3,
+   -10,
+   4131,
+   "a6961df325aa5152a4a20d6b9368a6bfcf903e1f6558e73c3b3935ba3b003482",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 11,
+    "dvt": 6,
+    "rozliv2013": 2
+   }
+  ],
+  [
+   4,
+   -10,
+   1023,
+   "c342f43b044b7054e2a3a35faa6633fa7ccf314211f6a08cf826edc2dfd8a63f",
+   {
+    "zones": 1,
+    "dvt": 11,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   5,
+   -10,
+   944,
+   "3d4141471bce358b28cb6941ef61470d621dc07618367ca006461d2a44d226d7",
+   {
+    "dvt": 20,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   6,
+   -10,
+   878,
+   "297c0d8336f58f744a6cd3de6e0ca3caaff6aac6dbb20aef4c435d3167126fb1",
+   {
+    "dvt": 10
+   }
+  ],
+  [
+   7,
+   -10,
+   530,
+   "d5cfd3633fcbb9cbcd84816564564e5b7d927c74130a00cb5b6d2b231591e7e9",
+   {
+    "dvt": 9
+   }
+  ],
+  [
+   11,
+   -10,
+   124,
+   "d07663107327b46bbe24f4c396129f4aff6b8050dac36872b49117fa3b8ad803",
+   {
+    "dvt": 2
+   }
+  ],
+  [
+   -8,
+   -9,
+   658,
+   "92e3bf209ea8639880e7269a8d031286983ef5ad497bc61d3a09f0d893dfc105",
+   {
+    "dvt": 7
+   }
+  ],
+  [
+   -7,
+   -9,
+   629,
+   "04bed274fa7d161d3dec00d1a1bc1bb6ae39f4cc6999fb62f1763e1971ea0d17",
+   {
+    "dvt": 3
+   }
+  ],
+  [
+   -6,
+   -9,
+   904,
+   "57528395961b05c0ffd0260e3ce9926c3a9ea691eb920fb80e931956862d6665",
+   {
+    "dvt": 5
+   }
+  ],
+  [
+   -5,
+   -9,
+   307,
+   "5ac0fd5dda07933caa97840fefde79659bcd8aa1bdafb133f12d223eef825fa2",
+   {
+    "dvt": 3
+   }
+  ],
+  [
+   -1,
+   -9,
+   220,
+   "4f6ad539967abb460cf65c91db6af57df5dd9b5f25ce54de55596fb3d824e8a5",
+   {
+    "zones": 1
+   }
+  ],
+  [
+   0,
+   -9,
+   4510,
+   "51c31fcdb2c9906c2401c6010a366da9c82f230d923d0ef08a2fbd30a144c4b1",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 24,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   1,
+   -9,
+   772,
+   "11c4d067963d34d0639bcd0fcc561ea85060620ce8487b77a979feea9d592c72",
+   {
+    "zones": 3
+   }
+  ],
+  [
+   2,
+   -9,
+   376,
+   "d9fb955d4b0041332e061fd4ca1c627afead0d4eafdc3740f2a93cc2bf26352b",
+   {
+    "zones": 1
+   }
+  ],
+  [
+   3,
+   -9,
+   361,
+   "2db4ec26994f4c73db7a5bd3ce3eff47f9db718c130f3172e16f84cde44c55ef",
+   {
+    "zones": 1
+   }
+  ],
+  [
+   5,
+   -9,
+   482,
+   "39693344812c5bd0385da1e2e3b36e3013c6a7eaeb99e61762e508024ae848fd",
+   {
+    "dvt": 6,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   6,
+   -9,
+   1796,
+   "85fd31b15eb35c11a2f4dbfec6e36c79c57fc097628f36f8bc78b7d1137ff416",
+   {
+    "dvt": 16,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   7,
+   -9,
+   1337,
+   "3c917e084f686fb30daeb660fc29dd080a8952e35d4325552f309b9853d11920",
+   {
+    "dvt": 14,
+    "rozliv2013": 2
+   }
+  ],
+  [
+   8,
+   -9,
+   1714,
+   "6bd9a166a94b04bc091b3d8c4613bc678b1712449ded701e2900492f70c7f01f",
+   {
+    "dvt": 16,
+    "rozliv2013": 2
+   }
+  ],
+  [
+   9,
+   -9,
+   1286,
+   "ea9108ce6299875fede7c369f2cec730581dcf901bd9f749e11c0266a578594a",
+   {
+    "dvt": 12,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   10,
+   -9,
+   1377,
+   "4641438d034b80cdb3abbf12b24efefa195bd8076d87ab78df995b5db114fa38",
+   {
+    "dvt": 29
+   }
+  ],
+  [
+   11,
+   -9,
+   2350,
+   "57e7d8f2f6d271f8b57b19a5267df4e39936125836c073703200ecdbc8db698d",
+   {
+    "dvt": 19
+   }
+  ],
+  [
+   12,
+   -9,
+   1460,
+   "5c12b131ae884dbeee7ce32140d4c12e3b27ee614c5e659e7c641c65d1b98169",
+   {
+    "dvt": 15
+   }
+  ],
+  [
+   13,
+   -9,
+   163,
+   "982739f956a1bb9c39cfc6c5082d56cf44deddd8f025b7fa2dac835ec3e0eccd",
+   {
+    "dvt": 2
+   }
+  ],
+  [
+   14,
+   -9,
+   118,
+   "34386249dfc2109744f9085d621f4ced1538a74739f9c34b014288a9a18afa2a",
+   {
+    "rozliv2013": 1
+   }
+  ],
+  [
+   -8,
+   -8,
+   367,
+   "54f6f72c2e0bd1b61cb1b149b700bf4e7e461eaec1ba9872963fa1c0af1210ce",
+   {
+    "dvt": 6
+   }
+  ],
+  [
+   -7,
+   -8,
+   164,
+   "f97072a6616cd2f490fe40ae019c09835362dbddf588146cec0b3f3e3374be6c",
+   {
+    "dvt": 2
+   }
+  ],
+  [
+   -6,
+   -8,
+   208,
+   "ee36c159f45f83dc163db2990b91d4cba3cb6e6dbdc49ea760fcd4a23df1b2df",
+   {
+    "dvt": 3
+   }
+  ],
+  [
+   -5,
+   -8,
+   1320,
+   "8ecbf6b7dbd97694788db4f5bc25019024dbfc6bbcc0ce7e7e32c5a7bcf1200f",
+   {
+    "dvt": 31
+   }
+  ],
+  [
+   -4,
+   -8,
+   2208,
+   "30fa60ae14b0ce76796cd50ebd15d40935d840670b8fe5b3195c2d76a3c4242a",
+   {
+    "dvt": 17
+   }
+  ],
+  [
+   -3,
+   -8,
+   604,
+   "8d161e3dcfdadcd91d801005f2a8aa6f8e5e512533388d7da983aba100559146",
+   {
+    "dvt": 9
+   }
+  ],
+  [
+   -1,
+   -8,
+   281,
+   "771a49d803cb7bec8b50c94ab857a812c70f09e362095d64a765f39c9b76102e",
+   {
+    "zones": 2
+   }
+  ],
+  [
+   0,
+   -8,
+   3063,
+   "dbb72444d7211d31523bee1de397ed2860e30c679e8611a7916fc98c0be89020",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 18,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   8,
+   -8,
+   904,
+   "a25568bcceb7a7c40d760ad9bf325855593bd3a076bbb685456abfcd150f7c4f",
+   {
+    "dvt": 9
+   }
+  ],
+  [
+   9,
+   -8,
+   2374,
+   "18b98d3bb9617837556ffe4f42c7a9c2416388d26b617703aa7ba174b769a9ee",
+   {
+    "dvt": 20,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   10,
+   -8,
+   503,
+   "c2780c323fae0cb69d95c8b085f25ab22e4bf38a35885d6d4f7b9b287d47fe28",
+   {
+    "dvt": 8
+   }
+  ],
+  [
+   13,
+   -8,
+   323,
+   "c2a8a05e8209507bbe53f1773f849b274120ce4a1269b64ad1d0a289eb71f2e3",
+   {
+    "dvt": 3
+   }
+  ],
+  [
+   14,
+   -8,
+   487,
+   "6525f60064098eef286b3c52ae6658fc312ed20fefe3b798716f2ca2d33789e4",
+   {
+    "dvt": 3
+   }
+  ],
+  [
+   15,
+   -8,
+   284,
+   "4d63e0a9c51d5020169368b6979f58e399fbe7c261e2390fdb6896f2755e6a59",
+   {
+    "rozliv2013": 4
+   }
+  ],
+  [
+   -8,
+   -7,
+   726,
+   "5b9d72f586f1d63bdfbde18058d1fd48a1a58152f0e83f4d758aef027261135a",
+   {
+    "dvt": 10
+   }
+  ],
+  [
+   -7,
+   -7,
+   334,
+   "131b2e7fd4d81abc19a00758f9c5161ac6dbc4bd8f820719ff5509489b120450",
+   {
+    "dvt": 3
+   }
+  ],
+  [
+   -6,
+   -7,
+   1350,
+   "997df8cac0cf15adf9027976804d26562def3a3f5e0e74a7beeec2ca45506291",
+   {
+    "dvt": 26
+   }
+  ],
+  [
+   -5,
+   -7,
+   301,
+   "3ed9435da8ffa0d831f18dc071b1794a8c4c9eebc7c40f149c04a503541bbd0c",
+   {
+    "dvt": 3
+   }
+  ],
+  [
+   -4,
+   -7,
+   934,
+   "05cb41a4af0aa19acf63ee96caf3cfff8a5edfb791a30ad0c9947ce0e863809b",
+   {
+    "dvt": 15
+   }
+  ],
+  [
+   -3,
+   -7,
+   681,
+   "f6d48be1237f0845e7bb5355ac3816b9f53340ee63ff622a977d2b502051ccba",
+   {
+    "dvt": 17
+   }
+  ],
+  [
+   -1,
+   -7,
+   291,
+   "17876ad6a081666eca09daf9b0438c74c12394ad4219f52a11151d17e62a0f40",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "zones": 2,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   0,
+   -7,
+   3691,
+   "f28d70f4ea2fa2f2cd01c7c2adab989f725bdcfcf6ae1ec8f7a4a64593934525",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 13,
+    "dvt": 3,
+    "rozliv2013": 2
+   }
+  ],
+  [
+   1,
+   -7,
+   1004,
+   "a6a1d61155cdaf058c31da17cc174b1569d03570fc372c8f95c6f3244ddde90b",
+   {
+    "dvt": 15,
+    "rozliv2013": 2
+   }
+  ],
+  [
+   2,
+   -7,
+   1168,
+   "0b95a74dcc5e7a331345253394a91a512aa4578152b4d8aec40d6e75e5d0763c",
+   {
+    "dvt": 7,
+    "rozliv2013": 3
+   }
+  ],
+  [
+   8,
+   -7,
+   1133,
+   "6b49f1e421b4242ea60907d1238c2c739db1d16ade6eb8afed1aeb0f2ee5ef13",
+   {
+    "dvt": 13
+   }
+  ],
+  [
+   9,
+   -7,
+   1038,
+   "50227faefb7bff66d54643af8049401b47c4ce2d1699aab8568fe289ad5995a6",
+   {
+    "dvt": 16
+   }
+  ],
+  [
+   10,
+   -7,
+   1338,
+   "5c6bd6d3f945a078f1681b7b6d99b659fe82b14c4fae53f0e98f00adfd2fd54b",
+   {
+    "dvt": 13,
+    "rozliv2013": 3
+   }
+  ],
+  [
+   11,
+   -7,
+   5659,
+   "5d854b14507fa2df8071cf1cb90dd0743563b6c3ebdf2b751390488b75731e49",
+   {
+    "dvt": 125,
+    "rozliv2013": 3
+   }
+  ],
+  [
+   12,
+   -7,
+   1519,
+   "9c57dc2b0c717d69b377fd2341f2815e216e2c7093e17c13a0268fc1bc1b1b2f",
+   {
+    "dvt": 9
+   }
+  ],
+  [
+   13,
+   -7,
+   1625,
+   "b545e7d44a05c36fd8f6eb15029730ada014e5a3e70014c48e39f17403e7a581",
+   {
+    "dvt": 8,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   14,
+   -7,
+   147,
+   "912708d6eaa44fb224a96c19bbdb045fc6b8f12b3d8141a7cbd64c765546c1ec",
+   {
+    "rozliv2013": 2
+   }
+  ],
+  [
+   -8,
+   -6,
+   887,
+   "e32b5115cf5e597a58a42ead8ceb7149a5f8b549f7fb6df665a5957cd8e480af",
+   {
+    "dvt": 10
+   }
+  ],
+  [
+   -7,
+   -6,
+   1293,
+   "3799ec6039e03edcaaa50872fb8595604ab0c0f9d558ff3a694d1bfe81644ddd",
+   {
+    "dvt": 13
+   }
+  ],
+  [
+   -6,
+   -6,
+   542,
+   "043be80429805d32628995e8ff05c8aaa09bc0e8ca1c09a81e0d421614694a8a",
+   {
+    "dvt": 6
+   }
+  ],
+  [
+   -5,
+   -6,
+   1281,
+   "5361f388491e9ba42783a2295222af9fe94f9be59e04b558c9384be84cb854c0",
+   {
+    "dvt": 24
+   }
+  ],
+  [
+   -4,
+   -6,
+   2139,
+   "da89d25f13a644a375ad06a7d53d88826d136d1bd82e48c9ef0f7eab3277c8f9",
+   {
+    "dvt": 18
+   }
+  ],
+  [
+   -3,
+   -6,
+   1318,
+   "29b79d3183c05da25e4b37ced8b76241553ef665d9f19bdff40cd0a055444d48",
+   {
+    "dvt": 22
+   }
+  ],
+  [
+   -1,
+   -6,
+   1499,
+   "73aa590052457ca0a5faf7eab0bbdc24d605b998ced14186a2a532f336fa86f2",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 7,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   0,
+   -6,
+   2738,
+   "bb7321b9237c5c7bc51a324f53b350de19436ef5c19a50ada374e8b3084cd471",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 13,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   2,
+   -6,
+   1706,
+   "a46136adb51c187f4f1011a99c7e27b380a0fa9ebdd9d51d405a949df6c2d40b",
+   {
+    "dvt": 12,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   3,
+   -6,
+   3268,
+   "3a8513e0e0e7683182e472db630cf25896e65f546a312da5fd2912d10676f6b8",
+   {
+    "dvt": 10,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   4,
+   -6,
+   3280,
+   "19495f5489ad045ef13573cdc09d7f25b96651a092ea9c2ca77e6891790dd8cc",
+   {
+    "dvt": 13,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   5,
+   -6,
+   1031,
+   "c5128d65d3b132efe6650901c8b664ddbf0f82a5c022cb8323e4dcb7e3228c7b",
+   {
+    "dvt": 5
+   }
+  ],
+  [
+   6,
+   -6,
+   247,
+   "2d24b7c9d0e05ed71b8a2250faea89a9f31b6c5b2ef69edfd52e8de5d0a2d1e2",
+   {
+    "dvt": 4
+   }
+  ],
+  [
+   7,
+   -6,
+   200,
+   "defd414e188a16acbb842afb01b674c692e1b1ed82dd659f49a303cbb673bfc5",
+   {
+    "dvt": 3
+   }
+  ],
+  [
+   8,
+   -6,
+   659,
+   "d9d94a3854b58213b74392c3f8cc5bf2c05c0263ffbf4b5713edd66a8c7ea61e",
+   {
+    "dvt": 3
+   }
+  ],
+  [
+   9,
+   -6,
+   660,
+   "1769aad66c244a575cbe1539c088457966d155995c2de4fc94105581a4474120",
+   {
+    "dvt": 5,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   10,
+   -6,
+   2173,
+   "ae54147064503ddc5eaf598ea7fa7b09e7a5ea090ecd5fea9686693b268b7beb",
+   {
+    "dvt": 21,
+    "rozliv2013": 2
+   }
+  ],
+  [
+   11,
+   -6,
+   2004,
+   "c2e90247ca4c0ec6717ece66bb49feaf193954d1dd3554f39d1abc91c7234606",
+   {
+    "dvt": 18,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   12,
+   -6,
+   930,
+   "05a5989816b2b5844f005f27475e56adde386e027f58f44921019b3f98eaf0dc",
+   {
+    "dvt": 6
+   }
+  ],
+  [
+   13,
+   -6,
+   1104,
+   "c7063986ca03c1323d3d3dd716ffecec47b386aac85eadf349b25846fd688e04",
+   {
+    "dvt": 11,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   14,
+   -6,
+   151,
+   "f21e56d5cc338754d737af46ba6d82ebf6ac1f9ae4a8a7c1fd63620a13c13baf",
+   {
+    "dvt": 3
+   }
+  ],
+  [
+   -8,
+   -5,
+   768,
+   "0cafddb00f145d89eb85616e00cb665e2b957dfd99468f87f778bc19f6b888a5",
+   {
+    "dvt": 16
+   }
+  ],
+  [
+   -7,
+   -5,
+   1424,
+   "f0767aa9c13d0c50becb7cddf0c51f8de0e8c862166c8c0eee6244c6cfbaa2b4",
+   {
+    "dvt": 31
+   }
+  ],
+  [
+   -6,
+   -5,
+   2342,
+   "4584eaf7915505e134936bcda9d883db4710cc60361ec317580b5a5591f5fc52",
+   {
+    "dvt": 38,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   -5,
+   -5,
+   1928,
+   "748435c4a319e4b82996cb5bdb69a0b292e3da081036a61eae47127e33ba7e97",
+   {
+    "dvt": 19
+   }
+  ],
+  [
+   -4,
+   -5,
+   3450,
+   "aedd0907b5402dd38f28face8a1cf742d7489ade386759da6a81a0a158c22551",
+   {
+    "dvt": 52
+   }
+  ],
+  [
+   -3,
+   -5,
+   1268,
+   "8bb73100af609ef519250874626f0796172c976608123331804f014363e026c8",
+   {
+    "dvt": 24
+   }
+  ],
+  [
+   -2,
+   -5,
+   1221,
+   "42aae974c9eff5803c11ac469572c14729028dc21c47464638b733357a465d7d",
+   {
+    "dvt": 23
+   }
+  ],
+  [
+   -1,
+   -5,
+   4803,
+   "7143440c4cadb4826a0fbc718f545583c94b3a9e5b7ac4814c807ec3be2b04d8",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 15,
+    "dvt": 37,
+    "rozliv2013": 2
+   }
+  ],
+  [
+   0,
+   -5,
+   279,
+   "c92fd698789463240ffb9467b37ed7be172cf2339cd561a7892dc89f478d787d",
+   {
+    "zones": 1,
+    "dvt": 2
+   }
+  ],
+  [
+   1,
+   -5,
+   212,
+   "d665b3d7646e65fc7c54787f0cb6bff7955370504f95db088cdc15f4036df645",
+   {
+    "dvt": 2
+   }
+  ],
+  [
+   2,
+   -5,
+   220,
+   "2b45cd749bfb647509e2130c1ed720b9851fadcd72e934466d1d92a11531bf59",
+   {
+    "dvt": 4
+   }
+  ],
+  [
+   3,
+   -5,
+   149,
+   "a81fcabe269511e161241cf904e66c0bc955a6c819d26d17d658a7851839dad4",
+   {
+    "dvt": 1
+   }
+  ],
+  [
+   4,
+   -5,
+   1969,
+   "0c910412403772ad8e29ee9ac4fe143b9265d315de5afb31cd27374103bb3154",
+   {
+    "dvt": 15,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   5,
+   -5,
+   2583,
+   "c649faabc40539d43c7fe83e1624df697947f557c6b87a1c55c39cc8bbb5d9dd",
+   {
+    "dvt": 11,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   6,
+   -5,
+   3562,
+   "aebc7a562d43f2821eb0daf658f70eea00a387c93ce9f8098097234d1a3b869d",
+   {
+    "dvt": 9,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   7,
+   -5,
+   1440,
+   "ef450d9b0694d67ef3a5a8d197f731af7a1700f08e52614ca3b7fe8793582ffd",
+   {
+    "dvt": 9
+   }
+  ],
+  [
+   9,
+   -5,
+   2461,
+   "da275d1c9bb60b64da935913f872a2b9912a5a039f327d895f93f7e60f9f253b",
+   {
+    "dvt": 8,
+    "rozliv2013": 2
+   }
+  ],
+  [
+   10,
+   -5,
+   1253,
+   "32d79066580456a3f1c24af62bec65b52e98340f99410c377bb024223cc39f45",
+   {
+    "dvt": 15,
+    "rozliv2013": 2
+   }
+  ],
+  [
+   12,
+   -5,
+   2022,
+   "9aa5113f89bd582f28c893123dc756e86e92eb7c8949950d1ee62e8d59c6796b",
+   {
+    "dvt": 9,
+    "rozliv2013": 2
+   }
+  ],
+  [
+   -5,
+   -4,
+   200,
+   "9327dd78a4b03f6cabf6bfd0edb6c606168630bb229bbc9ee6442ad0e9bc7040",
+   {
+    "dvt": 3
+   }
+  ],
+  [
+   -4,
+   -4,
+   513,
+   "5558e001fcf78d551af44514ed5ab22dc1db1a138698e2d9eb2dc5afb3221dc4",
+   {
+    "dvt": 6
+   }
+  ],
+  [
+   -2,
+   -4,
+   2209,
+   "73e4353bd33f92bb6b7d5c60324c6ae2f31747ae2f1ccbf9c9d04d0f8698ab80",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 7,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   -1,
+   -4,
+   2902,
+   "ec3e6172f53db7cda814929a6b483c25dd06b91f57862ebc31fb57c865509ce2",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 6,
+    "dvt": 2,
+    "rozliv2013": 2
+   }
+  ],
+  [
+   0,
+   -4,
+   568,
+   "868580679ce1b5721d42271ad2ff9a655eefbb4e10bd302016fbe575edc5d99c",
+   {
+    "dvt": 4
+   }
+  ],
+  [
+   1,
+   -4,
+   896,
+   "4e1b7179db098216d71a054e67954e0e15d57e856c80df47139a6a695a681716",
+   {
+    "dvt": 6
+   }
+  ],
+  [
+   2,
+   -4,
+   2960,
+   "c5590a4c295f34fc91a5670d96a230a0b7d51f60c73113c0ccc3156bc7316583",
+   {
+    "dvt": 17,
+    "rozliv2013": 6
+   }
+  ],
+  [
+   4,
+   -4,
+   447,
+   "d551a210acda13b84099a9ceb3599b50de44ad3bf73251fa14ea38011c35147d",
+   {
+    "dvt": 2
+   }
+  ],
+  [
+   5,
+   -4,
+   792,
+   "1cef02aff926057eea026ab06f8ea1ad9b6fbd8908d282b0550af624248e4839",
+   {
+    "dvt": 7
+   }
+  ],
+  [
+   6,
+   -4,
+   2119,
+   "42c4fae55043d9bef25ce568cdc505ea66254bb36e0123105ecbd8074e6b0706",
+   {
+    "dvt": 13,
+    "rozliv2013": 2
+   }
+  ],
+  [
+   7,
+   -4,
+   1970,
+   "b61d39a0e3293df6f5f9fbbb72eb33b625e2aea0519d60679b852da5babafb35",
+   {
+    "dvt": 6,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   8,
+   -4,
+   128,
+   "77c33aeb78d900b19c2a438614c1ba8a739bccddc333d88287782d0a20a219d5",
+   {
+    "dvt": 1
+   }
+  ],
+  [
+   9,
+   -4,
+   423,
+   "ea06b32954da0cc54dc530554fe1903212e0b65c8e08a2add72ef6c37a55ed90",
+   {
+    "dvt": 7,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   10,
+   -4,
+   3787,
+   "9f3151fb77ef40fe2130bd3abd52fd320032743cfd80db57e2162b06e8784f89",
+   {
+    "dvt": 18,
+    "rozliv2013": 2
+   }
+  ],
+  [
+   11,
+   -4,
+   658,
+   "968b4f25da0822deee8d0b2a451cd2889355830a17c0ac02475764b01a32a885",
+   {
+    "dvt": 4,
+    "rozliv2013": 2
+   }
+  ],
+  [
+   12,
+   -4,
+   1478,
+   "f006251a3ac92be57075084da431cec053f26f1b7427ce08c0a80dee56ce8e31",
+   {
+    "dvt": 7,
+    "rozliv2013": 2
+   }
+  ],
+  [
+   -4,
+   -3,
+   673,
+   "adbc50a22c8d8aea7d76b6a4724f2fb8ce8bde62026475dbb72a9b95ff795b96",
+   {
+    "dvt": 2
+   }
+  ],
+  [
+   -3,
+   -3,
+   2229,
+   "02bb9f115feffc8d946feca52611a397bc8f3dccc89516ea287a011575f25bf4",
+   {
+    "dvt": 6
+   }
+  ],
+  [
+   -2,
+   -3,
+   4671,
+   "24836cc77b8a1084d4baff25655ee82de0b2aa7ab2491bdc66f88f3e5485adfb",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 9,
+    "dvt": 6,
+    "rozliv2013": 3
+   }
+  ],
+  [
+   -1,
+   -3,
+   1539,
+   "0ecacd36aa21c084386bb65dc3822c1f811a6337d5e851aebc026f764c40be23",
+   {
+    "q100": 1,
+    "zones": 2,
+    "dvt": 10
+   }
+  ],
+  [
+   0,
+   -3,
+   1506,
+   "9771857fa8fbcd7edd337a8edf3b5804b89b0e985f63ca0529f3f42ed267ee36",
+   {
+    "dvt": 10
+   }
+  ],
+  [
+   2,
+   -3,
+   2148,
+   "9c064928bfc4d5bf2a94d8313c8555db6f53c9268b6c8e1081f5b4d764f99e0f",
+   {
+    "dvt": 10,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   3,
+   -3,
+   2972,
+   "d0f6c6dcca05e3b01bcfd8bd21114a4572799e421f80a2bfddc8a77d5e12dd14",
+   {
+    "dvt": 27,
+    "rozliv2013": 4
+   }
+  ],
+  [
+   6,
+   -3,
+   1022,
+   "6c2d256259b3dc0c6eb816cbf81a6da13ebccf24d5549e8c0c2f848d3c49636d",
+   {
+    "dvt": 3
+   }
+  ],
+  [
+   7,
+   -3,
+   2859,
+   "6242e610e53456eb1b42bcd621c25cfb0170ba2c1b5fb2964e3c5a167fa80460",
+   {
+    "dvt": 20,
+    "rozliv2013": 2
+   }
+  ],
+  [
+   8,
+   -3,
+   3825,
+   "13c3bce3efcaf12ebb81cabf42eda2e7f61917e225417a5525505bec1709c1ae",
+   {
+    "dvt": 10,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   9,
+   -3,
+   224,
+   "d5aedcf3ab2502c79e7ba5b6af6b36c4e57f1ea50aebb1659c785fab3e16bf39",
+   {
+    "dvt": 2
+   }
+  ],
+  [
+   10,
+   -3,
+   2325,
+   "66fda85a889b95d37f52d990fc6da766e7a9edbf4c932571c3de2d5eae00b749",
+   {
+    "dvt": 40,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   12,
+   -3,
+   2465,
+   "b7296a86a860fa82dc58a44a6cbc331cd383b01022c0afcfc27a9858d9bf44a4",
+   {
+    "dvt": 14,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   13,
+   -3,
+   278,
+   "178ef7de777bd5d947c0e8744d1a603836fd935e27775eb1845436bbb29c5341",
+   {
+    "dvt": 3
+   }
+  ],
+  [
+   -7,
+   -2,
+   627,
+   "f4b144eb4d9dbb5b6b8aae57480866727c3dd51ec7f62226a2210105e248a6fe",
+   {
+    "dvt": 5
+   }
+  ],
+  [
+   -6,
+   -2,
+   1178,
+   "cabcd6d896598261bde2f46d07e86056894b4b20c73f14bb944d1aa83c51b0db",
+   {
+    "dvt": 4
+   }
+  ],
+  [
+   -5,
+   -2,
+   934,
+   "3c6e05c7c99c4bc1558636c199bcd65d1a7862a8682e850d1cff169d21e4896d",
+   {
+    "dvt": 5
+   }
+  ],
+  [
+   -3,
+   -2,
+   652,
+   "844357c0736de43df890bbd2596a5ddb06172de7cba04ec72f18ec51988dc0b9",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "zones": 2,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   -2,
+   -2,
+   4983,
+   "d361a60b201eb4ada105b375c88fc50ffa9d004a4229ff32c47dcab4cfd4c4e5",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 7,
+    "rozliv2013": 5
+   }
+  ],
+  [
+   -1,
+   -2,
+   937,
+   "2584ad707c1d311516ee6112657f8aa774722101a87eacff85cb6e20799e5abb",
+   {
+    "zones": 1,
+    "dvt": 8,
+    "rozliv2013": 3
+   }
+  ],
+  [
+   0,
+   -2,
+   2961,
+   "540ac1967930cca0eee6fad437f7358e280391b3dd0f102dac985510ea106bfe",
+   {
+    "dvt": 20,
+    "rozliv2013": 5
+   }
+  ],
+  [
+   1,
+   -2,
+   1376,
+   "98351b84bad319372cb56130c876651cf90a95b46a84c33ee995043aef4d4147",
+   {
+    "dvt": 21,
+    "rozliv2013": 3
+   }
+  ],
+  [
+   2,
+   -2,
+   107,
+   "9838ed604c5272f80d80c2df78901c3a5815787dea1d1479f76b1424a6d3a515",
+   {
+    "rozliv2013": 1
+   }
+  ],
+  [
+   3,
+   -2,
+   1504,
+   "aea8120c99f59066d18beb7e663d98aa9874ae0c6f64d4312d1411b015fc2719",
+   {
+    "dvt": 15,
+    "rozliv2013": 5
+   }
+  ],
+  [
+   4,
+   -2,
+   2659,
+   "1d5621150b800c23c60848849e040150bba142cf78893e961d712bea1be4c463",
+   {
+    "dvt": 27,
+    "rozliv2013": 3
+   }
+  ],
+  [
+   5,
+   -2,
+   1922,
+   "fae8e50a1ffb2657cf10eefcfa0bd20685ea8e1be5fc312d185e1c502794c895",
+   {
+    "dvt": 31
+   }
+  ],
+  [
+   6,
+   -2,
+   1005,
+   "bf32cb2883dfb40de3cdcc09ec114aea6e84d8e453b81dd1547e924a7a999f44",
+   {
+    "dvt": 7
+   }
+  ],
+  [
+   7,
+   -2,
+   3352,
+   "392ddda9f2f5c69067171f897ed31b268cb5d7e37b468f58483a9b7a85fe6b30",
+   {
+    "dvt": 10,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   8,
+   -2,
+   1079,
+   "1c7a34d174e382967bfb6f3e3d8a6efd06426ec13452093bc2618a646286fdce",
+   {
+    "dvt": 4,
+    "rozliv2013": 2
+   }
+  ],
+  [
+   9,
+   -2,
+   3217,
+   "591c54a2d2d55b70492d0d65ffb73bc42e23eefb99dac3f2983b64cb7f6c295b",
+   {
+    "dvt": 7,
+    "rozliv2013": 3
+   }
+  ],
+  [
+   10,
+   -2,
+   3590,
+   "a3e9b18047008cec82229cfea8518f0fe8f90f3fdb3e78887c2c5097d4e67608",
+   {
+    "dvt": 38,
+    "rozliv2013": 4
+   }
+  ],
+  [
+   12,
+   -2,
+   787,
+   "80bc43fdfded78be6507791cc00a51198eb8b2b9c7b34809d790ee17ecb82bf5",
+   {
+    "dvt": 6
+   }
+  ],
+  [
+   13,
+   -2,
+   990,
+   "c2da17403142f3c25b81a97571ba4c9cab0316b87ac20bf11d95280ae87c4cba",
+   {
+    "dvt": 7
+   }
+  ],
+  [
+   -5,
+   -1,
+   631,
+   "7f162e4d310db73237d873f0cd8090312e794ed0129da603a7dd7d785b624f10",
+   {
+    "dvt": 3
+   }
+  ],
+  [
+   -4,
+   -1,
+   2370,
+   "eef4fe27bbd6afd8d5bde33c13fd00d882e417e41941b152d04fa7d2e1b4a48a",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 5,
+    "dvt": 6,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   -3,
+   -1,
+   2664,
+   "3d2e12b3d96469faf73db863a50692f4da2e2f495e821848cd547d43dc852888",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 4,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   -2,
+   -1,
+   7000,
+   "4d7aaa5599211a41bd43a40402d2d69c6ac03a2490afd9b3105015f245f6c5fd",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 2,
+    "zones": 11,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   -1,
+   -1,
+   201,
+   "cdebecad74e1bbf51ace1648063c5dce3df0a1bf788e53152f7464d419e11074",
+   {
+    "q100": 1,
+    "rozliv2013": 2
+   }
+  ],
+  [
+   0,
+   -1,
+   628,
+   "ea64d93811cc1cfaf7f3fe8cebd9a59dc03a19979d50ecdb078ba1fe0ddd9da8",
+   {
+    "dvt": 5
+   }
+  ],
+  [
+   1,
+   -1,
+   3943,
+   "ce029899d93e7d6a48885f2b7f82206d44cdfcb20829f284f99de41d4f7b6870",
+   {
+    "dvt": 20,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   2,
+   -1,
+   1606,
+   "fd2269c3f67b73310b0018908232a997c6c83a0d78808ce1c5d05bbc2b3b475b",
+   {
+    "dvt": 10,
+    "rozliv2013": 2
+   }
+  ],
+  [
+   3,
+   -1,
+   2823,
+   "e9dd158e1d72d9c89f8f639ef92984830340e50a2ba3480d85ec12cb6fcb0b20",
+   {
+    "dvt": 30,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   4,
+   -1,
+   2583,
+   "d801526be1db55b8ed88842561cf02cc5ed6b426e9eaf377a7cb8f0e8052aee7",
+   {
+    "dvt": 26,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   5,
+   -1,
+   916,
+   "30844daad6df310d3554de190af03c633e3b8dcacb5efc167e4677d20cdd9826",
+   {
+    "dvt": 14
+   }
+  ],
+  [
+   7,
+   -1,
+   126,
+   "17d96f4d7f2fce632b0937106ffe6e7d8a1d8ab789774aa1aa78f28138322948",
+   {
+    "dvt": 2
+   }
+  ],
+  [
+   9,
+   -1,
+   508,
+   "19865767b5b6b591d55ec96e56bd9c731c3e02e73ce19b510cb8d77c1bc9545d",
+   {
+    "dvt": 3,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   10,
+   -1,
+   4835,
+   "394dfa977e454a4806b2114f3d30be7c066dbae766cba49aabd4e8e7e8809af3",
+   {
+    "dvt": 11,
+    "rozliv2013": 2
+   }
+  ],
+  [
+   11,
+   -1,
+   2979,
+   "bab3b6f06a061b237f3052c86216cd3cba0e99d052c71a865687522b979ab50e",
+   {
+    "dvt": 20,
+    "rozliv2013": 3
+   }
+  ],
+  [
+   12,
+   -1,
+   1185,
+   "e2e923d276f03e290bbff22182761c9d2ae9c3dfe6027b6b4afd70a5f30ce0a2",
+   {
+    "dvt": 9,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   13,
+   -1,
+   1535,
+   "5ab5a23eb965b22ebd475840f6ef4e9273b57a981d0d15dc7ef818334099adb2",
+   {
+    "dvt": 6
+   }
+  ],
+  [
+   -6,
+   0,
+   1384,
+   "d6d6660c8add16c86deeb3f1383ac5e0b40fe6971a60e44516b8dbd798ac21be",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 2
+   }
+  ],
+  [
+   -5,
+   0,
+   1909,
+   "0c67c8fd9476c2551f9deb297bdaf37b66a8abfdbaf95232584b8b1d2a5c463b",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 7,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   -4,
+   0,
+   5453,
+   "aa3686a206ea1d4acd55c905714c58c98b96b52d9945f4ac0889b90078f31236",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 8,
+    "dvt": 3,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   -3,
+   0,
+   2799,
+   "6caab801cc22a07e5f366d139cece28d6f6117b574fa6eb590cf7f9c88436381",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 5,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   -2,
+   0,
+   4511,
+   "2dc83987a38fd9794efc65edad00996eb2323a7d238ad4af91b719717d54e14f",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 12,
+    "rozliv2013": 2
+   }
+  ],
+  [
+   -1,
+   0,
+   115,
+   "d065dfd3bd79818f2ff25ce658af86e98af069e89a0bcf87873fc9fdab7d4b50",
+   {
+    "rozliv2013": 1
+   }
+  ],
+  [
+   1,
+   0,
+   1408,
+   "c94a937e1587526637baec2dcab66eb6ab34e1fafd2a3f0b86bf4ea16be3d11c",
+   {
+    "dvt": 11,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   2,
+   0,
+   3138,
+   "6b547c8bba5786034f2463848068349bb02235947992b9d4119b28def66b2155",
+   {
+    "dvt": 14,
+    "rozliv2013": 2
+   }
+  ],
+  [
+   3,
+   0,
+   491,
+   "b17bbf3659dce200e99c0256dabb7f1b5971c61e9fbccbc7e3c97842ee5d8d0e",
+   {
+    "dvt": 8
+   }
+  ],
+  [
+   10,
+   0,
+   1956,
+   "f5d73139683711ef141ceda45575177cffb15876b6a4d1aeaf45b0c0be0ed5d5",
+   {
+    "dvt": 13
+   }
+  ],
+  [
+   11,
+   0,
+   1159,
+   "34ffe8643bc2af5293f5e4eae8a4e1e62a78f55c180d3504b05547139c12c05a",
+   {
+    "dvt": 6
+   }
+  ],
+  [
+   12,
+   0,
+   629,
+   "6cecdd5425eec7dc4395ca3379385898d52c9e7115486e1a4c3119a42d57738a",
+   {
+    "dvt": 7
+   }
+  ],
+  [
+   13,
+   0,
+   175,
+   "48e13a3011d0da79749fa1d0aa4c1d4b44dbac02b5ba292dff513e325fc8d644",
+   {
+    "dvt": 3
+   }
+  ],
+  [
+   -6,
+   1,
+   6418,
+   "bfcb279a9d2168c1a5b8a160765241eb2fa67369749e4b7ebfc46ca4e5554d65",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 5,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   -5,
+   1,
+   7173,
+   "292e990572177ff2d7aeb40f308e9895f50a52f87f088e6589241edae3bf2ea1",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 4,
+    "dvt": 6,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   -4,
+   1,
+   9831,
+   "ec80ea114a7fd335b69f71ceaf719c21fd7039a1253055a8c616fee9cde56e49",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 4,
+    "dvt": 6,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   -3,
+   1,
+   601,
+   "68a171b5b672b2d29dd85678c7aaedc6a95f4807c88522a13c9a942cde428423",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 2,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   -2,
+   1,
+   2415,
+   "20881597269c2cb56c10f8948561c48337b71650dadc07860c439c8886dfc775",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 12,
+    "rozliv2013": 2
+   }
+  ],
+  [
+   -6,
+   2,
+   2684,
+   "0978e1a243f20e751467982a8fd5de4fe2335311fe1e2b8cb2b72d48f5309ba6",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 3,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   -5,
+   2,
+   500,
+   "74511f6be761d0a484aff2ccc234f5093dbfa6eb829a08c220aaa63a6b94df0b",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 2,
+    "dvt": 2,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   -4,
+   2,
+   2178,
+   "37337d2bc01afd059f47998bc34325a87e57f2b1ed0b569895695d928eb1b837",
+   {
+    "dvt": 21
+   }
+  ],
+  [
+   -3,
+   2,
+   2574,
+   "7da4edcf87e8ff2b5661409fb259993255ac1d642c2b5d1cd905cfc1e3ed2944",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 5,
+    "rozliv2013": 2
+   }
+  ],
+  [
+   -2,
+   2,
+   469,
+   "4ded18c8e8d6129f2d6f42bd34f42ad2ac23f7002d2b6e5158a163092e83079c",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 4,
+    "rozliv2013": 1
+   }
+  ],
+  [
+   -4,
+   3,
+   173,
+   "53f14e705432a6e77289f8307edca179c565b3152f74a13cf6762d45fc03c7ae",
+   {
+    "dvt": 2
+   }
+  ],
+  [
+   -3,
+   3,
+   1847,
+   "32b14b4e422cb6cdfe092d347a6fba6fc9b223e725cdd0db50d499c41428d480",
+   {
+    "q100": 1,
+    "q50": 1,
+    "q20": 1,
+    "q5": 1,
+    "zones": 3,
+    "rozliv2013": 2
+   }
+  ]
+ ]
+}

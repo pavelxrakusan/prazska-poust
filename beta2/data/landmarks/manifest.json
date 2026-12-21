@@ -1,0 +1,2223 @@
+{
+ "format": "GLB (glTF 2.0), bez textur; uzly lod0 a lod1; POSITION f32, NORMAL f32, COLOR_0 u8 RGBA, indexy u16/u32",
+ "version": 1,
+ "built": "2026-12-17",
+ "crs": {
+  "epsg": 5514,
+  "E0": -744000.0,
+  "N0": -1054000.0,
+  "world": "world_x = E - E0, world_z = -(N - N0), výška m n. m. (Bpv)",
+  "local": "vrchol GLB (x, y, z) -> svět (origin[0] + x, origin[1] + y, origin[2] + z); y nahoru, z na jih"
+ },
+ "tileL1": "dlaždice terénu/budov L1 1280 m obsahující origin (tx, tz)",
+ "attribution": {
+  "A": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+  "B": "© přispěvatelé OpenStreetMap, ODbL 1.0; geometrie odvozena z tagů"
+ },
+ "licenses": {
+  "A": {
+   "license": "CC BY 4.0",
+   "url": "https://creativecommons.org/licenses/by/4.0/",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)"
+  },
+  "B": {
+   "license": "ODbL 1.0",
+   "url": "https://opendatacommons.org/licenses/odbl/1-0/",
+   "source": "OpenStreetMap, Simple 3D Buildings (building, building:part, height, roof:*)"
+  }
+ },
+ "runtime": "Načíst GLB (GLTFLoader), uzel lod0 blízko, lod1 daleko; MeshStandardMaterial s vertexColors. Posun na origin. Budovy z replaces_ruian (kód RÚIAN = pole kod v PBD1) generátor nekreslí.",
+ "totals": {
+  "count": 32,
+  "bytes": 2687908,
+  "tris_lod0": 42128,
+  "tris_lod1": 13478,
+  "by_src": {
+   "A": 29,
+   "B": 3
+  }
+ },
+ "landmarks": [
+  {
+   "id": "hrad",
+   "name": "Pražský hrad (katedrála sv. Víta, Starý královský palác, bazilika sv. Jiří, Zlatá ulička)",
+   "group": "centrum",
+   "file": "hrad.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.40045,
+    50.09085
+   ],
+   "origin": [
+    -233.0,
+    203.28,
+    -11563.2
+   ],
+   "tileL1": [
+    -1,
+    -10
+   ],
+   "bbox_local": [
+    [
+     -270.12,
+     0.0,
+     -125.12
+    ],
+    [
+     361.85,
+     143.5,
+     142.43
+    ]
+   ],
+   "foot_dmr": 242.17,
+   "base_model": 203.28,
+   "top": 346.78,
+   "height": 88.98,
+   "height_expected": 96.5,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 7563,
+    "lod0": 7563,
+    "lod1": 2572
+   },
+   "budget": 60000,
+   "replaces_ruian": [
+    21662746,
+    21666644,
+    21666652,
+    21666709,
+    21666717,
+    21666725,
+    21666733,
+    21666741,
+    21666750,
+    21666768,
+    21666776,
+    21666784,
+    21666792,
+    21666806,
+    21666873,
+    21666881,
+    21666890,
+    21666903,
+    21666911,
+    21666920,
+    21666938,
+    21666946,
+    21666954,
+    21666971,
+    21666989,
+    21666997,
+    21667004,
+    21667012,
+    21667021,
+    21667101,
+    21668361,
+    21668523,
+    40352871,
+    40352889,
+    40352919,
+    40356027,
+    42376173,
+    42376181,
+    46662936,
+    46663991,
+    46669019,
+    46669035,
+    46669051,
+    46669060,
+    46669078,
+    46669086,
+    46669124,
+    46669132,
+    46669141,
+    48923311,
+    48923338,
+    50499882,
+    54141451,
+    94345937,
+    115130870,
+    118394118
+   ],
+   "replaces_cover": {
+    "21662746": 0.733,
+    "21666644": 0.989,
+    "21666652": 0.975,
+    "21666709": 1.0,
+    "21666717": 1.0,
+    "21666725": 0.984,
+    "21666733": 0.581,
+    "21666741": 1.0,
+    "21666750": 1.0,
+    "21666768": 1.0,
+    "21666776": 1.0,
+    "21666784": 1.0,
+    "21666792": 1.0,
+    "21666806": 0.983,
+    "21666873": 0.882,
+    "21666881": 1.0,
+    "21666890": 0.963,
+    "21666903": 0.988,
+    "21666911": 0.991,
+    "21666920": 1.0,
+    "21666938": 0.997,
+    "21666946": 0.873,
+    "21666954": 0.782,
+    "21666971": 1.0,
+    "21666989": 0.94,
+    "21666997": 0.933,
+    "21667004": 0.998,
+    "21667012": 1.0,
+    "21667021": 0.998,
+    "21667101": 0.961,
+    "21668361": 1.0,
+    "21668523": 1.0,
+    "40352871": 1.0,
+    "40352889": 0.956,
+    "40352919": 0.982,
+    "40356027": 1.0,
+    "42376173": 0.959,
+    "42376181": 1.0,
+    "46662936": 1.0,
+    "46663991": 0.919,
+    "46669019": 1.0,
+    "46669035": 0.986,
+    "46669051": 0.958,
+    "46669060": 1.0,
+    "46669078": 0.817,
+    "46669086": 1.0,
+    "46669124": 1.0,
+    "46669132": 0.958,
+    "46669141": 1.0,
+    "48923311": 0.997,
+    "48923338": 1.0,
+    "50499882": 1.0,
+    "54141451": 0.703,
+    "94345937": 0.974,
+    "115130870": 1.0,
+    "118394118": 0.626
+   },
+   "source_ids": [
+    "68414",
+    "68634",
+    "68812",
+    "68846",
+    "68859",
+    "68864",
+    "68881",
+    "68886",
+    "68893",
+    "68895",
+    "68916",
+    "68944",
+    "68953",
+    "68970",
+    "69006",
+    "69015",
+    "69235",
+    "69672",
+    "69894",
+    "71094",
+    "71407",
+    "71539",
+    "71615",
+    "70263",
+    "69398",
+    "69603",
+    "69649",
+    "69714",
+    "69802",
+    "69867",
+    "69871",
+    "69926",
+    "69980",
+    "70087",
+    "70151",
+    "70184",
+    "70215",
+    "70918",
+    "71185",
+    "71271",
+    "71723",
+    "228452",
+    "69038",
+    "69105",
+    "69123",
+    "69143",
+    "69163",
+    "69181",
+    "69192",
+    "69196",
+    "69228",
+    "69290",
+    "69363",
+    "69561",
+    "69624",
+    "69654"
+   ],
+   "bytes": 539968,
+   "sha256": "a3c35c2794c854e0e8605d9e831543d7b60dbf66f860d62367d0b206c9b31ab8"
+  },
+  {
+   "id": "strahov",
+   "name": "Strahovský klášter",
+   "group": "centrum",
+   "file": "strahov.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.38935,
+    50.0864
+   ],
+   "origin": [
+    -1087.5,
+    284.81,
+    -11181.5
+   ],
+   "tileL1": [
+    -1,
+    -9
+   ],
+   "bbox_local": [
+    [
+     -61.98,
+     -0.0,
+     -77.19
+    ],
+    [
+     102.28,
+     49.29,
+     78.92
+    ]
+   ],
+   "foot_dmr": 287.55,
+   "base_model": 284.81,
+   "top": 334.1,
+   "height": 44.63,
+   "height_expected": null,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 1175,
+    "lod0": 1175,
+    "lod1": 434
+   },
+   "budget": 15000,
+   "replaces_ruian": [
+    21667730,
+    21667764,
+    21668639,
+    43646832
+   ],
+   "replaces_cover": {
+    "21667730": 0.969,
+    "21667764": 1.0,
+    "21668639": 0.945,
+    "43646832": 0.991
+   },
+   "source_ids": [
+    "76171",
+    "76254",
+    "76724",
+    "76920",
+    "78238"
+   ],
+   "bytes": 91044,
+   "sha256": "e02a215d66e73ed89af2f5dfa131793f456699ad71e3cf62b7df4f29e26eea4b"
+  },
+  {
+   "id": "loreta",
+   "name": "Loreta",
+   "group": "centrum",
+   "file": "loreta.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.39183,
+    50.08932
+   ],
+   "origin": [
+    -867.3,
+    265.15,
+    -11478.9
+   ],
+   "tileL1": [
+    -1,
+    -9
+   ],
+   "bbox_local": [
+    [
+     -26.29,
+     0.0,
+     -27.16
+    ],
+    [
+     34.51,
+     40.51,
+     35.67
+    ]
+   ],
+   "foot_dmr": 266.35,
+   "base_model": 265.15,
+   "top": 305.66,
+   "height": 37.05,
+   "height_expected": null,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 794,
+    "lod0": 794,
+    "lod1": 158
+   },
+   "budget": 15000,
+   "replaces_ruian": [
+    21667519,
+    40354270,
+    46663835
+   ],
+   "replaces_cover": {
+    "21667519": 0.993,
+    "40354270": 1.0,
+    "46663835": 1.0
+   },
+   "source_ids": [
+    "71655",
+    "72024",
+    "72077"
+   ],
+   "bytes": 52728,
+   "sha256": "eec86719147e7de2795f6e644d00f10c4840785622b506b11189f918775ec3d9"
+  },
+  {
+   "id": "mikulas_ms",
+   "name": "Chrám sv. Mikuláše (Malá Strana)",
+   "group": "centrum",
+   "file": "mikulas_ms.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.40303,
+    50.08801
+   ],
+   "origin": [
+    -93.2,
+    197.27,
+    -11225.1
+   ],
+   "tileL1": [
+    -1,
+    -9
+   ],
+   "bbox_local": [
+    [
+     -23.35,
+     0.0,
+     -63.63
+    ],
+    [
+     54.76,
+     65.09,
+     26.84
+    ]
+   ],
+   "foot_dmr": 197.37,
+   "base_model": 197.27,
+   "top": 262.36,
+   "height": 64.62,
+   "height_expected": null,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 704,
+    "lod0": 704,
+    "lod1": 140
+   },
+   "budget": 15000,
+   "replaces_ruian": [
+    21661324,
+    46698116
+   ],
+   "replaces_cover": {
+    "21661324": 1.0,
+    "46698116": 0.997
+   },
+   "source_ids": [
+    "75652",
+    "76469"
+   ],
+   "bytes": 42672,
+   "sha256": "d703e956e3d8122f5118574f57d9cb386c6a871d67171755e11580d060bf8a52"
+  },
+  {
+   "id": "petrin",
+   "name": "Petřínská rozhledna",
+   "group": "centrum",
+   "file": "petrin.glb",
+   "src": "B",
+   "source": "OpenStreetMap, Simple 3D Buildings (building, building:part, height, roof:*)",
+   "license": "ODbL 1.0",
+   "license_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+   "attribution": "© přispěvatelé OpenStreetMap, ODbL 1.0; geometrie odvozena z tagů",
+   "ref_lonlat": [
+    14.39509,
+    50.08351
+   ],
+   "origin": [
+    -724.5,
+    320.92,
+    -10806.9
+   ],
+   "tileL1": [
+    -1,
+    -9
+   ],
+   "bbox_local": [
+    [
+     -14.44,
+     -0.0,
+     -14.34
+    ],
+    [
+     14.63,
+     66.81,
+     14.81
+    ]
+   ],
+   "foot_dmr": 322.46,
+   "base_model": 320.92,
+   "top": 387.73,
+   "height": 63.68,
+   "height_expected": 63.5,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 762,
+    "lod0": 762,
+    "lod1": 105
+   },
+   "budget": 8000,
+   "replaces_ruian": [
+    40367843
+   ],
+   "replaces_cover": {
+    "40367843": 1.0
+   },
+   "source_ids": [
+    "w/27337091",
+    "w/453258654",
+    "w/453258656",
+    "w/456174848",
+    "w/467431208",
+    "w/467431211"
+   ],
+   "bytes": 38112,
+   "sha256": "32e4890b5ed0c26df2deff0ef84bcfc3eadc4749f4a800bb8a4ee71b4e7803db"
+  },
+  {
+   "id": "karluv_most",
+   "name": "Karlův most s Malostranskou a Staroměstskou mosteckou věží",
+   "group": "centrum",
+   "file": "karluv_most.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.41022,
+    50.08672
+   ],
+   "origin": [
+    396.9,
+    177.94,
+    -11012.7
+   ],
+   "tileL1": [
+    0,
+    -9
+   ],
+   "bbox_local": [
+    [
+     -258.4,
+     0.0,
+     -132.88
+    ],
+    [
+     245.5,
+     57.71,
+     135.88
+    ]
+   ],
+   "foot_dmr": 185.15,
+   "base_model": 177.94,
+   "top": 235.65,
+   "height": 44.09,
+   "height_expected": null,
+   "dist_ref": 2.36,
+   "tris": {
+    "source": 3743,
+    "lod0": 3743,
+    "lod1": 1810
+   },
+   "budget": 20000,
+   "replaces_ruian": [
+    21661812,
+    21661821,
+    21661987,
+    21661995,
+    21662037,
+    21662045,
+    30714851,
+    43633421,
+    46669388
+   ],
+   "replaces_cover": {
+    "21661812": 0.99,
+    "21661821": 1.0,
+    "21661987": 0.984,
+    "21661995": 0.993,
+    "21662037": 0.881,
+    "21662045": 1.0,
+    "30714851": 0.985,
+    "43633421": 0.993,
+    "46669388": 1.0
+   },
+   "source_ids": [
+    "77901",
+    "78068",
+    "78245",
+    "78361",
+    "78366",
+    "78376",
+    "78444",
+    "78472",
+    "78531",
+    "78604",
+    "78667",
+    "78694",
+    "81184",
+    "81671",
+    "most:1000480",
+    "most:1000484"
+   ],
+   "bytes": 254704,
+   "sha256": "a3bd6f4e76ad429436078cd09ae9d2cd8a36b098f9070fcf411d9f3ced8d5014"
+  },
+  {
+   "id": "tyn",
+   "name": "Týnský chrám",
+   "group": "centrum",
+   "file": "tyn.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.42255,
+    50.08765
+   ],
+   "origin": [
+    1285.1,
+    190.2,
+    -10994.8
+   ],
+   "tileL1": [
+    1,
+    -9
+   ],
+   "bbox_local": [
+    [
+     -45.26,
+     0.0,
+     -46.74
+    ],
+    [
+     42.67,
+     75.63,
+     34.14
+    ]
+   ],
+   "foot_dmr": 192.22,
+   "base_model": 190.2,
+   "top": 265.83,
+   "height": 72.6,
+   "height_expected": 80.0,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 1251,
+    "lod0": 1251,
+    "lod1": 379
+   },
+   "budget": 15000,
+   "replaces_ruian": [
+    21646716,
+    21646724,
+    21646732,
+    21646741,
+    21646988,
+    46662022
+   ],
+   "replaces_cover": {
+    "21646716": 0.999,
+    "21646724": 1.0,
+    "21646732": 0.998,
+    "21646741": 0.905,
+    "21646988": 0.85,
+    "46662022": 0.977
+   },
+   "source_ids": [
+    "79573",
+    "79878",
+    "79966",
+    "80000",
+    "80254",
+    "80301",
+    "80361",
+    "80382"
+   ],
+   "bytes": 89284,
+   "sha256": "7b3808e9abe29aed062d6f27e9438a7bf4358248f3dda9ac7dccf731187ef8cc"
+  },
+  {
+   "id": "radnice",
+   "name": "Staroměstská radnice s orlojem",
+   "group": "centrum",
+   "file": "radnice.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.4207,
+    50.087
+   ],
+   "origin": [
+    1144.0,
+    191.88,
+    -10941.3
+   ],
+   "tileL1": [
+    0,
+    -9
+   ],
+   "bbox_local": [
+    [
+     -63.74,
+     -0.0,
+     -19.9
+    ],
+    [
+     9.96,
+     54.13,
+     19.17
+    ]
+   ],
+   "foot_dmr": 192.08,
+   "base_model": 191.88,
+   "top": 246.01,
+   "height": 53.64,
+   "height_expected": null,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 672,
+    "lod0": 672,
+    "lod1": 274
+   },
+   "budget": 15000,
+   "replaces_ruian": [
+    21642028
+   ],
+   "replaces_cover": {
+    "21642028": 0.956
+   },
+   "source_ids": [
+    "80697"
+   ],
+   "bytes": 52268,
+   "sha256": "3157ca5dad8822c18c64864a60088f6373a35007b90b43742f25c908e6eb03ac"
+  },
+  {
+   "id": "mikulas_so",
+   "name": "Kostel sv. Mikuláše (Staré Město)",
+   "group": "centrum",
+   "file": "mikulas_so.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.41991,
+    50.08791
+   ],
+   "origin": [
+    1101.8,
+    190.33,
+    -11049.2
+   ],
+   "tileL1": [
+    0,
+    -9
+   ],
+   "bbox_local": [
+    [
+     -22.18,
+     -0.0,
+     -27.6
+    ],
+    [
+     21.1,
+     48.42,
+     14.73
+    ]
+   ],
+   "foot_dmr": 190.49,
+   "base_model": 190.33,
+   "top": 238.75,
+   "height": 47.98,
+   "height_expected": null,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 806,
+    "lod0": 806,
+    "lod1": 159
+   },
+   "budget": 12000,
+   "replaces_ruian": [
+    21650217,
+    79096166
+   ],
+   "replaces_cover": {
+    "21650217": 0.901,
+    "79096166": 0.984
+   },
+   "source_ids": [
+    "78981",
+    "79136",
+    "79239"
+   ],
+   "bytes": 54916,
+   "sha256": "fa4e321f93fab7d706663204df1e289d1a3c143a6b8b78eee7712d1bf8e05901"
+  },
+  {
+   "id": "obecni_dum",
+   "name": "Obecní dům a Prašná brána",
+   "group": "centrum",
+   "file": "obecni_dum.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.42775,
+    50.0875
+   ],
+   "origin": [
+    1651.4,
+    193.13,
+    -10927.6
+   ],
+   "tileL1": [
+    1,
+    -9
+   ],
+   "bbox_local": [
+    [
+     -37.56,
+     0.0,
+     -57.68
+    ],
+    [
+     47.28,
+     56.6,
+     38.22
+    ]
+   ],
+   "foot_dmr": 193.55,
+   "base_model": 193.13,
+   "top": 249.73,
+   "height": 55.15,
+   "height_expected": null,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 2284,
+    "lod0": 2284,
+    "lod1": 649
+   },
+   "budget": 15000,
+   "replaces_ruian": [
+    21650381,
+    46669353
+   ],
+   "replaces_cover": {
+    "21650381": 0.99,
+    "46669353": 0.961
+   },
+   "source_ids": [
+    "80330"
+   ],
+   "bytes": 150732,
+   "sha256": "b70c7a4f7b3293f39dd223085a688a2508830f4d08f72e55dfb89f38738ee1a9"
+  },
+  {
+   "id": "rudolfinum",
+   "name": "Rudolfinum",
+   "group": "centrum",
+   "file": "rudolfinum.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.4153,
+    50.0899
+   ],
+   "origin": [
+    805.2,
+    190.94,
+    -11313.5
+   ],
+   "tileL1": [
+    0,
+    -9
+   ],
+   "bbox_local": [
+    [
+     -28.42,
+     -0.0,
+     -54.6
+    ],
+    [
+     55.93,
+     33.18,
+     50.65
+    ]
+   ],
+   "foot_dmr": 191.22,
+   "base_model": 190.94,
+   "top": 224.12,
+   "height": 31.98,
+   "height_expected": null,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 504,
+    "lod0": 504,
+    "lod1": 99
+   },
+   "budget": 15000,
+   "replaces_ruian": [
+    21642451
+   ],
+   "replaces_cover": {
+    "21642451": 0.985
+   },
+   "source_ids": [
+    "74123"
+   ],
+   "bytes": 33524,
+   "sha256": "dfbbd8f434963a8328d21e607c7ed0f0bdf5e73cfc17011cabe73504d3adc5f4"
+  },
+  {
+   "id": "narodni_divadlo",
+   "name": "Národní divadlo",
+   "group": "centrum",
+   "file": "narodni_divadlo.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.41354,
+    50.0808
+   ],
+   "origin": [
+    542.4,
+    189.79,
+    -10328.0
+   ],
+   "tileL1": [
+    0,
+    -9
+   ],
+   "bbox_local": [
+    [
+     -15.09,
+     -0.0,
+     -60.97
+    ],
+    [
+     22.29,
+     44.62,
+     45.38
+    ]
+   ],
+   "foot_dmr": 189.31,
+   "base_model": 189.79,
+   "top": 234.41,
+   "height": 43.33,
+   "height_expected": null,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 497,
+    "lod0": 497,
+    "lod1": 97
+   },
+   "budget": 15000,
+   "replaces_ruian": [
+    21652228
+   ],
+   "replaces_cover": {
+    "21652228": 0.956
+   },
+   "source_ids": [
+    "89947"
+   ],
+   "bytes": 33536,
+   "sha256": "298abb78d7f28dfb4464232942d6f2b1b02433fd32bba47206b8c7847f44fa16"
+  },
+  {
+   "id": "tancici_dum",
+   "name": "Tančící dům",
+   "group": "centrum",
+   "file": "tancici_dum.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.414,
+    50.07545
+   ],
+   "origin": [
+    493.8,
+    192.09,
+    -9734.1
+   ],
+   "tileL1": [
+    0,
+    -8
+   ],
+   "bbox_local": [
+    [
+     -1.74,
+     0.0,
+     -10.22
+    ],
+    [
+     22.01,
+     35.57,
+     23.31
+    ]
+   ],
+   "foot_dmr": 192.62,
+   "base_model": 192.09,
+   "top": 227.66,
+   "height": 32.66,
+   "height_expected": null,
+   "dist_ref": 0.39,
+   "tris": {
+    "source": 508,
+    "lod0": 508,
+    "lod1": 100
+   },
+   "budget": 10000,
+   "replaces_ruian": [
+    21674957
+   ],
+   "replaces_cover": {
+    "21674957": 0.765
+   },
+   "source_ids": [
+    "100345"
+   ],
+   "bytes": 27964,
+   "sha256": "674a8a3657a42c6ff37c3b908b6f55d322820286f06f466111ef6810eadbcdfa"
+  },
+  {
+   "id": "emauzy",
+   "name": "Emauzy (klášter Na Slovanech)",
+   "group": "centrum",
+   "file": "emauzy.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.41757,
+    50.07238
+   ],
+   "origin": [
+    700.4,
+    199.45,
+    -9361.0
+   ],
+   "tileL1": [
+    0,
+    -8
+   ],
+   "bbox_local": [
+    [
+     -72.04,
+     0.0,
+     -18.02
+    ],
+    [
+     88.99,
+     53.47,
+     70.83
+    ]
+   ],
+   "foot_dmr": 202.22,
+   "base_model": 199.45,
+   "top": 252.92,
+   "height": 46.12,
+   "height_expected": null,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 1309,
+    "lod0": 1309,
+    "lod1": 592
+   },
+   "budget": 15000,
+   "replaces_ruian": [
+    21669317,
+    40352951,
+    40352978,
+    42275164
+   ],
+   "replaces_cover": {
+    "21669317": 0.992,
+    "40352951": 0.958,
+    "40352978": 0.957,
+    "42275164": 0.984
+   },
+   "source_ids": [
+    "107025",
+    "107181",
+    "107579",
+    "107669",
+    "107569"
+   ],
+   "bytes": 113288,
+   "sha256": "7c6723121a8b9019ea511d176e127c4028adb816cb7db727781810aa7c091097"
+  },
+  {
+   "id": "narodni_muzeum",
+   "name": "Národní muzeum (historická a nová budova)",
+   "group": "centrum",
+   "file": "narodni_muzeum.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.43088,
+    50.07896
+   ],
+   "origin": [
+    1743.9,
+    209.89,
+    -9956.1
+   ],
+   "tileL1": [
+    1,
+    -8
+   ],
+   "bbox_local": [
+    [
+     -61.69,
+     0.0,
+     -154.83
+    ],
+    [
+     174.12,
+     69.79,
+     66.43
+    ]
+   ],
+   "foot_dmr": 211.7,
+   "base_model": 209.89,
+   "top": 279.68,
+   "height": 62.54,
+   "height_expected": null,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 1733,
+    "lod0": 1733,
+    "lod1": 347
+   },
+   "budget": 25000,
+   "replaces_ruian": [
+    21660301,
+    21668671,
+    21668680
+   ],
+   "replaces_cover": {
+    "21660301": 0.991,
+    "21668671": 0.992,
+    "21668680": 0.998
+   },
+   "source_ids": [
+    "94153",
+    "95801"
+   ],
+   "bytes": 102528,
+   "sha256": "7706cc427f495e830448cfbc34cd3f5bb161829163d1163c2d8a49a837da35ac"
+  },
+  {
+   "id": "hlavni_nadrazi",
+   "name": "Hlavní nádraží (Fantova budova)",
+   "group": "centrum",
+   "file": "hlavni_nadrazi.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.4353,
+    50.083
+   ],
+   "origin": [
+    2118.5,
+    206.77,
+    -10358.2
+   ],
+   "tileL1": [
+    1,
+    -9
+   ],
+   "bbox_local": [
+    [
+     -63.29,
+     0.0,
+     -114.42
+    ],
+    [
+     146.6,
+     43.49,
+     123.98
+    ]
+   ],
+   "foot_dmr": 208.94,
+   "base_model": 206.77,
+   "top": 250.26,
+   "height": 40.18,
+   "height_expected": null,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 5453,
+    "lod0": 5453,
+    "lod1": 1072
+   },
+   "budget": 15000,
+   "replaces_ruian": [
+    21678197,
+    50012711
+   ],
+   "replaces_cover": {
+    "21678197": 0.97,
+    "50012711": 1.0
+   },
+   "source_ids": [
+    "88777",
+    "88812",
+    "89197",
+    "89138"
+   ],
+   "bytes": 273372,
+   "sha256": "08420d2a75f3010d7b1c465be634f2fd4055c5d22c624f447f964d472dc6389d"
+  },
+  {
+   "id": "ludmila",
+   "name": "Kostel sv. Ludmily (náměstí Míru)",
+   "group": "centrum",
+   "file": "ludmila.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.43719,
+    50.07547
+   ],
+   "origin": [
+    2138.5,
+    244.53,
+    -9510.1
+   ],
+   "tileL1": [
+    1,
+    -8
+   ],
+   "bbox_local": [
+    [
+     -28.84,
+     -0.0,
+     -17.39
+    ],
+    [
+     26.9,
+     61.58,
+     16.13
+    ]
+   ],
+   "foot_dmr": 244.84,
+   "base_model": 244.53,
+   "top": 306.11,
+   "height": 61.19,
+   "height_expected": 60.0,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 322,
+    "lod0": 322,
+    "lod1": 63
+   },
+   "budget": 12000,
+   "replaces_ruian": [
+    40361594
+   ],
+   "replaces_cover": {
+    "40361594": 0.824
+   },
+   "source_ids": [
+    "104243"
+   ],
+   "bytes": 23280,
+   "sha256": "43a7a1b2913a85978ad9c2476b053a3cb4bb19804f48abed956d5fa595d498b2"
+  },
+  {
+   "id": "srdce_pane",
+   "name": "Kostel Nejsvětějšího Srdce Páně (Jiřího z Poděbrad)",
+   "group": "centrum",
+   "file": "srdce_pane.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.45041,
+    50.07801
+   ],
+   "origin": [
+    3114.4,
+    262.51,
+    -9661.2
+   ],
+   "tileL1": [
+    2,
+    -8
+   ],
+   "bbox_local": [
+    [
+     -11.9,
+     -0.0,
+     -14.53
+    ],
+    [
+     50.68,
+     46.84,
+     17.69
+    ]
+   ],
+   "foot_dmr": 262.96,
+   "base_model": 262.51,
+   "top": 309.35,
+   "height": 45.9,
+   "height_expected": null,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 564,
+    "lod0": 564,
+    "lod1": 173
+   },
+   "budget": 12000,
+   "replaces_ruian": [
+    46684964
+   ],
+   "replaces_cover": {
+    "46684964": 1.0
+   },
+   "source_ids": [
+    "101498"
+   ],
+   "bytes": 33552,
+   "sha256": "8faa94bf5e44a387c2594665bbf5836251e59169f6ec7f55e81fe2a57d5aa628"
+  },
+  {
+   "id": "vitkov",
+   "name": "Národní památník na Vítkově",
+   "group": "centrum",
+   "file": "vitkov.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.45008,
+    50.08854
+   ],
+   "origin": [
+    3250.2,
+    260.75,
+    -10824.7
+   ],
+   "tileL1": [
+    2,
+    -9
+   ],
+   "bbox_local": [
+    [
+     -45.71,
+     -0.0,
+     -16.37
+    ],
+    [
+     62.36,
+     32.68,
+     25.39
+    ]
+   ],
+   "foot_dmr": 261.51,
+   "base_model": 260.75,
+   "top": 293.43,
+   "height": 29.47,
+   "height_expected": null,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 332,
+    "lod0": 332,
+    "lod1": 133
+   },
+   "budget": 12000,
+   "replaces_ruian": [
+    21709769
+   ],
+   "replaces_cover": {
+    "21709769": 0.785
+   },
+   "source_ids": [
+    "82507"
+   ],
+   "bytes": 25660,
+   "sha256": "a044c77661bdbede141fad5271b324a799c6869aefae78d4435e58b035e4ba72"
+  },
+  {
+   "id": "zizkov_vysilac",
+   "name": "Žižkovský vysílač",
+   "group": "centrum",
+   "file": "zizkov_vysilac.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.45105,
+    50.08085
+   ],
+   "origin": [
+    3202.7,
+    253.71,
+    -9967.9
+   ],
+   "tileL1": [
+    2,
+    -8
+   ],
+   "bbox_local": [
+    [
+     -4.18,
+     -0.0,
+     -35.75
+    ],
+    [
+     24.23,
+     221.71,
+     -2.41
+    ]
+   ],
+   "foot_dmr": 253.66,
+   "base_model": 253.71,
+   "top": 475.42,
+   "height": 221.73,
+   "height_expected": 216.0,
+   "dist_ref": 6.91,
+   "tris": {
+    "source": 1184,
+    "lod0": 1184,
+    "lod1": 526
+   },
+   "budget": 10000,
+   "replaces_ruian": [
+    42413419
+   ],
+   "replaces_cover": {
+    "42413419": 0.984
+   },
+   "source_ids": [
+    "95923"
+   ],
+   "bytes": 76228,
+   "sha256": "a38cede047ab319bcfaeb9fd1266ff747059f4cf58fb630c5075a470451b421a"
+  },
+  {
+   "id": "veletrzni",
+   "name": "Veletržní palác",
+   "group": "centrum",
+   "file": "veletrzni.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.43233,
+    50.10115
+   ],
+   "origin": [
+    2182.8,
+    198.57,
+    -12387.0
+   ],
+   "tileL1": [
+    1,
+    -10
+   ],
+   "bbox_local": [
+    [
+     -37.62,
+     0.0,
+     -73.37
+    ],
+    [
+     35.89,
+     47.24,
+     60.52
+    ]
+   ],
+   "foot_dmr": 196.42,
+   "base_model": 198.57,
+   "top": 245.81,
+   "height": 47.19,
+   "height_expected": null,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 660,
+    "lod0": 660,
+    "lod1": 272
+   },
+   "budget": 15000,
+   "replaces_ruian": [
+    22139079
+   ],
+   "replaces_cover": {
+    "22139079": 0.998
+   },
+   "source_ids": [
+    "53346"
+   ],
+   "bytes": 50880,
+   "sha256": "16c3c55af442c0d4bed252cb88b78628f4cf024c8acfad2eadad4f18c5681f3a"
+  },
+  {
+   "id": "international",
+   "name": "Hotel International (Dejvice)",
+   "group": "centrum",
+   "file": "international.glb",
+   "src": "B",
+   "source": "OpenStreetMap, Simple 3D Buildings (building, building:part, height, roof:*)",
+   "license": "ODbL 1.0",
+   "license_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+   "attribution": "© přispěvatelé OpenStreetMap, ODbL 1.0; geometrie odvozena z tagů",
+   "ref_lonlat": [
+    14.39327,
+    50.10937
+   ],
+   "origin": [
+    -460.4,
+    197.33,
+    -13673.9
+   ],
+   "tileL1": [
+    -1,
+    -11
+   ],
+   "bbox_local": [
+    [
+     -55.37,
+     0.0,
+     -58.48
+    ],
+    [
+     48.97,
+     88.22,
+     69.65
+    ]
+   ],
+   "foot_dmr": 197.61,
+   "base_model": 197.33,
+   "top": 285.55,
+   "height": 85.82,
+   "height_expected": 88.0,
+   "dist_ref": 2.17,
+   "tris": {
+    "source": 988,
+    "lod0": 988,
+    "lod1": 198
+   },
+   "budget": 12000,
+   "replaces_ruian": [
+    22082379
+   ],
+   "replaces_cover": {
+    "22082379": 0.953
+   },
+   "source_ids": [
+    "w/457871913",
+    "w/457871914",
+    "w/457871915",
+    "w/457871916",
+    "w/457871917",
+    "w/457871918",
+    "w/457871919",
+    "w/457871920"
+   ],
+   "bytes": 45240,
+   "sha256": "6990367f8432030d39e3834504bb520fec862541fbe6b44bcef51046f0224bb1"
+  },
+  {
+   "id": "smichov_vaclav",
+   "name": "Kostel sv. Václava (Smíchov)",
+   "group": "centrum",
+   "file": "smichov_vaclav.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.40454,
+    50.07339
+   ],
+   "origin": [
+    -208.2,
+    194.14,
+    -9599.5
+   ],
+   "tileL1": [
+    -1,
+    -8
+   ],
+   "bbox_local": [
+    [
+     -16.88,
+     -0.0,
+     -14.51
+    ],
+    [
+     42.13,
+     49.27,
+     18.6
+    ]
+   ],
+   "foot_dmr": 194.22,
+   "base_model": 194.14,
+   "top": 243.41,
+   "height": 48.14,
+   "height_expected": null,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 156,
+    "lod0": 156,
+    "lod1": 29
+   },
+   "budget": 12000,
+   "replaces_ruian": [
+    50498509
+   ],
+   "replaces_cover": {
+    "50498509": 0.999
+   },
+   "source_ids": [
+    "102634"
+   ],
+   "bytes": 11648,
+   "sha256": "2a58204b550049552034aaaf1b0eccffbb47f443a774351eedd6a4ecbb41c938"
+  },
+  {
+   "id": "karlin_cyril",
+   "name": "Kostel sv. Cyrila a Metoděje (Karlín)",
+   "group": "centrum",
+   "file": "karlin_cyril.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.44808,
+    50.09129
+   ],
+   "origin": [
+    3150.0,
+    186.6,
+    -11147.2
+   ],
+   "tileL1": [
+    2,
+    -9
+   ],
+   "bbox_local": [
+    [
+     -21.74,
+     0.0,
+     -39.14
+    ],
+    [
+     20.77,
+     73.93,
+     36.7
+    ]
+   ],
+   "foot_dmr": 186.81,
+   "base_model": 186.6,
+   "top": 260.53,
+   "height": 73.45,
+   "height_expected": null,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 452,
+    "lod0": 452,
+    "lod1": 126
+   },
+   "budget": 12000,
+   "replaces_ruian": [
+    46810820
+   ],
+   "replaces_cover": {
+    "46810820": 0.977
+   },
+   "source_ids": [
+    "77328"
+   ],
+   "bytes": 31756,
+   "sha256": "1aada91a37b72b3db0b2b67243695a28f6a2cfd0bed31e4b5832ef492ef4af5e"
+  },
+  {
+   "id": "vysehrad",
+   "name": "Vyšehrad: bazilika sv. Petra a Pavla",
+   "group": "centrum",
+   "file": "vysehrad.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.41788,
+    50.06444
+   ],
+   "origin": [
+    602.0,
+    227.0,
+    -8483.1
+   ],
+   "tileL1": [
+    0,
+    -7
+   ],
+   "bbox_local": [
+    [
+     -29.5,
+     -0.0,
+     -16.1
+    ],
+    [
+     25.64,
+     57.08,
+     19.99
+    ]
+   ],
+   "foot_dmr": 227.23,
+   "base_model": 227.0,
+   "top": 284.08,
+   "height": 56.75,
+   "height_expected": 58.0,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 211,
+    "lod0": 211,
+    "lod1": 58
+   },
+   "budget": 15000,
+   "replaces_ruian": [
+    40355187
+   ],
+   "replaces_cover": {
+    "40355187": 0.981
+   },
+   "source_ids": [
+    "121789"
+   ],
+   "bytes": 16844,
+   "sha256": "c2a5adc6881b05df9208ff5abe8a2abf57890cd38e37beb64cfbbdd8d488fef7"
+  },
+  {
+   "id": "nuselsky_most",
+   "name": "Nuselský most",
+   "group": "pankrac",
+   "file": "nuselsky_most.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.43039,
+    50.06589
+   ],
+   "origin": [
+    1511.2,
+    194.38,
+    -8520.8
+   ],
+   "tileL1": [
+    1,
+    -7
+   ],
+   "bbox_local": [
+    [
+     -44.61,
+     0.0,
+     -264.83
+    ],
+    [
+     43.16,
+     45.56,
+     294.57
+    ]
+   ],
+   "foot_dmr": 194.57,
+   "base_model": 194.38,
+   "top": 239.94,
+   "height": 13.21,
+   "height_expected": null,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 215,
+    "lod0": 215,
+    "lod1": 41
+   },
+   "budget": 10000,
+   "replaces_ruian": [],
+   "replaces_cover": {},
+   "source_ids": [
+    "most:1000390"
+   ],
+   "bytes": 14556,
+   "sha256": "97b24cd6e141532b5906cafa004a7a7c76a1f054df367dca50216fcaf1ffd44c"
+  },
+  {
+   "id": "kongresove_centrum",
+   "name": "Kongresové centrum Praha",
+   "group": "pankrac",
+   "file": "kongresove_centrum.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.42837,
+    50.06206
+   ],
+   "origin": [
+    1309.9,
+    241.25,
+    -8118.5
+   ],
+   "tileL1": [
+    1,
+    -7
+   ],
+   "bbox_local": [
+    [
+     -89.94,
+     0.0,
+     -63.42
+    ],
+    [
+     100.98,
+     39.99,
+     65.06
+    ]
+   ],
+   "foot_dmr": 241.5,
+   "base_model": 241.25,
+   "top": 281.24,
+   "height": 39.7,
+   "height_expected": null,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 674,
+    "lod0": 674,
+    "lod1": 374
+   },
+   "budget": 15000,
+   "replaces_ruian": [
+    21788481
+   ],
+   "replaces_cover": {
+    "21788481": 1.0
+   },
+   "source_ids": [
+    "126713"
+   ],
+   "bytes": 53548,
+   "sha256": "00eb99cc5f9a1b753ec225c24876213d8ccc06a2caed3eb3565c18249a54f338"
+  },
+  {
+   "id": "city_tower",
+   "name": "City Tower (Pankrác)",
+   "group": "pankrac",
+   "file": "city_tower.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.43617,
+    50.05035
+   ],
+   "origin": [
+    1685.9,
+    266.56,
+    -6752.2
+   ],
+   "tileL1": [
+    1,
+    -6
+   ],
+   "bbox_local": [
+    [
+     -31.31,
+     0.0,
+     -82.58
+    ],
+    [
+     33.85,
+     116.61,
+     35.13
+    ]
+   ],
+   "foot_dmr": 266.23,
+   "base_model": 266.56,
+   "top": 383.17,
+   "height": 115.18,
+   "height_expected": 109.0,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 186,
+    "lod0": 186,
+    "lod1": 38
+   },
+   "budget": 8000,
+   "replaces_ruian": [
+    24891762,
+    26862140
+   ],
+   "replaces_cover": {
+    "24891762": 0.955,
+    "26862140": 0.987
+   },
+   "source_ids": [
+    "147107"
+   ],
+   "bytes": 14144,
+   "sha256": "85993a5c0c5a783b6c937719395880e1d87975ad9189485f9f9e90223bb38511"
+  },
+  {
+   "id": "city_empiria",
+   "name": "City Empiria (Pankrác)",
+   "group": "pankrac",
+   "file": "city_empiria.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.43919,
+    50.05022
+   ],
+   "origin": [
+    1898.2,
+    264.41,
+    -6708.4
+   ],
+   "tileL1": [
+    1,
+    -6
+   ],
+   "bbox_local": [
+    [
+     -41.42,
+     0.0,
+     -18.21
+    ],
+    [
+     44.84,
+     106.74,
+     98.03
+    ]
+   ],
+   "foot_dmr": 256.88,
+   "base_model": 264.41,
+   "top": 371.15,
+   "height": 103.21,
+   "height_expected": 104.0,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 2216,
+    "lod0": 2216,
+    "lod1": 1476
+   },
+   "budget": 8000,
+   "replaces_ruian": [
+    25458167,
+    27068099,
+    93981571
+   ],
+   "replaces_cover": {
+    "25458167": 0.999,
+    "27068099": 1.0,
+    "93981571": 0.999
+   },
+   "source_ids": [
+    "148427"
+   ],
+   "bytes": 144488,
+   "sha256": "19db425d290d8b42d21756c0e01a4e7ac1547ce866b1c6c6988993786f792602"
+  },
+  {
+   "id": "ruzyne",
+   "name": "Letiště Václava Havla (Ruzyně): Terminál 1 a 2, řídicí věž",
+   "group": "centrum",
+   "file": "ruzyne.glb",
+   "src": "B",
+   "source": "OpenStreetMap, Simple 3D Buildings (building, building:part, height, roof:*)",
+   "license": "ODbL 1.0",
+   "license_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+   "attribution": "© přispěvatelé OpenStreetMap, ODbL 1.0; geometrie odvozena z tagů",
+   "ref_lonlat": [
+    14.26694,
+    50.10615
+   ],
+   "origin": [
+    -9460.0,
+    356.88,
+    -14561.9
+   ],
+   "tileL1": [
+    -8,
+    -12
+   ],
+   "bbox_local": [
+    [
+     -193.53,
+     0.0,
+     -479.33
+    ],
+    [
+     261.27,
+     47.83,
+     247.86
+    ]
+   ],
+   "foot_dmr": 358.84,
+   "base_model": 356.88,
+   "top": 404.71,
+   "height": 43.11,
+   "height_expected": null,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 4067,
+    "lod0": 4067,
+    "lod1": 942
+   },
+   "budget": 25000,
+   "replaces_ruian": [
+    22016457,
+    22016678
+   ],
+   "replaces_cover": {
+    "22016457": 0.363,
+    "22016678": 0.285
+   },
+   "source_ids": [
+    "w/480219569",
+    "w/480219572",
+    "w/480219578",
+    "w/480219579",
+    "w/480219580",
+    "w/480219581",
+    "w/480276462",
+    "w/480276463",
+    "w/480475688",
+    "w/893795901",
+    "w/900798517",
+    "w/1167558293",
+    "r/12182622",
+    "w/1380113138",
+    "w/1380113139",
+    "w/1432587342"
+   ],
+   "bytes": 180236,
+   "sha256": "f5d770e6d8581fe134f7e81f91e8c64c62d7642038b2a76fa68c0045f2cf02d2"
+  },
+  {
+   "id": "modrany_kostel",
+   "name": "Kostel Nanebevzetí Panny Marie (Modřany)",
+   "group": "domov",
+   "file": "modrany_kostel.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.40697,
+    50.004
+   ],
+   "origin": [
+    -1089.5,
+    210.74,
+    -1930.5
+   ],
+   "tileL1": [
+    -1,
+    -2
+   ],
+   "bbox_local": [
+    [
+     -17.67,
+     -0.0,
+     -9.88
+    ],
+    [
+     15.85,
+     13.76,
+     28.32
+    ]
+   ],
+   "foot_dmr": 211.96,
+   "base_model": 210.74,
+   "top": 224.5,
+   "height": 11.33,
+   "height_expected": null,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 127,
+    "lod0": 127,
+    "lod1": 30
+   },
+   "budget": 6000,
+   "replaces_ruian": [
+    46717935,
+    46755799
+   ],
+   "replaces_cover": {
+    "46717935": 1.0,
+    "46755799": 0.985
+   },
+   "source_ids": [
+    "202672",
+    "202710",
+    "202968"
+   ],
+   "bytes": 11328,
+   "sha256": "03fbff01c928eefc536ae5d06c312ef1601afef9fa4d3f7c5391dbb227398532"
+  },
+  {
+   "id": "tocna_hangar",
+   "name": "Letiště Točná: hangár",
+   "group": "domov",
+   "file": "tocna_hangar.glb",
+   "src": "A",
+   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "ref_lonlat": [
+    14.42525,
+    49.98666
+   ],
+   "origin": [
+    -54.2,
+    307.72,
+    158.8
+   ],
+   "tileL1": [
+    -1,
+    0
+   ],
+   "bbox_local": [
+    [
+     -36.16,
+     0.0,
+     -8.11
+    ],
+    [
+     31.36,
+     8.53,
+     21.52
+    ]
+   ],
+   "foot_dmr": 308.35,
+   "base_model": 307.72,
+   "top": 316.25,
+   "height": 7.85,
+   "height_expected": null,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 16,
+    "lod0": 16,
+    "lod1": 12
+   },
+   "budget": 6000,
+   "replaces_ruian": [
+    54558514
+   ],
+   "replaces_cover": {
+    "54558514": 1.0
+   },
+   "source_ids": [
+    "229441"
+   ],
+   "bytes": 3880,
+   "sha256": "e63a14f14e97908fbbef5be5368abcc391d5d29de4f17aeb56a1603baae12420"
+  }
+ ]
+}

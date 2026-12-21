@@ -1,0 +1,9924 @@
+{
+ "format": "PVT1",
+ "version": 1,
+ "dataset": "osm",
+ "tileLod": 1,
+ "tileSize": 1280.0,
+ "crs": {
+  "epsg": 5514,
+  "E0": -744000.0,
+  "N0": -1054000.0,
+  "world": "world_x = E - E0, world_z = -(N - N0); souřadnice v dlaždici jsou lokální k (tx*1280, tz*1280) v jednotkách quant"
+ },
+ "file": "L1/{tx}_{tz}.pvt (gzip, viz README.md)",
+ "license": "ODbL 1.0",
+ "attribution": "© přispěvatelé OpenStreetMap, ODbL 1.0 (https://www.openstreetmap.org/copyright); převzato z extraktu BBBike „Prag“, upraveno",
+ "source": {
+  "name": "BBBike extrakt Praha (Prag.osm.pbf)",
+  "pbf_sha256": "1b389f84dcf2a4c435cd8d8fd7c43098ae335afc6205becd1cee8494b804c384",
+  "downloaded": "2026-12-17",
+  "replicationTimestamp": "2026-12-12T00:00:00Z"
+ },
+ "built": "2026-12-17",
+ "classes": {
+  "roads_cls": {
+   "1": "motorway",
+   "2": "trunk",
+   "3": "primary",
+   "4": "secondary",
+   "5": "tertiary",
+   "6": "residential",
+   "7": "unclassified",
+   "8": "living_street",
+   "9": "service",
+   "10": "pedestrian",
+   "11": "track",
+   "12": "footway",
+   "13": "path",
+   "14": "steps",
+   "15": "cycleway",
+   "16": "bridleway",
+   "17": "busway",
+   "20": "runway",
+   "21": "taxiway"
+  },
+  "roads_sub": {
+   "0": "none",
+   "1": "sidewalk",
+   "2": "crossing",
+   "3": "driveway",
+   "4": "parking_aisle",
+   "5": "alley",
+   "6": "drive-through"
+  },
+  "roads_wsrc": {
+   "0": "výchozí podle třídy",
+   "1": "lanes x 3,25",
+   "2": "tag width"
+  },
+  "roads_surf": {
+   "1": "asphalt",
+   "2": "beton",
+   "3": "dlažba/kočičí hlavy",
+   "4": "štěrk/zhutněný",
+   "5": "nezpevněný",
+   "6": "tráva",
+   "7": "zpevněný (neurčeno)",
+   "8": "jiný",
+   "9": "dřevo",
+   "10": "kov"
+  },
+  "tunnel": {
+   "0": "ne",
+   "1": "tunel",
+   "2": "propustek",
+   "3": "průchod budovou"
+  },
+  "rails_cls": {
+   "1": "rail",
+   "2": "tram",
+   "3": "light_rail",
+   "4": "subway",
+   "5": "narrow_gauge",
+   "6": "funicular",
+   "7": "monorail"
+  },
+  "rails_svc": {
+   "0": "hlavní",
+   "1": "yard",
+   "2": "siding",
+   "3": "spur",
+   "4": "crossover"
+  },
+  "waterways_cls": {
+   "1": "river",
+   "2": "stream",
+   "3": "canal",
+   "4": "ditch",
+   "5": "drain",
+   "6": "weir",
+   "7": "dam"
+  },
+  "water_cls": {
+   "1": "řeka (plocha)",
+   "2": "jezero/rybník",
+   "3": "nádrž",
+   "4": "kanál",
+   "5": "retenční/vsakovací nádrž",
+   "6": "jiná voda",
+   "7": "bazén",
+   "8": "dok/přístav"
+  },
+  "areas_cls": {
+   "1": "forest",
+   "2": "park",
+   "3": "garden",
+   "4": "meadow",
+   "5": "farmland",
+   "6": "orchard",
+   "7": "vineyard",
+   "8": "allotments",
+   "9": "cemetery",
+   "10": "industrial",
+   "11": "quarry/landfill/brownfield",
+   "12": "commercial/retail",
+   "13": "residential",
+   "14": "sport/playground",
+   "15": "scrub",
+   "16": "wetland",
+   "17": "sand/bare_rock",
+   "18": "parking",
+   "19": "military",
+   "20": "railway",
+   "21": "aerodrome",
+   "22": "apron/runway/taxiway",
+   "23": "school/hospital grounds",
+   "24": "pedestrian/square",
+   "25": "religious"
+  },
+  "areas_priority": {
+   "13": 1,
+   "12": 1,
+   "10": 1,
+   "19": 1,
+   "20": 1,
+   "21": 1,
+   "11": 1,
+   "25": 2,
+   "23": 2,
+   "5": 2,
+   "4": 3,
+   "6": 3,
+   "7": 3,
+   "8": 3,
+   "1": 4,
+   "15": 4,
+   "16": 4,
+   "2": 5,
+   "3": 5,
+   "9": 5,
+   "17": 5,
+   "14": 6,
+   "18": 6,
+   "24": 6,
+   "22": 6
+  },
+  "poi_cls": {
+   "1": "nádraží/zastávka (vlak)",
+   "2": "stanice metra",
+   "3": "nemocnice/poliklinika",
+   "4": "škola/univerzita",
+   "5": "kostel/místo uctívání",
+   "6": "památka",
+   "7": "turistický cíl/muzeum/ZOO",
+   "8": "letiště/heliport",
+   "9": "most",
+   "10": "název místa (čtvrť, obec)",
+   "11": "úřad/policie/hasiči/divadlo/stadion",
+   "12": "park",
+   "13": "vodní plocha",
+   "14": "vrch",
+   "15": "věž/komín/dominanta",
+   "16": "obchodní centrum"
+  }
+ },
+ "layers": {
+  "areas": {
+   "kind": "polygon",
+   "quant": 0.1,
+   "columns": [
+    [
+     "cls",
+     "u8"
+    ],
+    [
+     "rel",
+     "u8"
+    ],
+    [
+     "name",
+     "str"
+    ],
+    [
+     "id",
+     "f64"
+    ]
+   ],
+   "simplifyToleranceM": 1.0,
+   "sourceFeatures": 83192,
+   "tileFeatures": 93226,
+   "lengthBeforeClipM": 0.0,
+   "lengthAfterClipM": 0.0,
+   "areaBeforeClipM2": 1176357162.7,
+   "areaAfterClipM2": 1063400165.2,
+   "lengthFullFeaturesBeforeM": 0.0,
+   "lengthFullFeaturesAfterM": 0.0,
+   "areaFullFeaturesBeforeM2": 1004685107.3,
+   "areaFullFeaturesAfterM2": 1004686148.8
+  },
+  "water": {
+   "kind": "polygon",
+   "quant": 0.05,
+   "columns": [
+    [
+     "cls",
+     "u8"
+    ],
+    [
+     "rel",
+     "u8"
+    ],
+    [
+     "name",
+     "str"
+    ],
+    [
+     "id",
+     "f64"
+    ]
+   ],
+   "simplifyToleranceM": 0.5,
+   "sourceFeatures": 3180,
+   "tileFeatures": 3174,
+   "lengthBeforeClipM": 0.0,
+   "lengthAfterClipM": 0.0,
+   "areaBeforeClipM2": 13522458.1,
+   "areaAfterClipM2": 11785649.2,
+   "lengthFullFeaturesBeforeM": 0.0,
+   "lengthFullFeaturesAfterM": 0.0,
+   "areaFullFeaturesBeforeM2": 10544940.6,
+   "areaFullFeaturesAfterM2": 10544908.6
+  },
+  "waterways": {
+   "kind": "line",
+   "quant": 0.05,
+   "columns": [
+    [
+     "cls",
+     "u8"
+    ],
+    [
+     "w",
+     "u16"
+    ],
+    [
+     "wsrc",
+     "u8"
+    ],
+    [
+     "tunnel",
+     "u8"
+    ],
+    [
+     "name",
+     "str"
+    ],
+    [
+     "id",
+     "f64"
+    ]
+   ],
+   "simplifyToleranceM": 0.5,
+   "sourceFeatures": 5431,
+   "tileFeatures": 5947,
+   "lengthBeforeClipM": 1446001.05,
+   "lengthAfterClipM": 1173361.75,
+   "areaBeforeClipM2": 0.0,
+   "areaAfterClipM2": 0.0,
+   "lengthFullFeaturesBeforeM": 1079993.98,
+   "lengthFullFeaturesAfterM": 1079992.37,
+   "areaFullFeaturesBeforeM2": 0.0,
+   "areaFullFeaturesAfterM2": 0.0
+  },
+  "rails": {
+   "kind": "line",
+   "quant": 0.05,
+   "columns": [
+    [
+     "cls",
+     "u8"
+    ],
+    [
+     "bridge",
+     "u8"
+    ],
+    [
+     "tunnel",
+     "u8"
+    ],
+    [
+     "layer",
+     "i8"
+    ],
+    [
+     "svc",
+     "u8"
+    ],
+    [
+     "name",
+     "str"
+    ],
+    [
+     "id",
+     "f64"
+    ]
+   ],
+   "simplifyToleranceM": 0.3,
+   "sourceFeatures": 7309,
+   "tileFeatures": 8431,
+   "lengthBeforeClipM": 1398266.51,
+   "lengthAfterClipM": 1346786.93,
+   "areaBeforeClipM2": 0.0,
+   "areaAfterClipM2": 0.0,
+   "lengthFullFeaturesBeforeM": 1334372.22,
+   "lengthFullFeaturesAfterM": 1334371.57,
+   "areaFullFeaturesBeforeM2": 0.0,
+   "areaFullFeaturesAfterM2": 0.0
+  },
+  "roads": {
+   "kind": "line",
+   "quant": 0.05,
+   "columns": [
+    [
+     "cls",
+     "u8"
+    ],
+    [
+     "w",
+     "u16"
+    ],
+    [
+     "wsrc",
+     "u8"
+    ],
+    [
+     "sub",
+     "u8"
+    ],
+    [
+     "bridge",
+     "u8"
+    ],
+    [
+     "tunnel",
+     "u8"
+    ],
+    [
+     "layer",
+     "i8"
+    ],
+    [
+     "oneway",
+     "u8"
+    ],
+    [
+     "lanes",
+     "u8"
+    ],
+    [
+     "surf",
+     "u8"
+    ],
+    [
+     "name",
+     "str"
+    ],
+    [
+     "id",
+     "f64"
+    ],
+    [
+     "link",
+     "u8"
+    ]
+   ],
+   "simplifyToleranceM": 0.3,
+   "sourceFeatures": 212698,
+   "tileFeatures": 222004,
+   "lengthBeforeClipM": 18885101.74,
+   "lengthAfterClipM": 17656880.12,
+   "areaBeforeClipM2": 0.0,
+   "areaAfterClipM2": 0.0,
+   "lengthFullFeaturesBeforeM": 17512971.37,
+   "lengthFullFeaturesAfterM": 17512974.17,
+   "areaFullFeaturesBeforeM2": 0.0,
+   "areaFullFeaturesAfterM2": 0.0
+  },
+  "buildings_extra": {
+   "kind": "polygon",
+   "quant": 0.05,
+   "columns": [
+    [
+     "btype",
+     "str"
+    ],
+    [
+     "levels",
+     "u8"
+    ],
+    [
+     "height",
+     "u16"
+    ],
+    [
+     "roof",
+     "str"
+    ],
+    [
+     "name",
+     "str"
+    ],
+    [
+     "id",
+     "f64"
+    ],
+    [
+     "rel",
+     "u8"
+    ]
+   ],
+   "simplifyToleranceM": 0.3,
+   "sourceFeatures": 28243,
+   "tileFeatures": 28807,
+   "lengthBeforeClipM": 0.0,
+   "lengthAfterClipM": 0.0,
+   "areaBeforeClipM2": 4142279.9,
+   "areaAfterClipM2": 4142224.3,
+   "lengthFullFeaturesBeforeM": 0.0,
+   "lengthFullFeaturesAfterM": 0.0,
+   "areaFullFeaturesBeforeM2": 4142279.9,
+   "areaFullFeaturesAfterM2": 4142224.3
+  },
+  "poi": {
+   "kind": "point",
+   "quant": 0.1,
+   "columns": [
+    [
+     "cls",
+     "u8"
+    ],
+    [
+     "val",
+     "str"
+    ],
+    [
+     "name",
+     "str"
+    ],
+    [
+     "id",
+     "f64"
+    ]
+   ],
+   "simplifyToleranceM": null,
+   "sourceFeatures": 4328,
+   "tileFeatures": 4117,
+   "lengthBeforeClipM": 0.0,
+   "lengthAfterClipM": 0.0,
+   "areaBeforeClipM2": 0.0,
+   "areaAfterClipM2": 0.0,
+   "lengthFullFeaturesBeforeM": 0.0,
+   "lengthFullFeaturesAfterM": 0.0,
+   "areaFullFeaturesBeforeM2": 0.0,
+   "areaFullFeaturesAfterM2": 0.0
+  }
+ },
+ "extraBuildings": {
+  "candidates": 191650,
+  "covered_by_ruian": 163367,
+  "outside_ruian_coverage": 112213,
+  "ruian_buildings": 163166,
+  "osm_buildings": 303863,
+  "kept_extra": 28283
+ },
+ "trees": {
+  "note": "natural=tree a tree_row nejsou v těchto dlaždicích, viz beta2/data/trees/",
+  "osm_points": 21073,
+  "osm_tree_rows": 2830
+ },
+ "osmObjects": {
+  "node": 483027,
+  "way": 695732,
+  "area": 421214,
+  "relation": 0
+ },
+ "stats": {
+  "totalBytes": 9573629,
+  "tileCount": 700,
+  "timingSeconds": {
+   "read_pbf": 11.9,
+   "ruian_filter": 13.4,
+   "total": 56.7
+  },
+  "bytesPerLayerNote": "velikost po vrstvách viz tests (decode)"
+ },
+ "tileFields": [
+  "tx",
+  "tz",
+  "bytes",
+  "sha256",
+  "features per layer"
+ ],
+ "tiles": [
+  [
+   -10,
+   -19,
+   1875,
+   "93d5fa4e7c68740718e99b63d21bac88a0fe4b0bf82b65fa20b994a7d0ca548c",
+   {
+    "areas": 8,
+    "waterways": 1,
+    "roads": 15,
+    "poi": 1
+   }
+  ],
+  [
+   -9,
+   -19,
+   833,
+   "5cb35050cc0a8eed10a561f7cd8231be1e254745b97cbb0483e3e8ccdc548c39",
+   {
+    "areas": 4,
+    "waterways": 1,
+    "roads": 2
+   }
+  ],
+  [
+   -8,
+   -19,
+   1142,
+   "c994bcca57d2fc28a664a8bc4a3ac978cc596556465c98fd36f722dfe10ea081",
+   {
+    "areas": 7,
+    "waterways": 3,
+    "rails": 1,
+    "roads": 4
+   }
+  ],
+  [
+   -6,
+   -19,
+   257,
+   "bf045e446322026d006acad7b767a119abde7ee6b1698f7d2b87e424fc079731",
+   {
+    "areas": 1,
+    "roads": 1
+   }
+  ],
+  [
+   -5,
+   -19,
+   379,
+   "c759fccae6d46972df0688beca6ec726a31a31dab393680b373b1a3c7a7a6e43",
+   {
+    "areas": 1,
+    "roads": 2
+   }
+  ],
+  [
+   -4,
+   -19,
+   142,
+   "55a0d38837ec3c3cebe78e278250de8d8218cb087cadb76ac5ae54d8ad1d900f",
+   {
+    "areas": 1
+   }
+  ],
+  [
+   -3,
+   -19,
+   163,
+   "d4bdcb1fe4e3bd3514383f91cd796c7c34c0c5a57d9675b97cba9cacbcd2035d",
+   {
+    "areas": 1
+   }
+  ],
+  [
+   -11,
+   -18,
+   4672,
+   "0979ab65abca9b0ce439b2a850e302d7873813d8f4d8402f93e1285f55c0bb74",
+   {
+    "areas": 20,
+    "water": 2,
+    "waterways": 3,
+    "roads": 57
+   }
+  ],
+  [
+   -10,
+   -18,
+   1895,
+   "ca19367ea138d92c158d7f6f5b1c9a46de36f653777a60ac5a1ab96bc73ad32b",
+   {
+    "areas": 21,
+    "roads": 7
+   }
+  ],
+  [
+   -9,
+   -18,
+   4928,
+   "05898391603c9577ad0ae73db1ca56405b56a81e6b69aa22d08b0b1cd7929787",
+   {
+    "areas": 41,
+    "water": 3,
+    "waterways": 4,
+    "roads": 27,
+    "poi": 2
+   }
+  ],
+  [
+   -8,
+   -18,
+   5878,
+   "85726ea2146df16b3f67b8d2a1cbd1854e4c6b7ff71aac35dbe4ef48e8b5c78c",
+   {
+    "areas": 37,
+    "water": 1,
+    "waterways": 5,
+    "rails": 7,
+    "roads": 49
+   }
+  ],
+  [
+   -7,
+   -18,
+   4034,
+   "8b0c3257211f49f43610383d00ba7c265db5ffc50d629cde406dfd6fe8d93a50",
+   {
+    "areas": 34,
+    "water": 1,
+    "waterways": 6,
+    "rails": 3,
+    "roads": 27,
+    "poi": 1
+   }
+  ],
+  [
+   -6,
+   -18,
+   1765,
+   "eae32e6b5d4ab99c5d47b7e8cec317f592a4c6df14972b503986d705a2b6057b",
+   {
+    "areas": 25,
+    "waterways": 1,
+    "rails": 3,
+    "roads": 11
+   }
+  ],
+  [
+   -5,
+   -18,
+   1191,
+   "f2040db56da2e784ae7f43227d1e7374223463657b87e4787ebd630b00ee999e",
+   {
+    "areas": 16,
+    "roads": 7
+   }
+  ],
+  [
+   -4,
+   -18,
+   906,
+   "2d91ead48550a4c06d15d91d04a5aaff1652178ce1a2756ad9f9367ffe493ac9",
+   {
+    "areas": 9,
+    "roads": 8
+   }
+  ],
+  [
+   -3,
+   -18,
+   356,
+   "06e90d743dfdb15da4c6cf37e04bd1e33f1eb0eb9fb720528fee52054a3d2c05",
+   {
+    "areas": 1,
+    "roads": 1
+   }
+  ],
+  [
+   -2,
+   -18,
+   1936,
+   "cd6060d9ffbfe710fb9b9070bff4bb7c7d3b634c020e2255384ee7603768c51d",
+   {
+    "areas": 8,
+    "waterways": 1,
+    "rails": 2,
+    "roads": 18
+   }
+  ],
+  [
+   -1,
+   -18,
+   1332,
+   "c5efd4cb24e7fec98fab01066869f2cef6b9e29c2b9b42ded400823cf2ac1fe4",
+   {
+    "areas": 11,
+    "waterways": 2,
+    "rails": 2,
+    "roads": 12
+   }
+  ],
+  [
+   0,
+   -18,
+   292,
+   "3e4c885481ca6a447723e33edf9a335324147a1540172ca3b53f64ccb497d0b6",
+   {
+    "areas": 2,
+    "roads": 1
+   }
+  ],
+  [
+   1,
+   -18,
+   136,
+   "c026b30bae34c47b934390d05874e1d6619d922ea0a672107c58b8af445ad5f7",
+   {
+    "areas": 1
+   }
+  ],
+  [
+   -11,
+   -17,
+   3532,
+   "defc1b2924d579d414b2b7ec441783cc834ab44e1c483805f50d281ada290f2d",
+   {
+    "areas": 22,
+    "water": 1,
+    "waterways": 5,
+    "roads": 47
+   }
+  ],
+  [
+   -10,
+   -17,
+   3902,
+   "a6d01e9d641524c6d1a6f4347c6cbbbac0be773be4fc8523915082473058a9c8",
+   {
+    "areas": 41,
+    "water": 1,
+    "waterways": 3,
+    "roads": 37,
+    "poi": 5
+   }
+  ],
+  [
+   -9,
+   -17,
+   2314,
+   "42212222c11478a4ac4b4023406d1fcdd260b39012d89b65fd0bc75e9cadbff3",
+   {
+    "areas": 29,
+    "water": 1,
+    "waterways": 1,
+    "roads": 8
+   }
+  ],
+  [
+   -8,
+   -17,
+   4945,
+   "977b5a6acc339d7799b392749768e9ded70ed351fb91a475face8de2a962e818",
+   {
+    "areas": 46,
+    "water": 4,
+    "waterways": 6,
+    "roads": 59,
+    "poi": 5
+   }
+  ],
+  [
+   -7,
+   -17,
+   5850,
+   "f1a9f5b112274ede2f2fdb88c5659a5e66f977c53e204810d1610a0b48cb8bf3",
+   {
+    "areas": 45,
+    "water": 4,
+    "waterways": 9,
+    "rails": 6,
+    "roads": 41,
+    "poi": 3
+   }
+  ],
+  [
+   -6,
+   -17,
+   4505,
+   "9ce4cbfba8cf47de73e18fd2223455412ceb5cb0af7dbbe31098621f4b529085",
+   {
+    "areas": 34,
+    "water": 2,
+    "waterways": 1,
+    "rails": 3,
+    "roads": 62,
+    "poi": 5
+   }
+  ],
+  [
+   -5,
+   -17,
+   3724,
+   "2bb57650b498b23a48fc418986f5c3027e7d037eecc915eb405a6c577b42bed0",
+   {
+    "areas": 37,
+    "water": 1,
+    "roads": 59,
+    "poi": 1
+   }
+  ],
+  [
+   -4,
+   -17,
+   2056,
+   "ffadac65535ce1f008fb6597c8e9a04f70aa3c773cc3af3c2ebfbdad097bc78e",
+   {
+    "areas": 20,
+    "roads": 19,
+    "poi": 2
+   }
+  ],
+  [
+   -3,
+   -17,
+   4398,
+   "337d4358a51a7835707d48e6e4a8943202570399c904fd9b5e16c6d44f4c6312",
+   {
+    "areas": 25,
+    "water": 1,
+    "waterways": 2,
+    "roads": 75,
+    "poi": 1
+   }
+  ],
+  [
+   -2,
+   -17,
+   12293,
+   "8d39a63e5ba761d503040c26f8c7a133ab4f3cec673792cd1f36a7cf69d6afb4",
+   {
+    "areas": 92,
+    "water": 9,
+    "waterways": 2,
+    "rails": 11,
+    "roads": 317,
+    "poi": 8
+   }
+  ],
+  [
+   -1,
+   -17,
+   8982,
+   "d2e9ff3fc9ee3949f531cfc7c37a092fec7b244e28f21432df9c77b84754dd8f",
+   {
+    "areas": 63,
+    "water": 1,
+    "waterways": 9,
+    "rails": 10,
+    "roads": 137,
+    "poi": 3
+   }
+  ],
+  [
+   0,
+   -17,
+   7006,
+   "c8b571cf7efea2ba888afb7b3170a418d58ab1851a6d4d50f6cf4203078b5639",
+   {
+    "areas": 43,
+    "water": 2,
+    "waterways": 14,
+    "rails": 4,
+    "roads": 114,
+    "poi": 2
+   }
+  ],
+  [
+   1,
+   -17,
+   14727,
+   "b70fb274f5943f620c1444163c403c7ab5279088e6f59b236b687470414befea",
+   {
+    "areas": 165,
+    "water": 23,
+    "waterways": 20,
+    "roads": 337,
+    "poi": 6
+   }
+  ],
+  [
+   2,
+   -17,
+   7467,
+   "3f014eb8472f52c0f62c2a9ff52d79d40b773793c69b1274305e8499af3a6b91",
+   {
+    "areas": 107,
+    "water": 20,
+    "waterways": 1,
+    "roads": 124,
+    "poi": 2
+   }
+  ],
+  [
+   3,
+   -17,
+   4572,
+   "3bcac0f9374b011a5c5b10dd2c40a32ec9b77fbe3a8839276b38f3054727a2dd",
+   {
+    "areas": 46,
+    "water": 1,
+    "waterways": 2,
+    "roads": 94,
+    "poi": 1
+   }
+  ],
+  [
+   4,
+   -17,
+   2232,
+   "075b8597f7c4ec5632448b4395c43c1a0290c99269755a87291ed46edc1bddaa",
+   {
+    "areas": 20,
+    "water": 1,
+    "waterways": 1,
+    "roads": 18,
+    "poi": 1
+   }
+  ],
+  [
+   5,
+   -17,
+   1977,
+   "b0f844971d9bd5a434ea5d7f7e26b70033ffcc3528526751d2ed864490f7780c",
+   {
+    "areas": 26,
+    "water": 2,
+    "waterways": 3,
+    "roads": 28
+   }
+  ],
+  [
+   6,
+   -17,
+   459,
+   "bd30b28db9e8cd147eaf6487501ec000fae0ff099f5cc446fe0c75e8161b2efc",
+   {
+    "areas": 4,
+    "roads": 3
+   }
+  ],
+  [
+   7,
+   -17,
+   762,
+   "e5cf53ee9f424247737fff2258bd5723a3e6e67ae4582468cd1a53f6070c867c",
+   {
+    "areas": 3,
+    "roads": 9
+   }
+  ],
+  [
+   8,
+   -17,
+   377,
+   "7e517e6ce4eac56e525bb6eb7598a576f51c8f71fceda1919aab2136205091f9",
+   {
+    "areas": 3,
+    "roads": 1
+   }
+  ],
+  [
+   9,
+   -17,
+   281,
+   "7b39a920e330434618dbe6e711b5df018fd534d1d56cd6a63b6737b41b84e2a9",
+   {
+    "areas": 2,
+    "roads": 1
+   }
+  ],
+  [
+   10,
+   -17,
+   570,
+   "579642afed1616c1288df4a2477606b78985a55e29da4da394ead4503c358e04",
+   {
+    "areas": 2,
+    "roads": 2
+   }
+  ],
+  [
+   -11,
+   -16,
+   4596,
+   "3e2d340d0246a0d019c17999b4682dfe6909c5f1ff40d3912baa251bbeec4002",
+   {
+    "areas": 33,
+    "water": 3,
+    "roads": 134,
+    "poi": 2
+   }
+  ],
+  [
+   -10,
+   -16,
+   3644,
+   "0983faf7c3c97ad9eadd753c07ec1acc865df02bcc857b89fe886d05834d0ec2",
+   {
+    "areas": 31,
+    "water": 1,
+    "waterways": 3,
+    "roads": 58,
+    "poi": 3
+   }
+  ],
+  [
+   -9,
+   -16,
+   4281,
+   "32b3caa7e6fa0c3dec9c0078767bf30a25eca1191315fe7422009afee2db97a7",
+   {
+    "areas": 45,
+    "water": 1,
+    "waterways": 4,
+    "roads": 26,
+    "poi": 2
+   }
+  ],
+  [
+   -8,
+   -16,
+   4882,
+   "254d788e93bbd45af55dba55421ba24768b546f7c0bdc65621975cfdb72bb579",
+   {
+    "areas": 42,
+    "water": 2,
+    "waterways": 10,
+    "roads": 48,
+    "poi": 3
+   }
+  ],
+  [
+   -7,
+   -16,
+   3270,
+   "1562d9d514a72433bbf7cddf3beef45636449a2f93332bef6c3290a80234955e",
+   {
+    "areas": 35,
+    "waterways": 3,
+    "rails": 18,
+    "roads": 20,
+    "poi": 2
+   }
+  ],
+  [
+   -6,
+   -16,
+   3095,
+   "e7e24369a473a0312fad6ab2cda177a2697b7ea53b6ed340d0b056df07bf41e8",
+   {
+    "areas": 34,
+    "water": 3,
+    "waterways": 4,
+    "roads": 28,
+    "poi": 2
+   }
+  ],
+  [
+   -5,
+   -16,
+   8732,
+   "4af8b349181b7385bea27d568d57299c7ac4c3f171b24c7c44a9a319a07e66b7",
+   {
+    "areas": 58,
+    "water": 2,
+    "waterways": 4,
+    "roads": 190,
+    "poi": 9
+   }
+  ],
+  [
+   -4,
+   -16,
+   6936,
+   "867cadd0e41e65976d1c67cabcc9889c9f78dc0192bdda59dd2d9d23e9ec200b",
+   {
+    "areas": 44,
+    "water": 1,
+    "waterways": 6,
+    "roads": 135,
+    "poi": 3
+   }
+  ],
+  [
+   -3,
+   -16,
+   6818,
+   "1bebef931fa01e0fa16cf33529cbcc1fd929ab95484d506684562ecbee934d19",
+   {
+    "areas": 37,
+    "water": 1,
+    "waterways": 1,
+    "roads": 113,
+    "poi": 3
+   }
+  ],
+  [
+   -2,
+   -16,
+   5005,
+   "a92cf3d7d0af16a52e2cda3ea95047de693e956bf77032361d4ff1b1fc9727cd",
+   {
+    "areas": 26,
+    "water": 2,
+    "rails": 2,
+    "roads": 74,
+    "poi": 6
+   }
+  ],
+  [
+   -1,
+   -16,
+   11187,
+   "6e7cdc7cda4d3440ffe8c27e60f42a79c95250864159a2144466f8d6942cca07",
+   {
+    "areas": 109,
+    "waterways": 2,
+    "roads": 213,
+    "poi": 5
+   }
+  ],
+  [
+   0,
+   -16,
+   15679,
+   "63eb651764de36c5796b1d68fd36e6cecc06f2349ea78a1dc7f7cadef41ebc4e",
+   {
+    "areas": 196,
+    "water": 12,
+    "waterways": 11,
+    "rails": 29,
+    "roads": 260,
+    "poi": 8
+   }
+  ],
+  [
+   1,
+   -16,
+   11755,
+   "8f0e37580adb5b00c27e6e0a1181db1a332f392681b594819fea287bcdbf2629",
+   {
+    "areas": 119,
+    "water": 18,
+    "waterways": 9,
+    "roads": 158,
+    "buildings_extra": 3,
+    "poi": 2
+   }
+  ],
+  [
+   2,
+   -16,
+   16131,
+   "315f4e2c18a8b9fbddf59913d47af5196ec41987489bda7541a5602483330c13",
+   {
+    "areas": 180,
+    "water": 27,
+    "waterways": 16,
+    "roads": 234,
+    "buildings_extra": 65,
+    "poi": 5
+   }
+  ],
+  [
+   3,
+   -16,
+   12030,
+   "94580cf187279635f75e9a4435a9ec4666f5a490d96e58e5f883317f252a6b0a",
+   {
+    "areas": 127,
+    "water": 21,
+    "waterways": 7,
+    "roads": 252,
+    "buildings_extra": 3,
+    "poi": 3
+   }
+  ],
+  [
+   4,
+   -16,
+   3030,
+   "06b8fded089f1dfd60fefaa935a26934b330f3a44f67a73c756d85bea8c28a50",
+   {
+    "areas": 26,
+    "water": 1,
+    "roads": 38,
+    "buildings_extra": 15
+   }
+  ],
+  [
+   5,
+   -16,
+   15265,
+   "f9062ad581eca195f9c7cbb1ce2314e08c4a0e561e31deb87c49da1860a14c45",
+   {
+    "areas": 98,
+    "water": 2,
+    "roads": 156,
+    "buildings_extra": 157,
+    "poi": 3
+   }
+  ],
+  [
+   6,
+   -16,
+   2735,
+   "5d7a904300efd5df37354882063b5f929c3e849ae5b1e30cff8059627a1e820b",
+   {
+    "areas": 19,
+    "waterways": 1,
+    "roads": 29,
+    "buildings_extra": 19
+   }
+  ],
+  [
+   7,
+   -16,
+   8213,
+   "190e9288b14a2ae9d1c6a8d012bbf90638faa4b00a095edc7dbf62bcbb56dd23",
+   {
+    "areas": 31,
+    "water": 1,
+    "waterways": 22,
+    "rails": 1,
+    "roads": 98,
+    "buildings_extra": 163,
+    "poi": 4
+   }
+  ],
+  [
+   8,
+   -16,
+   1315,
+   "1ce28e9213c097f8a09e49116f1c467537e14b58fd7e68f13ce28fc6a900217c",
+   {
+    "areas": 13,
+    "roads": 9
+   }
+  ],
+  [
+   9,
+   -16,
+   3879,
+   "0ef98c20d1c813746a19dfc9e1a613b4e113dd2a3b36290f3a35cd81c5116327",
+   {
+    "areas": 26,
+    "water": 2,
+    "waterways": 6,
+    "roads": 70,
+    "poi": 2
+   }
+  ],
+  [
+   10,
+   -16,
+   1740,
+   "303de99c71ddc3b2e0d821a1aef038f3e13d12255656e337237af0d6a61f1383",
+   {
+    "areas": 16,
+    "waterways": 1,
+    "roads": 15
+   }
+  ],
+  [
+   11,
+   -16,
+   1546,
+   "de3bd0084238375bfeef664447a7f62183e2281b7273598eefc23b5fb995abc0",
+   {
+    "areas": 13,
+    "roads": 14
+   }
+  ],
+  [
+   12,
+   -16,
+   835,
+   "d321e14fc1968654fe060492d24877f6c164a8e4ab691d3c090b0fe48a031016",
+   {
+    "areas": 7,
+    "water": 1,
+    "waterways": 3,
+    "roads": 4
+   }
+  ],
+  [
+   13,
+   -16,
+   794,
+   "67e9c99df2e5146a4dcf1bbffb0a4254a8706585d49d04b30c099ec3d059c690",
+   {
+    "areas": 5,
+    "waterways": 1,
+    "roads": 3
+   }
+  ],
+  [
+   14,
+   -16,
+   982,
+   "b75d4525e714cd34f9d101521869fc214e971cc6255aa97b7f5e1caf15a518b4",
+   {
+    "areas": 5,
+    "water": 1,
+    "waterways": 3,
+    "roads": 4
+   }
+  ],
+  [
+   15,
+   -16,
+   1104,
+   "0e6552775c457da050eb34d185afcf8d968da5fdde8d0df1f9d59a8a52a716b1",
+   {
+    "areas": 4,
+    "rails": 1,
+    "roads": 10
+   }
+  ],
+  [
+   16,
+   -16,
+   285,
+   "1d6f73a46b60d8b720419d54734c79fd38f428422f34d7cb418173bfb09305e5",
+   {
+    "areas": 1,
+    "waterways": 1,
+    "roads": 1
+   }
+  ],
+  [
+   17,
+   -16,
+   268,
+   "f4714cdfe429e68bfdade64b4ef8defedc80355f2688905d4b5314c56fd680ee",
+   {
+    "areas": 1,
+    "roads": 2
+   }
+  ],
+  [
+   -11,
+   -15,
+   3978,
+   "36faa0f956a6b3562da92b9df86006fe3fbcdb7b5ed2d50893432afaf0737a37",
+   {
+    "areas": 33,
+    "water": 2,
+    "waterways": 4,
+    "roads": 21,
+    "poi": 1
+   }
+  ],
+  [
+   -10,
+   -15,
+   4569,
+   "31c7f7d72113dbaaa8187c6e7395dff109761451c51415a08c7c65646b8b630e",
+   {
+    "areas": 30,
+    "water": 1,
+    "waterways": 5,
+    "roads": 75,
+    "poi": 1
+   }
+  ],
+  [
+   -9,
+   -15,
+   8103,
+   "2df4c04221e92e7b4874188950d222bbc00e7d2f8a58daa866898d4f8c82a730",
+   {
+    "areas": 75,
+    "water": 4,
+    "waterways": 29,
+    "roads": 92,
+    "poi": 1
+   }
+  ],
+  [
+   -8,
+   -15,
+   5301,
+   "46ee205f9c88d50e804d2cd5c60e8e30de4d087993e046f6202a8a659a81412f",
+   {
+    "areas": 63,
+    "water": 2,
+    "waterways": 9,
+    "roads": 22,
+    "poi": 6
+   }
+  ],
+  [
+   -7,
+   -15,
+   3115,
+   "321e04779db299c2f9bb0b71ae83d85134240ed6bfe2c6c122491311ad66cc7c",
+   {
+    "areas": 41,
+    "waterways": 1,
+    "rails": 7,
+    "roads": 16,
+    "poi": 2
+   }
+  ],
+  [
+   -6,
+   -15,
+   1365,
+   "ba82384b583a25ee3bcff0d65782733feedbb347851dd24ea1706e664a92546e",
+   {
+    "areas": 22,
+    "roads": 5
+   }
+  ],
+  [
+   -5,
+   -15,
+   2626,
+   "b063b2995729e4ca632250910d2c5b49b308328ac849892ce285a7af59a30be9",
+   {
+    "areas": 20,
+    "waterways": 2,
+    "roads": 45,
+    "poi": 2
+   }
+  ],
+  [
+   -4,
+   -15,
+   6818,
+   "b47247e4a9af7a8399858dca7566b478871e1e16b1e4d9d3fa463bae3de159a9",
+   {
+    "areas": 28,
+    "water": 4,
+    "waterways": 4,
+    "roads": 166,
+    "poi": 1
+   }
+  ],
+  [
+   -3,
+   -15,
+   8034,
+   "e235dd1335a9957acdacfc3a7d50fd328b7780dcce5862babf61b6edb4600020",
+   {
+    "areas": 49,
+    "water": 2,
+    "waterways": 4,
+    "roads": 108,
+    "buildings_extra": 64,
+    "poi": 7
+   }
+  ],
+  [
+   -2,
+   -15,
+   9814,
+   "81c2a7c37df4e3a24c94e467a313c335f9209e53d4f0b7ca39a31a091ac81cb6",
+   {
+    "areas": 50,
+    "water": 3,
+    "waterways": 6,
+    "roads": 131,
+    "buildings_extra": 54,
+    "poi": 6
+   }
+  ],
+  [
+   -1,
+   -15,
+   6923,
+   "f8a5d3d684e6383dd93c997723e75b338c11b8f700f4fb93a538de8fb49c3755",
+   {
+    "areas": 51,
+    "water": 2,
+    "waterways": 2,
+    "roads": 83,
+    "buildings_extra": 4,
+    "poi": 1
+   }
+  ],
+  [
+   0,
+   -15,
+   13108,
+   "d128c4541ca6209a856a5f85fb5dc1965bb4731ec82530710cd7145aac941113",
+   {
+    "areas": 93,
+    "water": 24,
+    "waterways": 10,
+    "rails": 22,
+    "roads": 189,
+    "buildings_extra": 61,
+    "poi": 8
+   }
+  ],
+  [
+   1,
+   -15,
+   10339,
+   "9516b28e96a231e7eb3f538a429c833960ed19b47573ce4323db500ae8cd44a1",
+   {
+    "areas": 98,
+    "water": 12,
+    "waterways": 3,
+    "roads": 96,
+    "buildings_extra": 111,
+    "poi": 3
+   }
+  ],
+  [
+   2,
+   -15,
+   8456,
+   "7a01a14f6db8fe3b914f82a32e6b39d7e490a93e12db1f04418ab827d92d8734",
+   {
+    "areas": 113,
+    "water": 18,
+    "waterways": 2,
+    "roads": 83,
+    "buildings_extra": 25
+   }
+  ],
+  [
+   3,
+   -15,
+   3917,
+   "6e4e80de0ae69bb13c20ceb5d7281d6ebff4b9cb53ab93840ab0cdf9b11a88ab",
+   {
+    "areas": 52,
+    "water": 6,
+    "roads": 51,
+    "buildings_extra": 10
+   }
+  ],
+  [
+   4,
+   -15,
+   3048,
+   "7e6dc01cafaa25bacafff04ea9465f64777c6693fb60d8abda18a6c720f7c0d1",
+   {
+    "areas": 23,
+    "roads": 33,
+    "buildings_extra": 6,
+    "poi": 1
+   }
+  ],
+  [
+   5,
+   -15,
+   13586,
+   "d8e847038cd0e4e42720ac0fe3639795339224715d848de2c34299d7226bac34",
+   {
+    "areas": 90,
+    "water": 8,
+    "waterways": 6,
+    "roads": 159,
+    "buildings_extra": 44,
+    "poi": 4
+   }
+  ],
+  [
+   6,
+   -15,
+   2675,
+   "450b56a1b36d05375aa99e810bd63758da2ee853dc1bebceccfe25b2d932f4a4",
+   {
+    "areas": 19,
+    "waterways": 8,
+    "rails": 1,
+    "roads": 17,
+    "buildings_extra": 3,
+    "poi": 1
+   }
+  ],
+  [
+   7,
+   -15,
+   8642,
+   "d7d8d571694632158f6c0a7eb6b433bcc9e3e45434baafed7837514e0bd8ac81",
+   {
+    "areas": 54,
+    "water": 2,
+    "waterways": 17,
+    "rails": 3,
+    "roads": 141,
+    "buildings_extra": 71,
+    "poi": 4
+   }
+  ],
+  [
+   8,
+   -15,
+   7461,
+   "83fc68353692d5da19ebcef15f4b28056f40e07caf5982380153664cfb102ab0",
+   {
+    "areas": 32,
+    "water": 1,
+    "waterways": 8,
+    "roads": 84,
+    "buildings_extra": 81,
+    "poi": 1
+   }
+  ],
+  [
+   9,
+   -15,
+   4332,
+   "b1dcfc27e03d8382287c5086463a77014061cddcecc92b7ea38c606ff628dab9",
+   {
+    "areas": 27,
+    "water": 1,
+    "waterways": 6,
+    "roads": 51,
+    "buildings_extra": 2,
+    "poi": 3
+   }
+  ],
+  [
+   10,
+   -15,
+   1287,
+   "8cce69fbead6c91954275916794dc4119067fc0ddafb2b7f780c6f1c51360dff",
+   {
+    "areas": 15,
+    "roads": 7,
+    "poi": 2
+   }
+  ],
+  [
+   11,
+   -15,
+   1125,
+   "fb0be6b4ffb46669c4c0ccc4f4fe300f445cea156490afd142d04f0c0bda3884",
+   {
+    "areas": 19,
+    "roads": 6
+   }
+  ],
+  [
+   12,
+   -15,
+   1306,
+   "aee1d55eede61ec42ee5cc757c7d5e256a4faa6d7f3964dfab7aef3f20d4b6fe",
+   {
+    "areas": 13,
+    "water": 1,
+    "waterways": 1,
+    "roads": 2
+   }
+  ],
+  [
+   13,
+   -15,
+   5121,
+   "09da98143ff81947e624685fc0175afcf012f0f377bd7306f3c1b031c724d87f",
+   {
+    "areas": 26,
+    "water": 5,
+    "waterways": 7,
+    "roads": 62,
+    "poi": 4
+   }
+  ],
+  [
+   14,
+   -15,
+   10108,
+   "5fe596bcceb3125555b61c31cba5694f84ce10ae4ee5123911194b273b520e91",
+   {
+    "areas": 193,
+    "water": 2,
+    "waterways": 10,
+    "roads": 217,
+    "poi": 1
+   }
+  ],
+  [
+   15,
+   -15,
+   7351,
+   "1fcbea0cebe7a5759691ecf29d2ac896701334bd10bcc3372543d8b3656c32b3",
+   {
+    "areas": 67,
+    "water": 3,
+    "waterways": 3,
+    "rails": 6,
+    "roads": 190
+   }
+  ],
+  [
+   16,
+   -15,
+   4595,
+   "55994a32a22aaa4af21b4375b0268db4f751df999c58d8f6bf24078e0134b82e",
+   {
+    "areas": 36,
+    "waterways": 5,
+    "rails": 4,
+    "roads": 75,
+    "poi": 1
+   }
+  ],
+  [
+   17,
+   -15,
+   2084,
+   "a270c540bfb7fe44ddf055523bdf880c565a0492c5126622467b2f3b844c86e8",
+   {
+    "areas": 19,
+    "waterways": 4,
+    "rails": 2,
+    "roads": 27
+   }
+  ],
+  [
+   18,
+   -15,
+   2337,
+   "791d6bce650f42ea5658dc2f00444e7678e494be2a301e6033d20d68ecf7a795",
+   {
+    "areas": 13,
+    "water": 1,
+    "waterways": 1,
+    "roads": 14
+   }
+  ],
+  [
+   -11,
+   -14,
+   3109,
+   "4e9b05570f5a751d0f17e7386ce541c2aca9621e6b067679f7624e3baacd6833",
+   {
+    "areas": 37,
+    "water": 2,
+    "waterways": 12,
+    "roads": 6
+   }
+  ],
+  [
+   -10,
+   -14,
+   4634,
+   "48d5a4985601b3b51c5701f6ae51b1a2c179155b80f38eeb54d6dc347cd92395",
+   {
+    "areas": 46,
+    "water": 1,
+    "waterways": 3,
+    "roads": 52,
+    "poi": 1
+   }
+  ],
+  [
+   -9,
+   -14,
+   3401,
+   "90d669ae9631d3b4abe5baafb8fffff16731ed0902a083e2a8aed54988d0d75c",
+   {
+    "areas": 23,
+    "water": 2,
+    "roads": 78,
+    "poi": 6
+   }
+  ],
+  [
+   -8,
+   -14,
+   3942,
+   "2642bcb17700df5810fff95376c411bbc9e72da28e50b5b1f99c6000679cd036",
+   {
+    "areas": 40,
+    "rails": 13,
+    "roads": 56,
+    "poi": 4
+   }
+  ],
+  [
+   -7,
+   -14,
+   7760,
+   "c94c0e20c745dd4496fa71bb0e3efb09cfe6684105b63d152f9ad0837b433bdc",
+   {
+    "areas": 39,
+    "water": 1,
+    "waterways": 2,
+    "rails": 2,
+    "roads": 153,
+    "poi": 8
+   }
+  ],
+  [
+   -6,
+   -14,
+   5060,
+   "c51842de8b93f33b2ffe1e450dabf3aeaf336dd07027deced8829d26a576a64c",
+   {
+    "areas": 20,
+    "water": 1,
+    "waterways": 4,
+    "roads": 67,
+    "buildings_extra": 36,
+    "poi": 2
+   }
+  ],
+  [
+   -5,
+   -14,
+   5095,
+   "619d1c7537e9d709aba1944d61f8d5f50f3b587e8bda9ab3292d39bea1267a05",
+   {
+    "areas": 27,
+    "water": 1,
+    "waterways": 6,
+    "roads": 71
+   }
+  ],
+  [
+   -4,
+   -14,
+   7922,
+   "607a9d9ec28854e61e34d23cf95ed4b6018c7f0359ae90209847021943f4faa8",
+   {
+    "areas": 37,
+    "water": 4,
+    "waterways": 1,
+    "roads": 244,
+    "poi": 6
+   }
+  ],
+  [
+   -3,
+   -14,
+   7993,
+   "c3fa094aec12c42236a135c425f2dceac97d53daadc1e3b7fe64cd02e9cfeec7",
+   {
+    "areas": 49,
+    "water": 7,
+    "waterways": 2,
+    "roads": 131,
+    "buildings_extra": 51,
+    "poi": 3
+   }
+  ],
+  [
+   -2,
+   -14,
+   6786,
+   "73a22f0486269e051cb27a1fb510baf108b66b26a859d12a4d885e29aba41351",
+   {
+    "areas": 41,
+    "water": 1,
+    "waterways": 2,
+    "roads": 104,
+    "buildings_extra": 43,
+    "poi": 1
+   }
+  ],
+  [
+   -1,
+   -14,
+   14704,
+   "01619b8851508959ca35d46bee7a8be3da5e62819edc395de8452281e4fa0613",
+   {
+    "areas": 74,
+    "water": 1,
+    "waterways": 9,
+    "rails": 2,
+    "roads": 314,
+    "buildings_extra": 74,
+    "poi": 9
+   }
+  ],
+  [
+   0,
+   -14,
+   10202,
+   "3a35c1a4d94a5d10e2cd8db85e64f565a1d765d84304b51f8bb18a5e7e926bb0",
+   {
+    "areas": 78,
+    "waterways": 21,
+    "rails": 2,
+    "roads": 158,
+    "buildings_extra": 18,
+    "poi": 5
+   }
+  ],
+  [
+   1,
+   -14,
+   11993,
+   "da2bf69cc318e509a765fd3c5dea55525e0905f01a4923a763166d035d1abde7",
+   {
+    "areas": 92,
+    "water": 2,
+    "waterways": 14,
+    "roads": 179,
+    "buildings_extra": 21,
+    "poi": 2
+   }
+  ],
+  [
+   2,
+   -14,
+   23942,
+   "8ffa11ec6e3afc7f1cfd0b5e2644ddb9944fb95d30c031b5b0528e85259c01bf",
+   {
+    "areas": 265,
+    "water": 22,
+    "waterways": 15,
+    "roads": 368,
+    "buildings_extra": 90,
+    "poi": 10
+   }
+  ],
+  [
+   3,
+   -14,
+   17567,
+   "91222212da9116f70dadd55d6475ba2d089836aa7498b7c2319c08aff495a6d0",
+   {
+    "areas": 158,
+    "water": 18,
+    "waterways": 6,
+    "roads": 292,
+    "buildings_extra": 67,
+    "poi": 4
+   }
+  ],
+  [
+   4,
+   -14,
+   10233,
+   "afaed77d53c44050a5d734dbaa84a7689abb9c51b0fc056f54a10307d879bec1",
+   {
+    "areas": 109,
+    "water": 4,
+    "roads": 204,
+    "buildings_extra": 46,
+    "poi": 1
+   }
+  ],
+  [
+   5,
+   -14,
+   12709,
+   "82449b5980434f4117a1622b3ad41ea9a562a90f56eb4808188bc7090d46bf93",
+   {
+    "areas": 132,
+    "water": 13,
+    "waterways": 12,
+    "roads": 247,
+    "buildings_extra": 110,
+    "poi": 8
+   }
+  ],
+  [
+   6,
+   -14,
+   14003,
+   "85f82df1dfb4cfe7e8f5e12961ba6da6deea2ee2ab184b107a33963718a43c5e",
+   {
+    "areas": 118,
+    "water": 6,
+    "waterways": 5,
+    "rails": 16,
+    "roads": 313,
+    "buildings_extra": 60,
+    "poi": 2
+   }
+  ],
+  [
+   7,
+   -14,
+   21358,
+   "d2e3f861273d813fcc999b21c2a060f2acac839320ada4d1f308a99d0b9a3eb2",
+   {
+    "areas": 168,
+    "water": 7,
+    "waterways": 12,
+    "rails": 32,
+    "roads": 448,
+    "buildings_extra": 169,
+    "poi": 13
+   }
+  ],
+  [
+   8,
+   -14,
+   13971,
+   "444babc38770a74c4069562ef28b7632b868f41680ceb92339b9af4209b64310",
+   {
+    "areas": 82,
+    "water": 1,
+    "waterways": 3,
+    "roads": 193,
+    "buildings_extra": 29,
+    "poi": 3
+   }
+  ],
+  [
+   9,
+   -14,
+   2001,
+   "58d097aa01b4e8380e922425f71bd491331c6040787d5a3955a8ff24b729a181",
+   {
+    "areas": 13,
+    "roads": 32,
+    "buildings_extra": 3,
+    "poi": 2
+   }
+  ],
+  [
+   10,
+   -14,
+   9155,
+   "278f70adcb34ad6acf877804ea07f2ba2f4d472a998d015d5504ae3c3bef0947",
+   {
+    "areas": 27,
+    "water": 17,
+    "waterways": 9,
+    "roads": 167,
+    "buildings_extra": 149,
+    "poi": 2
+   }
+  ],
+  [
+   11,
+   -14,
+   6708,
+   "f435c2d578e53058d47a4b42acc2f0759f2e3e3e31bfdd620361c2cab9526cd6",
+   {
+    "areas": 28,
+    "water": 4,
+    "waterways": 12,
+    "roads": 72,
+    "buildings_extra": 81,
+    "poi": 2
+   }
+  ],
+  [
+   12,
+   -14,
+   3507,
+   "1123a4445be80c692c0543cb2b31b080a3ecf5c815c76a8e894ee1158f89c369",
+   {
+    "areas": 27,
+    "water": 2,
+    "waterways": 5,
+    "roads": 35,
+    "poi": 3
+   }
+  ],
+  [
+   13,
+   -14,
+   3232,
+   "37ffa06536b0cdef321b82689b91aa1dfeb0261f671262c6dfb5c4013f7c2019",
+   {
+    "areas": 23,
+    "water": 1,
+    "waterways": 1,
+    "roads": 66,
+    "poi": 3
+   }
+  ],
+  [
+   14,
+   -14,
+   1580,
+   "cb40e53bc8223dfbf6d1e21bd1d77fea9eaaf88dd4ac20491629380d4481b735",
+   {
+    "areas": 20,
+    "waterways": 1,
+    "roads": 5
+   }
+  ],
+  [
+   15,
+   -14,
+   4930,
+   "d7ef064861bf6a0736a836d3aa8989a01299a04116b6b477764822153c9bbb31",
+   {
+    "areas": 34,
+    "water": 3,
+    "waterways": 10,
+    "roads": 100,
+    "poi": 1
+   }
+  ],
+  [
+   16,
+   -14,
+   6333,
+   "fcb17f404c1586209e2cfded7155920fea2f7197c61e7a657428e57bb01bf707",
+   {
+    "areas": 53,
+    "water": 2,
+    "waterways": 7,
+    "roads": 107,
+    "poi": 3
+   }
+  ],
+  [
+   17,
+   -14,
+   5403,
+   "7dd2a40197324fab4ebf81e13604c3ff07f156d1561f26a3193f409ba53c3b4e",
+   {
+    "areas": 34,
+    "water": 1,
+    "waterways": 2,
+    "rails": 7,
+    "roads": 88,
+    "poi": 10
+   }
+  ],
+  [
+   18,
+   -14,
+   9597,
+   "96c64b6ca410c2903bb06e3d3b21d947f2f556b9d181becb7c2830f5f7ebc5a9",
+   {
+    "areas": 63,
+    "water": 7,
+    "waterways": 3,
+    "rails": 3,
+    "roads": 180,
+    "poi": 10
+   }
+  ],
+  [
+   -11,
+   -13,
+   6559,
+   "ef4afeb2adaaee0c9497147aae439100d0026ab45aaa81b51b7f9f77a500d2db",
+   {
+    "areas": 61,
+    "water": 4,
+    "waterways": 7,
+    "rails": 1,
+    "roads": 114,
+    "poi": 6
+   }
+  ],
+  [
+   -10,
+   -13,
+   2931,
+   "9a0964cf27540667423d7dc40439f6523ca3ef11eaa70eaf194f61e8618482e0",
+   {
+    "areas": 29,
+    "rails": 1,
+    "roads": 40,
+    "poi": 2
+   }
+  ],
+  [
+   -9,
+   -13,
+   3150,
+   "acacf241dc64b2bb5eac0d4e8a29265d9107016dab99642ed48b9031953f51b3",
+   {
+    "areas": 32,
+    "rails": 8,
+    "roads": 33,
+    "buildings_extra": 7,
+    "poi": 1
+   }
+  ],
+  [
+   -8,
+   -13,
+   13239,
+   "e06be1b964fe21e9d51b16e1476625ea33a1d9bc850c2a1ac135f0929e7f3b23",
+   {
+    "areas": 90,
+    "water": 17,
+    "waterways": 19,
+    "rails": 10,
+    "roads": 175,
+    "buildings_extra": 142,
+    "poi": 5
+   }
+  ],
+  [
+   -7,
+   -13,
+   12153,
+   "7d3433320b1df1f1e844f44025e40ea552fa85948224edd8ba666c360bf723da",
+   {
+    "areas": 89,
+    "water": 12,
+    "waterways": 8,
+    "roads": 306,
+    "buildings_extra": 14,
+    "poi": 3
+   }
+  ],
+  [
+   -6,
+   -13,
+   8397,
+   "708edf3b9bf0ed564455e94e36bb83f8dcdd5422d057596a460c60cec6f851fb",
+   {
+    "areas": 43,
+    "water": 1,
+    "waterways": 6,
+    "roads": 181,
+    "buildings_extra": 42,
+    "poi": 5
+   }
+  ],
+  [
+   -5,
+   -13,
+   1641,
+   "e12a999ee78b3a1ed9ec86e3346d0effdf6eef0f993435e0525b0d86f96223d7",
+   {
+    "areas": 6,
+    "roads": 27,
+    "poi": 1
+   }
+  ],
+  [
+   -4,
+   -13,
+   3315,
+   "760ec16391192ee9df414836196b8a9e76a2682e4d6d9317a1ff2a115c19c5b0",
+   {
+    "areas": 15,
+    "water": 1,
+    "roads": 93,
+    "poi": 1
+   }
+  ],
+  [
+   -3,
+   -13,
+   3134,
+   "cb5aada640ace92a0b19be9ccfe33539f2bf133b09ed61135a6e3595254ed8df",
+   {
+    "areas": 18,
+    "roads": 66,
+    "buildings_extra": 2,
+    "poi": 6
+   }
+  ],
+  [
+   -2,
+   -13,
+   27306,
+   "bfbf71142c21b5715120dec8723dd888bb7e178254f0964b5af7cf1cca6b3290",
+   {
+    "areas": 340,
+    "water": 8,
+    "waterways": 4,
+    "roads": 640,
+    "buildings_extra": 111,
+    "poi": 19
+   }
+  ],
+  [
+   -1,
+   -13,
+   20113,
+   "fac8da5f4022be907802c05dee2d3aa30b6de111c2b25723d020519a831361c6",
+   {
+    "areas": 175,
+    "waterways": 6,
+    "rails": 10,
+    "roads": 425,
+    "buildings_extra": 100,
+    "poi": 3
+   }
+  ],
+  [
+   0,
+   -13,
+   30837,
+   "c39a2280847f4fec5b1d8ddec08895f1184326e3a2f95c0d57e7bb81d3e4beb4",
+   {
+    "areas": 465,
+    "water": 12,
+    "waterways": 18,
+    "rails": 2,
+    "roads": 545,
+    "buildings_extra": 59,
+    "poi": 5
+   }
+  ],
+  [
+   1,
+   -13,
+   53593,
+   "d08e0574565bd5700d9b1ba34487766736b6cbba3e8b3b71f237c91db7ad2cb2",
+   {
+    "areas": 913,
+    "water": 4,
+    "roads": 1477,
+    "buildings_extra": 107,
+    "poi": 10
+   }
+  ],
+  [
+   2,
+   -13,
+   26518,
+   "edddb9c17d9dd1e92b28f418707e39f0e659a6c2016a9372bb0a28afdd1adc7f",
+   {
+    "areas": 348,
+    "water": 6,
+    "waterways": 1,
+    "roads": 618,
+    "buildings_extra": 50,
+    "poi": 3
+   }
+  ],
+  [
+   3,
+   -13,
+   28274,
+   "dab8bc6bbf57e1d36ebc906336be6953d72cf7730a3a4a54685d068b83bbf469",
+   {
+    "areas": 306,
+    "water": 9,
+    "rails": 38,
+    "roads": 709,
+    "buildings_extra": 74,
+    "poi": 6
+   }
+  ],
+  [
+   4,
+   -13,
+   26886,
+   "723dfe1ee47faef3bb6f053bb90e03cde19cdc5a04fe91c44ff9512d5a018755",
+   {
+    "areas": 273,
+    "water": 11,
+    "rails": 6,
+    "roads": 601,
+    "buildings_extra": 45,
+    "poi": 3
+   }
+  ],
+  [
+   5,
+   -13,
+   14675,
+   "9b1c8006a1308dd0fb76055b1d7c84f4dbfea1f220a981115b672c5be033e3bf",
+   {
+    "areas": 147,
+    "water": 1,
+    "roads": 310,
+    "buildings_extra": 9,
+    "poi": 3
+   }
+  ],
+  [
+   6,
+   -13,
+   23171,
+   "0a31ccdb16e7dc359f6d34b1c54eac3ee799ee7107ecef06833d527a1994e793",
+   {
+    "areas": 248,
+    "water": 2,
+    "roads": 710,
+    "buildings_extra": 23,
+    "poi": 4
+   }
+  ],
+  [
+   7,
+   -13,
+   17284,
+   "0223663c00ac922c91a23c094bced9114cf26a62d62d0e0e3e36a43eecdd0365",
+   {
+    "areas": 124,
+    "water": 6,
+    "rails": 26,
+    "roads": 320,
+    "buildings_extra": 22,
+    "poi": 2
+   }
+  ],
+  [
+   8,
+   -13,
+   10341,
+   "30ee8bc9549895f9550fad0416384981a4c159e8ac5e6f6728b2b41649597ac3",
+   {
+    "areas": 73,
+    "water": 2,
+    "waterways": 2,
+    "rails": 4,
+    "roads": 184,
+    "buildings_extra": 26
+   }
+  ],
+  [
+   9,
+   -13,
+   8549,
+   "e5e554c5daa21af4906c46aa69856746a025202ac0ddbc563a19681e08a4bf33",
+   {
+    "areas": 47,
+    "water": 21,
+    "waterways": 6,
+    "roads": 129,
+    "buildings_extra": 11,
+    "poi": 5
+   }
+  ],
+  [
+   10,
+   -13,
+   14574,
+   "a01b1eec5e275fe45be1ba82f480b451cab537221639071016cd05eef9958bdb",
+   {
+    "areas": 74,
+    "water": 28,
+    "waterways": 15,
+    "roads": 329,
+    "buildings_extra": 120,
+    "poi": 9
+   }
+  ],
+  [
+   11,
+   -13,
+   9022,
+   "63f14df629a4c00833b0df5fb13be3c3db0e33be56c98e6a806f0e2a32b300bb",
+   {
+    "areas": 48,
+    "water": 4,
+    "waterways": 19,
+    "roads": 131,
+    "buildings_extra": 15,
+    "poi": 3
+   }
+  ],
+  [
+   12,
+   -13,
+   6651,
+   "8c802b9928ae8a3df8523b89979ad1d3432cce9dbc4fac2e26f342737bacb5aa",
+   {
+    "areas": 63,
+    "water": 3,
+    "waterways": 5,
+    "roads": 89,
+    "poi": 5
+   }
+  ],
+  [
+   13,
+   -13,
+   1315,
+   "d15978954ab5b274444276949c88f66708cd40c7956ec1699bf4852b540f60d1",
+   {
+    "areas": 24,
+    "waterways": 1,
+    "roads": 4
+   }
+  ],
+  [
+   14,
+   -13,
+   2372,
+   "bd822fb7f4767bdb842c7bfe26c9f7050a5a21310dbad4ee0b5ef79aa8c2af13",
+   {
+    "areas": 27,
+    "water": 1,
+    "waterways": 9,
+    "roads": 24
+   }
+  ],
+  [
+   15,
+   -13,
+   2984,
+   "23a7710a9164354ea7629a6b31347222bc9f76fc8a5087a5afb896eec7d6f5c6",
+   {
+    "areas": 31,
+    "water": 1,
+    "waterways": 4,
+    "roads": 41
+   }
+  ],
+  [
+   16,
+   -13,
+   3568,
+   "63dd4d2c46afe42a7fcebbf1f6e80401da3c713f9c70b06fb03e013c6e693b36",
+   {
+    "areas": 29,
+    "waterways": 3,
+    "roads": 38
+   }
+  ],
+  [
+   17,
+   -13,
+   2074,
+   "93cbe1730361aa074cbb74b184ac47942bebc22e83a8cb88af918364967f2427",
+   {
+    "areas": 23,
+    "water": 2,
+    "roads": 4,
+    "poi": 2
+   }
+  ],
+  [
+   18,
+   -13,
+   3147,
+   "5ff85a840d1f842a224e78762c8d51a3c8d42c14444dcceba4180d45092bce6c",
+   {
+    "areas": 34,
+    "water": 2,
+    "rails": 1,
+    "roads": 24,
+    "poi": 7
+   }
+  ],
+  [
+   -11,
+   -12,
+   5291,
+   "b2f64cdf61d359ec5354bd1f26e3ea26c2ffc4d370380ce0379f2ef64253f7dc",
+   {
+    "areas": 54,
+    "water": 2,
+    "waterways": 1,
+    "rails": 1,
+    "roads": 84,
+    "poi": 2
+   }
+  ],
+  [
+   -10,
+   -12,
+   3337,
+   "20373c08e0d9f902b8fe44c2968de364270f77c3246ece620023aba60989421e",
+   {
+    "areas": 23,
+    "water": 1,
+    "roads": 41,
+    "buildings_extra": 1,
+    "poi": 1
+   }
+  ],
+  [
+   -9,
+   -12,
+   4053,
+   "34c1e811bd60a9f535f22c5dfb00485ab8bf04513af5a65ece7a7022e08c8231",
+   {
+    "areas": 31,
+    "rails": 1,
+    "roads": 57,
+    "poi": 1
+   }
+  ],
+  [
+   -8,
+   -12,
+   23449,
+   "6398df8eac79db592a8a768ad37b63a5d6996fe70b9c1f0ac4acbfe9bcaf8726",
+   {
+    "areas": 251,
+    "roads": 764,
+    "buildings_extra": 20,
+    "poi": 6
+   }
+  ],
+  [
+   -7,
+   -12,
+   18389,
+   "44bfbe13d4cc3a03fcff912f2c0c8719006b5d29f30ef317dc41084037f0f37d",
+   {
+    "areas": 208,
+    "water": 15,
+    "waterways": 28,
+    "roads": 361,
+    "buildings_extra": 36
+   }
+  ],
+  [
+   -6,
+   -12,
+   3094,
+   "4318d86fe621473209e42474d50a26a735102ab09be666b48fc249fefad191a8",
+   {
+    "areas": 27,
+    "roads": 32,
+    "buildings_extra": 4,
+    "poi": 1
+   }
+  ],
+  [
+   -5,
+   -12,
+   8773,
+   "46991e12ab81e782d8d4010aebe0c5f78e89293ef4c6369bef2aac332330d040",
+   {
+    "areas": 49,
+    "water": 4,
+    "waterways": 1,
+    "roads": 167,
+    "buildings_extra": 57,
+    "poi": 8
+   }
+  ],
+  [
+   -4,
+   -12,
+   11085,
+   "38bbf190caa18d93f9d71d06acbb06f82adb126e640ea239d97b8c361095fa93",
+   {
+    "areas": 47,
+    "waterways": 5,
+    "roads": 246,
+    "buildings_extra": 39,
+    "poi": 8
+   }
+  ],
+  [
+   -3,
+   -12,
+   8652,
+   "4834b6ca39942a1271e5f1158193be529cf0bd0ce6a451bfd858f4339e1e85f0",
+   {
+    "areas": 53,
+    "water": 2,
+    "waterways": 5,
+    "roads": 127,
+    "buildings_extra": 21,
+    "poi": 7
+   }
+  ],
+  [
+   -2,
+   -12,
+   13877,
+   "46479d157b82478cfaf410f16f17bfc5b24e73ac48003cec8291909bef261fd9",
+   {
+    "areas": 118,
+    "water": 6,
+    "waterways": 6,
+    "roads": 233,
+    "buildings_extra": 35,
+    "poi": 9
+   }
+  ],
+  [
+   -1,
+   -12,
+   23973,
+   "df8dd2f0b77a8c721787769cf8b8bec976433d3be6894ebdee936d551d99d041",
+   {
+    "areas": 238,
+    "water": 29,
+    "waterways": 20,
+    "rails": 17,
+    "roads": 465,
+    "buildings_extra": 48,
+    "poi": 7
+   }
+  ],
+  [
+   0,
+   -12,
+   35187,
+   "93abf71cf1e09c6613a7aea7bc0d2d3d54cbda17e79bfb4bb9d0e972e46bba0f",
+   {
+    "areas": 241,
+    "water": 49,
+    "waterways": 10,
+    "rails": 2,
+    "roads": 890,
+    "buildings_extra": 89,
+    "poi": 106
+   }
+  ],
+  [
+   1,
+   -12,
+   31007,
+   "f937dd8478f2ad93f481fa7ff481abf65a71c9b4fa4bf0d6cbdb27f565c62447",
+   {
+    "areas": 369,
+    "water": 5,
+    "waterways": 4,
+    "rails": 4,
+    "roads": 770,
+    "buildings_extra": 32,
+    "poi": 11
+   }
+  ],
+  [
+   2,
+   -12,
+   29551,
+   "b76e83bee1f869ef26db07e5e35803310d02901d35c210e1ea65429cfd74f02d",
+   {
+    "areas": 308,
+    "water": 8,
+    "waterways": 1,
+    "rails": 8,
+    "roads": 676,
+    "buildings_extra": 71,
+    "poi": 5
+   }
+  ],
+  [
+   3,
+   -12,
+   60918,
+   "4ebb9830b4090af9dc27c560922c87e6a6fabc317f91dae2ce5b6e6dc1705d33",
+   {
+    "areas": 752,
+    "water": 10,
+    "waterways": 1,
+    "rails": 67,
+    "roads": 1732,
+    "buildings_extra": 108,
+    "poi": 16
+   }
+  ],
+  [
+   4,
+   -12,
+   56283,
+   "7519d4bc2487b67a8ff36e172177e74d75284d4a81c618f1ca88974219816ac1",
+   {
+    "areas": 679,
+    "water": 16,
+    "rails": 21,
+    "roads": 1534,
+    "buildings_extra": 117,
+    "poi": 15
+   }
+  ],
+  [
+   5,
+   -12,
+   43191,
+   "9ce104e15292855c134d7a83d13d21fc65a37a2d113547fd959385bce44bc4de",
+   {
+    "areas": 495,
+    "water": 2,
+    "rails": 6,
+    "roads": 1192,
+    "buildings_extra": 41,
+    "poi": 10
+   }
+  ],
+  [
+   6,
+   -12,
+   25327,
+   "399054c9cc28581878d255d2c4d81f3d6f90ca4035a26a7ffce09bd4a59f4066",
+   {
+    "areas": 235,
+    "water": 2,
+    "rails": 14,
+    "roads": 832,
+    "buildings_extra": 40,
+    "poi": 7
+   }
+  ],
+  [
+   7,
+   -12,
+   9487,
+   "62bad832bbf689ee0987e94830264d39a48474d943a697a572e1da6cac48a76e",
+   {
+    "areas": 77,
+    "water": 6,
+    "waterways": 4,
+    "roads": 219,
+    "buildings_extra": 47,
+    "poi": 6
+   }
+  ],
+  [
+   8,
+   -12,
+   34018,
+   "d22d94dc71107fc2d4e9b7b626825beb923b0152d1a14ee991ad4741489c56e2",
+   {
+    "areas": 208,
+    "water": 6,
+    "waterways": 6,
+    "rails": 3,
+    "roads": 884,
+    "buildings_extra": 70,
+    "poi": 14
+   }
+  ],
+  [
+   9,
+   -12,
+   6554,
+   "84e30f8e8327b2186026767855ea0e6d10715e7371340a43070b745a1baab921",
+   {
+    "areas": 40,
+    "water": 3,
+    "waterways": 7,
+    "roads": 117,
+    "buildings_extra": 16
+   }
+  ],
+  [
+   10,
+   -12,
+   6830,
+   "e74b6cb5848c47b28d9e3705a28544d17886421e48b0ee1a26d0359b613ef25e",
+   {
+    "areas": 45,
+    "water": 3,
+    "waterways": 11,
+    "roads": 75,
+    "buildings_extra": 9,
+    "poi": 4
+   }
+  ],
+  [
+   11,
+   -12,
+   2548,
+   "4fd34f232b9bdbb21fab7ca3bfc1daa5940db8b5a51d9418d672dde3d677cd77",
+   {
+    "areas": 18,
+    "roads": 52,
+    "poi": 1
+   }
+  ],
+  [
+   12,
+   -12,
+   4108,
+   "7661cfce0da1d817061671b7373433470037145e39ce54aeac8895cf8407f98f",
+   {
+    "areas": 27,
+    "water": 4,
+    "waterways": 4,
+    "roads": 96,
+    "buildings_extra": 1,
+    "poi": 3
+   }
+  ],
+  [
+   13,
+   -12,
+   2234,
+   "4c08668c554958fe2d6d0ca57ab3851d2a2f7276901665689345005959038a3f",
+   {
+    "areas": 25,
+    "water": 1,
+    "waterways": 4,
+    "roads": 22,
+    "poi": 1
+   }
+  ],
+  [
+   14,
+   -12,
+   3796,
+   "1dce9706222b6e6126f1119d87ef0283b9bc9d48e8cba671c1a292597a94e8f0",
+   {
+    "areas": 37,
+    "waterways": 5,
+    "roads": 70,
+    "poi": 3
+   }
+  ],
+  [
+   15,
+   -12,
+   2518,
+   "0b4dce62a8f2a09546e04510c3f75aa75104139e5d9abe73554dbc68c731e4bf",
+   {
+    "areas": 22,
+    "waterways": 5,
+    "roads": 6
+   }
+  ],
+  [
+   16,
+   -12,
+   4977,
+   "f247d5d1f2cac29162f7d52fdda98efcb99e47dca6b112b7bf6abb053f2b5f31",
+   {
+    "areas": 32,
+    "water": 4,
+    "waterways": 19,
+    "rails": 17,
+    "roads": 78,
+    "poi": 1
+   }
+  ],
+  [
+   17,
+   -12,
+   3842,
+   "bb615e504767be1f9d239a780bd4ac1604b6bf501161cb9dd4a37b00e51e45f1",
+   {
+    "areas": 33,
+    "water": 3,
+    "waterways": 10,
+    "rails": 11,
+    "roads": 26,
+    "poi": 2
+   }
+  ],
+  [
+   18,
+   -12,
+   2842,
+   "5a84a907967ee459290413467b3cd4a0290c90cea9d6af967753f3c77f2f9e2e",
+   {
+    "areas": 26,
+    "waterways": 2,
+    "rails": 7,
+    "roads": 11,
+    "poi": 5
+   }
+  ],
+  [
+   -11,
+   -11,
+   9460,
+   "589536cbf300a652b8f1e6b906fdb52f3911ba6c46374f133267d36e8cfa0cd3",
+   {
+    "areas": 53,
+    "water": 13,
+    "waterways": 7,
+    "rails": 20,
+    "roads": 216,
+    "buildings_extra": 1,
+    "poi": 6
+   }
+  ],
+  [
+   -10,
+   -11,
+   4625,
+   "8283621d87697c814de8d5b5aa9c094998c5807741b02631582ccbf0b14f2429",
+   {
+    "areas": 35,
+    "water": 6,
+    "waterways": 2,
+    "rails": 6,
+    "roads": 47,
+    "buildings_extra": 1,
+    "poi": 1
+   }
+  ],
+  [
+   -9,
+   -11,
+   2551,
+   "f1cce447d172e0cba28ab8aceb757142f76aa473de55a9e896bc6b7f2d8dff23",
+   {
+    "areas": 19,
+    "waterways": 1,
+    "roads": 21,
+    "buildings_extra": 1,
+    "poi": 2
+   }
+  ],
+  [
+   -8,
+   -11,
+   2322,
+   "2084cd6bb522870031eb2a12e2b332046c4120bf9d7392f79a8c19f0534c6ab7",
+   {
+    "areas": 18,
+    "roads": 41,
+    "poi": 2
+   }
+  ],
+  [
+   -7,
+   -11,
+   20798,
+   "4b9ccd82950de65f5c1a13eaf3cbb3709152de9bd7c3550a81d38c68d64f37e9",
+   {
+    "areas": 302,
+    "water": 2,
+    "waterways": 16,
+    "roads": 508,
+    "buildings_extra": 30,
+    "poi": 3
+   }
+  ],
+  [
+   -6,
+   -11,
+   13842,
+   "f69e84a8da201046d31fbcc32e88400828479a518faeeff5ae6271aa52cef92a",
+   {
+    "areas": 98,
+    "water": 7,
+    "waterways": 13,
+    "roads": 257,
+    "buildings_extra": 15,
+    "poi": 1
+   }
+  ],
+  [
+   -5,
+   -11,
+   11265,
+   "7ab9dc273f5626eddf358b0630c757b3e45cf7c27a2fd3cb6b87bc6240b0b009",
+   {
+    "areas": 50,
+    "water": 3,
+    "waterways": 10,
+    "roads": 161,
+    "buildings_extra": 8,
+    "poi": 9
+   }
+  ],
+  [
+   -4,
+   -11,
+   12954,
+   "d9ff18c28cc6ef6b20175493343a0eae27736d6af361dea1089a072602445e27",
+   {
+    "areas": 117,
+    "water": 3,
+    "waterways": 7,
+    "roads": 282,
+    "buildings_extra": 26,
+    "poi": 5
+   }
+  ],
+  [
+   -3,
+   -11,
+   28036,
+   "5a7361b726be09cd71bf2d0f44a6a145570339bbff8caaa4e2d78206d4e97664",
+   {
+    "areas": 256,
+    "water": 7,
+    "waterways": 33,
+    "roads": 633,
+    "buildings_extra": 148,
+    "poi": 13
+   }
+  ],
+  [
+   -2,
+   -11,
+   31626,
+   "c31b9478e83f6f6ad360ee6ac3be2fc5c5465e13a709253e72591eb73664a49f",
+   {
+    "areas": 470,
+    "water": 8,
+    "waterways": 6,
+    "roads": 640,
+    "buildings_extra": 100,
+    "poi": 12
+   }
+  ],
+  [
+   -1,
+   -11,
+   52131,
+   "3e5d18ce3e0443c5db10691efb1ff3c3efc9c8018c8bcd7496c100a0a14095f1",
+   {
+    "areas": 873,
+    "water": 5,
+    "waterways": 1,
+    "rails": 19,
+    "roads": 1342,
+    "buildings_extra": 103,
+    "poi": 33
+   }
+  ],
+  [
+   0,
+   -11,
+   31883,
+   "ed5ba4a7121513c03347c64e1681c30dd7ccc92c9b10b138825b0d38039c29d7",
+   {
+    "areas": 364,
+    "water": 12,
+    "waterways": 42,
+    "rails": 27,
+    "roads": 729,
+    "buildings_extra": 68,
+    "poi": 18
+   }
+  ],
+  [
+   1,
+   -11,
+   24968,
+   "81a9cf8704398af6f3f3fa6864640a08335ce872a20a54ded15991f2993c32c1",
+   {
+    "areas": 173,
+    "water": 15,
+    "waterways": 17,
+    "rails": 87,
+    "roads": 544,
+    "buildings_extra": 54,
+    "poi": 17
+   }
+  ],
+  [
+   2,
+   -11,
+   49258,
+   "1597c0ce97711c90831c7d4b7b892975cf40fab52a3d30b40d94357496c87f03",
+   {
+    "areas": 557,
+    "water": 6,
+    "waterways": 3,
+    "rails": 104,
+    "roads": 1462,
+    "buildings_extra": 80,
+    "poi": 28
+   }
+  ],
+  [
+   3,
+   -11,
+   39526,
+   "d64d727e33a6b4b00db82f88aff58e68fc24b12864985f29336d249e02209ab5",
+   {
+    "areas": 420,
+    "water": 4,
+    "waterways": 5,
+    "rails": 18,
+    "roads": 981,
+    "buildings_extra": 82,
+    "poi": 20
+   }
+  ],
+  [
+   4,
+   -11,
+   44844,
+   "6f932b79e89692a9beff46d5daed3b5d1efee891903dfba25b0c278ef3d35c58",
+   {
+    "areas": 539,
+    "water": 5,
+    "waterways": 1,
+    "rails": 35,
+    "roads": 964,
+    "buildings_extra": 89,
+    "poi": 13
+   }
+  ],
+  [
+   5,
+   -11,
+   47703,
+   "42df1e4c9f7bab53d7466563a2d626c08fac8c41f12d8e240e2a3e7547b299d8",
+   {
+    "areas": 517,
+    "water": 8,
+    "waterways": 11,
+    "rails": 65,
+    "roads": 1354,
+    "buildings_extra": 103,
+    "poi": 16
+   }
+  ],
+  [
+   6,
+   -11,
+   20189,
+   "14e4761c28964747b719edc7d7eb2715d622d294786272d1d995ced5c3715c97",
+   {
+    "areas": 172,
+    "water": 5,
+    "waterways": 3,
+    "rails": 8,
+    "roads": 532,
+    "buildings_extra": 57,
+    "poi": 1
+   }
+  ],
+  [
+   7,
+   -11,
+   11173,
+   "e146891c50312a0f05d504058d79b0eb15ae7bf7c3675c66794a1e5f7319d25e",
+   {
+    "areas": 95,
+    "roads": 239,
+    "buildings_extra": 54,
+    "poi": 7
+   }
+  ],
+  [
+   8,
+   -11,
+   5737,
+   "48ca71d94fdf3d93da4ec09d92d9438c972663558272c57f7caf73253bb395e1",
+   {
+    "areas": 41,
+    "water": 1,
+    "rails": 1,
+    "roads": 93,
+    "buildings_extra": 19
+   }
+  ],
+  [
+   9,
+   -11,
+   12436,
+   "7fab709acefbec06f1fc9fbd69a22e873339f0240570401641292027fe018a96",
+   {
+    "areas": 67,
+    "water": 3,
+    "rails": 15,
+    "roads": 315,
+    "buildings_extra": 75,
+    "poi": 9
+   }
+  ],
+  [
+   10,
+   -11,
+   7993,
+   "d4872e73bcbcb267d112a35ea8608e86173037fe5fe463516c3835a18e8c8df7",
+   {
+    "areas": 56,
+    "water": 2,
+    "rails": 1,
+    "roads": 157,
+    "buildings_extra": 35,
+    "poi": 3
+   }
+  ],
+  [
+   11,
+   -11,
+   4278,
+   "18cfbbf0ef787e328b84dc0a53dbd315ef432bee9f59550ba3151b6342784744",
+   {
+    "areas": 31,
+    "roads": 116,
+    "buildings_extra": 3,
+    "poi": 1
+   }
+  ],
+  [
+   12,
+   -11,
+   7049,
+   "72e9c7f26505bf731c456eb07cd025b926332d3309d14bcb6322b9b6318d0d5a",
+   {
+    "areas": 50,
+    "roads": 239,
+    "buildings_extra": 11,
+    "poi": 1
+   }
+  ],
+  [
+   13,
+   -11,
+   4662,
+   "1706a46d0557a7e41b91001e8e2c488ba71f33d537d0cdd0b622d082c17db593",
+   {
+    "areas": 38,
+    "water": 4,
+    "waterways": 5,
+    "rails": 12,
+    "roads": 62,
+    "buildings_extra": 2
+   }
+  ],
+  [
+   14,
+   -11,
+   9696,
+   "c4e403eb0d5f11d7cbad564f81e3fe59443ce24360c6db38c51514a87cf8cf82",
+   {
+    "areas": 38,
+    "water": 2,
+    "waterways": 6,
+    "rails": 2,
+    "roads": 177,
+    "buildings_extra": 163,
+    "poi": 3
+   }
+  ],
+  [
+   15,
+   -11,
+   3533,
+   "a5756280c58da07294ef93fb9563fb5ab11e0fee7d6e20b207ccc099921c20c0",
+   {
+    "areas": 25,
+    "waterways": 3,
+    "rails": 8,
+    "roads": 44,
+    "poi": 1
+   }
+  ],
+  [
+   16,
+   -11,
+   6119,
+   "d4a79dcaaed98a7abc9c5bb5423c9f2707e04f41daafe1d491ae877b6d749ca4",
+   {
+    "areas": 43,
+    "water": 3,
+    "waterways": 12,
+    "rails": 32,
+    "roads": 92,
+    "poi": 1
+   }
+  ],
+  [
+   17,
+   -11,
+   1575,
+   "dd186baf4e6c6e92c8175fafab3758ed6dae737074d9c6366282888a554500be",
+   {
+    "areas": 18,
+    "roads": 16
+   }
+  ],
+  [
+   18,
+   -11,
+   4430,
+   "344d6f22b8f260d375b57469efcbed0af5af6e0376b1615301e8b2849f8045c6",
+   {
+    "areas": 36,
+    "water": 1,
+    "waterways": 3,
+    "roads": 83,
+    "poi": 5
+   }
+  ],
+  [
+   -12,
+   -10,
+   1437,
+   "a0c0a5b602d2ceb3190993ecacacb4910f038599f689d2cb5118ce0bc88a62c9",
+   {
+    "areas": 14,
+    "water": 1,
+    "waterways": 4,
+    "roads": 6
+   }
+  ],
+  [
+   -11,
+   -10,
+   2952,
+   "03d700c4fba33071c33e88e27d5e17ed268f2dd8d3a802070c0d80044427f767",
+   {
+    "areas": 25,
+    "water": 3,
+    "waterways": 4,
+    "rails": 1,
+    "roads": 34
+   }
+  ],
+  [
+   -10,
+   -10,
+   9442,
+   "ce222b32cac043f576170c206a698ae705e2cb53de1451a954d98441e1c143d1",
+   {
+    "areas": 47,
+    "water": 4,
+    "waterways": 7,
+    "rails": 13,
+    "roads": 280,
+    "poi": 3
+   }
+  ],
+  [
+   -9,
+   -10,
+   19708,
+   "0a7dcbb8dee5fe028f95d26b687bd42526195447f113423471fce543553978dc",
+   {
+    "areas": 84,
+    "water": 7,
+    "waterways": 17,
+    "rails": 39,
+    "roads": 466,
+    "buildings_extra": 219,
+    "poi": 12
+   }
+  ],
+  [
+   -8,
+   -10,
+   12676,
+   "225b6d3c8e4a579a52f0d7dea96b89febbefdba3b59aeb353b2fd7b37738680d",
+   {
+    "areas": 67,
+    "water": 2,
+    "waterways": 9,
+    "rails": 23,
+    "roads": 241,
+    "buildings_extra": 115,
+    "poi": 1
+   }
+  ],
+  [
+   -7,
+   -10,
+   5714,
+   "44b9334c1a3afd70c6b0554f169f08640e111464ebf100738b682eb798b69d59",
+   {
+    "areas": 52,
+    "water": 1,
+    "waterways": 4,
+    "rails": 8,
+    "roads": 94,
+    "buildings_extra": 5,
+    "poi": 1
+   }
+  ],
+  [
+   -6,
+   -10,
+   39331,
+   "50d4e63de2c1e6c493b6a5292efe5fbe9ffca41061453ca1132f68388162d9f6",
+   {
+    "areas": 546,
+    "water": 29,
+    "waterways": 17,
+    "rails": 19,
+    "roads": 1051,
+    "buildings_extra": 80,
+    "poi": 4
+   }
+  ],
+  [
+   -5,
+   -10,
+   34642,
+   "36cdd65a5646972886ac6c4631e335de23d743df163dd2b7f8cac9651db731f2",
+   {
+    "areas": 274,
+    "water": 8,
+    "waterways": 46,
+    "rails": 98,
+    "roads": 1080,
+    "buildings_extra": 69,
+    "poi": 10
+   }
+  ],
+  [
+   -4,
+   -10,
+   40524,
+   "fa7960db4c5b14665236ece810a169ad993151eecc3ed0176ee4662b603f2296",
+   {
+    "areas": 333,
+    "water": 5,
+    "waterways": 8,
+    "rails": 78,
+    "roads": 1148,
+    "buildings_extra": 60,
+    "poi": 15
+   }
+  ],
+  [
+   -3,
+   -10,
+   43308,
+   "2d3de1694a3d9e33706ae75427d5faa50915327816c8662a91905b5f7b4850dd",
+   {
+    "areas": 491,
+    "water": 1,
+    "waterways": 5,
+    "rails": 45,
+    "roads": 1394,
+    "buildings_extra": 97,
+    "poi": 19
+   }
+  ],
+  [
+   -2,
+   -10,
+   43560,
+   "bbb41824fa0a7a875e05280be903d1133eb537fb678849815b83a58d93fbdc8e",
+   {
+    "areas": 577,
+    "water": 4,
+    "waterways": 2,
+    "rails": 22,
+    "roads": 1317,
+    "buildings_extra": 151,
+    "poi": 17
+   }
+  ],
+  [
+   -1,
+   -10,
+   61869,
+   "0f327761045990fa30a28bb775360d6f72fe8e1f0e6db9c61421ea9f77e4d6f9",
+   {
+    "areas": 760,
+    "water": 13,
+    "waterways": 17,
+    "rails": 156,
+    "roads": 1873,
+    "buildings_extra": 200,
+    "poi": 53
+   }
+  ],
+  [
+   0,
+   -10,
+   66069,
+   "9117ed8c7ba5af6241faf0cbc49202342d1290a398e66ec9ead5f20c04977072",
+   {
+    "areas": 836,
+    "water": 9,
+    "waterways": 4,
+    "rails": 108,
+    "roads": 1843,
+    "buildings_extra": 116,
+    "poi": 44
+   }
+  ],
+  [
+   1,
+   -10,
+   49879,
+   "4f713edf1ab01f106594e9f9fea587c28d22b51e39a413df2bd50fd5b3f4c5ef",
+   {
+    "areas": 624,
+    "water": 5,
+    "waterways": 15,
+    "rails": 126,
+    "roads": 1787,
+    "buildings_extra": 32,
+    "poi": 39
+   }
+  ],
+  [
+   2,
+   -10,
+   34824,
+   "ab442c293a221065725eb2a631531876660b7950f64ffe3fbf9e838ab670d1f8",
+   {
+    "areas": 434,
+    "water": 3,
+    "waterways": 7,
+    "rails": 80,
+    "roads": 1102,
+    "buildings_extra": 114,
+    "poi": 13
+   }
+  ],
+  [
+   3,
+   -10,
+   38027,
+   "4c5e4652c07b617816e09a6d986eff2a63313a5861040067d831c08120f6b943",
+   {
+    "areas": 347,
+    "water": 7,
+    "waterways": 11,
+    "rails": 50,
+    "roads": 1302,
+    "buildings_extra": 66,
+    "poi": 11
+   }
+  ],
+  [
+   4,
+   -10,
+   57872,
+   "3578b2afcd740be71b36cb7c4486d960caf7f68363de6bea93bbc145336c85b0",
+   {
+    "areas": 735,
+    "water": 2,
+    "waterways": 4,
+    "rails": 311,
+    "roads": 1397,
+    "buildings_extra": 138,
+    "poi": 25
+   }
+  ],
+  [
+   5,
+   -10,
+   38596,
+   "3e45aafbf6dffbdff75301e8809c4be4f83b14097f8f2bad5504fb83a36117ce",
+   {
+    "areas": 399,
+    "waterways": 5,
+    "rails": 171,
+    "roads": 1058,
+    "buildings_extra": 115,
+    "poi": 23
+   }
+  ],
+  [
+   6,
+   -10,
+   27107,
+   "3323e0bb7ae4d1af578d3479bbebdafa52667a3956dd2ebd853a0dd48ff37054",
+   {
+    "areas": 277,
+    "water": 10,
+    "waterways": 5,
+    "rails": 28,
+    "roads": 810,
+    "buildings_extra": 66,
+    "poi": 10
+   }
+  ],
+  [
+   7,
+   -10,
+   36328,
+   "dd56d20620affca07aaa2cc1838ed7ae03a97c885ba3260e2094d903eb030770",
+   {
+    "areas": 277,
+    "water": 2,
+    "waterways": 4,
+    "rails": 155,
+    "roads": 965,
+    "buildings_extra": 56,
+    "poi": 7
+   }
+  ],
+  [
+   8,
+   -10,
+   35664,
+   "c0923f8e79e68fd45a5827f002e49ab130963a5dbf6c6093ce485a4a6ab63248",
+   {
+    "areas": 260,
+    "water": 3,
+    "rails": 21,
+    "roads": 781,
+    "buildings_extra": 95,
+    "poi": 14
+   }
+  ],
+  [
+   9,
+   -10,
+   34037,
+   "c81737f613b63d44c6ee30c07d76b9229c8b4fb432dd5b0570d05fd2f88fb32e",
+   {
+    "areas": 331,
+    "water": 1,
+    "rails": 50,
+    "roads": 1077,
+    "buildings_extra": 64,
+    "poi": 6
+   }
+  ],
+  [
+   10,
+   -10,
+   22636,
+   "15f8ed923c17057c13b87e74ffd451a1a8604ace4221fbf630c882b08c7be2db",
+   {
+    "areas": 169,
+    "water": 3,
+    "waterways": 13,
+    "rails": 10,
+    "roads": 596,
+    "buildings_extra": 93,
+    "poi": 9
+   }
+  ],
+  [
+   11,
+   -10,
+   17368,
+   "5fa653fe6c10909b3b48348d271cc8976dd6f04a9d9413a6e3afefe9631ed592",
+   {
+    "areas": 82,
+    "water": 2,
+    "rails": 23,
+    "roads": 498,
+    "buildings_extra": 291,
+    "poi": 6
+   }
+  ],
+  [
+   12,
+   -10,
+   17684,
+   "34eba7575b7122776910b83170c3f19858f0f78b7b8d533aae955e46459f1a41",
+   {
+    "areas": 105,
+    "water": 2,
+    "waterways": 3,
+    "rails": 34,
+    "roads": 468,
+    "buildings_extra": 213,
+    "poi": 11
+   }
+  ],
+  [
+   13,
+   -10,
+   3939,
+   "44acb57d19139a039ee53135f06d67e748ee7a7a39a3f891e43e0408a461f858",
+   {
+    "areas": 30,
+    "water": 1,
+    "waterways": 9,
+    "rails": 6,
+    "roads": 63,
+    "buildings_extra": 6,
+    "poi": 1
+   }
+  ],
+  [
+   14,
+   -10,
+   2949,
+   "4b92e9fbd4976d4331489c2dcb59644f86d6a2c5c4e37a5c22408e79e3c77b32",
+   {
+    "areas": 25,
+    "water": 1,
+    "waterways": 1,
+    "roads": 41,
+    "buildings_extra": 4,
+    "poi": 1
+   }
+  ],
+  [
+   15,
+   -10,
+   5215,
+   "d563a3c635a5d4474553dedd743b0b23b9175b38207f0e42f94c79ab5c25c2a9",
+   {
+    "areas": 61,
+    "water": 2,
+    "waterways": 4,
+    "roads": 108
+   }
+  ],
+  [
+   16,
+   -10,
+   6686,
+   "02e3e2bcffe2909d3120c928d4f21fae2a3d6b7883ad4e93deefec2ca8c793ca",
+   {
+    "areas": 45,
+    "water": 8,
+    "waterways": 8,
+    "roads": 168,
+    "poi": 2
+   }
+  ],
+  [
+   17,
+   -10,
+   5154,
+   "e843cad63a0ae3acd87e03686ae86dee1f98812cd2c8663307b573547fc9bcde",
+   {
+    "areas": 38,
+    "roads": 132
+   }
+  ],
+  [
+   18,
+   -10,
+   4648,
+   "dad0745f1dda1aa423803f29abbf404f249ed3af06496690a9e84f1b9597caad",
+   {
+    "areas": 39,
+    "roads": 121,
+    "poi": 2
+   }
+  ],
+  [
+   -12,
+   -9,
+   2889,
+   "b0d98f487c7dea70ca5237779308654b019ac2e1474c065242c6639b80c84fcd",
+   {
+    "areas": 30,
+    "waterways": 2,
+    "rails": 3,
+    "roads": 35,
+    "poi": 6
+   }
+  ],
+  [
+   -11,
+   -9,
+   3675,
+   "e15f7b3d66d3f5ea827047ed68c769be6abd41f2625319b98d3355ff93f3c40a",
+   {
+    "areas": 27,
+    "water": 2,
+    "waterways": 5,
+    "rails": 3,
+    "roads": 39,
+    "poi": 5
+   }
+  ],
+  [
+   -10,
+   -9,
+   6778,
+   "7e1568e695bc5d0492ee9b78c532284a7b7646e12e8845e0c75dac5b74f5b44a",
+   {
+    "areas": 35,
+    "water": 13,
+    "waterways": 31,
+    "roads": 81,
+    "buildings_extra": 22,
+    "poi": 9
+   }
+  ],
+  [
+   -9,
+   -9,
+   12597,
+   "29aa06702fddd30e600433467d1b69c21bb166db4b9a6f6359627f066114d2b2",
+   {
+    "areas": 45,
+    "water": 4,
+    "waterways": 11,
+    "roads": 256,
+    "buildings_extra": 152,
+    "poi": 4
+   }
+  ],
+  [
+   -8,
+   -9,
+   9161,
+   "c78e84e1ab79ab0505fc49136e386d1cb173759d5c8fd94f3ea5ed2a9125d6f6",
+   {
+    "areas": 41,
+    "water": 12,
+    "waterways": 25,
+    "rails": 1,
+    "roads": 90,
+    "buildings_extra": 63,
+    "poi": 1
+   }
+  ],
+  [
+   -7,
+   -9,
+   17043,
+   "29b446c4bd3bda237bd25c9adf736610637af623d613f1565893d273d82bdab1",
+   {
+    "areas": 120,
+    "water": 19,
+    "waterways": 54,
+    "rails": 3,
+    "roads": 369,
+    "buildings_extra": 33,
+    "poi": 6
+   }
+  ],
+  [
+   -6,
+   -9,
+   24799,
+   "12fc12ae052c17c15af6db48f989d9dc4b11199eed50594f8f497a50de73e4ee",
+   {
+    "areas": 195,
+    "water": 9,
+    "waterways": 16,
+    "roads": 794,
+    "buildings_extra": 82,
+    "poi": 6
+   }
+  ],
+  [
+   -5,
+   -9,
+   21156,
+   "2a6d6975c2d14f0a7b85c8a8591f108c8e9013262e5557f89d1050a90196a4fc",
+   {
+    "areas": 156,
+    "water": 2,
+    "waterways": 6,
+    "rails": 13,
+    "roads": 656,
+    "buildings_extra": 47,
+    "poi": 5
+   }
+  ],
+  [
+   -4,
+   -9,
+   27890,
+   "09a3bd005ba4ac4359cb1a2f5bd10baa7aba660d8cf0165bc996f8a18b77898c",
+   {
+    "areas": 222,
+    "rails": 26,
+    "roads": 804,
+    "buildings_extra": 45,
+    "poi": 3
+   }
+  ],
+  [
+   -3,
+   -9,
+   25209,
+   "c13d26d5b5183c590111775413d1c80326978aa0230a7697e7035fd2e29fdb40",
+   {
+    "areas": 245,
+    "water": 2,
+    "waterways": 12,
+    "rails": 2,
+    "roads": 760,
+    "buildings_extra": 50,
+    "poi": 19
+   }
+  ],
+  [
+   -2,
+   -9,
+   39938,
+   "510a4fc005b97563446e471e7beb50c4869a2fd8e71a9b2aadf421f3f72a2580",
+   {
+    "areas": 422,
+    "water": 5,
+    "waterways": 32,
+    "rails": 48,
+    "roads": 1100,
+    "buildings_extra": 114,
+    "poi": 17
+   }
+  ],
+  [
+   -1,
+   -9,
+   49715,
+   "fd273f0888f37c584c55391a5087cc3b566af0da5bad5ff4e4967b58d5e25564",
+   {
+    "areas": 434,
+    "water": 16,
+    "waterways": 2,
+    "rails": 40,
+    "roads": 1462,
+    "buildings_extra": 145,
+    "poi": 111
+   }
+  ],
+  [
+   0,
+   -9,
+   69496,
+   "1fcfe0fda2760338e83904ca4f859a3fdf74969283c142d078d85255de45fd0b",
+   {
+    "areas": 658,
+    "water": 15,
+    "waterways": 14,
+    "rails": 109,
+    "roads": 2411,
+    "buildings_extra": 119,
+    "poi": 222
+   }
+  ],
+  [
+   1,
+   -9,
+   74456,
+   "f26fe4b2eb75073012ac2d8726aa639bc9fcbdcc39d3036418b7116da18fe89b",
+   {
+    "areas": 615,
+    "water": 2,
+    "rails": 318,
+    "roads": 2996,
+    "buildings_extra": 189,
+    "poi": 122
+   }
+  ],
+  [
+   2,
+   -9,
+   54781,
+   "9c26eb7c315ecf767ca1cd371a9b8c315c62cafe2e65950be106fb9a20618540",
+   {
+    "areas": 515,
+    "water": 3,
+    "rails": 129,
+    "roads": 1635,
+    "buildings_extra": 494,
+    "poi": 45
+   }
+  ],
+  [
+   3,
+   -9,
+   38253,
+   "4b0bdf25bf4ae7fef4ae3c6f9c7ad311e3eb42579fd891ac6aa77eb729d33d75",
+   {
+    "areas": 328,
+    "water": 4,
+    "waterways": 1,
+    "rails": 94,
+    "roads": 1275,
+    "buildings_extra": 86,
+    "poi": 21
+   }
+  ],
+  [
+   4,
+   -9,
+   36611,
+   "274dedf05a48ff47ccb36bc27aa85b096e37d7670faf653572e09ea0617b34f3",
+   {
+    "areas": 325,
+    "water": 1,
+    "rails": 73,
+    "roads": 1324,
+    "buildings_extra": 119,
+    "poi": 11
+   }
+  ],
+  [
+   5,
+   -9,
+   29464,
+   "e61db8b0e508fccaa40483a78f7d38bdde738996450b9dcd9971cd620fb0dc4b",
+   {
+    "areas": 228,
+    "water": 3,
+    "waterways": 15,
+    "rails": 15,
+    "roads": 838,
+    "buildings_extra": 78,
+    "poi": 4
+   }
+  ],
+  [
+   6,
+   -9,
+   20026,
+   "19026ac25e3d75d339e31217add25695d182f99da23d4ff243562bdbf051a57c",
+   {
+    "areas": 132,
+    "water": 13,
+    "waterways": 17,
+    "rails": 27,
+    "roads": 368,
+    "buildings_extra": 82,
+    "poi": 7
+   }
+  ],
+  [
+   7,
+   -9,
+   23707,
+   "8d237f83c860d4605c09eab41c2bb50c440ff659843704111bbbbdc73ef494c8",
+   {
+    "areas": 149,
+    "water": 6,
+    "waterways": 6,
+    "rails": 22,
+    "roads": 484,
+    "buildings_extra": 104,
+    "poi": 8
+   }
+  ],
+  [
+   8,
+   -9,
+   25640,
+   "84296c4ee55cc669b45a5279757deb36c4c313d57f5d785cdc9447e20ca9b692",
+   {
+    "areas": 134,
+    "water": 19,
+    "waterways": 24,
+    "rails": 6,
+    "roads": 433,
+    "buildings_extra": 35,
+    "poi": 5
+   }
+  ],
+  [
+   9,
+   -9,
+   29364,
+   "111c481eeeb98d1f4e9c65bb4011ba5a98a31809cf3d22be07dbc606aa7ed44d",
+   {
+    "areas": 225,
+    "water": 20,
+    "waterways": 29,
+    "roads": 864,
+    "buildings_extra": 11,
+    "poi": 6
+   }
+  ],
+  [
+   10,
+   -9,
+   20891,
+   "c9f7019b67dccdc061f5542bb485084ca807bb2eaec943239a6c43e51129f8d9",
+   {
+    "areas": 144,
+    "water": 5,
+    "waterways": 58,
+    "roads": 536,
+    "buildings_extra": 53,
+    "poi": 3
+   }
+  ],
+  [
+   11,
+   -9,
+   16289,
+   "cc772231f8833bbc2b11ab1cf284312f533e02f61e0e60ed76e966e828927fe3",
+   {
+    "areas": 58,
+    "water": 12,
+    "waterways": 28,
+    "roads": 356,
+    "buildings_extra": 213,
+    "poi": 10
+   }
+  ],
+  [
+   12,
+   -9,
+   8564,
+   "5a5298a909528eaf1e61f36d2c7a373b105690c699de12836db93b9e796a6092",
+   {
+    "areas": 76,
+    "water": 2,
+    "waterways": 9,
+    "roads": 144,
+    "buildings_extra": 25,
+    "poi": 4
+   }
+  ],
+  [
+   13,
+   -9,
+   3520,
+   "20334a4a43202d12d82638b6c07597ad7e8fb91c4e98da1b8aac0f0626651731",
+   {
+    "areas": 26,
+    "waterways": 2,
+    "roads": 56,
+    "buildings_extra": 4,
+    "poi": 1
+   }
+  ],
+  [
+   14,
+   -9,
+   3747,
+   "7fdf8bfad26d4c08c266f1f29a233fb35031f9284f7f989ad1e7d046a86f60de",
+   {
+    "areas": 35,
+    "water": 3,
+    "roads": 59,
+    "buildings_extra": 27
+   }
+  ],
+  [
+   15,
+   -9,
+   40982,
+   "38d038b9526e769156f8ee4be26739bc97f70f9fede6813214dbb5883781afe8",
+   {
+    "areas": 881,
+    "water": 112,
+    "waterways": 1,
+    "roads": 878,
+    "buildings_extra": 331,
+    "poi": 4
+   }
+  ],
+  [
+   16,
+   -9,
+   15347,
+   "e03031c05d96c3be1a5919ebb2b6c04994a0e8d478bfb3aa9b6620d30a43eb36",
+   {
+    "areas": 259,
+    "water": 31,
+    "waterways": 18,
+    "roads": 283,
+    "buildings_extra": 70,
+    "poi": 3
+   }
+  ],
+  [
+   17,
+   -9,
+   4096,
+   "98aab2e55d736987325cba98b9e81fc116dcdf81194385c8be418e90684b2478",
+   {
+    "areas": 25,
+    "water": 1,
+    "waterways": 7,
+    "roads": 31
+   }
+  ],
+  [
+   18,
+   -9,
+   3954,
+   "a0653a0db5717130f64d6a06b30a248a2bbb25828a0c7687e6e23cc1ddcbb7f9",
+   {
+    "areas": 31,
+    "water": 1,
+    "waterways": 3,
+    "roads": 38,
+    "poi": 1
+   }
+  ],
+  [
+   -12,
+   -8,
+   2652,
+   "0e26f0689487bbbfadec6671d925e973741b714a188b307f16287e2b37ba64ac",
+   {
+    "areas": 31,
+    "water": 2,
+    "rails": 1,
+    "roads": 21,
+    "poi": 1
+   }
+  ],
+  [
+   -11,
+   -8,
+   13506,
+   "937ff6433c2e898ade11737eb4a6cd0c8209104b06e5b6a59d370a0a12e9d76d",
+   {
+    "areas": 173,
+    "water": 3,
+    "waterways": 5,
+    "rails": 1,
+    "roads": 354,
+    "poi": 12
+   }
+  ],
+  [
+   -10,
+   -8,
+   7394,
+   "ce576b24e747ce1f04dc712a96e747804aaa7d60a3950b9b3f3124403f5d330d",
+   {
+    "areas": 74,
+    "water": 1,
+    "waterways": 7,
+    "roads": 151,
+    "poi": 8
+   }
+  ],
+  [
+   -9,
+   -8,
+   5262,
+   "76173a8ddf2e62d9d50e0534ed7a18ac0c8ffd96dcb0d072a72d46b8d7c8d5e4",
+   {
+    "areas": 33,
+    "water": 4,
+    "waterways": 6,
+    "roads": 49,
+    "buildings_extra": 5,
+    "poi": 3
+   }
+  ],
+  [
+   -8,
+   -8,
+   16654,
+   "945967562139a777fe299b9341b4041b549592615c0ffbd1e906c243d2b6e101",
+   {
+    "areas": 195,
+    "water": 8,
+    "waterways": 14,
+    "roads": 536,
+    "buildings_extra": 48,
+    "poi": 4
+   }
+  ],
+  [
+   -7,
+   -8,
+   34393,
+   "709af4aa30b3032ae7a43899ff68d795346e3e3db2fd43a5eac52dd999448232",
+   {
+    "areas": 410,
+    "water": 8,
+    "waterways": 9,
+    "rails": 57,
+    "roads": 994,
+    "buildings_extra": 105,
+    "poi": 10
+   }
+  ],
+  [
+   -6,
+   -8,
+   41540,
+   "7ba23f8c47862eb7e5a96bea19abff74f94b75c8fdfc011de63ac41c44075837",
+   {
+    "areas": 580,
+    "water": 6,
+    "waterways": 1,
+    "rails": 12,
+    "roads": 1211,
+    "buildings_extra": 51,
+    "poi": 13
+   }
+  ],
+  [
+   -5,
+   -8,
+   17549,
+   "f1f3317d47ee8b1dc6d6d50a458fab68edcda4787b698726f6c7d2449a12ac51",
+   {
+    "areas": 99,
+    "water": 7,
+    "waterways": 15,
+    "rails": 9,
+    "roads": 435,
+    "buildings_extra": 22,
+    "poi": 8
+   }
+  ],
+  [
+   -4,
+   -8,
+   23935,
+   "3e23d8e98ed7c92ee80528fc3552b34e05e65e106f8b08091861761557940bb2",
+   {
+    "areas": 173,
+    "water": 10,
+    "waterways": 21,
+    "rails": 75,
+    "roads": 567,
+    "buildings_extra": 32,
+    "poi": 12
+   }
+  ],
+  [
+   -3,
+   -8,
+   27384,
+   "1ee43325248130426e0f4fb90af43e712be402750d4ccb51e26bd444b91185d7",
+   {
+    "areas": 202,
+    "water": 4,
+    "waterways": 7,
+    "rails": 25,
+    "roads": 734,
+    "buildings_extra": 62,
+    "poi": 14
+   }
+  ],
+  [
+   -2,
+   -8,
+   26552,
+   "66ecd291e665496388692e78ac94562278fe90e80c7a79e8142868176c0455aa",
+   {
+    "areas": 177,
+    "water": 2,
+    "waterways": 1,
+    "rails": 3,
+    "roads": 781,
+    "buildings_extra": 75,
+    "poi": 11
+   }
+  ],
+  [
+   -1,
+   -8,
+   50861,
+   "71d470316d0228f26cdd9e124700e2c5ccb3321e4424a088362bc05c5468c0d4",
+   {
+    "areas": 505,
+    "water": 11,
+    "waterways": 4,
+    "rails": 63,
+    "roads": 1754,
+    "buildings_extra": 129,
+    "poi": 42
+   }
+  ],
+  [
+   0,
+   -8,
+   57242,
+   "7b5a41fcedab077e96dc2f5f9e2c74802f6acb95284ee32b931f878963851a03",
+   {
+    "areas": 521,
+    "water": 8,
+    "waterways": 14,
+    "rails": 103,
+    "roads": 2166,
+    "buildings_extra": 214,
+    "poi": 95
+   }
+  ],
+  [
+   1,
+   -8,
+   59431,
+   "d3dd35999d5ddf37fc00d25a302ac0e0ea6db924677f0070cb69621b7acbba7e",
+   {
+    "areas": 519,
+    "water": 3,
+    "rails": 219,
+    "roads": 1982,
+    "buildings_extra": 355,
+    "poi": 75
+   }
+  ],
+  [
+   2,
+   -8,
+   45675,
+   "8d39744b991b835ac9ad59ef7194379eb76f3c5de667745cee328cfc5e22b115",
+   {
+    "areas": 581,
+    "water": 4,
+    "waterways": 2,
+    "rails": 26,
+    "roads": 1599,
+    "buildings_extra": 272,
+    "poi": 34
+   }
+  ],
+  [
+   3,
+   -8,
+   33222,
+   "be8d07dd500ea8ab3a6aa771373b4d016848114cd5af05ce7e33cb3aaa4061da",
+   {
+    "areas": 300,
+    "rails": 72,
+    "roads": 1311,
+    "buildings_extra": 91,
+    "poi": 16
+   }
+  ],
+  [
+   4,
+   -8,
+   65501,
+   "1e1f881a516038ea7f4f9c06f9d8ca81f4abca42d51497e52e0956c371829d8f",
+   {
+    "areas": 902,
+    "water": 6,
+    "rails": 66,
+    "roads": 1877,
+    "buildings_extra": 139,
+    "poi": 10
+   }
+  ],
+  [
+   5,
+   -8,
+   71139,
+   "03400ee60885c6f32d05f0998b869024a504a977dcfcebd354db5e3f059f437f",
+   {
+    "areas": 985,
+    "water": 9,
+    "rails": 40,
+    "roads": 2129,
+    "buildings_extra": 121,
+    "poi": 12
+   }
+  ],
+  [
+   6,
+   -8,
+   24235,
+   "b259fa7f89819be8a3c7370989d21716f4fe289e9c314ba4ae801353513dfefb",
+   {
+    "areas": 297,
+    "water": 5,
+    "waterways": 29,
+    "rails": 112,
+    "roads": 453,
+    "buildings_extra": 108,
+    "poi": 1
+   }
+  ],
+  [
+   7,
+   -8,
+   15118,
+   "a775bcf67d44fd8ef0566254ab3f5fd9ce791df1cd5fe5a6e27baf283660596c",
+   {
+    "areas": 149,
+    "water": 1,
+    "waterways": 13,
+    "rails": 9,
+    "roads": 437,
+    "buildings_extra": 45,
+    "poi": 1
+   }
+  ],
+  [
+   8,
+   -8,
+   17382,
+   "5b8f9844c0faf93b0be5cc26e4cde5d5541260cb04f4df25020e71281a9ce797",
+   {
+    "areas": 99,
+    "water": 2,
+    "waterways": 28,
+    "rails": 19,
+    "roads": 448,
+    "buildings_extra": 108,
+    "poi": 6
+   }
+  ],
+  [
+   9,
+   -8,
+   18386,
+   "5488b8cd32f6df56d915662de2c5c02717b6b2c0cf6544ae5436c56097cff466",
+   {
+    "areas": 108,
+    "water": 5,
+    "waterways": 13,
+    "rails": 17,
+    "roads": 451,
+    "buildings_extra": 138,
+    "poi": 7
+   }
+  ],
+  [
+   10,
+   -8,
+   8890,
+   "79e4b3f7a5383063368f56f6bba1172e57b16d919f77025110fbabc9fb98a76e",
+   {
+    "areas": 49,
+    "water": 3,
+    "waterways": 16,
+    "rails": 7,
+    "roads": 162,
+    "buildings_extra": 32,
+    "poi": 3
+   }
+  ],
+  [
+   11,
+   -8,
+   7188,
+   "dcbc3559bcada4b0e2eabc91570cc9c7979fea077efe1eb792a4cbd2e641a490",
+   {
+    "areas": 38,
+    "water": 2,
+    "waterways": 2,
+    "roads": 149,
+    "buildings_extra": 24,
+    "poi": 2
+   }
+  ],
+  [
+   12,
+   -8,
+   7149,
+   "7d688257ba3091e682989035f19fe83793096c4692f684f218c2042f9b32051d",
+   {
+    "areas": 35,
+    "water": 1,
+    "waterways": 25,
+    "roads": 122,
+    "buildings_extra": 6,
+    "poi": 5
+   }
+  ],
+  [
+   13,
+   -8,
+   5242,
+   "6213bc7fec74de5434dab4d82c7bfdfe3d590a1168c59400be02f434da70a0df",
+   {
+    "areas": 7,
+    "water": 6,
+    "waterways": 23,
+    "roads": 110,
+    "buildings_extra": 6,
+    "poi": 3
+   }
+  ],
+  [
+   14,
+   -8,
+   8705,
+   "13463a58a7acb0cae71672ce4ee3639d43e9a7ef26ea0659d6db7f7f73194cf8",
+   {
+    "areas": 82,
+    "water": 1,
+    "waterways": 5,
+    "roads": 239,
+    "buildings_extra": 61,
+    "poi": 9
+   }
+  ],
+  [
+   15,
+   -8,
+   9502,
+   "f843d112916bfab08cb12445a55660640a558431c9d0919ca1e122350514a519",
+   {
+    "areas": 101,
+    "water": 11,
+    "waterways": 3,
+    "roads": 189,
+    "buildings_extra": 126,
+    "poi": 2
+   }
+  ],
+  [
+   16,
+   -8,
+   10680,
+   "bb5e9b8487fb57aabe05c4f5ac66f63b893ec3140fc52aa693a4f02a12db0d7d",
+   {
+    "areas": 203,
+    "water": 33,
+    "waterways": 10,
+    "roads": 206,
+    "buildings_extra": 69
+   }
+  ],
+  [
+   17,
+   -8,
+   5677,
+   "fbab8c7480ecaa57d5d7c260e5bbe7ed511663887af510aa8f29f5005a216397",
+   {
+    "areas": 19,
+    "water": 10,
+    "waterways": 14,
+    "roads": 132,
+    "poi": 3
+   }
+  ],
+  [
+   -12,
+   -7,
+   2246,
+   "acd505b47e659de2b849d6a748646cecb85b4d24ba42f2e953f2b531cd4cb7de",
+   {
+    "areas": 20,
+    "water": 1,
+    "waterways": 7,
+    "roads": 14,
+    "poi": 2
+   }
+  ],
+  [
+   -11,
+   -7,
+   2380,
+   "726270a18b3c2c94cac197e9786b7e916788efa4ed7a0b22955d59420595960f",
+   {
+    "areas": 32,
+    "rails": 3,
+    "roads": 15,
+    "poi": 1
+   }
+  ],
+  [
+   -10,
+   -7,
+   2172,
+   "71fc94f863fb4c81726d9227868f444cbf53d7a35c6b10c308a2519a5010dea5",
+   {
+    "areas": 20,
+    "rails": 1,
+    "roads": 22,
+    "poi": 2
+   }
+  ],
+  [
+   -9,
+   -7,
+   8671,
+   "50735000b112f7bafde03811d94a2d2da576672eaff81d4c3727370e386ecb3d",
+   {
+    "areas": 47,
+    "water": 15,
+    "waterways": 3,
+    "roads": 141,
+    "buildings_extra": 96,
+    "poi": 2
+   }
+  ],
+  [
+   -8,
+   -7,
+   20027,
+   "51a7589fd2175381be14b9569d3c930e3dac22a40d706751a0e23ab4363abb51",
+   {
+    "areas": 194,
+    "water": 4,
+    "waterways": 12,
+    "rails": 152,
+    "roads": 315,
+    "buildings_extra": 84,
+    "poi": 4
+   }
+  ],
+  [
+   -7,
+   -7,
+   35448,
+   "9dab58410c1e0ccef9c3112a71536c4033a7ce38909ac02a120579da31563413",
+   {
+    "areas": 413,
+    "water": 17,
+    "waterways": 9,
+    "rails": 70,
+    "roads": 1100,
+    "buildings_extra": 76,
+    "poi": 9
+   }
+  ],
+  [
+   -6,
+   -7,
+   26370,
+   "ce3bdce7544c2f7290d2992a10208a68f8a3810c834d7a089520cb5fbcf9cda6",
+   {
+    "areas": 225,
+    "water": 9,
+    "waterways": 22,
+    "rails": 6,
+    "roads": 774,
+    "buildings_extra": 105,
+    "poi": 11
+   }
+  ],
+  [
+   -5,
+   -7,
+   25097,
+   "4c840867e3f1985daa3be311fcf454a5af6999954b7a980fd142a0ccbdf6868f",
+   {
+    "areas": 252,
+    "water": 5,
+    "waterways": 1,
+    "rails": 3,
+    "roads": 748,
+    "buildings_extra": 55,
+    "poi": 7
+   }
+  ],
+  [
+   -4,
+   -7,
+   30474,
+   "d3eaa1fabc58db3b4de4877bfa0090e3469936f41d6507929c99ea89ee3c9d55",
+   {
+    "areas": 327,
+    "water": 1,
+    "waterways": 8,
+    "rails": 10,
+    "roads": 909,
+    "buildings_extra": 41,
+    "poi": 10
+   }
+  ],
+  [
+   -3,
+   -7,
+   29893,
+   "2da46a87892fab073f89655a11642bb2a0cc4892e8ba114b50649f1d6b4ac0d5",
+   {
+    "areas": 223,
+    "water": 4,
+    "waterways": 16,
+    "rails": 16,
+    "roads": 888,
+    "buildings_extra": 85,
+    "poi": 12
+   }
+  ],
+  [
+   -2,
+   -7,
+   33337,
+   "4cddb0186894949bed00bc243fa94c81ecb14fa703b302757f0791d4604937bd",
+   {
+    "areas": 335,
+    "water": 7,
+    "rails": 36,
+    "roads": 793,
+    "buildings_extra": 47,
+    "poi": 15
+   }
+  ],
+  [
+   -1,
+   -7,
+   39517,
+   "fb910cea0596812880493bf19947458c5aad86a7349eaa860e2299019f8f5365",
+   {
+    "areas": 349,
+    "water": 2,
+    "waterways": 1,
+    "rails": 99,
+    "roads": 1042,
+    "buildings_extra": 110,
+    "poi": 17
+   }
+  ],
+  [
+   0,
+   -7,
+   45617,
+   "9be4fecfe61230953a3e8403cded0d450a6d79320ef952499894068f092f9bc4",
+   {
+    "areas": 347,
+    "water": 6,
+    "waterways": 7,
+    "rails": 92,
+    "roads": 1483,
+    "buildings_extra": 143,
+    "poi": 50
+   }
+  ],
+  [
+   1,
+   -7,
+   54669,
+   "a2ff2354fbec75bc8ae20365a105faff5238fbecd0d95ed2d67325750149968f",
+   {
+    "areas": 505,
+    "water": 7,
+    "waterways": 7,
+    "rails": 177,
+    "roads": 1714,
+    "buildings_extra": 211,
+    "poi": 34
+   }
+  ],
+  [
+   2,
+   -7,
+   48545,
+   "7332d5eaaf95eb676e292808ef7e8199fc19d9f9bf7ef1da584204e264f9a5fd",
+   {
+    "areas": 456,
+    "waterways": 14,
+    "rails": 207,
+    "roads": 1617,
+    "buildings_extra": 144,
+    "poi": 28
+   }
+  ],
+  [
+   3,
+   -7,
+   40716,
+   "51a61a6c874d37dd2c9bd53118f3ae779d5e0d156bbe08307b18f1e1372ba91a",
+   {
+    "areas": 522,
+    "water": 3,
+    "rails": 53,
+    "roads": 1240,
+    "buildings_extra": 87,
+    "poi": 21
+   }
+  ],
+  [
+   4,
+   -7,
+   63502,
+   "74a33199baa212e940bdc05bcfc8ab392ccabb52e828e6589b85f48b4962a2af",
+   {
+    "areas": 993,
+    "water": 2,
+    "waterways": 3,
+    "rails": 44,
+    "roads": 1953,
+    "buildings_extra": 171,
+    "poi": 16
+   }
+  ],
+  [
+   5,
+   -7,
+   76313,
+   "e3c0b1ade10c3c6d2cb993b3fa0176dda1297e8ea716d1b45f84c02ab357ed1a",
+   {
+    "areas": 1280,
+    "waterways": 3,
+    "rails": 161,
+    "roads": 2089,
+    "buildings_extra": 198,
+    "poi": 8
+   }
+  ],
+  [
+   6,
+   -7,
+   27864,
+   "3822fb5a9861e005e81653fac84b158f69cb6b1ccc0976934d029e86c75abcbe",
+   {
+    "areas": 268,
+    "water": 4,
+    "rails": 223,
+    "roads": 558,
+    "buildings_extra": 71,
+    "poi": 3
+   }
+  ],
+  [
+   7,
+   -7,
+   31941,
+   "f69d8c82915060696c40c9e5e39d563a8a76945742951abbd24bef3006d08c9a",
+   {
+    "areas": 398,
+    "water": 2,
+    "waterways": 3,
+    "rails": 3,
+    "roads": 862,
+    "buildings_extra": 76,
+    "poi": 9
+   }
+  ],
+  [
+   8,
+   -7,
+   13128,
+   "f77fac4db6d638a86dc0b54b2890fa35c38245f20e0dc35936faea51cec340dc",
+   {
+    "areas": 90,
+    "water": 3,
+    "waterways": 24,
+    "roads": 269,
+    "buildings_extra": 79,
+    "poi": 3
+   }
+  ],
+  [
+   9,
+   -7,
+   6874,
+   "b50fd64aff50f8a41843504de69522cfe1f7c8f72fb1c87ef549161b2719219f",
+   {
+    "areas": 58,
+    "water": 4,
+    "waterways": 23,
+    "roads": 113,
+    "buildings_extra": 16
+   }
+  ],
+  [
+   10,
+   -7,
+   14615,
+   "14485444f5591ce7d939196ee010fbbdfc04b7100dfff63d5b4d5997c2fbd7e6",
+   {
+    "areas": 83,
+    "water": 5,
+    "waterways": 35,
+    "rails": 49,
+    "roads": 281,
+    "buildings_extra": 146,
+    "poi": 6
+   }
+  ],
+  [
+   11,
+   -7,
+   19975,
+   "dabec83b685ca9afe0e30e92757fd2f6948c8f13972f51a2fff7ffc18ec16673",
+   {
+    "areas": 118,
+    "water": 36,
+    "waterways": 53,
+    "rails": 42,
+    "roads": 335,
+    "buildings_extra": 108,
+    "poi": 8
+   }
+  ],
+  [
+   12,
+   -7,
+   9318,
+   "7d3f9642c08723f3a8fc5476ec9e4e87728eeb9a7fe42d8fbedc63ef1eb93dbb",
+   {
+    "areas": 55,
+    "water": 8,
+    "waterways": 39,
+    "rails": 15,
+    "roads": 143,
+    "buildings_extra": 25,
+    "poi": 1
+   }
+  ],
+  [
+   13,
+   -7,
+   14175,
+   "4aad91c387fe0e74e23c1bae6e90dd83e876d1846bdd2ba947a1b9c2b24ed3e6",
+   {
+    "areas": 89,
+    "water": 5,
+    "waterways": 53,
+    "rails": 19,
+    "roads": 365,
+    "buildings_extra": 111,
+    "poi": 4
+   }
+  ],
+  [
+   14,
+   -7,
+   8503,
+   "b2344fb13708a6a6be942072cd18bf0a3da87c7d54ec66ce69eea03a92a7101a",
+   {
+    "areas": 42,
+    "water": 11,
+    "waterways": 30,
+    "rails": 3,
+    "roads": 238,
+    "buildings_extra": 37,
+    "poi": 4
+   }
+  ],
+  [
+   15,
+   -7,
+   2368,
+   "0ec56153f9d296c366373f2e37f0124ced0ff650d925b8f7ced38c2e5400cb8c",
+   {
+    "areas": 4,
+    "waterways": 16,
+    "rails": 12,
+    "roads": 56,
+    "buildings_extra": 5
+   }
+  ],
+  [
+   16,
+   -7,
+   3611,
+   "883ad56b39a4856fa4e1b273338c22386cc11d7d2a6f39ffe1c831fc35ec1d87",
+   {
+    "areas": 5,
+    "waterways": 16,
+    "rails": 3,
+    "roads": 103,
+    "buildings_extra": 6,
+    "poi": 3
+   }
+  ],
+  [
+   17,
+   -7,
+   6493,
+   "d3e587ca2b9a88d76ffd9ac9f61839c090ce3a7163e51ece0577ca41af6faa77",
+   {
+    "areas": 23,
+    "waterways": 9,
+    "roads": 101,
+    "buildings_extra": 68,
+    "poi": 2
+   }
+  ],
+  [
+   -12,
+   -6,
+   10365,
+   "aa18c72a5b3f961866c4001b6e35d5a482ba993431f26aaffeb66b4b4611724b",
+   {
+    "areas": 103,
+    "water": 3,
+    "waterways": 24,
+    "roads": 239,
+    "poi": 11
+   }
+  ],
+  [
+   -11,
+   -6,
+   8289,
+   "311f67b8a23ad2856c4dcc4fc8e6a60205bfd2d735206b725f3d39a29bdf43e6",
+   {
+    "areas": 75,
+    "water": 3,
+    "waterways": 4,
+    "rails": 1,
+    "roads": 239,
+    "poi": 13
+   }
+  ],
+  [
+   -10,
+   -6,
+   6215,
+   "c0173c22e19a82bf01651fda5d17b3bdec9de1895dd5205de8665a41b0f55868",
+   {
+    "areas": 49,
+    "water": 3,
+    "waterways": 2,
+    "rails": 15,
+    "roads": 115,
+    "poi": 3
+   }
+  ],
+  [
+   -9,
+   -6,
+   8776,
+   "456aa414697e39c3c325ca0ddf5c48b2acf61c555e5b25465a0eb521cb9f7bbc",
+   {
+    "areas": 59,
+    "water": 2,
+    "waterways": 6,
+    "rails": 1,
+    "roads": 159,
+    "buildings_extra": 100,
+    "poi": 4
+   }
+  ],
+  [
+   -8,
+   -6,
+   5047,
+   "4a64dd2666cfa54ef0f51a15d2c1e109238b95f00f41284bdea81ed7cb8e0e4b",
+   {
+    "areas": 33,
+    "water": 1,
+    "waterways": 7,
+    "roads": 73,
+    "buildings_extra": 36,
+    "poi": 1
+   }
+  ],
+  [
+   -7,
+   -6,
+   13043,
+   "b6daa67dc28ba78b4101406a00bec131c2a7e596ebf94813d33d36dcc1f5d651",
+   {
+    "areas": 135,
+    "water": 10,
+    "waterways": 12,
+    "rails": 4,
+    "roads": 314,
+    "buildings_extra": 16,
+    "poi": 4
+   }
+  ],
+  [
+   -6,
+   -6,
+   48087,
+   "14736f37268c47fa4daeca5fb5e2b748c50a18701f2afe5a949202dff4b6daa4",
+   {
+    "areas": 540,
+    "water": 12,
+    "waterways": 86,
+    "rails": 16,
+    "roads": 1497,
+    "buildings_extra": 51,
+    "poi": 8
+   }
+  ],
+  [
+   -5,
+   -6,
+   43566,
+   "4edc75563140ed6d4fea9fbf4da9517a75a2b2c9208ce996a9020b7f2e8af2a9",
+   {
+    "areas": 440,
+    "water": 6,
+    "waterways": 13,
+    "rails": 14,
+    "roads": 1163,
+    "buildings_extra": 34,
+    "poi": 16
+   }
+  ],
+  [
+   -4,
+   -6,
+   32169,
+   "86480f00adcd10a72434a50a2ca22431ee1b0c5823d65bf8c2a0942c3d878def",
+   {
+    "areas": 310,
+    "water": 8,
+    "waterways": 21,
+    "rails": 20,
+    "roads": 937,
+    "buildings_extra": 52,
+    "poi": 19
+   }
+  ],
+  [
+   -3,
+   -6,
+   16049,
+   "1484411e80b79b00ed9c017a5dfbc87394d204c33c7e0a385360e01f24a449f6",
+   {
+    "areas": 126,
+    "water": 4,
+    "waterways": 8,
+    "rails": 6,
+    "roads": 353,
+    "buildings_extra": 63,
+    "poi": 12
+   }
+  ],
+  [
+   -2,
+   -6,
+   8118,
+   "611d904cf41139044fdf75ec7c88bd6b8858697c96f61298411fa5871ac49d90",
+   {
+    "areas": 58,
+    "rails": 5,
+    "roads": 126,
+    "buildings_extra": 9,
+    "poi": 5
+   }
+  ],
+  [
+   -1,
+   -6,
+   26789,
+   "1b44566c00003affb4265050205a5fd74cf8f023459bf87d539331dc5bf1a64b",
+   {
+    "areas": 195,
+    "water": 7,
+    "waterways": 1,
+    "rails": 97,
+    "roads": 638,
+    "buildings_extra": 61,
+    "poi": 16
+   }
+  ],
+  [
+   0,
+   -6,
+   29977,
+   "f0f93bdfbb0546193943210c1932a77dab21cb0550024adc9378ef3875581fd7",
+   {
+    "areas": 288,
+    "water": 10,
+    "waterways": 1,
+    "rails": 18,
+    "roads": 983,
+    "buildings_extra": 87,
+    "poi": 9
+   }
+  ],
+  [
+   1,
+   -6,
+   58782,
+   "5713c289b7a174fcea843bfbbe989a771f49c648d12c1f75e44666c982760d41",
+   {
+    "areas": 675,
+    "water": 3,
+    "waterways": 7,
+    "rails": 130,
+    "roads": 2010,
+    "buildings_extra": 135,
+    "poi": 21
+   }
+  ],
+  [
+   2,
+   -6,
+   40509,
+   "fa3c2bb5506ea1cca7734b33c9f27cea4a651ee02bcf8687c55b3a967085abf9",
+   {
+    "areas": 349,
+    "water": 2,
+    "waterways": 7,
+    "rails": 190,
+    "roads": 952,
+    "buildings_extra": 276,
+    "poi": 14
+   }
+  ],
+  [
+   3,
+   -6,
+   37325,
+   "a0a93c1bf9a0cdfe3329263109bd9ef3eb5bcd6f10652b4150f7e70f5f0ef82f",
+   {
+    "areas": 287,
+    "water": 1,
+    "waterways": 15,
+    "rails": 234,
+    "roads": 895,
+    "buildings_extra": 194,
+    "poi": 8
+   }
+  ],
+  [
+   4,
+   -6,
+   72990,
+   "a735889be79f63503a676c770733f72de53341f1ce727e183b6d48a4c4a8381a",
+   {
+    "areas": 1206,
+    "water": 9,
+    "waterways": 19,
+    "rails": 46,
+    "roads": 1852,
+    "buildings_extra": 403,
+    "poi": 10
+   }
+  ],
+  [
+   5,
+   -6,
+   83340,
+   "dc16b8f27e46d5528b8a00b50d710850546f1faf46fc4ee4fded786d4707aff2",
+   {
+    "areas": 1337,
+    "water": 10,
+    "waterways": 14,
+    "rails": 81,
+    "roads": 2293,
+    "buildings_extra": 315,
+    "poi": 9
+   }
+  ],
+  [
+   6,
+   -6,
+   34404,
+   "2fb28da492e2fe28e84200f56391f072b849c4affb9d31a9e14e4c1eb8b6f027",
+   {
+    "areas": 567,
+    "water": 3,
+    "waterways": 10,
+    "rails": 13,
+    "roads": 795,
+    "buildings_extra": 62,
+    "poi": 3
+   }
+  ],
+  [
+   7,
+   -6,
+   20269,
+   "30432b99f191820a962842a2ffcfcf016baa2ab03e4ce9bd25b0ed358e2e38e2",
+   {
+    "areas": 210,
+    "water": 1,
+    "waterways": 3,
+    "rails": 26,
+    "roads": 576,
+    "buildings_extra": 70,
+    "poi": 1
+   }
+  ],
+  [
+   8,
+   -6,
+   7760,
+   "f8aeadd6521541c4e2b98b24619e867f63b85e8ab60055144b2f1f4e6f5ee8ad",
+   {
+    "areas": 57,
+    "water": 1,
+    "waterways": 4,
+    "roads": 158,
+    "buildings_extra": 41,
+    "poi": 6
+   }
+  ],
+  [
+   9,
+   -6,
+   10853,
+   "2a7e66c670d8c57a6ff4c51d47c7adffb63fa2babcc8409bc3b2d0b8caa4631a",
+   {
+    "areas": 89,
+    "water": 1,
+    "waterways": 5,
+    "roads": 216,
+    "buildings_extra": 114,
+    "poi": 1
+   }
+  ],
+  [
+   10,
+   -6,
+   15754,
+   "77d6812fb789da25fbf3d51f31892871d383373ded93878723ba5865dd1c1a34",
+   {
+    "areas": 107,
+    "water": 7,
+    "waterways": 13,
+    "roads": 428,
+    "buildings_extra": 84,
+    "poi": 4
+   }
+  ],
+  [
+   11,
+   -6,
+   7621,
+   "4dc8193cb2a79e80b4aec350894a20dc7d429b0af10c0c9bf156f8d2907e0d80",
+   {
+    "areas": 44,
+    "water": 14,
+    "waterways": 22,
+    "roads": 53,
+    "poi": 4
+   }
+  ],
+  [
+   12,
+   -6,
+   5755,
+   "d10ecf306152d20e86948af5cead9a4e38765d1cf290114521811c5b6060bb1a",
+   {
+    "areas": 34,
+    "water": 2,
+    "waterways": 11,
+    "roads": 68,
+    "buildings_extra": 4,
+    "poi": 1
+   }
+  ],
+  [
+   13,
+   -6,
+   10187,
+   "3f2995f05aba9ba60575c19b0b2e0844a8cb07612bb62d72b19bf967031a5977",
+   {
+    "areas": 61,
+    "water": 2,
+    "waterways": 6,
+    "roads": 272,
+    "buildings_extra": 97,
+    "poi": 5
+   }
+  ],
+  [
+   14,
+   -6,
+   14646,
+   "d033da91d0df5270676a3c6f20a13afb62bd1fd64eb54f5c5523996f4215e9cd",
+   {
+    "areas": 69,
+    "water": 2,
+    "waterways": 6,
+    "roads": 371,
+    "buildings_extra": 236,
+    "poi": 5
+   }
+  ],
+  [
+   15,
+   -6,
+   12089,
+   "65656246bda786a8c579bfcd12c59537009889ce0da642c9d64d4c61b3a2fca9",
+   {
+    "areas": 70,
+    "waterways": 16,
+    "roads": 313,
+    "buildings_extra": 59,
+    "poi": 4
+   }
+  ],
+  [
+   16,
+   -6,
+   9856,
+   "f873d0733a3c9118089ad4505224e878cec9ba07940b79b7857c55b701870fb7",
+   {
+    "areas": 45,
+    "waterways": 16,
+    "rails": 11,
+    "roads": 166,
+    "buildings_extra": 152,
+    "poi": 2
+   }
+  ],
+  [
+   17,
+   -6,
+   15297,
+   "8a7cbd4b90f24baa366119f505d2d02fe352bdfafad94e5912aa8a5b6e262c45",
+   {
+    "areas": 84,
+    "water": 3,
+    "waterways": 6,
+    "rails": 28,
+    "roads": 338,
+    "buildings_extra": 120,
+    "poi": 20
+   }
+  ],
+  [
+   -12,
+   -5,
+   11688,
+   "91d70342acc16cb03703a1e4f2cce4415e0970e3c83eaee64e950c28755a9752",
+   {
+    "areas": 53,
+    "water": 4,
+    "waterways": 18,
+    "rails": 16,
+    "roads": 311,
+    "poi": 9
+   }
+  ],
+  [
+   -11,
+   -5,
+   9802,
+   "96e8a784b7a8b315d1a32a9ac582ca2be41e6f63b9765617c550b09c5b9faf4c",
+   {
+    "areas": 60,
+    "water": 3,
+    "waterways": 9,
+    "rails": 14,
+    "roads": 237,
+    "poi": 9
+   }
+  ],
+  [
+   -10,
+   -5,
+   3293,
+   "dc174ad9955dae4ed05dc0f547c8e83e9328080bf891581b7a2da9b923277dd3",
+   {
+    "areas": 25,
+    "waterways": 3,
+    "roads": 39,
+    "poi": 5
+   }
+  ],
+  [
+   -9,
+   -5,
+   6918,
+   "28a1790031e242724fb165c78c4c99ed260911c1fdb5843ac89489fd7b4b9be1",
+   {
+    "areas": 49,
+    "waterways": 9,
+    "rails": 5,
+    "roads": 109,
+    "buildings_extra": 43,
+    "poi": 3
+   }
+  ],
+  [
+   -8,
+   -5,
+   14581,
+   "1d4cd157b7f6f0075cb2f20d84d287a33dadc6a23e3f775f878aa58b068f54b2",
+   {
+    "areas": 69,
+    "water": 3,
+    "waterways": 25,
+    "rails": 1,
+    "roads": 241,
+    "buildings_extra": 171,
+    "poi": 14
+   }
+  ],
+  [
+   -7,
+   -5,
+   13104,
+   "4272f037bdd081b984a89195c0db9b78cf579495723ed2b73c01fa577e20e693",
+   {
+    "areas": 103,
+    "water": 2,
+    "waterways": 13,
+    "rails": 9,
+    "roads": 187,
+    "buildings_extra": 37,
+    "poi": 2
+   }
+  ],
+  [
+   -6,
+   -5,
+   18343,
+   "73129a76c1ef770319015f6ebd1586b243d24b31f498dd5167376dde37298c34",
+   {
+    "areas": 160,
+    "water": 3,
+    "waterways": 9,
+    "rails": 9,
+    "roads": 327,
+    "buildings_extra": 66,
+    "poi": 10
+   }
+  ],
+  [
+   -5,
+   -5,
+   22762,
+   "450545c69f97778da4ec6ccea312ece65f46187ae7197bf81ffa44abd3000d23",
+   {
+    "areas": 227,
+    "water": 4,
+    "waterways": 5,
+    "rails": 7,
+    "roads": 462,
+    "buildings_extra": 14,
+    "poi": 6
+   }
+  ],
+  [
+   -4,
+   -5,
+   21374,
+   "366448d98b3d5d694c68151aead54978d610af8cf35aede1737e8b60f7d5d58c",
+   {
+    "areas": 151,
+    "water": 1,
+    "waterways": 18,
+    "rails": 15,
+    "roads": 353,
+    "buildings_extra": 89,
+    "poi": 6
+   }
+  ],
+  [
+   -3,
+   -5,
+   32774,
+   "bf8daa6435c3370afd3ee1b9959a5d3cd7a82737cae53df8e1cfa2c3a8105aeb",
+   {
+    "areas": 333,
+    "water": 1,
+    "waterways": 6,
+    "rails": 41,
+    "roads": 843,
+    "buildings_extra": 63,
+    "poi": 8
+   }
+  ],
+  [
+   -2,
+   -5,
+   34263,
+   "33fdb3c1225a1cdbe4ef91d61ce72c8ff217f622277519ff4ba3ab036e17ad6c",
+   {
+    "areas": 267,
+    "water": 6,
+    "waterways": 7,
+    "rails": 30,
+    "roads": 869,
+    "buildings_extra": 163,
+    "poi": 5
+   }
+  ],
+  [
+   -1,
+   -5,
+   32392,
+   "c9aeb6ec00e96840709a49121007864b53dc514f1158bddf372ff00497812a83",
+   {
+    "areas": 268,
+    "water": 8,
+    "waterways": 13,
+    "rails": 55,
+    "roads": 754,
+    "buildings_extra": 103,
+    "poi": 20
+   }
+  ],
+  [
+   0,
+   -5,
+   27887,
+   "0615892fdf11c3a107b75c04a91a69624fa1c33ac55888cd9549279ad7da7e0c",
+   {
+    "areas": 231,
+    "water": 4,
+    "waterways": 1,
+    "rails": 1,
+    "roads": 748,
+    "buildings_extra": 130,
+    "poi": 7
+   }
+  ],
+  [
+   1,
+   -5,
+   50759,
+   "18aef4ceaea6105f466666c7c93b246c6a09519eab442e026b4a05f2213ff4c6",
+   {
+    "areas": 675,
+    "water": 11,
+    "waterways": 5,
+    "rails": 10,
+    "roads": 1689,
+    "buildings_extra": 116,
+    "poi": 13
+   }
+  ],
+  [
+   2,
+   -5,
+   43745,
+   "946eaf84653709dd2b7628d843e707361f1569ded392e4b80fca45b02230b353",
+   {
+    "areas": 389,
+    "water": 4,
+    "waterways": 6,
+    "rails": 156,
+    "roads": 1277,
+    "buildings_extra": 121,
+    "poi": 16
+   }
+  ],
+  [
+   3,
+   -5,
+   43458,
+   "deebe545e92dd380b5ba1ec39e3642a69ed9b6aec6c632b8f5c418b97b09f736",
+   {
+    "areas": 387,
+    "water": 2,
+    "waterways": 4,
+    "rails": 110,
+    "roads": 1215,
+    "buildings_extra": 318,
+    "poi": 9
+   }
+  ],
+  [
+   4,
+   -5,
+   43795,
+   "bb0e14f0ff7d7c9ac03c8684099d0c836d54e215c86211c38ab9fd202b978bd9",
+   {
+    "areas": 413,
+    "water": 11,
+    "waterways": 12,
+    "roads": 1301,
+    "buildings_extra": 122,
+    "poi": 10
+   }
+  ],
+  [
+   5,
+   -5,
+   37028,
+   "3f2531cabd09a1b13e98234304f3deaca8747d203840619cf60fdc2a21e0cff4",
+   {
+    "areas": 457,
+    "water": 10,
+    "waterways": 15,
+    "rails": 2,
+    "roads": 944,
+    "buildings_extra": 45,
+    "poi": 7
+   }
+  ],
+  [
+   6,
+   -5,
+   44524,
+   "2f8574aa2ffd4de9cc31616b2ce654c685b9e74e7886ebb25913cdb0ea0a1a32",
+   {
+    "areas": 552,
+    "water": 2,
+    "waterways": 37,
+    "rails": 45,
+    "roads": 1165,
+    "buildings_extra": 106,
+    "poi": 10
+   }
+  ],
+  [
+   7,
+   -5,
+   36314,
+   "da57feb62c123d5d5fe83aa4ef44083ba758d1e71e7927c5c4bc688a471afdec",
+   {
+    "areas": 414,
+    "water": 10,
+    "waterways": 24,
+    "rails": 29,
+    "roads": 1063,
+    "buildings_extra": 69,
+    "poi": 7
+   }
+  ],
+  [
+   8,
+   -5,
+   15271,
+   "916994cd6eeed21ac38aa23a4cbecfa51b3cff48216155b7ff34b162e2ab7419",
+   {
+    "areas": 108,
+    "water": 7,
+    "waterways": 2,
+    "rails": 4,
+    "roads": 394,
+    "buildings_extra": 60,
+    "poi": 2
+   }
+  ],
+  [
+   9,
+   -5,
+   16477,
+   "b7f8da5a23f935eaf09c6726b7aee563d197d3926b35bdf688391785f7cad4c7",
+   {
+    "areas": 98,
+    "water": 5,
+    "waterways": 10,
+    "roads": 328,
+    "buildings_extra": 180,
+    "poi": 6
+   }
+  ],
+  [
+   10,
+   -5,
+   6419,
+   "719197d7a2ec07f9e4f5977f27dde9f51c51da095f229000d4e284c541f9cb46",
+   {
+    "areas": 41,
+    "water": 2,
+    "waterways": 10,
+    "roads": 88,
+    "buildings_extra": 13,
+    "poi": 2
+   }
+  ],
+  [
+   11,
+   -5,
+   3240,
+   "0c17cbf5605429c0c33104dffabdcd42af4d455c123252e848e17d0dc391fbb2",
+   {
+    "areas": 30,
+    "waterways": 1,
+    "roads": 26,
+    "buildings_extra": 15,
+    "poi": 1
+   }
+  ],
+  [
+   12,
+   -5,
+   11783,
+   "6af9b318b4525cfaf2fd33ec310c18ad7dde2acb3752e36c08e7842509210db5",
+   {
+    "areas": 54,
+    "water": 6,
+    "waterways": 15,
+    "roads": 224,
+    "buildings_extra": 93,
+    "poi": 10
+   }
+  ],
+  [
+   13,
+   -5,
+   5960,
+   "e2752fc73f1c1a3315f463f9a0812790d0425c307e06dd9a80415165a3a21455",
+   {
+    "areas": 38,
+    "waterways": 4,
+    "roads": 116,
+    "buildings_extra": 22,
+    "poi": 5
+   }
+  ],
+  [
+   14,
+   -5,
+   10833,
+   "8eee063f4b173a7648bed883f6079e749f0c3701c807740d663700533764bb74",
+   {
+    "areas": 57,
+    "water": 2,
+    "waterways": 15,
+    "roads": 167,
+    "buildings_extra": 124,
+    "poi": 7
+   }
+  ],
+  [
+   15,
+   -5,
+   10880,
+   "a1e5fbc5a26a9d4df9469b96ad40cf5ba24a5794ab92917884b99fe9d2e5905d",
+   {
+    "areas": 51,
+    "water": 5,
+    "waterways": 38,
+    "roads": 188,
+    "buildings_extra": 86,
+    "poi": 8
+   }
+  ],
+  [
+   16,
+   -5,
+   5121,
+   "93a19c1e10563045a73480ddd35988319cbd41b337c00f8e432e0d5408d6bf6c",
+   {
+    "areas": 25,
+    "waterways": 6,
+    "roads": 80,
+    "buildings_extra": 2,
+    "poi": 5
+   }
+  ],
+  [
+   17,
+   -5,
+   12522,
+   "5b25eda461d432ff435ba84a891571a6d70c224742ab1f7303aee031010aedad",
+   {
+    "areas": 84,
+    "water": 9,
+    "waterways": 27,
+    "rails": 12,
+    "roads": 308,
+    "poi": 17
+   }
+  ],
+  [
+   -12,
+   -4,
+   6531,
+   "7fb7bdd5b2488fffc7676cafd55e7bb8b06d5c059334158b0caf5777562a151a",
+   {
+    "areas": 63,
+    "water": 2,
+    "waterways": 11,
+    "rails": 2,
+    "roads": 62,
+    "poi": 8
+   }
+  ],
+  [
+   -11,
+   -4,
+   6165,
+   "5ee7debadc7f3c747e4ac616895a36f41a8db880ee6b094e76573eb093c1f412",
+   {
+    "areas": 53,
+    "water": 2,
+    "waterways": 6,
+    "rails": 5,
+    "roads": 77,
+    "poi": 2
+   }
+  ],
+  [
+   -10,
+   -4,
+   5286,
+   "58a6209468a10e1775959e9adf6e2450c9df0ef29a162f64629ad335067bdb0e",
+   {
+    "areas": 36,
+    "water": 1,
+    "waterways": 6,
+    "roads": 87,
+    "poi": 5
+   }
+  ],
+  [
+   -9,
+   -4,
+   2987,
+   "3b79e61e39b5a2285be707e5c156909497ed9eafc3e5f05b1b7df5c2df6ce057",
+   {
+    "areas": 19,
+    "water": 3,
+    "waterways": 2,
+    "roads": 23,
+    "poi": 3
+   }
+  ],
+  [
+   -8,
+   -4,
+   6659,
+   "9628ea53a40268e8f03f87ef640ba9d2ff5da616c95a88b94e5cc7330561338e",
+   {
+    "areas": 31,
+    "water": 2,
+    "roads": 65,
+    "buildings_extra": 111,
+    "poi": 3
+   }
+  ],
+  [
+   -7,
+   -4,
+   10623,
+   "52ca50a8c019a42899ff48a7eb14025febdf30ce613888e5f3c251398a58012e",
+   {
+    "areas": 44,
+    "water": 2,
+    "waterways": 5,
+    "roads": 98,
+    "buildings_extra": 157,
+    "poi": 8
+   }
+  ],
+  [
+   -6,
+   -4,
+   3519,
+   "cced2c5606e5acda1689e6d0dda1fae541959b58de994d0f8e71eaa817c4a0c8",
+   {
+    "areas": 33,
+    "waterways": 2,
+    "roads": 32,
+    "buildings_extra": 2,
+    "poi": 1
+   }
+  ],
+  [
+   -5,
+   -4,
+   5028,
+   "83dfedf6b7d4e9e5027bc3f2f968ebfbdbbeba3577bd348dabb8b2c472169f24",
+   {
+    "areas": 41,
+    "waterways": 2,
+    "roads": 73,
+    "buildings_extra": 4
+   }
+  ],
+  [
+   -4,
+   -4,
+   19520,
+   "58468d867984ed5d284ea1eb45e1b5b7e79a48fe1a918c39adcf50840148e511",
+   {
+    "areas": 132,
+    "water": 7,
+    "waterways": 14,
+    "rails": 21,
+    "roads": 454,
+    "buildings_extra": 171,
+    "poi": 4
+   }
+  ],
+  [
+   -3,
+   -4,
+   16145,
+   "c68d850c76d7ddedbadc1b5b2d07a830d3c1300e0b58463d6b98a79308ffff3e",
+   {
+    "areas": 146,
+    "water": 6,
+    "roads": 411,
+    "buildings_extra": 78,
+    "poi": 3
+   }
+  ],
+  [
+   -2,
+   -4,
+   18527,
+   "bcc992d8b31ebdfe88958b11e0bdd6d2b7d484b287c942eadc02cbb29a8e67de",
+   {
+    "areas": 177,
+    "water": 5,
+    "waterways": 11,
+    "rails": 26,
+    "roads": 381,
+    "buildings_extra": 49,
+    "poi": 7
+   }
+  ],
+  [
+   -1,
+   -4,
+   26402,
+   "533f37b432037459a56969f19b5dc3e3db1ccdf4ebf504e0b81a64bf9924f4d3",
+   {
+    "areas": 254,
+    "water": 6,
+    "waterways": 12,
+    "rails": 65,
+    "roads": 507,
+    "buildings_extra": 141,
+    "poi": 9
+   }
+  ],
+  [
+   0,
+   -4,
+   27141,
+   "d976bbaad60fe3064147441f7a4e28f2653963a983ccf37c1f1e3f0c9824bd2b",
+   {
+    "areas": 398,
+    "water": 2,
+    "waterways": 3,
+    "rails": 12,
+    "roads": 619,
+    "buildings_extra": 99,
+    "poi": 6
+   }
+  ],
+  [
+   1,
+   -4,
+   22453,
+   "e78d9a831acfb1528cc7b7f95e5abe71360d9f62aad326fde79e8c0b1962ac19",
+   {
+    "areas": 202,
+    "water": 5,
+    "waterways": 13,
+    "rails": 35,
+    "roads": 588,
+    "buildings_extra": 47,
+    "poi": 10
+   }
+  ],
+  [
+   2,
+   -4,
+   26135,
+   "183658309a07655ae81a27f03f16665aba0ba92dbde0b48b0d4f95c01dcbb60e",
+   {
+    "areas": 266,
+    "water": 9,
+    "waterways": 35,
+    "rails": 30,
+    "roads": 686,
+    "buildings_extra": 48,
+    "poi": 8
+   }
+  ],
+  [
+   3,
+   -4,
+   34318,
+   "5a83f8860232cef0ed657d5de52dca203232c923042ab8792ea65bfc779f39e2",
+   {
+    "areas": 380,
+    "water": 4,
+    "waterways": 3,
+    "rails": 6,
+    "roads": 1052,
+    "buildings_extra": 21,
+    "poi": 9
+   }
+  ],
+  [
+   4,
+   -4,
+   61684,
+   "7d93ae2c471e8a9eef5051b7d84a6f312630f1a76609803daf5a2faa75a9dd3d",
+   {
+    "areas": 609,
+    "water": 1,
+    "waterways": 6,
+    "rails": 6,
+    "roads": 1546,
+    "buildings_extra": 146,
+    "poi": 18
+   }
+  ],
+  [
+   5,
+   -4,
+   63903,
+   "60206a62861f60e165677179dc39e6ff9ec49d372a84b7c50b3d0e1d67d9e440",
+   {
+    "areas": 888,
+    "water": 4,
+    "waterways": 4,
+    "roads": 1331,
+    "buildings_extra": 138,
+    "poi": 17
+   }
+  ],
+  [
+   6,
+   -4,
+   37211,
+   "c09e0a44d40f1bb2cb2570b64f539d13475b71f2cc7eceb517231919b21517be",
+   {
+    "areas": 367,
+    "water": 5,
+    "waterways": 22,
+    "roads": 824,
+    "buildings_extra": 30,
+    "poi": 10
+   }
+  ],
+  [
+   7,
+   -4,
+   41872,
+   "168f7694e7558d214056e38eb3c2101fa81aff47d98f903382113d6ccba3d6f0",
+   {
+    "areas": 428,
+    "water": 12,
+    "waterways": 12,
+    "roads": 851,
+    "buildings_extra": 204,
+    "poi": 9
+   }
+  ],
+  [
+   8,
+   -4,
+   35747,
+   "7e89d972d642a7f1a25e2934b9162feb647385506a197e229b98201dec258b1c",
+   {
+    "areas": 558,
+    "water": 8,
+    "rails": 29,
+    "roads": 811,
+    "buildings_extra": 136,
+    "poi": 5
+   }
+  ],
+  [
+   9,
+   -4,
+   10777,
+   "076481a806aa72159ccfbb404f4cbe091c48bbdb7c2396752f47da847d0cd987",
+   {
+    "areas": 77,
+    "water": 5,
+    "waterways": 10,
+    "rails": 39,
+    "roads": 228,
+    "buildings_extra": 67
+   }
+  ],
+  [
+   10,
+   -4,
+   7340,
+   "21f1d20ab9f37075fd68ff02aa85eabcb74cc17a21db1f5d511f215874eaef59",
+   {
+    "areas": 45,
+    "water": 3,
+    "waterways": 22,
+    "roads": 91,
+    "buildings_extra": 18,
+    "poi": 3
+   }
+  ],
+  [
+   11,
+   -4,
+   7197,
+   "1cc847c43d595ecbfe4558008732e767cdc2fff17f05bec2073a3b6d4244e34a",
+   {
+    "areas": 48,
+    "water": 3,
+    "waterways": 9,
+    "roads": 97,
+    "buildings_extra": 39,
+    "poi": 3
+   }
+  ],
+  [
+   12,
+   -4,
+   6750,
+   "154a412871b7684ebd0b22da39513e5bbec2408f51c64c6cb4f824a88c7e77a7",
+   {
+    "areas": 40,
+    "water": 2,
+    "waterways": 8,
+    "roads": 85,
+    "buildings_extra": 15,
+    "poi": 3
+   }
+  ],
+  [
+   13,
+   -4,
+   3370,
+   "7c77380ae9f51a8fbb965151489531859618ef5739e57ebc7bed5fcbbca9a3de",
+   {
+    "areas": 25,
+    "water": 3,
+    "waterways": 6,
+    "roads": 22,
+    "buildings_extra": 32,
+    "poi": 2
+   }
+  ],
+  [
+   14,
+   -4,
+   4807,
+   "663b18db0cee817ae495584a878235a61d55cb9cbdf713d9cc517f83a1553dd7",
+   {
+    "areas": 28,
+    "waterways": 12,
+    "roads": 101,
+    "poi": 4
+   }
+  ],
+  [
+   15,
+   -4,
+   4713,
+   "46d1b8820d36cd75568f9f2083d5b8d3127196b9a44955eddd72d1cf51b8e9d1",
+   {
+    "areas": 28,
+    "water": 2,
+    "waterways": 7,
+    "roads": 70,
+    "poi": 6
+   }
+  ],
+  [
+   16,
+   -4,
+   2823,
+   "84964fa6fefc43d7e8a61e949537a922b40f31b33f72736c599903321aab7236",
+   {
+    "areas": 24,
+    "waterways": 2,
+    "roads": 20,
+    "poi": 4
+   }
+  ],
+  [
+   17,
+   -4,
+   3650,
+   "4e673a7c8c1aa87c93ab6a4713220cd61db8fd72638e6d80d9bfc0693ddc3e66",
+   {
+    "areas": 32,
+    "waterways": 3,
+    "roads": 38,
+    "poi": 1
+   }
+  ],
+  [
+   -13,
+   -3,
+   7340,
+   "454d5c730ecd8b5c2dca4b7c6155f17067ef5cc1b52e202433e9c64a79179891",
+   {
+    "areas": 43,
+    "water": 8,
+    "waterways": 2,
+    "roads": 75,
+    "poi": 13
+   }
+  ],
+  [
+   -12,
+   -3,
+   3458,
+   "d24dfa93f96eed71f9c1055909898564cf88bc9d648dec8cd2b11773b4912688",
+   {
+    "areas": 27,
+    "waterways": 1,
+    "roads": 38,
+    "poi": 3
+   }
+  ],
+  [
+   -11,
+   -3,
+   3354,
+   "40167727d61de1e86aebf326e5af42dac5bf742da5cec9f6fc12cf0c94a5080a",
+   {
+    "areas": 36,
+    "water": 2,
+    "waterways": 1,
+    "rails": 3,
+    "roads": 14
+   }
+  ],
+  [
+   -10,
+   -3,
+   6132,
+   "a912b31d7c6ba4c29e3066bdf007ab3dd7f916a6d7ab404082269a1dabc15d10",
+   {
+    "areas": 45,
+    "water": 6,
+    "waterways": 6,
+    "roads": 33
+   }
+  ],
+  [
+   -9,
+   -3,
+   4716,
+   "ea1f976e46e155d98bd6c2597e03da6e7491732037c5c9392129f8b3dc114db5",
+   {
+    "areas": 34,
+    "water": 2,
+    "waterways": 3,
+    "roads": 24
+   }
+  ],
+  [
+   -8,
+   -3,
+   3141,
+   "6db6373fd0fd771449584c83c200c57b15f3d7ca879b73ddec809dd017dd632c",
+   {
+    "areas": 39,
+    "water": 1,
+    "roads": 15,
+    "buildings_extra": 1
+   }
+  ],
+  [
+   -7,
+   -3,
+   4658,
+   "300d72e733379776994089b5f13d2109f9408184ab54606b5a67054fa1c7e75e",
+   {
+    "areas": 27,
+    "water": 3,
+    "waterways": 4,
+    "roads": 51,
+    "buildings_extra": 19,
+    "poi": 1
+   }
+  ],
+  [
+   -6,
+   -3,
+   7519,
+   "ecfa224d9302f70df96042550e1dc359749b9496b7e70cddc41772b83fa98a98",
+   {
+    "areas": 49,
+    "water": 2,
+    "waterways": 8,
+    "roads": 67,
+    "buildings_extra": 10,
+    "poi": 1
+   }
+  ],
+  [
+   -5,
+   -3,
+   6783,
+   "0e951e343a30c5de9921b052c98e22bbd63bb794eafbbe805bd26fb4e1835674",
+   {
+    "areas": 50,
+    "roads": 112,
+    "buildings_extra": 12,
+    "poi": 1
+   }
+  ],
+  [
+   -4,
+   -3,
+   7770,
+   "3f92a021c1e1a743071423d935a3ef3b5bf69afa799096dc20be4db3fd580590",
+   {
+    "areas": 50,
+    "water": 1,
+    "waterways": 2,
+    "roads": 156,
+    "buildings_extra": 40
+   }
+  ],
+  [
+   -3,
+   -3,
+   12144,
+   "553673859d3bbc369d146854987abb493d3a8edc0234b06672c497fd7a7d95f7",
+   {
+    "areas": 44,
+    "water": 2,
+    "waterways": 6,
+    "roads": 217,
+    "buildings_extra": 138,
+    "poi": 2
+   }
+  ],
+  [
+   -2,
+   -3,
+   21831,
+   "3df5b3674c23b485e28068bb59a23e3ad1291b9c21cce4cca3bd4d7d8a8d44a8",
+   {
+    "areas": 224,
+    "water": 6,
+    "waterways": 14,
+    "rails": 36,
+    "roads": 559,
+    "buildings_extra": 107,
+    "poi": 5
+   }
+  ],
+  [
+   -1,
+   -3,
+   22152,
+   "15b5d8a4fea9d42e93f9c2eebf26671934c4a74dcae09aa0e19c40922ebed011",
+   {
+    "areas": 205,
+    "water": 4,
+    "waterways": 9,
+    "rails": 7,
+    "roads": 573,
+    "buildings_extra": 72,
+    "poi": 3
+   }
+  ],
+  [
+   0,
+   -3,
+   32446,
+   "70e1fc058c3678c406279dc35f137f743f9aa667503bc06973b6dc6636b0072e",
+   {
+    "areas": 431,
+    "water": 6,
+    "waterways": 8,
+    "roads": 892,
+    "buildings_extra": 57,
+    "poi": 7
+   }
+  ],
+  [
+   1,
+   -3,
+   33843,
+   "2bb22ee8bfbcaea543a571d06e72ba4be9753b932ca01114ad5b2001f3947b06",
+   {
+    "areas": 386,
+    "water": 3,
+    "roads": 1096,
+    "buildings_extra": 88,
+    "poi": 14
+   }
+  ],
+  [
+   2,
+   -3,
+   31358,
+   "062d02ca0f733f2580c1e5342456bdcca1273f74d5d70248226afcda1afd8cb1",
+   {
+    "areas": 368,
+    "water": 4,
+    "waterways": 8,
+    "roads": 808,
+    "buildings_extra": 51,
+    "poi": 8
+   }
+  ],
+  [
+   3,
+   -3,
+   21260,
+   "12dfc80913f78216201afdb99446ca337d1b3e51cc98074941321ab1c944884c",
+   {
+    "areas": 163,
+    "water": 12,
+    "waterways": 27,
+    "roads": 572,
+    "buildings_extra": 23,
+    "poi": 6
+   }
+  ],
+  [
+   4,
+   -3,
+   36444,
+   "3f6d2c49ed8230d636be2a9eaaffa2857c6faa07fdf5d2070280bc54d7251f81",
+   {
+    "areas": 352,
+    "water": 4,
+    "rails": 2,
+    "roads": 806,
+    "buildings_extra": 61,
+    "poi": 7
+   }
+  ],
+  [
+   5,
+   -3,
+   62719,
+   "ac6ecb76f8ecc571dc38f5ea754b82aeb765ca29e14133db19a94773d5fcfa04",
+   {
+    "areas": 1171,
+    "waterways": 1,
+    "rails": 6,
+    "roads": 1788,
+    "buildings_extra": 57,
+    "poi": 15
+   }
+  ],
+  [
+   6,
+   -3,
+   51335,
+   "ab5eedbf1ade01490323d9455fbd50567a692edf9e3100663a26da77d30e3e98",
+   {
+    "areas": 691,
+    "water": 8,
+    "waterways": 10,
+    "rails": 16,
+    "roads": 1427,
+    "buildings_extra": 32,
+    "poi": 13
+   }
+  ],
+  [
+   7,
+   -3,
+   15367,
+   "9a73f0e24991644345077e0bd1b62e27dc4ab8be316487a93b6588205cdcadee",
+   {
+    "areas": 120,
+    "water": 10,
+    "waterways": 19,
+    "roads": 257,
+    "buildings_extra": 47,
+    "poi": 10
+   }
+  ],
+  [
+   8,
+   -3,
+   13528,
+   "1890d358b338426936e118aa52b46793b9e4ab8ed5b18791b9bcf0727bada5cf",
+   {
+    "areas": 145,
+    "water": 4,
+    "waterways": 15,
+    "roads": 238,
+    "buildings_extra": 24,
+    "poi": 4
+   }
+  ],
+  [
+   9,
+   -3,
+   14522,
+   "8b9683db466660a6b2a0ec4afdf3bd09765e482c4991250497aa0e5a5f4779d9",
+   {
+    "areas": 98,
+    "water": 3,
+    "waterways": 1,
+    "rails": 30,
+    "roads": 368,
+    "buildings_extra": 119,
+    "poi": 2
+   }
+  ],
+  [
+   10,
+   -3,
+   16956,
+   "4a830477b424aac1dfc0bad0785d250a906ee318af8c7e6a08642c249590b47f",
+   {
+    "areas": 105,
+    "water": 3,
+    "waterways": 8,
+    "rails": 6,
+    "roads": 472,
+    "buildings_extra": 127,
+    "poi": 10
+   }
+  ],
+  [
+   11,
+   -3,
+   3366,
+   "ecddc880ae2e16206a9512022a5ad706cf845abbd9e3885110d7559a1d37a8dc",
+   {
+    "areas": 41,
+    "waterways": 9,
+    "roads": 36,
+    "buildings_extra": 3
+   }
+  ],
+  [
+   12,
+   -3,
+   10410,
+   "fe8d23077f558aa489c4540560259cef80f6fc60d3c22443d6e33eee8b14c77b",
+   {
+    "areas": 49,
+    "water": 3,
+    "waterways": 20,
+    "roads": 161,
+    "buildings_extra": 53,
+    "poi": 3
+   }
+  ],
+  [
+   13,
+   -3,
+   4115,
+   "fd3d25a10fb128d85bee920b463aaaa20e2d4f6fc69208a9cd57625a590caaf7",
+   {
+    "areas": 32,
+    "waterways": 2,
+    "roads": 50,
+    "buildings_extra": 26
+   }
+  ],
+  [
+   14,
+   -3,
+   7278,
+   "f4cddb63b10505d5e39481b92917d228a0971ea7f3bce3cda4065d9c4f0f164d",
+   {
+    "areas": 55,
+    "waterways": 1,
+    "roads": 91,
+    "buildings_extra": 66,
+    "poi": 3
+   }
+  ],
+  [
+   15,
+   -3,
+   4520,
+   "69911b252cb333ec62f4b68cafc81b8b051e3c3757442454f6f71425aa1d2943",
+   {
+    "areas": 27,
+    "water": 6,
+    "waterways": 7,
+    "roads": 44,
+    "poi": 1
+   }
+  ],
+  [
+   16,
+   -3,
+   4310,
+   "757686f6bee287141e179e773e9fd44d6a70ab9c4aaa0e2cb51752d6392f4bd2",
+   {
+    "areas": 34,
+    "water": 1,
+    "waterways": 1,
+    "roads": 56,
+    "poi": 3
+   }
+  ],
+  [
+   17,
+   -3,
+   8458,
+   "717e05990b3f08b870b57c22647a68774e805ab834ef395483352442702846d5",
+   {
+    "areas": 48,
+    "water": 3,
+    "waterways": 6,
+    "roads": 201,
+    "poi": 6
+   }
+  ],
+  [
+   -13,
+   -2,
+   4150,
+   "f0bb77b4a0f4333f9c793a5ac954696f464dbc9bc1655e1e62617cbd74f8eef6",
+   {
+    "areas": 25,
+    "water": 5,
+    "waterways": 8,
+    "roads": 42,
+    "poi": 6
+   }
+  ],
+  [
+   -12,
+   -2,
+   5878,
+   "dd5772cb38bff5b57cd363c42f3398de7825309c221f7af3111c9d146ece0d3b",
+   {
+    "areas": 32,
+    "water": 2,
+    "waterways": 1,
+    "roads": 82,
+    "poi": 1
+   }
+  ],
+  [
+   -11,
+   -2,
+   3162,
+   "61271bced2037eafbb39710f19e71d822492a67890ac5073c140c949a7a60223",
+   {
+    "areas": 31,
+    "waterways": 5,
+    "rails": 5,
+    "roads": 21
+   }
+  ],
+  [
+   -10,
+   -2,
+   4581,
+   "2d39b8dfec511704a4508de6ecb3beb6d2074253b0593be7d10fb6b815699df2",
+   {
+    "areas": 52,
+    "water": 1,
+    "waterways": 2,
+    "roads": 29
+   }
+  ],
+  [
+   -9,
+   -2,
+   6289,
+   "52042e8e0f01bcea2ec82b67e2e1d61faf21e3afe41ae33770550fd79d4a0a6a",
+   {
+    "areas": 46,
+    "water": 1,
+    "waterways": 7,
+    "roads": 52,
+    "poi": 3
+   }
+  ],
+  [
+   -8,
+   -2,
+   4735,
+   "21d55048ec7a9ec2c0f9f30b7cb4bfe07a44e6166ecbd921e942e61ccd38859c",
+   {
+    "areas": 30,
+    "water": 1,
+    "waterways": 8,
+    "roads": 50,
+    "poi": 5
+   }
+  ],
+  [
+   -7,
+   -2,
+   6816,
+   "f488b89f4cb3fa16c4c6a664c360602374b1138dcc6e67836ce792c6a084efa5",
+   {
+    "areas": 22,
+    "water": 2,
+    "waterways": 12,
+    "roads": 83,
+    "buildings_extra": 25,
+    "poi": 7
+   }
+  ],
+  [
+   -6,
+   -2,
+   7143,
+   "ef9d37fd84d5510b7b43d6ee4500253b28878c6b35effbdd4f7a6b8f4bbce38f",
+   {
+    "areas": 45,
+    "water": 2,
+    "waterways": 10,
+    "roads": 88,
+    "buildings_extra": 6,
+    "poi": 2
+   }
+  ],
+  [
+   -5,
+   -2,
+   10489,
+   "158bbd488132bf73bf3f80be96cf2a091e58ac46df871dff728febd1f129b99d",
+   {
+    "areas": 58,
+    "water": 4,
+    "waterways": 27,
+    "rails": 25,
+    "roads": 168,
+    "buildings_extra": 14,
+    "poi": 3
+   }
+  ],
+  [
+   -4,
+   -2,
+   7757,
+   "d57c74a67280166de565092a2a7057040eacef97c19c122ad302f145475f9a4e",
+   {
+    "areas": 68,
+    "water": 2,
+    "waterways": 2,
+    "roads": 149,
+    "buildings_extra": 33,
+    "poi": 5
+   }
+  ],
+  [
+   -3,
+   -2,
+   6809,
+   "91aaa20e56bcd9aec8745828dcc4aeec7df4c5e59ea604ad4b73911ee3fd70fa",
+   {
+    "areas": 40,
+    "rails": 8,
+    "roads": 118,
+    "buildings_extra": 45
+   }
+  ],
+  [
+   -2,
+   -2,
+   12227,
+   "62fefb28dae4febaebc900d72990a00c9173fbdd6f02a7ea6672a732f5f0d7a2",
+   {
+    "areas": 77,
+    "water": 12,
+    "waterways": 7,
+    "rails": 29,
+    "roads": 260,
+    "buildings_extra": 66,
+    "poi": 5
+   }
+  ],
+  [
+   -1,
+   -2,
+   43540,
+   "5c6b419d4402af976c2a01453493801f9be25dc4cc459112c705616c4be3cf7e",
+   {
+    "areas": 339,
+    "water": 6,
+    "waterways": 15,
+    "rails": 7,
+    "roads": 1818,
+    "buildings_extra": 76,
+    "poi": 18
+   }
+  ],
+  [
+   0,
+   -2,
+   36062,
+   "0e5718d3432c88bbaaed4a9658bc859fdac3ecd8950e40f5c6f3bc15654df1f1",
+   {
+    "areas": 379,
+    "water": 3,
+    "waterways": 18,
+    "rails": 22,
+    "roads": 1288,
+    "buildings_extra": 41,
+    "poi": 7
+   }
+  ],
+  [
+   1,
+   -2,
+   24013,
+   "9b0aa8a15c52e85888b4c43ca388725bae9f3a1311f046c4dba16af9dc57784e",
+   {
+    "areas": 247,
+    "water": 4,
+    "waterways": 29,
+    "rails": 12,
+    "roads": 627,
+    "buildings_extra": 23,
+    "poi": 7
+   }
+  ],
+  [
+   2,
+   -2,
+   19433,
+   "43f476fb6ce35b897ab9a583e091ca983aff0e5f71bccb6f2593964fb104ca2f",
+   {
+    "areas": 136,
+    "water": 2,
+    "waterways": 6,
+    "roads": 528,
+    "buildings_extra": 185,
+    "poi": 2
+   }
+  ],
+  [
+   3,
+   -2,
+   23282,
+   "8a2bdb211777660c88d462fad786acd1fc5e38b384e285ee015553568f507ed8",
+   {
+    "areas": 179,
+    "water": 8,
+    "waterways": 16,
+    "roads": 686,
+    "buildings_extra": 152,
+    "poi": 14
+   }
+  ],
+  [
+   4,
+   -2,
+   20053,
+   "3b666c4fe1fd98399d9c9ec5984ae697dc3774491656d415cc0c5331be80bf9d",
+   {
+    "areas": 262,
+    "water": 6,
+    "waterways": 32,
+    "roads": 226,
+    "buildings_extra": 96,
+    "poi": 3
+   }
+  ],
+  [
+   5,
+   -2,
+   33273,
+   "6f010db85ddd330de0f84804e8a88d7b18596aa1ad8620363f2983db7a17c262",
+   {
+    "areas": 589,
+    "water": 7,
+    "waterways": 21,
+    "roads": 414,
+    "buildings_extra": 206,
+    "poi": 10
+   }
+  ],
+  [
+   6,
+   -2,
+   6156,
+   "2b8898259396c90ddf65533fea46eb3180798f47c4f2cdde91c1d8c41f37c0e5",
+   {
+    "areas": 45,
+    "water": 3,
+    "waterways": 6,
+    "roads": 141,
+    "buildings_extra": 20,
+    "poi": 5
+   }
+  ],
+  [
+   7,
+   -2,
+   14571,
+   "66fb372b2055d386daffe5718502308d2c2ada7413f769058557f1f2f6e8dddb",
+   {
+    "areas": 90,
+    "water": 8,
+    "waterways": 15,
+    "roads": 212,
+    "buildings_extra": 65,
+    "poi": 6
+   }
+  ],
+  [
+   8,
+   -2,
+   6514,
+   "2242f645e5bdb66b33a669b20e268f418e0abfe01d92d0e5397a32c7d9b567c8",
+   {
+    "areas": 41,
+    "waterways": 1,
+    "roads": 110,
+    "buildings_extra": 51,
+    "poi": 5
+   }
+  ],
+  [
+   9,
+   -2,
+   16332,
+   "a68fb7e5fee8b6f5c55cee2b40c35a12904e3b944aba8a3095ef315b36fc4f9f",
+   {
+    "areas": 133,
+    "water": 3,
+    "waterways": 14,
+    "roads": 200,
+    "buildings_extra": 29,
+    "poi": 3
+   }
+  ],
+  [
+   10,
+   -2,
+   10144,
+   "b0581e052df0525339206f154328704fe697c7d2d41a0f7e711fa3148e46263e",
+   {
+    "areas": 58,
+    "water": 9,
+    "waterways": 18,
+    "rails": 12,
+    "roads": 155,
+    "buildings_extra": 69,
+    "poi": 2
+   }
+  ],
+  [
+   11,
+   -2,
+   3553,
+   "be2d4acc3c260e0372e7a74e74210ddb318ff52738d7c31e3693b0eeaa336630",
+   {
+    "areas": 46,
+    "waterways": 1,
+    "rails": 2,
+    "roads": 52,
+    "buildings_extra": 10
+   }
+  ],
+  [
+   12,
+   -2,
+   2394,
+   "9dc50e12ea318b316b251f276243a436045f60e0860f437bde94f72868e5a59c",
+   {
+    "areas": 19,
+    "waterways": 5,
+    "roads": 9
+   }
+  ],
+  [
+   13,
+   -2,
+   5955,
+   "7a1fd6124b727136871a917e3df4027f2f6a3260b87d0e432cd5bb6f813833f5",
+   {
+    "areas": 23,
+    "water": 1,
+    "waterways": 13,
+    "roads": 51,
+    "buildings_extra": 67,
+    "poi": 2
+   }
+  ],
+  [
+   14,
+   -2,
+   4621,
+   "f3cf99512b3fef253c6ceaa8daead7114e7a273eb7931b4f8bd3ee3bfef70d5f",
+   {
+    "areas": 28,
+    "water": 3,
+    "waterways": 8,
+    "roads": 64,
+    "buildings_extra": 24
+   }
+  ],
+  [
+   15,
+   -2,
+   3126,
+   "330c205747b988a6f83151407b0a721325d3629ac7ff20370055ef8d9509c965",
+   {
+    "areas": 16,
+    "waterways": 4,
+    "roads": 30
+   }
+  ],
+  [
+   16,
+   -2,
+   4564,
+   "d9ae58293fdce2265180c32ae1f09e9752ec9e7b31c556c27dc3c63443d14cce",
+   {
+    "areas": 20,
+    "water": 1,
+    "waterways": 4,
+    "roads": 49
+   }
+  ],
+  [
+   17,
+   -2,
+   6554,
+   "e1454c5793f5a46d130dd69fb79c9124d63035164213e32bbdd8e2f272f61305",
+   {
+    "areas": 42,
+    "water": 2,
+    "waterways": 8,
+    "roads": 53,
+    "poi": 3
+   }
+  ],
+  [
+   -13,
+   -1,
+   7563,
+   "31560bf9dd5e679432ddc236cbf9373d5d168cfc1e3913661ea12ecc301e9319",
+   {
+    "areas": 68,
+    "water": 3,
+    "waterways": 11,
+    "rails": 1,
+    "roads": 19,
+    "poi": 1
+   }
+  ],
+  [
+   -12,
+   -1,
+   6121,
+   "4a4da0db2c8f7cb99cf14d90cd8d3868dc0a416ffc2f65bfe06def9cabb03459",
+   {
+    "areas": 67,
+    "water": 2,
+    "waterways": 3,
+    "rails": 4,
+    "roads": 24,
+    "poi": 1
+   }
+  ],
+  [
+   -11,
+   -1,
+   4542,
+   "c38903a25c3285d49658b625889af8ad4ca2bfdf05d4e49439e9818ddcabad5c",
+   {
+    "areas": 51,
+    "water": 4,
+    "waterways": 6,
+    "rails": 4,
+    "roads": 31,
+    "poi": 2
+   }
+  ],
+  [
+   -10,
+   -1,
+   3761,
+   "7690799b7291bdf4341661c018c597522b52abe0ed3934fceeca1dea3760bc09",
+   {
+    "areas": 52,
+    "water": 2,
+    "waterways": 8,
+    "roads": 18,
+    "poi": 1
+   }
+  ],
+  [
+   -9,
+   -1,
+   3292,
+   "56371ccc894738962d2ef34042456365683158485e7c0e21a48e690f60825b84",
+   {
+    "areas": 38,
+    "roads": 12,
+    "poi": 1
+   }
+  ],
+  [
+   -8,
+   -1,
+   5688,
+   "66952f15a3f8f40cf2b7624b9fb8792385fcfbf76effd48b891abff2e5a900f1",
+   {
+    "areas": 62,
+    "water": 2,
+    "waterways": 4,
+    "roads": 47,
+    "poi": 2
+   }
+  ],
+  [
+   -7,
+   -1,
+   3174,
+   "d56791808f39d7fc724b4f13ce382be096bec82fc849f4e1512895a0dea15292",
+   {
+    "areas": 25,
+    "water": 1,
+    "roads": 27
+   }
+  ],
+  [
+   -6,
+   -1,
+   7092,
+   "37cf50a7f302006177654a18b0172f5099ab20cdee395ad9a4dbe90dedacf4d9",
+   {
+    "areas": 38,
+    "water": 1,
+    "waterways": 4,
+    "roads": 92,
+    "buildings_extra": 77,
+    "poi": 4
+   }
+  ],
+  [
+   -5,
+   -1,
+   7486,
+   "4947bdb06e67e3d92d5418678d584c5d9fe2dc3d062b5af3dcfa476ad18564fb",
+   {
+    "areas": 37,
+    "waterways": 12,
+    "rails": 3,
+    "roads": 132,
+    "buildings_extra": 16,
+    "poi": 3
+   }
+  ],
+  [
+   -4,
+   -1,
+   16948,
+   "1e8360c6f6f907866cfef480a822dcb33beffc5a922592c8b7fb2a6ff136bcfc",
+   {
+    "areas": 77,
+    "water": 2,
+    "waterways": 7,
+    "rails": 58,
+    "roads": 587,
+    "buildings_extra": 58,
+    "poi": 7
+   }
+  ],
+  [
+   -3,
+   -1,
+   7574,
+   "07fb1d782e167e65ac8d681336021062839c836a09e6a86192a5e5f6ee6bc5de",
+   {
+    "areas": 51,
+    "water": 3,
+    "waterways": 1,
+    "rails": 17,
+    "roads": 122,
+    "buildings_extra": 39,
+    "poi": 3
+   }
+  ],
+  [
+   -2,
+   -1,
+   19114,
+   "5c66b5756da792e1c7860340d1a0041393dedd29f26bd0b0011993ac160785ad",
+   {
+    "areas": 149,
+    "water": 20,
+    "waterways": 19,
+    "rails": 7,
+    "roads": 389,
+    "buildings_extra": 64,
+    "poi": 12
+   }
+  ],
+  [
+   -1,
+   -1,
+   30695,
+   "a9593ab49322564a8521cfa54d9bd0da3e45df9592b0ace5d5d5779b2e8440f4",
+   {
+    "areas": 339,
+    "water": 9,
+    "waterways": 19,
+    "roads": 944,
+    "buildings_extra": 56,
+    "poi": 1
+   }
+  ],
+  [
+   0,
+   -1,
+   11943,
+   "36c0edb8eb11ae77dbd79782faef12ffd0f9873899b6881b7ecdf083ff7b5a52",
+   {
+    "areas": 59,
+    "water": 2,
+    "waterways": 13,
+    "roads": 255,
+    "buildings_extra": 66,
+    "poi": 2
+   }
+  ],
+  [
+   1,
+   -1,
+   7921,
+   "447fc61374736d81e32cd494feec03cb05b4d20d1574fe20acb5ebbac572c6c6",
+   {
+    "areas": 49,
+    "water": 6,
+    "waterways": 15,
+    "roads": 93,
+    "buildings_extra": 7
+   }
+  ],
+  [
+   2,
+   -1,
+   16145,
+   "82bb30a507aab0ffe349eb420e80fa12af4eac8f16b2ca75d235e51c4b7d26b4",
+   {
+    "areas": 152,
+    "water": 6,
+    "waterways": 8,
+    "roads": 365,
+    "buildings_extra": 115,
+    "poi": 7
+   }
+  ],
+  [
+   3,
+   -1,
+   12144,
+   "69119c14826c75fac67d941459ca6d7b8ea96692d04413ebc5296324c4d1f826",
+   {
+    "areas": 120,
+    "water": 8,
+    "waterways": 28,
+    "roads": 220,
+    "buildings_extra": 52,
+    "poi": 1
+   }
+  ],
+  [
+   4,
+   -1,
+   10780,
+   "0a60354c361e2bf680d1bc18520be5dd7c06eab7013eee4a95f4e3a83e043402",
+   {
+    "areas": 109,
+    "water": 3,
+    "waterways": 26,
+    "roads": 94,
+    "buildings_extra": 21,
+    "poi": 2
+   }
+  ],
+  [
+   5,
+   -1,
+   15594,
+   "16164c8cb3c0fa3c8c00f928bef459729512f2d9023740f8991e22d351c97fb2",
+   {
+    "areas": 203,
+    "water": 5,
+    "waterways": 25,
+    "roads": 309,
+    "buildings_extra": 62,
+    "poi": 6
+   }
+  ],
+  [
+   6,
+   -1,
+   6197,
+   "469257ebce3408d0c742da4c5aa651679e30f5d7af7704a163f1ca087251b77e",
+   {
+    "areas": 53,
+    "water": 6,
+    "waterways": 7,
+    "roads": 78,
+    "buildings_extra": 25,
+    "poi": 3
+   }
+  ],
+  [
+   7,
+   -1,
+   26889,
+   "3aa5f5601142f6722ed1ff8e7646ffd6b988f3891655118b69886b58c31fb158",
+   {
+    "areas": 165,
+    "water": 10,
+    "waterways": 19,
+    "roads": 464,
+    "buildings_extra": 235,
+    "poi": 14
+   }
+  ],
+  [
+   8,
+   -1,
+   20414,
+   "8adca8c184679b1f477d6c12985056e37a3d33288653f49a3cd882ab5ec620e0",
+   {
+    "areas": 154,
+    "water": 8,
+    "waterways": 12,
+    "roads": 546,
+    "buildings_extra": 90,
+    "poi": 6
+   }
+  ],
+  [
+   9,
+   -1,
+   6429,
+   "93aa89efbd2870b16d8c48936dc9ac1064bc2e484b8eb573e8733c655408b01e",
+   {
+    "areas": 32,
+    "waterways": 10,
+    "roads": 80,
+    "buildings_extra": 62
+   }
+  ],
+  [
+   10,
+   -1,
+   9771,
+   "a5fc738dd06d79ab2f39086d86c3655a35e4d0b3b47dbcf2b8c87b8eeca4abc6",
+   {
+    "areas": 70,
+    "water": 2,
+    "waterways": 17,
+    "roads": 137,
+    "buildings_extra": 43,
+    "poi": 2
+   }
+  ],
+  [
+   11,
+   -1,
+   22663,
+   "6a928cf93f929148877856f138f8485257d75b5ad816de06c1f04a76f09c81cd",
+   {
+    "areas": 184,
+    "water": 5,
+    "waterways": 13,
+    "rails": 6,
+    "roads": 465,
+    "buildings_extra": 187,
+    "poi": 12
+   }
+  ],
+  [
+   12,
+   -1,
+   7602,
+   "e202b87926511e2cfe75fb5438ae41ed10c82dba00018ca489e29af1ea7bc4a3",
+   {
+    "areas": 48,
+    "water": 1,
+    "waterways": 8,
+    "rails": 16,
+    "roads": 112,
+    "buildings_extra": 35,
+    "poi": 4
+   }
+  ],
+  [
+   13,
+   -1,
+   7032,
+   "4ad5cf059fb44255e52a88b8870ab2464d1a09c019867bf620130b16b2a2b069",
+   {
+    "areas": 48,
+    "water": 3,
+    "waterways": 7,
+    "roads": 78,
+    "buildings_extra": 40
+   }
+  ],
+  [
+   14,
+   -1,
+   4027,
+   "87ef38114decebdbf087f3b299c29eeb29e166c747185bf96c1c9429a6c7f494",
+   {
+    "areas": 26,
+    "water": 1,
+    "waterways": 2,
+    "roads": 34,
+    "buildings_extra": 50,
+    "poi": 2
+   }
+  ],
+  [
+   15,
+   -1,
+   6715,
+   "4449385d8b115075f1136a5cdbb27c4b62db830c0e2c83679c886ce01b4dc28e",
+   {
+    "areas": 28,
+    "water": 6,
+    "waterways": 11,
+    "roads": 105,
+    "poi": 4
+   }
+  ],
+  [
+   16,
+   -1,
+   2575,
+   "ccfb715e94cc2784b65767c7f430b5dddd261cff2df9d480949dce005bbe0c59",
+   {
+    "areas": 5,
+    "water": 1,
+    "waterways": 3,
+    "roads": 53
+   }
+  ],
+  [
+   -13,
+   0,
+   7461,
+   "58b1901c484d112c4de61b83606fbaee1d2695d05714caae93770f4eda7a92c7",
+   {
+    "areas": 56,
+    "water": 1,
+    "waterways": 1,
+    "rails": 1,
+    "roads": 59
+   }
+  ],
+  [
+   -12,
+   0,
+   5552,
+   "80a0bc1a1e66a9bab0f68ff68f0d40e038c3e0c14a9cdd81775134f448ac7922",
+   {
+    "areas": 51,
+    "water": 2,
+    "waterways": 11,
+    "roads": 18
+   }
+  ],
+  [
+   -11,
+   0,
+   4409,
+   "d5b394104e4fbe533900a4d351ccd64009e6eb0529a86c1b3d6ef0dba9961b83",
+   {
+    "areas": 37,
+    "water": 9,
+    "waterways": 4,
+    "roads": 30,
+    "poi": 1
+   }
+  ],
+  [
+   -10,
+   0,
+   7576,
+   "5e9cda25079155cb71728a0891af5e10150600a5d09d9e3d9f3999f3dc5df1ae",
+   {
+    "areas": 69,
+    "water": 2,
+    "waterways": 5,
+    "roads": 32,
+    "poi": 1
+   }
+  ],
+  [
+   -9,
+   0,
+   5247,
+   "6d1000116392b589f03eebf6c749e1aee3203f6b2e4297fe790b4384259ba1f6",
+   {
+    "areas": 48,
+    "water": 2,
+    "waterways": 5,
+    "roads": 38,
+    "poi": 3
+   }
+  ],
+  [
+   -8,
+   0,
+   5728,
+   "c3e8f7f12f32a9bd782c6d8a62e933a156d01d9fd50d1843a1561d79796155e2",
+   {
+    "areas": 14,
+    "water": 5,
+    "waterways": 6,
+    "roads": 122,
+    "poi": 7
+   }
+  ],
+  [
+   -7,
+   0,
+   4809,
+   "ccaa52cc55e3b9e950273c2b7acfe66a50416f48ae12e824d2384c7f478cd1f5",
+   {
+    "areas": 22,
+    "water": 1,
+    "waterways": 1,
+    "roads": 87,
+    "buildings_extra": 3
+   }
+  ],
+  [
+   -6,
+   0,
+   4865,
+   "64bf77511a17a04c091693c13229cdb3161b798302df9f4a5b67e5a351b50310",
+   {
+    "areas": 28,
+    "waterways": 1,
+    "rails": 2,
+    "roads": 63,
+    "buildings_extra": 3,
+    "poi": 1
+   }
+  ],
+  [
+   -5,
+   0,
+   8785,
+   "4ea1495b02d6b7f47c7f64d6c206aa1661edc442e5dbb608733d878db9b24095",
+   {
+    "areas": 43,
+    "water": 3,
+    "waterways": 2,
+    "rails": 25,
+    "roads": 160,
+    "buildings_extra": 25,
+    "poi": 2
+   }
+  ],
+  [
+   -4,
+   0,
+   10356,
+   "9aa4612f77d45736edbc4b7d043bdf0e2bb3818d38979f1ea8038d325d6cf417",
+   {
+    "areas": 87,
+    "water": 6,
+    "waterways": 8,
+    "rails": 15,
+    "roads": 164,
+    "buildings_extra": 33,
+    "poi": 4
+   }
+  ],
+  [
+   -3,
+   0,
+   6745,
+   "46cc4c100d2d1a6e177ff0dd23ff68ad2a09dde9292fc27cd432e0ae9b109bba",
+   {
+    "areas": 54,
+    "water": 7,
+    "waterways": 3,
+    "roads": 87,
+    "buildings_extra": 19,
+    "poi": 8
+   }
+  ],
+  [
+   -2,
+   0,
+   18546,
+   "d50a367adf49a9690e27e2507383e01389be84d97b9866b0c3439d177fb8a8bc",
+   {
+    "areas": 132,
+    "water": 4,
+    "waterways": 26,
+    "rails": 4,
+    "roads": 375,
+    "buildings_extra": 95,
+    "poi": 14
+   }
+  ],
+  [
+   -1,
+   0,
+   8201,
+   "101a55896b53542eb984b37bffb4cc477b1023221d8e2273a7843a04eaedc5cb",
+   {
+    "areas": 39,
+    "water": 4,
+    "waterways": 4,
+    "roads": 152,
+    "buildings_extra": 10,
+    "poi": 1
+   }
+  ],
+  [
+   0,
+   0,
+   5497,
+   "5abb303ff1c5505591137512537c5eeac2c4cb1274a5bcaef16db8d7250156b3",
+   {
+    "areas": 30,
+    "water": 1,
+    "waterways": 4,
+    "roads": 78,
+    "buildings_extra": 3,
+    "poi": 3
+   }
+  ],
+  [
+   1,
+   0,
+   8231,
+   "a8d51ee65684233b11e0a6352b4d38a33779f2bb8103f602239876b11aee7a89",
+   {
+    "areas": 65,
+    "water": 1,
+    "waterways": 22,
+    "roads": 135,
+    "buildings_extra": 36,
+    "poi": 2
+   }
+  ],
+  [
+   2,
+   0,
+   7677,
+   "157324deef0b046a9126512b247b7af470d87aad0a98be4cc78d14b717300fed",
+   {
+    "areas": 56,
+    "water": 1,
+    "waterways": 19,
+    "roads": 96,
+    "buildings_extra": 44
+   }
+  ],
+  [
+   3,
+   0,
+   31130,
+   "46c2e9414846fe15c97fb25db2d6ff50cce22846ca28b4b06c98ea824e10c6a3",
+   {
+    "areas": 500,
+    "water": 15,
+    "waterways": 86,
+    "roads": 452,
+    "buildings_extra": 194
+   }
+  ],
+  [
+   4,
+   0,
+   20737,
+   "fb0ee6bfd0031f91c9401dc041d5ba440b53505acef3030b3534c91ad00d3caa",
+   {
+    "areas": 301,
+    "water": 39,
+    "waterways": 54,
+    "roads": 236,
+    "buildings_extra": 65,
+    "poi": 2
+   }
+  ],
+  [
+   5,
+   0,
+   7761,
+   "df5d77beca87c7d27d58772652448483bb75f73e681f0e01199aa88c97424aaa",
+   {
+    "areas": 74,
+    "water": 9,
+    "waterways": 35,
+    "roads": 97,
+    "buildings_extra": 25,
+    "poi": 1
+   }
+  ],
+  [
+   6,
+   0,
+   6202,
+   "49efab8f58a60dba9a724ea9da9b4bfa10e4653029988253cb9cc3ca1fd4b11e",
+   {
+    "areas": 29,
+    "water": 6,
+    "waterways": 9,
+    "roads": 98,
+    "buildings_extra": 8,
+    "poi": 1
+   }
+  ],
+  [
+   7,
+   0,
+   9581,
+   "24df57e2eecb4b7639d6dcb8216908f568069c7dc5bf73feaf48fdb7aa7e7cc5",
+   {
+    "areas": 51,
+    "water": 23,
+    "waterways": 33,
+    "roads": 150,
+    "poi": 8
+   }
+  ],
+  [
+   8,
+   0,
+   7936,
+   "5e9f3b02189cf74c9ee32cf24967f7afe8b344c3d6b867928355c301d5b95b49",
+   {
+    "areas": 83,
+    "water": 4,
+    "waterways": 1,
+    "roads": 223,
+    "poi": 1
+   }
+  ],
+  [
+   9,
+   0,
+   7031,
+   "14f41f994536b4d4c3427d9b72489ccb79b75d80410899f21d69952af0061e26",
+   {
+    "areas": 37,
+    "water": 2,
+    "waterways": 4,
+    "roads": 149,
+    "buildings_extra": 55,
+    "poi": 2
+   }
+  ],
+  [
+   10,
+   0,
+   7944,
+   "f8464122dc7fe3fd82a65e5950a91fdd6b5f888aa46093e273db95c39a858bde",
+   {
+    "areas": 56,
+    "water": 3,
+    "waterways": 8,
+    "roads": 74,
+    "buildings_extra": 25,
+    "poi": 2
+   }
+  ],
+  [
+   11,
+   0,
+   4645,
+   "a74189e61189c67cdb58173af8d1b106d004e520644088031325ad2762d8b4ce",
+   {
+    "areas": 48,
+    "waterways": 14,
+    "roads": 48
+   }
+  ],
+  [
+   12,
+   0,
+   13031,
+   "4be01458f855948855bbb93165cc955ed93226906581737aba55c19b189df65c",
+   {
+    "areas": 137,
+    "water": 14,
+    "waterways": 16,
+    "rails": 9,
+    "roads": 219,
+    "buildings_extra": 106,
+    "poi": 2
+   }
+  ],
+  [
+   13,
+   0,
+   19921,
+   "c4a8142ea8e9b8cfe19584787c67f72a16c3c4f2f9eb8945c0ed59c98ba0996c",
+   {
+    "areas": 154,
+    "water": 2,
+    "waterways": 8,
+    "rails": 14,
+    "roads": 405,
+    "buildings_extra": 172,
+    "poi": 11
+   }
+  ],
+  [
+   14,
+   0,
+   7625,
+   "704a7624911010962658f32908d60b099ace22c4ab19fe3f3cc43956b84f7152",
+   {
+    "areas": 40,
+    "water": 3,
+    "waterways": 9,
+    "roads": 166,
+    "buildings_extra": 8,
+    "poi": 3
+   }
+  ],
+  [
+   15,
+   0,
+   6289,
+   "bc7933bbc89bcae0e3203c2c359e82f58ab2d95efd5bea03fb126df5791b23ed",
+   {
+    "areas": 35,
+    "water": 5,
+    "waterways": 9,
+    "roads": 104,
+    "poi": 2
+   }
+  ],
+  [
+   16,
+   0,
+   6942,
+   "953001e3033ebaeab7dbeca0264a1c23cdde9095d4f9cc51aaf076d04f0e8e2a",
+   {
+    "areas": 26,
+    "water": 8,
+    "waterways": 6,
+    "roads": 158,
+    "poi": 3
+   }
+  ],
+  [
+   -13,
+   1,
+   7895,
+   "7988e6ca42f97d4e78b9d47ad11ac9b32ccd09e3d374f4fc6a4aabee7906fb24",
+   {
+    "areas": 50,
+    "water": 14,
+    "waterways": 32,
+    "rails": 1,
+    "roads": 109,
+    "poi": 7
+   }
+  ],
+  [
+   -12,
+   1,
+   4315,
+   "57b4820e6b452a56484ed206394d6d09eb05cef82ba7c0684444d219de09b957",
+   {
+    "areas": 30,
+    "water": 2,
+    "waterways": 5,
+    "roads": 44
+   }
+  ],
+  [
+   -11,
+   1,
+   4646,
+   "926c451269ed5f3e2d21ce2f48b3534e973b4e97093f6b62d0df0944d4a53e50",
+   {
+    "areas": 23,
+    "water": 1,
+    "waterways": 11,
+    "roads": 57,
+    "poi": 1
+   }
+  ],
+  [
+   -10,
+   1,
+   3476,
+   "78082ca65119d61b57eeec7bc7b8e92bdc80fc63e4e8c926f518534994ad6ea2",
+   {
+    "areas": 15,
+    "roads": 62
+   }
+  ],
+  [
+   -9,
+   1,
+   4919,
+   "301f99da5686de78c03b0ab089bc1ef95ea73ded26b27a2fe9af5fae6a6d39bd",
+   {
+    "areas": 28,
+    "water": 1,
+    "waterways": 1,
+    "roads": 61,
+    "poi": 2
+   }
+  ],
+  [
+   -8,
+   1,
+   6356,
+   "db8a47077c429bc69dc664767ca8df832104b824efc8423fb3cd157621ab718e",
+   {
+    "areas": 27,
+    "waterways": 7,
+    "roads": 72,
+    "poi": 1
+   }
+  ],
+  [
+   -7,
+   1,
+   10299,
+   "093331ba85d3fcd901db0151ca1facc508c7d1318b12c152aa96ae5320589b70",
+   {
+    "areas": 21,
+    "water": 1,
+    "waterways": 4,
+    "rails": 2,
+    "roads": 251,
+    "buildings_extra": 108,
+    "poi": 6
+   }
+  ],
+  [
+   -6,
+   1,
+   8287,
+   "3b4fc00e88283cd51f44ec1ecf9e730ebf9d7409527ae8438431812f5bc51db6",
+   {
+    "areas": 64,
+    "water": 3,
+    "waterways": 7,
+    "rails": 8,
+    "roads": 105,
+    "buildings_extra": 19,
+    "poi": 2
+   }
+  ],
+  [
+   -5,
+   1,
+   8889,
+   "48eb2f10f5da03c9fa176031d485bda20ffdb97c2b8c1ffaf23ddf613cdf2ecb",
+   {
+    "areas": 64,
+    "water": 11,
+    "waterways": 17,
+    "roads": 115,
+    "buildings_extra": 37,
+    "poi": 3
+   }
+  ],
+  [
+   -4,
+   1,
+   10401,
+   "46b3b04764b44bbc7f6fe22731522d2270e2fc910ab5d54c2551d5db1ea99625",
+   {
+    "areas": 41,
+    "water": 11,
+    "waterways": 17,
+    "roads": 143,
+    "buildings_extra": 41
+   }
+  ],
+  [
+   -3,
+   1,
+   21442,
+   "ba2aed140bd0d96d70fc19ec48e918e73cd599db034fbd6751777850190f4ab0",
+   {
+    "areas": 220,
+    "water": 22,
+    "waterways": 10,
+    "roads": 418,
+    "buildings_extra": 150,
+    "poi": 9
+   }
+  ],
+  [
+   -2,
+   1,
+   12673,
+   "e74358f8d264373315436c5834d383c359cc716d352e65952b380fd4a3e7e0f2",
+   {
+    "areas": 47,
+    "water": 3,
+    "waterways": 11,
+    "rails": 7,
+    "roads": 291,
+    "buildings_extra": 64,
+    "poi": 4
+   }
+  ],
+  [
+   -1,
+   1,
+   8547,
+   "3846cb329ea35fc6fe0a1b665ae5df1ea1d8897cc2b7c14028f29a0b67679ce6",
+   {
+    "areas": 27,
+    "waterways": 13,
+    "roads": 154,
+    "buildings_extra": 60,
+    "poi": 4
+   }
+  ],
+  [
+   0,
+   1,
+   6117,
+   "eb56a21c3d147004aa1e8e49c4790a2c223d82494b9049174d32feb2201a4651",
+   {
+    "areas": 42,
+    "water": 2,
+    "waterways": 2,
+    "roads": 83,
+    "buildings_extra": 34,
+    "poi": 2
+   }
+  ],
+  [
+   1,
+   1,
+   5610,
+   "72291cab0bbabea57827b21b29c38b17edf57cb31f1c6a49d9827f02adbc066c",
+   {
+    "areas": 57,
+    "waterways": 1,
+    "roads": 136,
+    "buildings_extra": 9
+   }
+  ],
+  [
+   2,
+   1,
+   6536,
+   "3b17ca7c389390415cc0a8a4091d8eed8ccf08c22b3c28cb64466bdb44810439",
+   {
+    "areas": 61,
+    "water": 2,
+    "waterways": 5,
+    "roads": 111,
+    "buildings_extra": 1,
+    "poi": 2
+   }
+  ],
+  [
+   3,
+   1,
+   12472,
+   "b90e81ec4276f0dca0dd4f5605308cc27f144a73588f636d7d81dee42ab27868",
+   {
+    "areas": 180,
+    "water": 12,
+    "waterways": 48,
+    "roads": 178,
+    "buildings_extra": 12,
+    "poi": 2
+   }
+  ],
+  [
+   4,
+   1,
+   29813,
+   "9342b3421a8492fcbf320a5a6be35177874b8a8e0610e12a1faa81f4cdd79d91",
+   {
+    "areas": 610,
+    "water": 90,
+    "waterways": 31,
+    "roads": 396,
+    "poi": 3
+   }
+  ],
+  [
+   5,
+   1,
+   21013,
+   "d7d4f41bfa72dbd2efa94c7e046dbf3a998e5df59628107a562e5d74b0fb11ac",
+   {
+    "areas": 641,
+    "water": 5,
+    "waterways": 26,
+    "roads": 212,
+    "poi": 1
+   }
+  ],
+  [
+   6,
+   1,
+   8545,
+   "3d9a6ec9571ac7b56d4b80d6e567817949df87c74626a51babf28582610c013e",
+   {
+    "areas": 99,
+    "water": 5,
+    "waterways": 18,
+    "roads": 103,
+    "poi": 3
+   }
+  ],
+  [
+   7,
+   1,
+   4899,
+   "27d122e7b85b2bd428181dde344490e55079da1f49d57e627e19a7e166647cfc",
+   {
+    "areas": 36,
+    "waterways": 3,
+    "roads": 96
+   }
+  ],
+  [
+   8,
+   1,
+   9774,
+   "972bee212c8f73fee098e08d60b258cdb4429f7cec0ce637edfd276489fa9df2",
+   {
+    "areas": 85,
+    "water": 4,
+    "waterways": 21,
+    "roads": 156,
+    "poi": 6
+   }
+  ],
+  [
+   9,
+   1,
+   10933,
+   "2212ada164be1166c7f00eb59b5383e8302aaf9d1ac0e7b6754cd22e2509b292",
+   {
+    "areas": 126,
+    "water": 3,
+    "waterways": 10,
+    "roads": 210,
+    "buildings_extra": 27
+   }
+  ],
+  [
+   10,
+   1,
+   7365,
+   "53187d88f33d29f931145306a5531e5b8745fc8d5da782183605b3ed20f09089",
+   {
+    "areas": 46,
+    "water": 3,
+    "waterways": 10,
+    "roads": 93,
+    "buildings_extra": 15,
+    "poi": 5
+   }
+  ],
+  [
+   11,
+   1,
+   4257,
+   "205488d6f9c11f6c8e2ebf86d5d5779d90ee8435e8e16ee8852fa35d755401d1",
+   {
+    "areas": 43,
+    "water": 2,
+    "waterways": 2,
+    "roads": 50,
+    "buildings_extra": 1
+   }
+  ],
+  [
+   12,
+   1,
+   22607,
+   "2c189810520ca50068ad37efa50de269d1b638cef950d18f84a5bcbfc99e0cdc",
+   {
+    "areas": 232,
+    "water": 3,
+    "waterways": 36,
+    "roads": 478,
+    "buildings_extra": 221,
+    "poi": 22
+   }
+  ],
+  [
+   13,
+   1,
+   24685,
+   "15422220a68a7610d78b67055dc7e0efac0fa00358935b5b66495d9a82c7f0c0",
+   {
+    "areas": 423,
+    "water": 2,
+    "waterways": 18,
+    "rails": 17,
+    "roads": 527,
+    "poi": 12
+   }
+  ],
+  [
+   14,
+   1,
+   14004,
+   "35eca995b73299c7e1ee9960b91aeb447928425d31948946b5c8a7fd8af5a3bc",
+   {
+    "areas": 217,
+    "water": 3,
+    "waterways": 7,
+    "roads": 307,
+    "poi": 3
+   }
+  ],
+  [
+   15,
+   1,
+   4590,
+   "e8f91ec13609104abc70134a9b64d26b9bf9d711af57c883348ce1a2a93b3431",
+   {
+    "areas": 14,
+    "waterways": 6,
+    "roads": 130
+   }
+  ],
+  [
+   16,
+   1,
+   4084,
+   "ea5377f4c0b6987f967d002e970fbdbc0d0b8bf2b42c56381e824c5d0d2588ba",
+   {
+    "areas": 8,
+    "water": 3,
+    "waterways": 11,
+    "roads": 85,
+    "poi": 2
+   }
+  ],
+  [
+   -13,
+   2,
+   3711,
+   "4604865ef923bcbf2e210781f277f5a876e24fce05d6be2c124bae8fefc2d6d2",
+   {
+    "areas": 35,
+    "waterways": 1,
+    "roads": 28,
+    "poi": 1
+   }
+  ],
+  [
+   -12,
+   2,
+   2987,
+   "3b232bfdbf3697087d333cc54425acfaf810783b8a94c4eece82cff0b920bfbc",
+   {
+    "areas": 22,
+    "roads": 35,
+    "poi": 3
+   }
+  ],
+  [
+   -11,
+   2,
+   4974,
+   "bb54007ef4c11165ca8d3ee5c2b148af33b493b44df3f86fa038c0c912d3fa67",
+   {
+    "areas": 23,
+    "water": 1,
+    "waterways": 5,
+    "roads": 35
+   }
+  ],
+  [
+   -10,
+   2,
+   4410,
+   "bb5e99f5d2a17e1f12709bf4dcba05400718a8b71547566bcd0a68b57e40e740",
+   {
+    "areas": 20,
+    "water": 1,
+    "waterways": 4,
+    "roads": 58,
+    "poi": 4
+   }
+  ],
+  [
+   -9,
+   2,
+   6922,
+   "676c4ab4b2e93c7729da11e994caec3bacc7f78ecd66c8f292785530f6baa992",
+   {
+    "areas": 41,
+    "water": 4,
+    "waterways": 13,
+    "roads": 104,
+    "poi": 3
+   }
+  ],
+  [
+   -8,
+   2,
+   5464,
+   "880f34b9c2e80dda36932714435e7c1151f9229bcd09b4496d7640d79eed8247",
+   {
+    "areas": 33,
+    "water": 1,
+    "waterways": 5,
+    "roads": 83
+   }
+  ],
+  [
+   -7,
+   2,
+   9945,
+   "b4d357e15b13640af062635c0a3a7439d6da635f9b3c401bcffc7f7160f20fa6",
+   {
+    "areas": 24,
+    "water": 7,
+    "roads": 213,
+    "buildings_extra": 168,
+    "poi": 3
+   }
+  ],
+  [
+   -6,
+   2,
+   9931,
+   "e7082ecd2f8d9c12004b2723b39ec4188f829d577be77f4ca54f72740ae4ae51",
+   {
+    "areas": 53,
+    "water": 6,
+    "waterways": 3,
+    "rails": 2,
+    "roads": 170,
+    "buildings_extra": 98,
+    "poi": 3
+   }
+  ],
+  [
+   -5,
+   2,
+   6941,
+   "27528ae29c84f97ea1b7a40616920f28fba44d2434bfc1b035e60e6650355b45",
+   {
+    "areas": 46,
+    "water": 6,
+    "waterways": 8,
+    "roads": 90,
+    "buildings_extra": 49
+   }
+  ],
+  [
+   -4,
+   2,
+   9143,
+   "97a42c00f4f5f5ce3fd0750d78e55358ca6c72fd74302a1fa6850c03291627b7",
+   {
+    "areas": 51,
+    "water": 3,
+    "waterways": 15,
+    "roads": 139,
+    "buildings_extra": 38,
+    "poi": 3
+   }
+  ],
+  [
+   -3,
+   2,
+   9423,
+   "366304d42e00752da6928e6cb536d0b29af5987eb8dc3a87942952bdd3e42912",
+   {
+    "areas": 55,
+    "water": 3,
+    "waterways": 5,
+    "rails": 4,
+    "roads": 145,
+    "buildings_extra": 56,
+    "poi": 3
+   }
+  ],
+  [
+   -2,
+   2,
+   7407,
+   "5babbbc0620d5302d73c2ab18b593a51f29918ba6ad7b0cb4271d6888576d443",
+   {
+    "areas": 26,
+    "water": 1,
+    "waterways": 6,
+    "rails": 3,
+    "roads": 130,
+    "buildings_extra": 2,
+    "poi": 4
+   }
+  ],
+  [
+   -1,
+   2,
+   9356,
+   "eb230548e40f0597db26b8789847e99b948bde7d7c93c00e88a7636bdf06f709",
+   {
+    "areas": 42,
+    "water": 2,
+    "waterways": 5,
+    "roads": 116,
+    "buildings_extra": 86,
+    "poi": 1
+   }
+  ],
+  [
+   0,
+   2,
+   6785,
+   "9a62290681f2b65580dfc8c96770279767c1755e5a25bcabced84c8b822660fc",
+   {
+    "areas": 60,
+    "waterways": 3,
+    "roads": 111,
+    "buildings_extra": 4
+   }
+  ],
+  [
+   1,
+   2,
+   19400,
+   "3f1c6da5f3ab871a096b26154c2bd873ee8aaa784d4d305ff3bdad66d3dd5992",
+   {
+    "areas": 164,
+    "water": 8,
+    "waterways": 36,
+    "roads": 469,
+    "buildings_extra": 82,
+    "poi": 11
+   }
+  ],
+  [
+   2,
+   2,
+   6477,
+   "0f01813b157aef8fc6cc945094b4bd248f3adc66964e5b27b8597e182fb93346",
+   {
+    "areas": 52,
+    "water": 2,
+    "waterways": 12,
+    "roads": 93,
+    "poi": 3
+   }
+  ],
+  [
+   3,
+   2,
+   2296,
+   "c734fee364dfcd7dabe5f6a4161f7dd2a4b13539e70ba48454ea225843c4ed9b",
+   {
+    "areas": 18,
+    "water": 1,
+    "roads": 33
+   }
+  ],
+  [
+   4,
+   2,
+   12470,
+   "4877748bef816514fd014d40b036803ab1892d4714931b0f401b48c84df2fbe3",
+   {
+    "areas": 210,
+    "water": 6,
+    "waterways": 10,
+    "roads": 301,
+    "poi": 9
+   }
+  ],
+  [
+   5,
+   2,
+   14594,
+   "587de897b585a49c290fed2321b1c6eabbfe484371b7b420a5831655f4fbab5b",
+   {
+    "areas": 430,
+    "water": 3,
+    "waterways": 3,
+    "roads": 230,
+    "poi": 3
+   }
+  ],
+  [
+   6,
+   2,
+   9927,
+   "800faa4a5af7917ebeeb031e96138137510c4f982ad740e42496fac4873fffd0",
+   {
+    "areas": 72,
+    "water": 5,
+    "waterways": 14,
+    "roads": 184,
+    "poi": 4
+   }
+  ],
+  [
+   7,
+   2,
+   4892,
+   "139cd228192f6e4562d09b007fc42b2795bd4cb715f1422f1603edc51952255d",
+   {
+    "areas": 45,
+    "water": 2,
+    "waterways": 14,
+    "roads": 53,
+    "poi": 2
+   }
+  ],
+  [
+   8,
+   2,
+   8505,
+   "98c64845b6c35c7c239d04f0e11a198ed3eb92a4341c591178b0d9bc2d850e11",
+   {
+    "areas": 72,
+    "water": 4,
+    "waterways": 29,
+    "roads": 115,
+    "poi": 5
+   }
+  ],
+  [
+   9,
+   2,
+   16540,
+   "c81d9ede80315f3ef3db98eb8f044e0d2203d1ea686190c5b012c3c1c5ce623c",
+   {
+    "areas": 292,
+    "water": 6,
+    "waterways": 9,
+    "roads": 236,
+    "poi": 1
+   }
+  ],
+  [
+   10,
+   2,
+   14352,
+   "deb1a023b49d9068a7dbb58b10d633a2ce4676d6cea0e4614f0bae63cb582ba1",
+   {
+    "areas": 265,
+    "water": 5,
+    "waterways": 6,
+    "roads": 225
+   }
+  ],
+  [
+   11,
+   2,
+   6560,
+   "19e0bc07d6cfa314ae6eaacad3f2281627aa96f2c31aed72fd179ef0f8a62325",
+   {
+    "areas": 68,
+    "water": 2,
+    "waterways": 8,
+    "roads": 46,
+    "poi": 4
+   }
+  ],
+  [
+   12,
+   2,
+   6215,
+   "c63ae6359b159305ed03e296ba910d8b1f9e096e6648fc28342ea711b9b46a02",
+   {
+    "areas": 57,
+    "water": 12,
+    "waterways": 9,
+    "roads": 85,
+    "poi": 3
+   }
+  ],
+  [
+   13,
+   2,
+   7951,
+   "56cf1d9efd3a31976d3b452ae161db65a1456e37af27189d97c7e90df86a8e92",
+   {
+    "areas": 48,
+    "water": 6,
+    "waterways": 19,
+    "rails": 6,
+    "roads": 120,
+    "poi": 3
+   }
+  ],
+  [
+   14,
+   2,
+   4041,
+   "f9b3209b6f35fa3bfa4e8954015e08bd3cc7345c5fb111298a96f0b8b818fea5",
+   {
+    "areas": 14,
+    "water": 3,
+    "waterways": 15,
+    "roads": 79,
+    "poi": 1
+   }
+  ],
+  [
+   15,
+   2,
+   6052,
+   "e423709f0fe883811a617b1b626a4f776316675f6754bd82ed88134564d3b3d5",
+   {
+    "areas": 15,
+    "water": 6,
+    "waterways": 30,
+    "roads": 111
+   }
+  ],
+  [
+   16,
+   2,
+   4684,
+   "eefc725428bf98ba2350f6342d857e3184c39fe0e1fae9467e2bd63f232378eb",
+   {
+    "areas": 27,
+    "water": 5,
+    "waterways": 6,
+    "roads": 79,
+    "poi": 3
+   }
+  ],
+  [
+   -13,
+   3,
+   5032,
+   "f36bd8e610722f3996f52208e80a45454fd53340a3facd0cb26ede99e1dde54f",
+   {
+    "areas": 38,
+    "waterways": 4,
+    "roads": 37,
+    "poi": 1
+   }
+  ],
+  [
+   -12,
+   3,
+   5381,
+   "7e033988971c72fab1e7af0fd548e9677003b56f0ea90e094adc64a82a709cb6",
+   {
+    "areas": 37,
+    "water": 1,
+    "waterways": 5,
+    "roads": 42
+   }
+  ],
+  [
+   -11,
+   3,
+   4967,
+   "1a5d9e84dcda88a838590ee392ac07a611c958a0947d217248929902aaf86f16",
+   {
+    "areas": 30,
+    "water": 1,
+    "waterways": 7,
+    "roads": 54,
+    "poi": 1
+   }
+  ],
+  [
+   -10,
+   3,
+   5448,
+   "8917ab89b5cd31e3188f5812db512a9cce195db264fd314b50ca0afa468d0b10",
+   {
+    "areas": 31,
+    "water": 1,
+    "waterways": 4,
+    "roads": 112,
+    "poi": 6
+   }
+  ],
+  [
+   -9,
+   3,
+   5232,
+   "509ed818d14aa4f6465ed35d9f4ba1f4f4ac19ff010ad79521081570216dcff9",
+   {
+    "areas": 35,
+    "water": 1,
+    "waterways": 4,
+    "roads": 110
+   }
+  ],
+  [
+   -8,
+   3,
+   6436,
+   "90fe73c5a6487196599cc833bd54f7df38463c0fc2d7a464d152bde8e9e695be",
+   {
+    "areas": 39,
+    "water": 1,
+    "waterways": 7,
+    "rails": 8,
+    "roads": 103,
+    "poi": 2
+   }
+  ],
+  [
+   -7,
+   3,
+   7435,
+   "612eefa459bd4ec2a11d1ca86999ab585340167c8b67afa44e9ded1a5e076f3f",
+   {
+    "areas": 28,
+    "water": 7,
+    "waterways": 18,
+    "rails": 12,
+    "roads": 136,
+    "poi": 6
+   }
+  ],
+  [
+   -6,
+   3,
+   7768,
+   "90ce24ac536e17fef02f97d7c2be81f0223b45d990cc68a8e36a142b3dd27a51",
+   {
+    "areas": 17,
+    "water": 1,
+    "waterways": 4,
+    "rails": 4,
+    "roads": 88,
+    "buildings_extra": 151,
+    "poi": 1
+   }
+  ],
+  [
+   -5,
+   3,
+   1942,
+   "140bfaadf484ba3b1f91026b3a6f42bc9ba87f61e65e06f7ed835ab3ba1db39e",
+   {
+    "areas": 3,
+    "waterways": 3,
+    "roads": 52,
+    "poi": 2
+   }
+  ],
+  [
+   -4,
+   3,
+   6919,
+   "3e95a3dc6cefe12f453dd1125ed79ea5a11965183f3818a432c74075841e23cb",
+   {
+    "areas": 32,
+    "water": 5,
+    "waterways": 18,
+    "rails": 9,
+    "roads": 107,
+    "buildings_extra": 15,
+    "poi": 4
+   }
+  ],
+  [
+   -3,
+   3,
+   11865,
+   "c97adc52a2cc714317d6f923f7f618cd1ac0c6d3fdd3f261ac618af833f46559",
+   {
+    "areas": 51,
+    "water": 3,
+    "waterways": 15,
+    "rails": 12,
+    "roads": 125,
+    "buildings_extra": 57,
+    "poi": 6
+   }
+  ],
+  [
+   -2,
+   3,
+   7178,
+   "094caff9118784dab653ca215aa925a8c80c7bce8dab28ddafab7f34051f2a6a",
+   {
+    "areas": 35,
+    "water": 2,
+    "waterways": 6,
+    "roads": 145,
+    "buildings_extra": 22,
+    "poi": 1
+   }
+  ],
+  [
+   -1,
+   3,
+   7019,
+   "68c2be5525f87061e351fdeaabd0c925fd30a375dc1d8abc84751b8c7aaee55f",
+   {
+    "areas": 77,
+    "water": 2,
+    "waterways": 7,
+    "roads": 131,
+    "poi": 1
+   }
+  ],
+  [
+   0,
+   3,
+   2953,
+   "5a0349c1218a4aacc491c35daa1b251498c41006403169e9d23c3f31252bd407",
+   {
+    "areas": 38,
+    "waterways": 3,
+    "roads": 21
+   }
+  ],
+  [
+   1,
+   3,
+   2515,
+   "1b41e44aeecce321966cca92795a5a389870ea9814b99d82182c8956e977a3a4",
+   {
+    "areas": 17,
+    "roads": 12
+   }
+  ],
+  [
+   2,
+   3,
+   3230,
+   "069b1217f1a99cad2fd186434a53be0a42e5817b0fdbc12e6be79a5c0aca7d93",
+   {
+    "areas": 23,
+    "water": 5,
+    "waterways": 10,
+    "roads": 48,
+    "poi": 1
+   }
+  ],
+  [
+   3,
+   3,
+   1994,
+   "1f4da7e0c39d3b42ba8f4dcaf0b492a69f090f98c5a6c3c41120104bc6d6f332",
+   {
+    "areas": 24,
+    "roads": 5
+   }
+  ],
+  [
+   4,
+   3,
+   4881,
+   "c6d6affd3acac1359d30295efb85e442798b06d92d5b68eae178b0a742a1f42c",
+   {
+    "areas": 39,
+    "water": 2,
+    "waterways": 10,
+    "roads": 68,
+    "poi": 2
+   }
+  ],
+  [
+   5,
+   3,
+   5800,
+   "0e59dc3fd69a3ea149d23a276f8ec0ef73ae5d5793021033c11bd4e145f64ea7",
+   {
+    "areas": 36,
+    "water": 2,
+    "waterways": 3,
+    "roads": 109,
+    "poi": 2
+   }
+  ],
+  [
+   6,
+   3,
+   5489,
+   "9749655c81dff889363446c6795ab19e9cb298036750e0825b0ac5dd4f74bf57",
+   {
+    "areas": 37,
+    "water": 2,
+    "waterways": 3,
+    "roads": 90,
+    "poi": 1
+   }
+  ],
+  [
+   7,
+   3,
+   3477,
+   "c2ea185e9071770cd66118c78e1fdda2e173c96f116c17ad5bd042f4add97e35",
+   {
+    "areas": 29,
+    "water": 1,
+    "waterways": 7,
+    "roads": 37
+   }
+  ],
+  [
+   8,
+   3,
+   4098,
+   "33ee943302fe119c57744aef0723d6169c623160eeeb06b6e51c0a9104c28bdb",
+   {
+    "areas": 41,
+    "waterways": 2,
+    "roads": 52,
+    "poi": 2
+   }
+  ],
+  [
+   9,
+   3,
+   8367,
+   "4a8ce87610dec5ef4c4b80f1ec7f0fdd82f5fc6d4c6cac540687b8d710f1d456",
+   {
+    "areas": 110,
+    "water": 3,
+    "waterways": 12,
+    "roads": 106,
+    "poi": 2
+   }
+  ],
+  [
+   10,
+   3,
+   15034,
+   "221da878b2e76db8639433fa1b1f2ce42e3f03de2ce49767a6ae8583bea21b3c",
+   {
+    "areas": 353,
+    "water": 5,
+    "waterways": 5,
+    "roads": 167,
+    "poi": 2
+   }
+  ],
+  [
+   11,
+   3,
+   8132,
+   "45930d14f7e5362beb0e1a9e0c840d4e54e000cdc4cab434f8c237b3d7840e52",
+   {
+    "areas": 119,
+    "water": 6,
+    "waterways": 15,
+    "roads": 70,
+    "poi": 3
+   }
+  ],
+  [
+   12,
+   3,
+   7180,
+   "e9be64c4442cbfb7a100f68090985a009d5ff797b566da65084a9929ce937d81",
+   {
+    "areas": 58,
+    "water": 3,
+    "waterways": 4,
+    "rails": 16,
+    "roads": 132,
+    "poi": 3
+   }
+  ],
+  [
+   13,
+   3,
+   6703,
+   "499943eef8c27ea3e444b63d32da1a86e35a08e75e8f545df481c0bcde1d2444",
+   {
+    "areas": 30,
+    "water": 5,
+    "waterways": 7,
+    "rails": 2,
+    "roads": 137,
+    "poi": 4
+   }
+  ],
+  [
+   14,
+   3,
+   6666,
+   "453003b88939134ae59ae1db2e67dfdc9559c0d74ece191bf62c72e882584040",
+   {
+    "areas": 47,
+    "water": 4,
+    "waterways": 3,
+    "roads": 101,
+    "poi": 3
+   }
+  ],
+  [
+   15,
+   3,
+   4820,
+   "215a01ad819dd5e8cf2b59aaf841372c7811c9ff274ad04339689ddba1e7b80e",
+   {
+    "areas": 29,
+    "water": 3,
+    "waterways": 5,
+    "roads": 68
+   }
+  ],
+  [
+   16,
+   3,
+   2521,
+   "5584c3c8d6429cd086f05246a1f0cca127abfff5898a1b68da95e10b9af257b9",
+   {
+    "areas": 7,
+    "water": 1,
+    "waterways": 3,
+    "roads": 46,
+    "poi": 1
+   }
+  ],
+  [
+   -8,
+   4,
+   7185,
+   "7f461c8f3c429b4876609ca48ec1d3702fff9a0c3d88092246b01b4ac332f4eb",
+   {
+    "areas": 25,
+    "water": 3,
+    "waterways": 26,
+    "rails": 10,
+    "roads": 157,
+    "poi": 5
+   }
+  ],
+  [
+   -7,
+   4,
+   3309,
+   "91f2939b1031a7a1bd409a0ef7bf376645d74ca7892a6d037790d7b8c3eccea0",
+   {
+    "areas": 12,
+    "waterways": 5,
+    "roads": 67,
+    "poi": 1
+   }
+  ],
+  [
+   -6,
+   4,
+   8944,
+   "535b23a5e8d7bb123a314fd561fdb7e9e754f1d2c9462156691a51946c940436",
+   {
+    "areas": 75,
+    "water": 7,
+    "waterways": 8,
+    "roads": 154,
+    "poi": 2
+   }
+  ],
+  [
+   -5,
+   4,
+   5114,
+   "afe80d7b7990d38772bacbaaad4e19d07c476c70c61d432ea7600b3c9375539e",
+   {
+    "areas": 48,
+    "water": 1,
+    "waterways": 4,
+    "roads": 69
+   }
+  ],
+  [
+   -4,
+   4,
+   5874,
+   "41397136583eacd561ec0cd56e6d2fbf97fe46dd3d1a5d6bfaa996411c39acaa",
+   {
+    "areas": 24,
+    "water": 2,
+    "waterways": 9,
+    "rails": 3,
+    "roads": 123,
+    "poi": 4
+   }
+  ],
+  [
+   -3,
+   4,
+   4486,
+   "91ba135f94f6cf14d496a5dcf97726f473d4324c4cc8453d33003fda83f435b4",
+   {
+    "areas": 14,
+    "water": 1,
+    "waterways": 6,
+    "roads": 58
+   }
+  ],
+  [
+   -2,
+   4,
+   6684,
+   "c2e9fccb1dd5f6032c8c3277d310d0c00415529a6d95f68a1ee2257c62c82b84",
+   {
+    "areas": 56,
+    "water": 3,
+    "waterways": 5,
+    "roads": 127,
+    "poi": 3
+   }
+  ],
+  [
+   -1,
+   4,
+   5207,
+   "111ba3212ab65e275ef6344880ab86292d90ed8a30b91d6d036fa7ffdc881cbf",
+   {
+    "areas": 59,
+    "water": 4,
+    "waterways": 8,
+    "roads": 74,
+    "poi": 4
+   }
+  ],
+  [
+   0,
+   4,
+   2924,
+   "3858c038ed42ced18a02b58534231c83ca924c55d89c50767455f7cec9c4eca0",
+   {
+    "areas": 28,
+    "water": 3,
+    "waterways": 5,
+    "roads": 16
+   }
+  ],
+  [
+   1,
+   4,
+   4340,
+   "37ee32d1d56c13ce6912d48bc669a202e7b44601aa8367140387630effb084fd",
+   {
+    "areas": 41,
+    "water": 3,
+    "waterways": 3,
+    "roads": 47,
+    "poi": 2
+   }
+  ],
+  [
+   2,
+   4,
+   3070,
+   "d962d28be02be3acb236606fb19ea72da94bdaa53b56fb484d69ca356159c670",
+   {
+    "areas": 30,
+    "water": 1,
+    "waterways": 2,
+    "roads": 16,
+    "poi": 1
+   }
+  ],
+  [
+   3,
+   4,
+   2269,
+   "7c4fbccd5beb1b4befa18d6a2e65d05a311ba68d18b92ab322a03a69aeca55ac",
+   {
+    "areas": 22,
+    "waterways": 3,
+    "roads": 15
+   }
+  ],
+  [
+   4,
+   4,
+   7247,
+   "da7f1feadf69fc8a26cb072750a6b5a969ad39fd889bc33656edc2bb1cb997fc",
+   {
+    "areas": 27,
+    "water": 4,
+    "waterways": 13,
+    "roads": 137,
+    "poi": 3
+   }
+  ],
+  [
+   5,
+   4,
+   5725,
+   "54f68d95ce7f59b649ea8442ab954bddf1a849caa40fa2ef3662fc66bf9b5eda",
+   {
+    "areas": 14,
+    "water": 3,
+    "waterways": 7,
+    "roads": 170,
+    "poi": 3
+   }
+  ],
+  [
+   6,
+   4,
+   4932,
+   "ba7c76230739f1845308fbd2a213e647cf1b9d4fefa23217cc00c2b8f816dca9",
+   {
+    "areas": 36,
+    "water": 1,
+    "waterways": 3,
+    "roads": 60
+   }
+  ],
+  [
+   7,
+   4,
+   6916,
+   "469b3b9573e1ea95926db3b29e6e48d88468549d1f5a2f6460681d9395c051d0",
+   {
+    "areas": 50,
+    "water": 6,
+    "waterways": 22,
+    "roads": 63,
+    "poi": 4
+   }
+  ],
+  [
+   8,
+   4,
+   3092,
+   "7d1da480adeb924bcf23c2d41a56026a7f79ef440826c4ef71b6636579922387",
+   {
+    "areas": 32,
+    "water": 1,
+    "waterways": 4,
+    "roads": 9
+   }
+  ],
+  [
+   9,
+   4,
+   6579,
+   "e60e9babc12c89e6dba0307a6b8acf147129116b652b29a344163c640108ff70",
+   {
+    "areas": 77,
+    "water": 4,
+    "waterways": 7,
+    "roads": 37,
+    "poi": 3
+   }
+  ],
+  [
+   10,
+   4,
+   4199,
+   "1da3902614a3ce30e845f718dae42d3b332abecd21fcb68f27e0bbb01f982626",
+   {
+    "areas": 33,
+    "water": 4,
+    "waterways": 4,
+    "roads": 12,
+    "poi": 2
+   }
+  ],
+  [
+   11,
+   4,
+   5244,
+   "171826146e126f81b6239798c21cd347902b2917e7dd1cafc353d2b68ab7ebb2",
+   {
+    "areas": 46,
+    "water": 2,
+    "waterways": 8,
+    "roads": 26
+   }
+  ],
+  [
+   12,
+   4,
+   6751,
+   "b0d0a5293aa78f7970236d4076a3f4fbe0a1b481097402b00d3df1a2b83670b5",
+   {
+    "areas": 49,
+    "water": 6,
+    "waterways": 8,
+    "rails": 13,
+    "roads": 69,
+    "poi": 2
+   }
+  ],
+  [
+   13,
+   4,
+   4020,
+   "346833ed59092210c9cd60f009701f2d3769534c186b1871f9a8e3199a01aefa",
+   {
+    "areas": 27,
+    "waterways": 2,
+    "rails": 3,
+    "roads": 64,
+    "poi": 1
+   }
+  ],
+  [
+   14,
+   4,
+   6236,
+   "c198ca5f017a05bd9a16346d9c022c1baa42780746f4e80a3e3ddd4d930026f1",
+   {
+    "areas": 39,
+    "water": 5,
+    "waterways": 7,
+    "roads": 94,
+    "poi": 4
+   }
+  ],
+  [
+   15,
+   4,
+   6918,
+   "993d9591ccb42daa434e8f65218d7353c2833af2de8c6a6ac0d7383660a936a2",
+   {
+    "areas": 34,
+    "water": 5,
+    "waterways": 14,
+    "roads": 130,
+    "poi": 3
+   }
+  ],
+  [
+   16,
+   4,
+   4629,
+   "62ca70a05e3a506cfafe03565dd7b8d621c78bcc919a00ae916791b53b4ff807",
+   {
+    "areas": 25,
+    "waterways": 28,
+    "roads": 97,
+    "poi": 2
+   }
+  ],
+  [
+   -1,
+   5,
+   4206,
+   "c30e57e690ec81b5bdd34c6030a861af04f9a48273db19084494b96e4afe1a79",
+   {
+    "areas": 33,
+    "waterways": 5,
+    "roads": 40,
+    "poi": 1
+   }
+  ],
+  [
+   0,
+   5,
+   3796,
+   "f0dcf66000ed45ed98599de269cde57e91ed153c083bf8d22965ab0e21fad3e6",
+   {
+    "areas": 34,
+    "water": 4,
+    "waterways": 8,
+    "roads": 29
+   }
+  ],
+  [
+   1,
+   5,
+   4777,
+   "0b9ce0af3b05d93455bcfc1f861ab36eaf9c1d4d9343215fa863d2da05b2b38b",
+   {
+    "areas": 32,
+    "waterways": 2,
+    "roads": 35
+   }
+  ],
+  [
+   2,
+   5,
+   6045,
+   "e5ece3db162ede79ee990419b2227f877af281166aa4fce967115b415bf9d7ee",
+   {
+    "areas": 42,
+    "water": 3,
+    "waterways": 6,
+    "roads": 90,
+    "poi": 1
+   }
+  ],
+  [
+   3,
+   5,
+   6013,
+   "58e8ecde388991919c53c9026c29cbafac7411b98bddd9d060cdaf7aeec9afa0",
+   {
+    "areas": 41,
+    "water": 3,
+    "waterways": 15,
+    "roads": 50,
+    "poi": 1
+   }
+  ],
+  [
+   4,
+   5,
+   6737,
+   "65b61eaa4364449e2f077552b1cbe7580a711df70205c9ace28a4520d37bddb2",
+   {
+    "areas": 25,
+    "water": 3,
+    "waterways": 5,
+    "roads": 147,
+    "poi": 2
+   }
+  ],
+  [
+   5,
+   5,
+   3040,
+   "96827740c94c5c886c18240eca234c40d947506cfada0ebe77b50be21d795c00",
+   {
+    "areas": 11,
+    "waterways": 4,
+    "roads": 48,
+    "poi": 1
+   }
+  ],
+  [
+   6,
+   5,
+   6548,
+   "7919549112a6c2f885299a399c6827c340180b14869de5c7fe0faf9e3064671b",
+   {
+    "areas": 42,
+    "water": 2,
+    "waterways": 6,
+    "roads": 103,
+    "poi": 1
+   }
+  ],
+  [
+   7,
+   5,
+   3770,
+   "d0c214199385590734330581bedd6a29ff077df1897144292d2c79cfa635b346",
+   {
+    "areas": 36,
+    "water": 3,
+    "waterways": 5,
+    "roads": 15,
+    "poi": 1
+   }
+  ],
+  [
+   8,
+   5,
+   5035,
+   "7deab507be9a29dd5c6aa55890012d2178ab925f3fc42d5e60179c0c0db02208",
+   {
+    "areas": 40,
+    "water": 3,
+    "waterways": 7,
+    "roads": 34,
+    "poi": 1
+   }
+  ],
+  [
+   9,
+   5,
+   6204,
+   "29ed5735b79b1aaa53372fe6b9d0e8663583c574b9f0a6f31fedcd38371f9bea",
+   {
+    "areas": 27,
+    "water": 2,
+    "waterways": 3,
+    "roads": 95,
+    "poi": 3
+   }
+  ],
+  [
+   10,
+   5,
+   4697,
+   "ba23bc64a7070814aa580224d16e687de7243a3c0380bda4dfb940fc33d6a4f3",
+   {
+    "areas": 37,
+    "water": 6,
+    "waterways": 3,
+    "roads": 40,
+    "poi": 3
+   }
+  ],
+  [
+   11,
+   5,
+   5856,
+   "1ca545cc2f063c39fa5c75b65362e6345298fe85f00625b61f4e7aa061a2f233",
+   {
+    "areas": 50,
+    "water": 3,
+    "waterways": 5,
+    "rails": 3,
+    "roads": 67,
+    "poi": 1
+   }
+  ],
+  [
+   12,
+   5,
+   6678,
+   "3be1a271aa6e8fa62ae97ca0e6d412e54c9d859f043868c1cbe5cd6fee2d208f",
+   {
+    "areas": 50,
+    "water": 3,
+    "waterways": 4,
+    "rails": 3,
+    "roads": 135,
+    "poi": 2
+   }
+  ],
+  [
+   13,
+   5,
+   8855,
+   "6771db200f8b4ea4f0d682328ee74dedf6798aa5ac0c70012bab7168695b10fd",
+   {
+    "areas": 45,
+    "water": 5,
+    "waterways": 4,
+    "rails": 17,
+    "roads": 218,
+    "poi": 6
+   }
+  ],
+  [
+   14,
+   5,
+   7944,
+   "2e64ce57c8a27dab0bda0dd6921b6f6a36f5ccf2cd1168203c6aaed9d291328d",
+   {
+    "areas": 45,
+    "water": 4,
+    "waterways": 10,
+    "rails": 10,
+    "roads": 116
+   }
+  ],
+  [
+   15,
+   5,
+   6079,
+   "4cf349f40b5677366e62e983ac657e57e340e5cbeb753b68c2b71fc5842e5040",
+   {
+    "areas": 54,
+    "water": 3,
+    "waterways": 11,
+    "roads": 54
+   }
+  ],
+  [
+   16,
+   5,
+   7204,
+   "c585afb022e5f6abfb3c597f190ed08fba1107d3cc347a727815c2fc486bef7f",
+   {
+    "areas": 52,
+    "waterways": 3,
+    "roads": 29
+   }
+  ],
+  [
+   7,
+   6,
+   6887,
+   "a5d3af9153db88c672eea1bd85498d595d9b72ab49c1258bfff35a8732518906",
+   {
+    "areas": 69,
+    "water": 5,
+    "waterways": 2,
+    "roads": 112,
+    "poi": 2
+   }
+  ],
+  [
+   8,
+   6,
+   5978,
+   "70c4a9373572b4b0284b6700658adfa8fa2612102381898587594b6436672d5d",
+   {
+    "areas": 51,
+    "water": 6,
+    "waterways": 6,
+    "roads": 25,
+    "poi": 3
+   }
+  ],
+  [
+   9,
+   6,
+   8287,
+   "f66c1759487e6ff7f223babbae723657076df96f1f6924e8ecf2f1ba56c2bb14",
+   {
+    "areas": 122,
+    "water": 6,
+    "waterways": 4,
+    "roads": 59,
+    "poi": 5
+   }
+  ],
+  [
+   10,
+   6,
+   7915,
+   "a218905b20d9c00ba4e01217a57f2e2ddf623cfcf5c744bf59054b2b73dde822",
+   {
+    "areas": 79,
+    "water": 8,
+    "waterways": 4,
+    "rails": 3,
+    "roads": 48,
+    "poi": 4
+   }
+  ],
+  [
+   11,
+   6,
+   5555,
+   "176a95e4b483116c1ac5fa3e933014ff4f7e16667acc444a0ade88a94dec48c5",
+   {
+    "areas": 39,
+    "water": 1,
+    "waterways": 11,
+    "rails": 1,
+    "roads": 43,
+    "poi": 2
+   }
+  ],
+  [
+   12,
+   6,
+   6025,
+   "9cd5a779c8e0c7904a05d1eb1e3eecedd1bb8d3bf95b244a86b8ff55cce1a825",
+   {
+    "areas": 27,
+    "water": 5,
+    "waterways": 8,
+    "roads": 124,
+    "poi": 7
+   }
+  ],
+  [
+   13,
+   6,
+   6919,
+   "bdb7717beeb6ce6c1c8873b50bc78ebfa2604170f32aaefa30ac4146b64320b9",
+   {
+    "areas": 42,
+    "water": 1,
+    "waterways": 7,
+    "roads": 95,
+    "poi": 3
+   }
+  ],
+  [
+   14,
+   6,
+   9706,
+   "7713f09840426b4e1730c46d2710a4705c973fdd387161fe0fbde2561fc312ae",
+   {
+    "areas": 49,
+    "water": 2,
+    "waterways": 11,
+    "rails": 2,
+    "roads": 201,
+    "poi": 6
+   }
+  ],
+  [
+   15,
+   6,
+   11085,
+   "c81f5c4f4bdc362f9b4bd0f70f965c65807fb8b980876601576a3cbad3a3b59a",
+   {
+    "areas": 79,
+    "water": 9,
+    "waterways": 19,
+    "rails": 2,
+    "roads": 283,
+    "poi": 10
+   }
+  ],
+  [
+   16,
+   6,
+   7017,
+   "654b1e69c9f08f0a5e7b022a9eeff452c1ec1cc0ec3e985290e6e71e88771c13",
+   {
+    "areas": 29,
+    "water": 57,
+    "waterways": 9,
+    "roads": 176,
+    "poi": 4
+   }
+  ],
+  [
+   14,
+   7,
+   8198,
+   "72d06d2f52ada2871507fcc7aa4dc6c0b17a94079e29efb941970536e77fe93a",
+   {
+    "areas": 41,
+    "water": 6,
+    "waterways": 10,
+    "roads": 73,
+    "poi": 3
+   }
+  ],
+  [
+   15,
+   7,
+   7270,
+   "f0414054ba24730a3d97deef0632051df531c88d3be0f843ea90ae80e1a3682b",
+   {
+    "areas": 42,
+    "water": 3,
+    "waterways": 7,
+    "rails": 18,
+    "roads": 121,
+    "poi": 1
+   }
+  ]
+ ]
+}

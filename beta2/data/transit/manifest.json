@@ -1,0 +1,37 @@
+{
+ "format": "beta2-transit",
+ "version": 1,
+ "crs": "herní souřadnice beta2: x = E - E0, z = -(N - N0) (S-JTSK EPSG:5514, E0=-744000, N0=-1054000), 1 jednotka = 1 m; y = m n. m.",
+ "generated": "2026-12-17",
+ "files": {
+  "metro.json": {
+   "bytes": 145129,
+   "sha256": "34a7b7942562e1fa3268aefd536a7a637c8aceca3af5327620d6bdecc2903961"
+  },
+  "osm/metro_d.json": {
+   "bytes": 19789,
+   "sha256": "2fb0b7c61b88bd1e81753a56d1852895b49aa09cbcab36ea551cb8aa8f15523b"
+  },
+  "tram.json": {
+   "bytes": 216788,
+   "sha256": "17f7c3e3442603263b35a9fda70dba604724c31a73e4c9a7369f5cba941b4154"
+  },
+  "bus.json": {
+   "bytes": 5809,
+   "sha256": "524626834d5001f7dce2347ce5a175f9812e99474af97e638b88ef64501cb36d"
+  },
+  "graph.json": {
+   "bytes": 58716,
+   "sha256": "2c24ee9c8315691146e12dca75e81fd6b0b8d91e21411dbef75fb9c57dc8f087"
+  }
+ },
+ "counts": {
+  "metro_lines": 3,
+  "metro_stations": 58,
+  "metro_station_line_pairs": 61,
+  "d_stations": 10,
+  "tram_lines": 36,
+  "graph_nodes": 125,
+  "graph_edges": 295
+ }
+}
