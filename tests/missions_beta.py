@@ -305,6 +305,11 @@ def new_features(ctx, ok, r):
     return ok
 
 
+A4 = ['d_pruzkum', 'd_krc', 'd_pankrac', 'd_nusle', 'd_vysehrad']   # Dějství IV – Podzemí (jen beta2: beta2/mise-4.js)
+A4N = ['d_pruzkum:Průzkum trasy D', 'd_krc:Výpad na Nové Dvory a Krč', 'd_pankrac:Úder z tunelu pod Pankrácí', 'd_nusle:Boj o Nuselský most', 'd_vysehrad:Vyšehrad']
+B2 = 'beta2' in smoke.PAGE
+
+
 def run():
     ok = True
     with sync_playwright() as p:
@@ -326,16 +331,16 @@ def run():
             b:{mis:B.mis.map(m=>m.id+':'+m.n),acts:B.acts.map(A=>[A.n,A.ids.slice()]),err:B.err}};}""")
         print('PP_MIS:', r)
         ok = check('PP_MIS: dějství I–III načtená + pseudo-dějství 9 s výcvikem (I = 5 misí, II = 3 mise, III = 3 mise), všechny mise v MISD, žádná chyba načtení',
-                   r['packs'] == [[9, 1, 0], [1, 5, 11], [2, 3, 3], [3, 3, 3]] and r['ids'][0] == 'vycvik' and r['ids'][1:] + ['vycvik'] == r['misd'] and not r['err'], ok)
+                   r['packs'] == [[9, 1, 0], [1, 5, 11], [2, 3, 3], [3, 3, 3]] + ([[4, 5, 5]] if B2 else []) and r['ids'][0] == 'vycvik' and r['ids'][1:] + ['vycvik'] == r['misd'] and not r['err'], ok)
         ok = check('PP_MIS: všechny mise prošly misCheck', not r['chk'], ok)
         ok = check('PP_MIS: menu kampaně má Dějství I (pořadí jako dřív), Dějství II – Benzín a Dějství III – Bitva o Prahu',
                    r['acts'] == [['Dějství I – Jižní fronta', ['vysadek', 'rokle', 'c0', 'hlidka', 'vodarna', 'c1', 'libus', 'c2', 'c3', 'c4', 'c5']],
                                  ['Dějství II – Benzín', ['doly', 'komorany', 'konvoj']],
-                                 ['Dějství III – Bitva o Prahu', ['posadka', 'zasobovani', 'bitva']]], ok)
+                                 ['Dějství III – Bitva o Prahu', ['posadka', 'zasobovani', 'bitva']]] + ([['Dějství IV – Podzemí', A4]] if B2 else []), ok)
         ok = check('misBuild: neplatná mise, duplicitní id a neznámé položky vynechá, prázdné dějství skryje, chyby spočítá',
                    r['b']['mis'] == ['vysadek:Výsadek u Chuchle', 'rokle:Noc v rokli', 'hlidka:Ztracená hlídka', 'vodarna:Vodárna', 'libus:Spojení na Libuši',
                                        'doly:Písnické doly', 'komorany:Komořanský průmysl', 'konvoj:Konvoj přes Cholupice', 'x1:X',
-                                       'posadka:Ztracená posádka', 'zasobovani:Přerušené zásobování', 'bitva:Bitva o Prahu', 'vycvik:Výcvik']
+                                       'posadka:Ztracená posádka', 'zasobovani:Přerušené zásobování', 'bitva:Bitva o Prahu'] + (A4N if B2 else []) + ['vycvik:Výcvik']
                    and r['b']['acts'] == r['acts'][:2] + [['Test II', ['x1']]] + r['acts'][2:] and r['b']['err'] >= 6, ok)
         bad_new = pg0.evaluate(BAD_NEW)   # čistá kontrola dat misí, stránka pg0 se pak znovu použije (bez dalšího načtení)
         if NEW_ONLY or ONLY_SOLVE:
@@ -348,7 +353,7 @@ def run():
         r = pgm.evaluate("()=>{const g=window.__game;const c2=g.c2SaveTry();return {n:g.MISD.length,acts:g.CAMP2ACTS.length,err:!!window.PP_MISERR,state:g.state,c2:c2};}")
         print('bez mise-1.js:', r)
         ok = check('bez mise-1.js: hra běží, mise dějství I chybí (zbylá dějství zůstanou), chyba zapsaná, postup se neukládá',
-                   r['n'] == 7 and r['acts'] == 2 and r['err'] and r['c2'] is None, ok)
+                   r['n'] == (12 if B2 else 7) and r['acts'] == (3 if B2 else 2) and r['err'] and r['c2'] is None, ok)
         pgm.close()
         print('mise v MISD:', list(META))
         ok = check('každá mise v MISD má solve', all(m['solve'] for m in META.values()), ok)
@@ -384,7 +389,7 @@ def run():
                 wait_js(pg, "document.querySelector('#buildRow [data-type=barracks]').classList.contains('mlock')", 60)
             except TimeoutError:
                 pass
-            bt = pg.evaluate("()=>{const b=document.querySelector('#buildRow [data-type=barracks]');return [b.title,b.classList.contains('mlock'),b.disabled]}")
+            bt = pg.evaluate("()=>{const b=document.querySelector('#buildRow [data-type=barracks]');return [(typeof ptipHTML==='function'?ptipHTML('barracks'):'')+b.title,b.classList.contains('mlock'),b.disabled]}")
             print('tlačítko kasáren:', bt)
             ok = check('zámky: tlačítko „Zatím nedostupné“, šedé', 'Zatím nedostupné' in bt[0] and bt[1] and bt[2], ok)
             sp = r['sp']

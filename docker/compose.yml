@@ -29,6 +29,7 @@ services:
     cpuset: "0-7"     # kontejner vidí jen jádra, která smí použít (jinak SwiftShader pustí 16 vláken a kvóta ho dusí)
     mem_limit: 8g
     ipc: private
+    init: true        # tini jako PID 1 sklízí ukončené procesy Chromia (jinak se hromadí tisíce zombie)
     security_opt:
       - no-new-privileges:true
     restart: "no"

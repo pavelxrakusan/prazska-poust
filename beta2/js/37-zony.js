@@ -137,8 +137,8 @@ function zonTeam(o){   // vlastník z dat → tým: podle frakce (odboj = Pražs
 }
 function zonReset(){   // newGame (po misApply): počáteční vlastníci, nulování časovačů a prestiže
   ZON.on=ZONES.length>0&&CAMPI<0&&(!MISSEL||!!MISSEL.zones);ZON.t=0;ZON.sel=-1;ZON.dirty=true;ZON.msgK='';
-  PRESTIGE=[0,0,0];
-  ZONES.forEach(function(Z){var t=ZON.on?zonTeam(Z.owner):-1;Z.own=t;Z.who=t;Z.p=t>=0?1:0;Z.con=0;Z.raz=0;Z.n[0]=Z.n[1]=Z.n[2]=0;});
+  PRESTIGE=[0,0,0];   // mise může přepsat vlastníka zóny (zo); Syndikát = tým podle FACT (v kampani hraje pra/poust, tedy tým 1), jinak tým 1
+  ZONES.forEach(function(Z){var zo=MISSEL&&MISSEL.zo,t=ZON.on?zonTeam(zo&&Object.prototype.hasOwnProperty.call(zo,Z.id)?zo[Z.id]:Z.owner):-1;Z.own=t;Z.who=t;Z.p=t>=0?1:0;Z.con=0;Z.raz=0;Z.n[0]=Z.n[1]=Z.n[2]=0;});
   zonCount();zonApply();   // i bez zón: vynuluje ZB, ZDK a účinky na jednotkách z minulé hry
 }
 function zonById(id){for(var i=0;i<ZONES.length;i++)if(ZONES[i].id===id)return ZONES[i];return null;}

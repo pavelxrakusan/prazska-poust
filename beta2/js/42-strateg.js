@@ -430,7 +430,7 @@ var STRG=(function(){
   api.income=income;api.upkeep=upkeep;api.secIncome=secIncome;api.hire=hire;api.canHire=canHire;api.move=move;api.canMove=canMove;api.edgeInfo=edgeInfo;
   api.btDoy=btDoy;api.resolveAttack=resolveAttack;api.applyResult=applyResult;api.estimate=estimate;api.defOf=defOf;api.setBridge=setBridge;api.metroRoute=metroRoute;api.blowBridge=blowBridge;api.canBlow=canBlow;api.bridgesAt=function(i){return SEC[i].br;};api.lmFx=lmFx;api.visible=visible;api.routeText=routeText;api.bonText=bonText;api.metroLimit=metroLimit;api.airLimit=airLimit;api.tramEdge=tramEdge;api.aiBridge=aiBridge;api.canWeir=canWeir;api.openWeirs=openWeirs;api.aiWeir=aiWeir;api.floodOf=floodOf;api.aiTurn=aiTurn;api.heal=heal;
   api.armyAt=armyAt;api.armyById=armyById;api.lmHeld=lmHeld;api.count=function(f){return count(CAMP,f);};api.secOf=secOf;api.checkEnd=checkEnd;
-  api.setState=function(c){CAMP=c;api.camp=c;ver++;};api.idx=function(code){return IDX[code];};api.rnd=rnd;api.ver=function(){return ver;};
+  api.setState=function(c){CAMP=c;api.camp=c;ver++;};api.idx=function(code){return IDX[code];};api.secs=function(){return SEC;};api.rnd=rnd;api.ver=function(){return ver;};
 
   // ========================================================================
   // UI: režim Tažení na Mapě Prahy

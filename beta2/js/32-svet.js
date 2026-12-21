@@ -32,7 +32,9 @@ var W2LU_GLSL=['uniform sampler2D uLuO;uniform sampler2D uLuU;uniform sampler2D 
   ' if(ind.r>0.5&&mpp<3.2&&inb>0.5){vec4 d=texture(uLuD,vec3(fract(tc),ind.r-1.0));t=mix(t,d,1.0-smoothstep(1.6,3.2,mpp));}',
   ' return t*inb;}'].join('\n');
 // W2CUT_GLSL: v bitvě (36-mapa2) se svět kreslí jen za hranou bitevního výřezu: uCut = obdélník v souřadnicích scény (lokálně k bitvě), uvnitř discard.
-var W2CUT_GLSL='uniform vec4 uCut;\n#define W2CUT(p) if(p.x>uCut.x&&p.x<uCut.z&&p.y>uCut.y&&p.y<uCut.w)discard;';
+// Okolí mimo výřez se od hrany plynule ztmaví a odbarví („neprozkoumané“): w2OutK = 0 u hrany, 1 od W2OUTW m; w2O čte w2FogH. Vypnuté výřezem uCut.x>=uCut.z (Mapa Prahy).
+var W2OUTW='200.0';
+var W2CUT_GLSL='uniform vec4 uCut;\nfloat w2OutK(vec2 p){if(uCut.x>=uCut.z)return 0.0;float d=max(max(uCut.x-p.x,p.x-uCut.z),max(uCut.y-p.y,p.y-uCut.w));float t=1.0-clamp((d+50.0)/'+W2OUTW+',0.0,1.0);return 1.0-t*t*t;}\n#define W2CUT(p) if(p.x>uCut.x&&p.x<uCut.z&&p.y>uCut.y&&p.y<uCut.w)discard; w2O=w2OutK(p);';
 var W2SH_GLSL=['uniform sampler2D uShT;uniform mat4 uShM;uniform vec4 uShP;',
   'float w2Sh(vec3 wp,vec3 n,float nl){',
   ' if(uShP.x<0.5||nl<=0.0)return 1.0;',
@@ -44,8 +46,10 @@ var W2SH_GLSL=['uniform sampler2D uShT;uniform mat4 uShM;uniform vec4 uShP;',
   ' return 0.2+0.8*mix(sh,1.0,smoothstep(0.8,1.0,max(q.x,q.y)));}',
   // výšková mlha (7b): uFogHK.x = hladina v m n. m., .y = hustota 0–1 (0 = vypnuto). Pod hladinou plná, nad ní plynule mizí; s vzdáleností houstne.
   // Volají ji terén, budovy, silnice, voda i dominanty (33–35): c=w2FogH(c,uFogC,vW.y,vDepth); uniform uFogHK je v W2.uniforms().
-  'uniform vec2 uFogHK;',
-  'vec3 w2FogH(vec3 c,vec3 fc,float h,float d){if(uFogHK.y<=0.0)return c;',
+  'uniform vec2 uFogHK;float w2O=0.0;',
+  'vec3 w2FogH(vec3 c,vec3 fc,float h,float d){',
+  ' if(w2O>0.0){float l0=dot(fc,vec3(0.2126,0.7152,0.0722));float dk=0.012+0.03*clamp(l0*2.2,0.0,1.0);c=mix(c,vec3(min(dot(c,vec3(0.2126,0.7152,0.0722)),0.45))*vec3(0.92,0.97,1.06)*dk*1.3,min(1.0,w2O*1.15));}',
+  ' if(uFogHK.y<=0.0)return c;',
   ' float lay=1.0-smoothstep(uFogHK.x-40.0,uFogHK.x+75.0,h);float f=uFogHK.y*lay*lay*(1.0-exp(-d/420.0))*0.7;',   // houstne k dnu údolí a se vzdáleností, nikdy plně neprosvítá
   ' float l=dot(fc,vec3(0.2126,0.7152,0.0722));return mix(c,vec3(l)*vec3(0.74,0.86,1.04)*0.85,f);}'].join('\n');   // stín nikdy úplně bez slunce (rozptyl), shora zůstanou ulice čitelné
 var W2MAPA=/(?:^|[#&])mapa(?:&|$)/.test(location.hash);   // režim Mapa Prahy z adresy (init v 99-start hash maže, proto se čte hned)

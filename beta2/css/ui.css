@@ -145,6 +145,8 @@ body.inmenu #radio{left:50%;transform:translateX(-50%);bottom:20px;width:min(560
 button.b{pointer-events:auto;cursor:pointer;position:relative;overflow:hidden;width:var(--cb);height:var(--cb);min-width:0;padding:6px 1px 3px;border:1px solid var(--line);border-radius:var(--r-btn);background:var(--slate2);color:var(--sandstone);font:600 10px/1.1 var(--ff);font-stretch:75%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:0;transition:border-color .12s,background .12s}
 button.b .ic{font-size:25px;color:var(--gold)}
 button.b .nm{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* jméno je v tooltipu a pro čtečky */
+button.b:not(.act) .nm{position:static;width:auto;height:auto;max-width:100%;clip-path:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:9.5px;line-height:1.1;font-stretch:75%;padding:0 1px;color:var(--sandstone)}   /* krátký název viditelně, delší se zkrátí výpustkou, celý je v bublině #ptip */
+button.b:not(.act) .ic{font-size:21px}
 button.b.act .nm{position:static;width:auto;height:auto;max-width:100%;clip-path:none;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:auto;-webkit-hyphens:auto;text-align:center;font-size:9px;line-height:1.05;font-stretch:75%;padding:0 1px}
 button.b.act .ic{font-size:21px}
 button.b.act{justify-content:flex-start;gap:2px}
@@ -333,6 +335,9 @@ body.mp .sp{display:none}
 #mb .cmap svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #mb .cmap line{stroke-width:2;vector-effect:non-scaling-stroke;stroke-linecap:round}
 #mb .cmap line.dn{opacity:.95}#mb .cmap line.op{stroke-dasharray:5 4;opacity:.85}#mb .cmap line.lk{stroke-dasharray:2 5;opacity:.5}#mb .cmap line.al{stroke-dasharray:2 6;opacity:.2}
+#mb .cmap.sch{background-color:#161a1d;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:12.5% 12.5%}
+#mb .cmap path.sec{fill:rgba(120,140,150,.1);stroke:rgba(190,200,205,.28);stroke-width:1;vector-effect:non-scaling-stroke;fill-rule:evenodd}
+#mb .cmtab{display:flex;gap:6px;margin:0 0 8px}#mb .cmtab .tb{min-height:34px}
 #mb .cmk{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;min-width:0;padding:0;margin:0;border-radius:50%;border:2px solid var(--ac,var(--gold));background:var(--slate);color:var(--sandstone);font:700 12px/22px var(--ff);font-stretch:75%;text-align:center;cursor:pointer;z-index:1}
 #mb .cmk.done{background:var(--ac,var(--gold));color:var(--slate)}
 #mb .cmk.next,#mb .cmk.open{box-shadow:0 0 0 3px rgba(111,179,165,.4)}
@@ -657,3 +662,38 @@ body.touch #stglog,body.touch #stghint{display:none}
 #stgp .ir{grid-template-columns:96px minmax(0,1fr)}
 #stgp .ir dt{overflow-wrap:break-word;hyphens:auto}
 #stgp .ir dd{overflow-wrap:break-word}
+
+/* bublina popisku tlačítka stavby a výroby (70-ui-mlha-sektory: ptipShow) */
+#ptip{position:fixed;left:0;top:0;display:none;width:min(270px,calc(100vw - 12px));padding:10px 12px;background:var(--panel);border:1px solid var(--line2);border-top-color:var(--patina);border-radius:var(--r-hud);font-size:var(--fs12);line-height:1.4;color:var(--sandstone);z-index:30;pointer-events:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(0,0,0,.45)}
+#ptip.touch{pointer-events:auto}
+body.inmenu #ptip{display:none!important}
+#ptip .pth{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#ptip .pth b{font-size:var(--fs16);line-height:1.2}
+#ptip kbd{font:700 11px var(--ff);color:var(--slate);background:var(--gold);border-radius:3px;padding:1px 6px}
+#ptip p{margin:4px 0 6px;color:var(--dust)}
+#ptip .pts{display:flex;flex-wrap:wrap;gap:2px 10px;margin-bottom:5px}
+#ptip .pts span{color:var(--dust)}#ptip .pts b{color:var(--sandstone);margin-left:4px;font-variant-numeric:tabular-nums}
+#ptip .pl{color:var(--dust)}#ptip .pl b{color:var(--sandstone);font-weight:600}
+#ptip .pl.g b{color:var(--patina)}#ptip .pl.x b{color:var(--alarm-t)}
+#ptip .ptc{margin-top:5px;padding-top:5px;border-top:1px solid var(--line);color:var(--dust)}#ptip .ptc b{color:var(--gold)}
+#ptip .ptw{margin-top:4px;color:var(--alarm-t);font-weight:600}
+#ptip .ptgo{margin-top:8px;width:100%;height:40px;border:1px solid var(--patina);border-radius:var(--r-btn);background:var(--patina);color:var(--slate);font:700 14px var(--ff);cursor:pointer}
+
+/* karta budovy města vlevo (70-ui-mlha-sektory: bcardSync) */
+#bcard{position:fixed;left:var(--hudx);top:150px;display:none;width:min(290px,44vw);max-height:calc(100vh - 150px - var(--ph) - 24px);overflow-y:auto;scrollbar-width:thin;padding:10px 12px;background:var(--panel);border:1px solid var(--line2);border-top-color:var(--patina);border-radius:var(--r-hud);font-size:var(--fs12);line-height:1.45;color:var(--sandstone);z-index:6;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+body.inmenu #bcard{display:none!important}
+#bcard .bch{display:flex;gap:10px;align-items:center;padding-right:26px;min-height:34px}
+#bcard .bcic{flex:none;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:var(--r-hud);background:var(--slate2);border:1px solid var(--line);color:var(--gold);font-size:21px}
+#bcard .bct{min-width:0}
+#bcard .bct b{display:block;font-size:var(--fs16);line-height:1.2;overflow-wrap:anywhere}
+#bcard .bct em{display:block;font-style:normal;color:var(--patina)}
+#bcard .bct span{display:block;color:var(--dust)}
+#bcard .bcx{position:absolute;top:6px;right:6px;width:26px;height:26px;padding:0;border:1px solid transparent;border-radius:var(--r-btn);background:transparent;color:var(--dust);font:400 20px/1 var(--ff);cursor:pointer}
+#bcard .bcx:hover{background:var(--slate2);color:var(--sandstone)}
+#bcard .bcs{display:flex;flex-wrap:wrap;gap:2px 12px;margin:8px 0 6px}
+#bcard .bcs span{color:var(--dust)}#bcard .bcs b{margin-left:4px;color:var(--sandstone)}
+#bcard .bchp{height:4px;background:var(--slate2);border-radius:2px;overflow:hidden;margin-bottom:6px}
+#bcard .bchp i{display:block;height:100%;width:100%;background:var(--patina)}#bcard .bchp i.mid{background:var(--gold)}#bcard .bchp i.low{background:var(--alarm)}
+#bcard p{margin:0;color:var(--dust)}
+#bcard .bcz{margin-top:6px;padding-top:6px;border-top:1px solid var(--line);color:var(--dust)}#bcard .bcz b{color:var(--gold)}
+body.touch #bcard{top:auto;bottom:calc(var(--ph) + 10px);width:min(300px,62vw);max-height:42vh}

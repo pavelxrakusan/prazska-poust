@@ -1,7 +1,7 @@
 'use strict';
-// Pražská poušť (beta) – jádro hry, část 20-zvuk: zvuk (WebAudio, vše syntetizované za běhu).
+// Pražská poušť (beta) – jádro hry, část 20-zvuk: zvuk (WebAudio: syntéza za běhu + jednorázové CC0 vzorky z assets/sounds).
 // Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
-// ================= zvuk (WebAudio – vše se generuje za běhu, žádné soubory) =================
+// ================= zvuk (WebAudio – syntéza; jednorázové zvuky navíc z CC0 vzorků, bez nich zůstává syntéza) =================
 var AU={ctx:null,on:true,mus:true,last:{},inten:0,alertT:0,musOn:false,drums:false,beat:0,nextBeat:0,chord:0,chordT:0,melT:0,prev:{}};
 AU.vol={m:.85,s:1,mu:.55,v:.9};
 try{if(localStorage.getItem('pp_snd')==='0')AU.on=false;if(localStorage.getItem('pp_mus')==='0')AU.mus=false;var _volCfg=JSON.parse(localStorage.getItem('pp_vol')||'null');if(_volCfg)for(var _k in AU.vol)if(typeof _volCfg[_k]==='number')AU.vol[_k]=Math.max(0,Math.min(1,_volCfg[_k]));}catch(_){}
@@ -34,7 +34,7 @@ function auInit(){
   AU.srev=c.createConvolver();AU.srev.buffer=auImpulse(1.4,3.4,.9,.035);AU.srevG=c.createGain();AU.srevG.gain.value=.6;AU.srev.connect(AU.srevG);AU.srevG.connect(AU.sfx);
   AU.sfxRev=c.createGain();AU.sfxRev.gain.value=.55;AU.sfxRev.connect(AU.srev);
   AU.musRev=c.createGain();AU.musRev.gain.value=1;AU.musRev.connect(AU.rev);
-  auAmbient();
+  auAmbient();ausLoad();
   document.addEventListener('visibilitychange',function(){if(!AU.ctx)return;if(document.hidden)AU.ctx.suspend();else AU.ctx.resume();});
 }
 function auSrc(buf,loop){var s=AU.ctx.createBufferSource();s.buffer=buf;s.loop=!!loop;return s;}
@@ -66,12 +66,44 @@ function auCool(k,ms){var n=performance.now();if(n-(AU.last[k]||0)<ms)return fal
 function auReady(){return AU.ctx&&AU.on&&AU.ctx.state==='running';}
 function auHeat(v){AU.inten=Math.min(1,AU.inten+v);}
 
+// ----- vzorky (assets/sounds, CC0): načtou se asynchronně po auInit; varianty, pitch ±6 %, omezení souběhu -----
+// Jen Math.random (zvuk nesmí sahat na SRND). Bez vzorků (chyba sítě/dekódování) ausPlay vrátí false a hraje dnešní syntéza.
+var AUS={buf:{},v:{},started:false,cc:{},lastI:{}};
+window.__snd={loaded:0,total:0,failed:0,done:false};
+function ausLoad(){
+  if(AUS.started||!AU.ctx)return;AUS.started=true;
+  var base=new URL('assets/sounds/',location.href).href,S=window.__snd;
+  function fin(){if(S.loaded+S.failed>=S.total)S.done=true;}
+  ppGate().then(function(){return fetch(base+'MANIFEST.json',{cache:'no-cache'});}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(m){
+    var fs=(m&&m.files)||[];S.total=fs.length;if(!fs.length)S.done=true;
+    fs.forEach(function(f){
+      if(!/^[a-z0-9_]+\.ogg$/.test(f.file)){S.failed++;fin();return;}
+      fetch(base+f.file,{cache:'no-cache',priority:'low'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();})
+        .then(function(ab){return new Promise(function(ok,ko){var p=AU.ctx.decodeAudioData(ab,ok,ko);if(p&&p.catch)p.catch(ko);});})
+        .then(function(buf){var id=f.file.slice(0,-4),k=id.replace(/\d+$/,'');AUS.buf[id]=buf;(AUS.v[k]||(AUS.v[k]=[])).push(buf);S.loaded++;fin();})
+        .catch(function(){S.failed++;fin();});
+    });
+  }).catch(function(){S.failed=-1;S.done=true;});
+}
+// přehraje náhodnou variantu skupiny k (např. 'rifle' = rifle1..N); sp = výstup auSpat nebo null; vrací true, když zvuk zazněl nebo ho omezil souběh
+function ausPlay(k,sp,vol,rev,rate,maxN){
+  var L=AUS.v[k];if(!L||!L.length||!AU.ctx)return false;
+  var n=performance.now(),q=AUS.cc[k]||(AUS.cc[k]={t:0,n:0});
+  if(n-q.t>100){q.t=n;q.n=0;}
+  if(q.n>=(maxN||3))return true;q.n++;
+  var i=L.length>1?(Math.random()*L.length)|0:0;if(L.length>1&&i===AUS.lastI[k])i=(i+1)%L.length;AUS.lastI[k]=i;
+  var o=auOut(sp,vol,rev),s=AU.ctx.createBufferSource();s.buffer=L[i];s.playbackRate.value=(rate||1)*(.94+Math.random()*.12);
+  s.connect(o);s.start(AU.ctx.currentTime+.005);return true;
+}
+
 function auShot(u,w){
   if(w==='hero'||w==='hero2'||w==='hero3')w=w==='hero3'?'rocket':'rifle';
   if(w==='snipe'||w==='pistol')w='rifle';
   if(!auReady()||(u.team!==ME&&!visNow(u.x,u.z)))return;
   var s=auSpat(u.x,u.z);if(!s)return;auHeat(w==='arty'||w==='cannon'?.03:.008);
   var c=AU.ctx,t=c.currentTime+.005,o,v=s.v,p=rv(.08),q=rv(.15);
+  var sk=w==='rifle'?['rifle',.5*v*q,.18,1]:w==='mg'?['mg',.45*v*q,.15,1]:w==='cannon'?['cannon',.85*v,.35,.85]:w==='arty'?['cannon',v,.55,.55]:w==='aa'?null:['rocket',.55*v,.25,1];
+  if(sk&&AUS.v[sk[0]]){if(!auCool('s_'+w,w==='mg'||w==='rifle'?30:60))return;if(ausPlay(sk[0],s,sk[1],sk[2],sk[3],2))return;}
   if(w==='rifle'){if(!auCool('rf',38))return;o=auOut(s,1,.18);
     auBurst(o,t,.018,'highpass',4200*p,4200*p,.7,.22*v*q,.0008);          // prásknutí
     auBurst(o,t+.002,.09,'bandpass',1900*p,900*p,1.1,.24*v*q,.002);       // tělo výstřelu
@@ -96,6 +128,7 @@ function auBoom(x,z,size,sand){
   var s=auSpat(x,z);if(!s)return;
   var f=cl(size/12,.12,1.6);if(!auCool('bm'+(f>.5?1:0),f>.5?50:55))return;
   auHeat(.02+f*.05);
+  if(ausPlay(f>.45?'boom_l':'boom_s',s,(.4+.35*f)*s.v,f>.4?.5:.15,f>.45?1:1.1,2))return;
   var c=AU.ctx,t=c.currentTime+.005,v=s.v,dur=.45+f*1.3,o=auOut(s,1,f>.4?.5:.15);
   var p=rv(.1);
   auBurst(o,t,.03,'highpass',2800*p,2800*p,.7,.34*v,.0008);
@@ -106,7 +139,8 @@ function auBoom(x,z,size,sand){
 }
 function auCollapse(x,z,r){
   if(!auReady())return;var s=auSpat(x,z);if(!s)return;
-  var c=AU.ctx,t=c.currentTime+.02,o=auOut(s,1,.45),f=cl(r/14,.4,1.4);
+  var f=cl(r/14,.4,1.4);if(ausPlay('collapse',s,.9*s.v*f,.45,1,2)){auHeat(.12);return;}
+  var c=AU.ctx,t=c.currentTime+.02,o=auOut(s,1,.45);
   auBurst(o,t,1.9,'lowpass',320,90,.7,.8*s.v*f,.12,true);
   for(var i=0;i<9;i++)auBurst(o,t+.1+Math.random()*1.6,.09,'bandpass',500+Math.random()*1400,500,1.2,.14*s.v,.002);
   auHeat(.12);
@@ -116,8 +150,8 @@ function auWorm(erupt){
   auBurst(o,t,erupt?2.6:1.6,'lowpass',240,50,.7,erupt?.95:.55,.15,true);auTone(o,t,erupt?48:36,erupt?22:26,erupt?2.4:1.4,erupt?.7:.4,'sine',.1);
   if(erupt)auBurst(o,t+.05,1.2,'bandpass',900,200,.8,.35,.02);
 }
-function auClick(){if(!auReady()||!auCool('ck',25))return;var o=auOut(null,1);auTone(o,AU.ctx.currentTime,1250,900,.035,.035,'sine',.002);auBurst(o,AU.ctx.currentTime,.012,'highpass',5000,5000,.7,.02,.001);}
-function auSel(kind){if(!auReady()||!auCool('sl',60))return;var c=AU.ctx,t=c.currentTime,o=auOut(null,1);
+function auClick(){if(!auReady()||!auCool('ck',25))return;if(ausPlay('ui_click',null,.45,0,1,1))return;var o=auOut(null,1);auTone(o,AU.ctx.currentTime,1250,900,.035,.035,'sine',.002);auBurst(o,AU.ctx.currentTime,.012,'highpass',5000,5000,.7,.02,.001);}
+function auSel(kind){if(!auReady()||!auCool('sl',60))return;if(ausPlay('ui_sel',null,.5,0,kind==='b'?.75:(kind==='v'?.9:1.1),1))return;var c=AU.ctx,t=c.currentTime,o=auOut(null,1);
   if(kind==='b'){auTone(o,t,180,120,.12,.12,'sine',.003);auBurst(o,t,.05,'lowpass',900,300,.7,.06,.002);}
   else if(kind==='v'){auTone(o,t,62,90,.18,.13,'sawtooth',.01);auBurst(o,t,.16,'lowpass',400,180,.7,.07,.01);auRadio(.06);}
   else{auRadio(.05);auTone(o,t+.02,820,980,.03,.03,'triangle');}}
@@ -131,9 +165,13 @@ function auRadio(len,chat){ // vysílačka: šum otevření, případně „hovo
     end=tt;}
   auBurst(o,end,.04,'highpass',3000,3000,.7,.035,.001);auTone(o,end,1900,1900,.02,.02,'square',.001);
   return end-t;}
-function auCmd(){if(!auReady()||!auCool('cm',90))return;var c=AU.ctx,t=c.currentTime,o=auOut(null,1);auBurst(o,t,.06,'bandpass',2200,1500,2.5,.06,.002);auTone(o,t+.04,1000,1250,.05,.03,'square',.002);auTone(o,t+.1,1250,1250,.04,.02,'square',.002);}
+function auCmd(){if(!auReady()||!auCool('cm',90))return;if(ausPlay('ui_cmd',null,.5,0,1,1))return;var c=AU.ctx,t=c.currentTime,o=auOut(null,1);auBurst(o,t,.06,'bandpass',2200,1500,2.5,.06,.002);auTone(o,t+.04,1000,1250,.05,.03,'square',.002);auTone(o,t+.1,1250,1250,.04,.02,'square',.002);}
 function auChime(k){
-  if(!auReady())return;var c=AU.ctx,t=c.currentTime+.01,o=auOut(null,1,.4);
+  if(!auReady())return;
+  if(k==='built'&&ausPlay('ui_ok',null,.55,.3,1,1))return;
+  if(k==='ready'&&ausPlay('ui_ready',null,.55,.3,1,1))return;
+  if(k==='deny'&&ausPlay('ui_err',null,.5,0,1,1))return;
+  var c=AU.ctx,t=c.currentTime+.01,o=auOut(null,1,.4);
   function n(f,dt,d,p,ty){auTone(o,t+dt,f,f,d,p,ty||'triangle',.008);}
   if(k==='built'){n(523,0,.18,.12);n(784,.1,.3,.12);}
   else if(k==='ready'){n(660,0,.14,.09);n(990,.07,.22,.08);}
@@ -146,10 +184,15 @@ function auChime(k){
 }
 function auAlert(e){
   if(!auReady())return;var n=performance.now();if(n-AU.alertT<9000)return;AU.alertT=n;
+  auHeat(.1);if(ausPlay('alarm',null,.6,.3,1,1))return;
   var c=AU.ctx,t=c.currentTime+.01,o=auOut(null,1,.3);
   for(var i=0;i<4;i++){auTone(o,t+i*.24,i%2?587:784,i%2?587:784,.2,.07,'triangle',.01);auTone(o,t+i*.24,i%2?1174:1568,i%2?1174:1568,.15,.02,'square',.01);}
-  auHeat(.1);
 }
+
+// kroky, stavba, zásah budovy (zatím bez volajícího; vzorky jsou připravené, bez nich nic nehraje)
+function auStep(x,z){if(!auReady())return;var s=auSpat(x,z);if(!s||!auCool('st',70))return;ausPlay('step',s,.5*s.v,.1,1,2);}
+function auBuild(x,z){if(!auReady())return;var s=auSpat(x,z);if(!s||!auCool('bd',120))return;ausPlay('build',s,.7*s.v,.2,1,2);}
+function auHitB(x,z){if(!auReady())return;var s=auSpat(x,z);if(!s||!auCool('hb',80))return;ausPlay('hit_b',s,.7*s.v,.3,1,2);}
 
 // ----- ambient a motory -----
 function auAmbient(){

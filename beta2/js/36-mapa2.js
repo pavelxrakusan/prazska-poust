@@ -36,7 +36,7 @@ function m2MisFit(d,w){
     if(Array.isArray(v)){if((k==='hq'||k==='hero')&&typeof v[0]==='number')P.push(v);else if(k==='pts')v.forEach(function(q){if(Array.isArray(q))P.push(q);});
       else if(k==='units')v.forEach(function(u){if(Array.isArray(u))P.push([u[2],u[3]]);});else v.forEach(function(q){walk(q,'');});return;}
     if(typeof v.x==='number')P.push([v.x,typeof v.z==='number'?v.z:0]);for(var kk in v)if(Object.prototype.hasOwnProperty.call(v,kk))walk(v[kk],kk);})(d,'');
-  P.forEach(function(q){if(typeof q[0]!=='number'||typeof q[1]!=='number')return;var x=legP(LEGX.x,q[0],q[1]),z=legP(LEGX.z,q[0],q[1]);x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z);});
+  P.forEach(function(q){if(typeof q[0]!=='number'||typeof q[1]!=='number')return;var x=d.w2===true?q[0]:legP(LEGX.x,q[0],q[1]),z=d.w2===true?q[1]:legP(LEGX.z,q[0],q[1]);x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z);});
   if(x0>x1)return w;
   var cx=w[0],cz=w[1];
   if(x1-x0<=2*hw){if(x0<cx-hw)cx=x0+hw;if(x1>cx+hw)cx=x1-hw;}else cx=(x0+x1)/2;

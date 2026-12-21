@@ -30,6 +30,21 @@ def SK(k):   # beta2 ukládá pod pp2_*, kořenová hra pod pp_*
     return k.replace('pp_', 'pp2_', 1) if PAGE.startswith('beta2/') and k in ('pp_save', 'pp_auto') else k
 def skjs(js):   # JS text se zápisy do localStorage: v beta2 přeložit pp_save/pp_auto na pp2_*
     return js.replace("'pp_save'", "'pp2_save'").replace("'pp_auto'", "'pp2_auto'") if PAGE.startswith('beta2/') else js
+# beta2 má kampaň 2 pod vlastními klíči pp2_camp2 / pp2_camp2x / pp2_camp2_bad (kořenová hra pp_camp2*). Testy psané pro oba tvary tak v beta2
+# automaticky překládají uvozené klíče 'pp_camp2…' v JS textu i v argumentu (kořenový klíč z beta2 se píše 'pp_'+'camp2', aby se nepřeložil).
+if PAGE.startswith('beta2/'):
+    from playwright.sync_api import Page as _Pg, BrowserContext as _Bc
+    _C2RE = re.compile(r"(['\"])pp_camp2(x|_bad)?\1")
+    def _c2js(t):
+        return _C2RE.sub(lambda m: m.group(1) + 'pp2_camp2' + (m.group(2) or '') + m.group(1), t) if isinstance(t, str) else t
+    def _c2arg(a):
+        return 'pp2_' + a[3:] if isinstance(a, str) and a in ('pp_camp2', 'pp_camp2x', 'pp_camp2_bad') else a
+    _ev0 = _Pg.evaluate
+    _Pg.evaluate = lambda self, expression, arg=None, **k: _ev0(self, _c2js(expression), _c2arg(arg), **k)
+    _ai0 = _Pg.add_init_script
+    _Pg.add_init_script = lambda self, script=None, **k: _ai0(self, _c2js(script), **k)
+    _ci0 = _Bc.add_init_script
+    _Bc.add_init_script = lambda self, script=None, **k: _ci0(self, _c2js(script), **k)
 SAVE_PAGE = TEST.replace(os.sep, '/') if PAGE.startswith('beta2/') else 'index.html'
 
 

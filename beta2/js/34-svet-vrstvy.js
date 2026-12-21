@@ -140,7 +140,9 @@ var W2V=(function(){
       for(var i=0;i<p.count;i++){var x=p.getX(i),yy=p.getY(i),z=p.getZ(i),h=Math.sin(x*91.7+yy*53.3+z*17.1+seed)*43758.5;h-=Math.floor(h);var f=.86+.24*h;p.setXYZ(i,x*f,yy*f*sy+y,z*f);}return prep(g,1);}
     function trunk(r,h){var g=new THREE.CylinderGeometry(r*.7,r,h,4,1,true);g.translate(0,h/2,0);return prep(g,0);}
     function cone(r,y0,y1){var g=new THREE.ConeGeometry(r,y1-y0,7,1,true);g.translate(0,(y0+y1)/2,0);return prep(g,1);}
-    var dec=mergeGeometries([trunk(.035,.45),ico(.3,.64,.85,0,1)]),con=mergeGeometries([trunk(.03,.3),cone(.24,.12,.66),cone(.17,.42,1.0)]);
+    // stejná silueta jako primitivy bitvy (40-budovy-prostredi buildTrees, ×1/10,5 a ×1/14,5): listnáč = nepravidelná koruna ze tří koulí, jehličnan = trojitý kužel
+    function icoAt(r,x,y,z,seed){var g=ico(r,y,1,0,seed);g.translate(x,0,z);return g;}
+    var dec=mergeGeometries([trunk(.035,.34),icoAt(.23,0,.65,0,1),icoAt(.18,.105,.77,.057,2),icoAt(.17,-.095,.6,-.076,3)]),con=mergeGeometries([trunk(.025,.26),cone(.22,.17,.655),cone(.165,.38,.83),cone(.1,.62,1.0)]);
     var fru=mergeGeometries([trunk(.045,.35),ico(.4,.56,.78,0,3)]),shr=ico(.5,.38,.72,0,5);
     var sim=new THREE.OctahedronGeometry(.32,0);sim.scale(1,1.25,1);sim.translate(0,.6,0);sim=prep(sim,1);
     TG={k:[dec,con,fru,shr],s:sim};return TG;

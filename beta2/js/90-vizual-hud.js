@@ -316,7 +316,7 @@ function emissiveMat(col){var m=new THREE.MeshBasicMaterial({color:col,transpare
 function landmarksInit(){
   var i,b,sp;
   // --- Modřanský cukrovar: komín + sila + nádrže ---
-  b=nearestBld(misLX(-1302,-1259),misLZ(-1302,-1259),160,300);
+  b=nearestBld(legLX(-1302,-1259),legLZ(-1302,-1259),160,300);
   if(b){var cx=b.x,cz=b.z;
   sp=freeSpot(cx+36,cz-20,10,60)||[cx+40,cz];
   var lb=new LB(),gy=H(sp[0],sp[1]);
@@ -334,20 +334,20 @@ function landmarksInit(){
     var tm=l3.mesh();tm.position.set(s3[0],g3,s3[1]);scene.add(tm);}
   }
   // --- kostel Nanebevzetí P. Marie: věž s věží ---
-  b=nearestBld(misLX(-1126,-1841),misLZ(-1126,-1841),80,60);
+  b=nearestBld(legLX(-1126,-1841),legLZ(-1126,-1841),80,60);
   if(b)onRoof(b,function(l,bb){var r=Math.min(5,bb.r*.4);l.box(r*1.5,12,r*1.5,0,6,0,0xe9e0cc).box(r*1.6,.5,r*1.6,0,12,0,0x8a8070);l.cone(r*1.2,22,0,12,0,0x4b6b63,8);l.cyl(.12,.12,3.4,0,34,0,0xe0b84a,4);l.box(1.4,.18,.18,0,35.4,0,0xe0b84a);
     [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(q){l.cyl(.7,.7,6,q[0]*r*.9,0,q[1]*r*.9,0xe9e0cc,6).cone(.95,3.6,q[0]*r*.9,6,q[1]*r*.9,0x4b6b63,6);});});
   // --- zvonice ---
-  sp=freeSpot(misLX(-1084,-1808),misLZ(-1084,-1808),6,40);
+  sp=freeSpot(legLX(-1084,-1808),legLZ(-1084,-1808),6,40);
   if(sp){var lz=new LB();lz.box(5.6,17,5.6,0,6.5,0,0xd9cfb8).box(6.4,.6,6.4,0,15,0,0x8a8070).box(4,3.4,4,0,17.5,0,0xcdc2a8).cone(3.6,8,0,19.2,0,0x6b3e2a,4).sph(.9,0,16.8,0,0xb08a2e);
     [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(q){lz.box(q[0]?.2:1.6,2.6,q[1]?.2:1.6,q[0]*2.85,16.8,q[1]*2.85,0x2a2420);});
     var zm=lz.mesh();zm.position.set(sp[0],H(sp[0],sp[1])-1,sp[1]);scene.add(zm);}
   // --- radnice: hodinová věž ---
-  b=nearestBld(misLX(-597,-1671),misLZ(-597,-1671),90,80);
+  b=nearestBld(legLX(-597,-1671),legLZ(-597,-1671),90,80);
   if(b){onRoof(b,function(l,bb){l.box(5.6,10,5.6,0,5,0,0xe4d8bc).box(6.4,.6,6.4,0,10.2,0,0x8a8070);l.cone(4,9,0,10.5,0,0x4f8a76,4);l.cyl(.1,.1,2.6,0,19.3,0,0xe0b84a,4);
       [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(q){l.cyl(1.6,1.6,.22,q[0]*2.85,8.2,q[1]*2.85,0xf7f3e6,16);var g=l.l[l.l.length-1].g;g.rotateZ(Math.PI/2);if(q[1])g.rotateY(Math.PI/2);});});}
   // --- SK Modřany: stožáry osvětlení ---
-  var sc=[misLX(-1105,-1127),misLZ(-1105,-1127)],pitch=null,pa=1e9;
+  var sc=[legLX(-1105,-1127),legLZ(-1105,-1127)],pitch=null,pa=1e9;
   MAPD.a.forEach(function(a){if(a[0]!=='pitch')return;var rs=ringsOf(a),bb=bboxR(rs),mx=(bb[0]+bb[2])/2,mz=(bb[1]+bb[3])/2,d=Math.hypot(mx-sc[0],mz-sc[1]);if(d<pa){pa=d;pitch={x:mx,z:mz,w:bb[2]-bb[0],h:bb[3]-bb[1]};}});
   if(pitch&&pa<200){var ls=new LB(),hw=Math.min(40,pitch.w/2+8),hh=Math.min(30,pitch.h/2+8),gp=H(pitch.x,pitch.z);
     [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(q){var x=q[0]*hw,z=q[1]*hh;ls.cyl(.5,.8,27,x,H(pitch.x+x,pitch.z+z)-gp-1,z,0x7f8286,6).box(5.4,3,.8,x,H(pitch.x+x,pitch.z+z)-gp+27,z,0x3a3d40);});
@@ -355,17 +355,17 @@ function landmarksInit(){
     var lm=ls.mesh();lm.position.set(pitch.x,gp,pitch.z);scene.add(lm);
     var lg=new THREE.Group();[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(q){var x=q[0]*hw,z=q[1]*hh,m=new THREE.Mesh(new THREE.BoxGeometry(4.6,2.4,.3),emissiveMat(0xfff0c0));m.position.set(x,H(pitch.x+x,pitch.z+z)-gp+27,z+(q[1]>0?-.5:.5));lg.add(m);});lg.position.set(pitch.x,gp,pitch.z);scene.add(lg);}
   // --- OC Vltava: světelná cedule ---
-  b=nearestBld(misLX(-1239,-1971),misLZ(-1239,-1971),90,300);
+  b=nearestBld(legLX(-1239,-1971),legLZ(-1239,-1971),90,300);
   if(b){var tx=signTex('OC VLTAVA','#fff6e0','#7a2d22'),sg=new THREE.Mesh(new THREE.PlaneGeometry(16,4),new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide,color:0xcccccc}));
     var pole=new LB();pole.box(.7,24,.7,-6,0,0,0x3a3a3a).box(.7,24,.7,6,0,0,0x3a3a3a);var pm=pole.mesh();pm.position.set(b.x,b.top-1,b.z);scene.add(pm);sg.position.set(b.x,b.top+21,b.z);scene.add(sg);LMSIGN.push(sg);LMK.push({m:pm,b:b,y:b.top});LMK.push({m:sg,b:b,y:b.top+21});}
   // --- Modřanské strojírny: dva komíny ---
-  b=nearestBld(misLX(-539,-509),misLZ(-539,-509),140,300);
+  b=nearestBld(legLX(-539,-509),legLZ(-539,-509),140,300);
   if(b)onRoof(b,function(l,bb){for(var k=0;k<2;k++){for(var j=0;j<8;j++)l.cyl(2.1-j*.1,2.3-j*.1,4.6,k*13-6,j*4.4,(k?4:-4),j%2?0xece6d8:0xb5472f,10);}l.box(14,1.2,1.2,0,8,0,0x55524c);});
   // --- ČHMÚ: radarová kupole ---
-  b=nearestBld(misLX(-1124,-104),misLZ(-1124,-104),90,60);
+  b=nearestBld(legLX(-1124,-104),legLZ(-1124,-104),90,60);
   if(b)onRoof(b,function(l,bb){l.cyl(.6,.9,14,0,0,0,0xe6e6e6,8).sph(3.2,0,15.5,0,0xf4f4f4);l.cyl(.15,.15,6,2,17,0,0xc03a30,4);});
   // --- zámek Komořany: nárožní věže ---
-  b=nearestBld(misLX(-1318,-99),misLZ(-1318,-99),80,100);
+  b=nearestBld(legLX(-1318,-99),legLZ(-1318,-99),80,100);
   if(b){var bb2=bbox(b.p);onRoof(b,function(l){[[bb2[0],bb2[1]],[bb2[2],bb2[1]],[bb2[0],bb2[3]],[bb2[2],bb2[3]]].forEach(function(q){var x=q[0]-b.x,z=q[1]-b.z;l.cyl(2.4,2.6,8,x,-b.h,z,0xe2d6b8,10).cone(3.2,7,x,8-b.h,z,0x8a3a2a,10);});});}
   // --- pouliční prvky: zaparkovaná auta a zastávky ---
   parkedInit();PROPW=true;propsInit();
@@ -688,23 +688,29 @@ function aimFrame(){
   var g=groundAt(mouse.x,mouse.y);AIMR.visible=!!g;if(g){AIMR.position.set(g.x,H(g.x,g.z)+1.5,g.z);}
 }
 // ---------- déšť, povodeň ----------
-var RAIN=null,RAINN=1000;
+var RAIN=null,RAINN=LOWQ?1500:(Q==='mid'?2400:3000);
 function rainInit(){
   var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(RAINN*6),3));
   RAIN=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xbcd0e4,transparent:true,opacity:0,depthWrite:false}));
   RAIN.frustumCulled=false;RAIN.visible=false;scene.add(RAIN);
   RAIN.userData.p=[];for(var i=0;i<RAINN;i++)RAIN.userData.p.push([Math.random()*2-1,Math.random(),Math.random()*2-1]);
 }
+// Déšť kryje celý viditelný výsek: čtverec kolem bodu před středem pohledu roste s oddálením (span úměrný dist), počet kapek roste s dist (hustota na obrazovce zhruba stálá),
+// délka kapky a výška sloupce deště také (kapka zůstává na obrazovce stejně dlouhá), výška každé kapky se odvíjí od terénu H v jejím místě.
 function rainFrame(rdt){
   if(!RAIN)rainInit();
   var r=WX.r;RAIN.visible=r>.02;if(!RAIN.visible)return;
-  RAIN.material.opacity=.5*r;
-  var span=Math.min(420,cam.dist*.9+80),pos=RAIN.geometry.attributes.position.array,P=RAIN.userData.p,gy=H(cam.x,cam.z),top=190;
-  for(var i=0;i<RAINN;i++){
+  var dist=cam.dist,span=Math.min(3200,dist*1.05+110),top=60+dist*.12,len=Math.max(7,Math.min(90,dist*.026)),
+    n=Math.min(RAINN,Math.round(RAINN*cl(dist/1400,.3,1))),ahead=dist*.3*Math.cos(cam.pitch),
+    cx=cam.x-Math.sin(cam.yaw)*ahead,cz=cam.z-Math.cos(cam.yaw)*ahead;
+  RAIN.material.opacity=(.5-.15*cl(dist/2000,0,1))*r;
+  var pos=RAIN.geometry.attributes.position.array,P=RAIN.userData.p,wl=len/8;
+  for(var i=0;i<n;i++){
     var q=P[i];q[1]-=rdt*1.7;if(q[1]<0)q[1]+=1;
-    var x=cam.x+q[0]*span,z=cam.z+q[2]*span,y=gy+q[1]*top;
-    pos[i*6]=x;pos[i*6+1]=y;pos[i*6+2]=z;pos[i*6+3]=x+WX.wx*1.4;pos[i*6+4]=y+8;pos[i*6+5]=z+WX.wz*1.4;
+    var x=cx+q[0]*span,z=cz+q[2]*span,y=H(x,z)+q[1]*top;
+    pos[i*6]=x;pos[i*6+1]=y;pos[i*6+2]=z;pos[i*6+3]=x+WX.wx*1.4*wl;pos[i*6+4]=y+len;pos[i*6+5]=z+WX.wz*1.4*wl;
   }
+  RAIN.geometry.setDrawRange(0,n*2);
   RAIN.geometry.attributes.position.needsUpdate=true;
 }
 var floodT=0,floodMsg=false;

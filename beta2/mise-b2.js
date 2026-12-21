@@ -8,9 +8,9 @@
  {id:'b2_staromak',n:'Staroměstské náměstí',act:8,win:'stmesto',nen:1,el:1,zones:true,
   b:'Syndikát drží <b>Staroměstské náměstí</b> s radnicí a Týnem. Kdo drží náměstí, drží obchod celého centra. Přijdeš od Můstku s malým oddílem: <b>obsaď zónu dominanty</b> (jednotky uvnitř kruhu, nikdo cizí) a <b>udrž ji 3 minuty</b>. Syndikát pošle posily od Rudolfina.',
   start:{base:false,foe:false,res2:false,cr:0,water:150,fuel:150,
-   units:[['tank',0,212,-10684],['tank',0,224,-10692],['scout',0,200,-10676],
-    ['soldier',0,190,-10700],['soldier',0,198,-10708],['soldier',0,206,-10716],['soldier',0,214,-10724],['soldier',0,182,-10692],['soldier',0,174,-10684],
-    ['rocket',0,222,-10712],['rocket',0,230,-10720],['medic',0,186,-10716],
+   units:[['tank',0,114,-10647],['tank',0,122,-10657],['scout',0,128,-10645],   // dolní konec Václavského náměstí u Můstku (dřív vnitroblok mezi Můstkem a Na příkopě)
+    ['soldier',0,105,-10647],['soldier',0,109,-10654],['soldier',0,114,-10660],['soldier',0,119,-10666],['soldier',0,101,-10655],['soldier',0,105,-10662],
+    ['rocket',0,110,-10668],['rocket',0,117,-10638],['medic',0,132,-10657],
     ['soldier',1,-126,-11069,'straz'],['soldier',1,-112,-11060,'straz'],['soldier',1,-140,-11078,'straz'],['rocket',1,-120,-11082,'straz'],
     ['soldier',1,-175,-11015,'straz'],['soldier',1,1,-11097,'straz']]},
   obj:[

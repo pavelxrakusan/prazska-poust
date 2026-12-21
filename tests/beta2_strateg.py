@@ -586,7 +586,9 @@ def t_menu(b):
 
 
 # ---------- 16. bitva z tažení ----------
-NORMAL_HASH = ['ab5c4303', 21]   # otisk rychlé bitvy (výsek 1800, -9800, semínko smoke.SEED, 60 s) změřený PŘED napojením tažení (6b2)
+NORMAL_HASH = ['ad79de45', 21]   # otisk rychlé bitvy (výsek 1800, -9800, semínko smoke.SEED, 60 s) změřený PŘED napojením tažení (6b2)
+# 2026-12-21: vědomá změna z ab5c4303 – průchodnost navigace (souvislé oblasti NREG, spawny do platné oblasti, měkčí vozidlová mřížka NAVV,
+# osy ulic přes budovy, ranveje průchozí, přímá viditelnost s bočním odstupem); determinism_beta.py s jinou kadencí dál shodný
 
 
 def normal_hash(b):

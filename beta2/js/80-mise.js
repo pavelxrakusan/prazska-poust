@@ -58,19 +58,20 @@ function applyMission(){
 //   | charge {who,r,T} (nálož: jednotka týmu 0 do r m od cíle who T sekund → cíl vybuchne) | stealth {until} (bez poplachu do splnění úkolu until) | keep {who,cnt,until} (aspoň cnt jednotek who naživu do splnění until).
 //   | have {type,cnt?} (tým 0 má aspoň cnt dokončených budov / jednotek typu type) | hero {st:'learn'|'cast'} (velitel se naučil první dovednost / použil schopnost; výukové mise).
 //   who = klíč jednotky (e.mk) nebo skupiny náboru (e.mg); počítá se i posádka transportérů. Stav MSTATE.o[id]: 0 skryté, 1 aktivní, 2 splněné, 3 selhané.
-// Spouštěče when.t: objDone/objFail {id} | area {x,z,r,who?} | time {T} | unitDead {id} | own {s: jméno sektoru} | recruited {id} | trig {id} | alarm | all {w:[…]}; každý jen jednou (MSTATE.f).
+// Spouštěče when.t: objDone/objFail {id} | area {x,z,r,who?} | time {T} | unitDead {id} | own {s: jméno sektoru} | recruited {id} | trig {id} | alarm | bridgeDown {x,z,r?} (most zničen, bridges:true) | all {w:[…]}; každý jen jednou (MSTATE.f).
 // Akce a: obj {id} | radio {k} | spawn {units} | recruit {ids} | unlock/lock {types} | base {x,z,b:['typ',…]} | res {cr,water,fuel} | amove {who, x,z | tgt: klíč (poloha jednotky)} | win | lose.
 // Simulace: misTick v pevném kroku (simTick po update), jen deterministický stav; rádio jen zapíše do RADQ, hlášku a řeč dělá misUI po snímku.
 // Pozn.: stav mise je MSTATE (ne MIS: tak se jmenují rakety sila).
 var NEUT=3,MISX={},MISSEL=null,MSTATE=null,RADQ=[],RADLOG=[],MISKEYRE=/^[a-z0-9_]{1,24}$/i;
 var MISD=[];   // mise ze stavebnice: data jsou v mise-N.js (jedno dějství = jeden soubor, window.PP_MIS), naplní je misBuild níž
 function misDef(id){if(typeof id!=='string')return null;for(var i=0;i<MISD.length;i++)if(MISD[i].id===id)return MISD[i];return Object.prototype.hasOwnProperty.call(MISX,id)?MISX[id]:null;}
-function misWin(d){var hw=d.hw===3000||d.nen===2?3000:2000,w=winOf(WINS[d.win]||WINS.klasik,hw);return MAP2.on?m2MisFit(d,w):w;}   // beta2: výsek posunutý tak, aby obsáhl body mise
+function misWin(d){var hw=d.hw===3000||d.nen===2?3000:2000,w=winOf(WINS[d.win]||WINS.klasik,hw);if(d.w2===true&&MAP2.on&&Array.isArray(d.wc)&&isNum(d.wc[0])&&isNum(d.wc[1]))w=winClamp(d.wc[0],d.wc[1],hw);return MAP2.on?m2MisFit(d,w):w;}   // beta2: výsek posunutý tak, aby obsáhl body mise
 // spuštění mise (id z MISD nebo objekt pro testy); jiný výsek = přenačtení stránky přes #boot {mis2:id}
 function misLoad(m,c2){
   var d=typeof m==='string'?misDef(m):m;
   if(!d||typeof d!=='object'||typeof d.id!=='string'||MP.on)return false;
   if(typeof m==='object'&&MISD.indexOf(d)<0)MISX[d.id]=d;
+  if(d.w2===true&&!MAP2.on){msg('Tato mise potřebuje nová mapová data (ne režim #legacy).',6000);return false;}   // souřadnice ve světě W2
   C2RUN=c2===true&&!!CAMP2&&MISD.indexOf(d)>=0&&camp2Ids().indexOf(d.id)>=0;   // mise kampaně 2 (velitel z CAMP2, výhra zapíše postup)
   if(d.win&&(MISD.indexOf(d)>=0||((d.zones||d.bridges||d.metro||d.flood)&&MISX[d.id]===d))){var w=misWin(d);if(!sameWin(w)||(d.metroD&&MET.rawD===null&&BOOT.mis2!==d.id)){menuFac=menuFac||'pra';rebootTo(w,C2RUN?{mis2:d.id,c2:1,auto:1}:{mis2:d.id,auto:1});return 'reboot';}}
   if(d.bridges&&!brgMisOk(d))return false;   // úkol bridge / cross bez mostu ve výseku: nespouštět (39-mosty)
@@ -81,8 +82,12 @@ function misLoad(m,c2){
 }
 function misKeyOk(k){return typeof k==='string'&&MISKEYRE.test(k)?k:undefined;}
 function misLocked(team,type){return team===0&&!!MSTATE&&MSTATE.lock[type]===1;}
-// souřadnice celé staré mapy → výsek; beta2 (MAP2.on): přes svět W2 (LEGX, 36-mapa2), proto oba argumenty
-function misLX(x,z){return (MAP2.on?legP(LEGX.x,x,z||0):x)-WOX;}function misLZ(x,z){return (MAP2.on?legP(LEGX.z,x||0,z):z)-WOZ;}
+// souřadnice mise → výsek: celá stará mapa; beta2 (MAP2.on): přes svět W2 (LEGX, 36-mapa2), proto oba argumenty; mise s w2:true: svět W2 přímo
+// mise s w2:true (dějství IV a dál, mise-4.js) mají souřadnice rovnou ve světě W2 (S-JTSK, world_x = E − E0, world_z = −(N − N0)), bez převodu LEGX
+function misLXd(d,x,z){return (d&&d.w2===true?x:(MAP2.on?legP(LEGX.x,x,z||0):x))-WOX;}function misLZd(d,x,z){return (d&&d.w2===true?z:(MAP2.on?legP(LEGX.z,x||0,z):z))-WOZ;}
+function misLX(x,z){return misLXd(MISSEL,x,z);}function misLZ(x,z){return misLZd(MISSEL,x,z);}
+// převod staré mapy → výsek bez ohledu na misi (jména míst SEEDS, pevné prvky Modřan): jen ten starý převod
+function legLX(x,z){return (MAP2.on?legP(LEGX.x,x,z||0):x)-WOX;}function legLZ(x,z){return (MAP2.on?legP(LEGX.z,x||0,z):z)-WOZ;}
 function misClear(t){   // odstraní všechny entity týmu t (mise bez základny)
   ents.forEach(function(e){if(e.team!==t||e.dead)return;scene.remove(e.mesh);ugFree(e.mesh);if(e.b)markDyn(e,-1);e.dead=true;});
   ents=ents.filter(function(e){return !e.dead;});sgReset();
@@ -90,7 +95,7 @@ function misClear(t){   // odstraní všechny entity týmu t (mise bez základny
 function misSpawn(type,team,gx,gz,mk,mg,hpf){
   if(!Object.prototype.hasOwnProperty.call(DEF,type)||!(team>=0&&team<=NEUT)||!isNum(gx)||!isNum(gz))return null;
   if(team===NEUT&&(type==='hero'||DEF[type].b))return null;
-  var x=cl(misLX(gx,gz),-HALF+40,HALF-40),z=cl(misLZ(gx,gz),-HALF+40,HALF-40),q=DEF[type].air?[x,z]:findFree(x,z,(DEF[type].r||3)+1,80);
+  var x=cl(misLX(gx,gz),-HALF+40,HALF-40),z=cl(misLZ(gx,gz),-HALF+40,HALF-40),q=DEF[type].air?[x,z]:findFree(x,z,(DEF[type].r||3)+1,80,!!DEF[type].veh);
   var e=spawn(type,team,q[0],q[1]);
   if(mk)e.mk=mk;if(mg)e.mg=mg;if(isNum(hpf)&&hpf>0&&hpf<1)e.hp=Math.max(1,e.maxhp*hpf);
   if(MSTATE){if(mk)MSTATE.k[mk]=1;if(mg)MSTATE.k[mg]=1;}
@@ -134,11 +139,15 @@ function misApply(){
 }
 function misNoBase(){return !!MSTATE&&!MSTATE.base;}   // mise bez základny (do akce base): stavební lišta se nenabízí
 // kontrola dat mise: každý odkaz (who, id, k, rec, obj, typy jednotek, kroky solve) existuje; vrací seznam chyb (prázdný = v pořádku)
-var MISOT={reach:1,kill:1,destroy:1,hold:1,escort:1,rescue:1,heal:1,survive:1,collect:1,charge:1,stealth:1,keep:1,have:1,hero:1,zone:1,bridge:1,cross:1,metro:1},MISWT={objDone:1,objFail:1,area:1,time:1,unitDead:1,own:1,recruited:1,trig:1,alarm:1,all:1,zthr:1,zlost:1},MISAT={obj:1,radio:1,spawn:1,recruit:1,unlock:1,lock:1,base:1,res:1,amove:1,win:1,lose:1};
+var MISOT={reach:1,kill:1,destroy:1,hold:1,escort:1,rescue:1,heal:1,survive:1,collect:1,charge:1,stealth:1,keep:1,have:1,hero:1,zone:1,bridge:1,cross:1,metro:1},MISWT={objDone:1,objFail:1,area:1,time:1,unitDead:1,own:1,recruited:1,trig:1,alarm:1,all:1,zthr:1,zlost:1,bridgeDown:1},MISAT={obj:1,radio:1,spawn:1,recruit:1,unlock:1,lock:1,base:1,res:1,amove:1,win:1,lose:1};
 function misCheck(d){
   var E=[],has=Object.prototype.hasOwnProperty;
   if(!d||typeof d!=='object')return ['mise není objekt'];
   if(typeof d.id!=='string'||!d.id)E.push('chybí id');
+  if(d.w2!==undefined&&typeof d.w2!=='boolean')E.push('w2: čekám true / false');
+  if(d.wc!==undefined&&(d.w2!==true||!Array.isArray(d.wc)||!isNum(d.wc[0])||!isNum(d.wc[1])))E.push('wc: čekám [x,z] (střed výseku) a w2:true');
+  if(d.zo!==undefined){var ZO=d.zo;if(!ZO||typeof ZO!=='object'||Array.isArray(ZO)||!d.zones||Object.keys(ZO).some(function(k){return ['odboj','klany','syndikat'].indexOf(ZO[k])<0;}))E.push('zo: čekám {id zóny: odboj|klany|syndikat} a zones:true');
+    else if(typeof ZDATA!=='undefined'&&ZDATA&&Object.keys(ZO).some(function(k){return !ZDATA.some(function(q){return q.id===k;});}))E.push('zo: neznámé id zóny ('+Object.keys(ZO).filter(function(k){return !ZDATA.some(function(q){return q.id===k;});}).join(', ')+')');}   // seznam zón z 37-zony; než se data zón načtou, se id nekontroluje
   var obj={},trg={},rec={},keys={},rad=d.radio&&typeof d.radio==='object'?d.radio:{};
   function unit(u,where,neu){if(!Array.isArray(u)||!has.call(DEF,u[0])){E.push(where+': neznámý typ '+(u&&u[0]));return;}var k=neu?u[3]:u[4];if(k!==undefined){if(!misKeyOk(k))E.push(where+': špatný klíč '+k);else keys[k]=1;}}
   var S=d.start||{};(S.units||[]).forEach(function(u){unit(u,'start');});
@@ -195,6 +204,7 @@ function misCheck(d){
     if(w.t==='trig'&&!trg[w.id])E.push('trig '+id+': neznámý spouštěč '+w.id);
     if(w.t==='unitDead'&&!keys[w.id])E.push('trig '+id+': neznámý klíč '+w.id);
     if(w.t==='area'&&w.who!==undefined&&!keys[w.who])E.push('trig '+id+': neznámé who '+w.who);
+    if(w.t==='bridgeDown'&&(!d.bridges||!isNum(w.x)||!isNum(w.z)))E.push('trig '+id+': bridgeDown potřebuje x, z (bod u mostu) a bridges:true');
     if(w.t==='all')(w.w||[]).forEach(function(q){when(q,id);});}
   (d.trig||[]).forEach(function(t){when(t.when,t.id);(t.do||[]).forEach(function(a){
     if(!a||!MISAT[a.a]){E.push('trig '+t.id+': neznámá akce '+(a&&a.a));return;}
@@ -240,7 +250,12 @@ function misBuild(P){
       if(!k||has.call(chk,k)||gi.length<2||gi.length>4){warn('dějství '+A.act+': neplatná volba '+(g&&g.key)+', vynechávám');return;}
       if(pos.some(function(p,i){return p<0||CAMPCONV.indexOf(gi[i])>=0||has.call(inch,gi[i])||(i>0&&p!==pos[i-1]+1);})){warn('volba '+k+': možnosti musí být mise ze stavebnice za sebou v dějství, vynechávám');return;}
       chk[k]=gi.slice();gi.forEach(function(id){inch[id]=1;});ch.push({key:k,n:typeof g.n==='string'?g.n.slice(0,80):'',ids:gi.slice()});});
-    if(ids.length)acts.push({n:A.n,ids:ids,ch:ch});});
+    // volné pořadí A.free:{need:N, final:'id'}: všechny mise dějství kromě finále jsou otevřené najednou, finále po splnění N z nich (bez voleb cesty)
+    var fr=null;
+    if(A.free!==undefined){var F=A.free;
+      if(!F||typeof F!=='object'||Array.isArray(F)||typeof F.final!=='string'||ids.indexOf(F.final)<0||!isNum(F.need)||F.need<1||Math.floor(F.need)!==F.need||F.need>ids.length-1||ch.length)warn('dějství '+A.act+': neplatné free (čekám {need: 1…počet misí − 1, final: id mise v dějství}, bez choice), vynechávám');
+      else fr={need:F.need,final:F.final};}
+    if(ids.length)acts.push({n:A.n,ids:ids,ch:ch,free:fr});});
   mis.forEach(function(d){var IC=d.start&&d.start.ifChoice;if(!IC)return;   // odkazy start.ifChoice na existující volby a jejich možnosti
     Object.keys(IC).forEach(function(k){if(!has.call(chk,k)){warn('mise '+d.id+': ifChoice na neznámou volbu '+k);return;}
       Object.keys(IC[k]).forEach(function(o){if(chk[k].indexOf(o)<0)warn('mise '+d.id+': ifChoice '+k+' na neznámou možnost '+o);});});});
@@ -341,6 +356,7 @@ function misWhen(w){
   case 'recruited':return M.rec[w.id]===1;
   case 'trig':return M.f[w.id]===1;
   case 'alarm':return M.al===1;
+  case 'bridgeDown':var bw=BRG.on?brgNear(misLX(w.x,w.z),misLZ(w.x,w.z),w.r||120):null;return !!bw&&bw.dead;   // most u bodu zničen (39-mosty)
   case 'zthr':case 'zlost':var zq0=zonById(w.z);if(!zq0||!ZON.on)return false;   // zóna dominanty (37-zony): zthr = hráč ji drží a cizí jednotka je uvnitř, zlost = hráč ji nedrží
     return w.t==='zlost'?zq0.own!==zonMisT():(zq0.own===zonMisT()&&zq0.n[1]+zq0.n[2]>0);
   case 'all':if(!Array.isArray(w.w))return false;for(var k=0;k<w.w.length;k++)if(!misWhen(w.w[k]))return false;return true;

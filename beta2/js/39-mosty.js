@@ -326,7 +326,7 @@ function brgAi(hq){   // volá aiTick; rozhoduje jen podle toho, co AI vidí (ai
 }
 // ---------- mise: nejbližší most k bodu, počet nepřátel u protějšího břehu ----------
 function brgMisOk(d){   // mise s úkolem bridge / cross: most u bodu musí ve výseku existovat, jinak se nespustí (hláška)
-  var bad=(d&&Array.isArray(d.obj)?d.obj:[]).filter(function(o){return o&&(o.t==='bridge'||o.t==='cross')&&!(BRG.on&&brgNear(misLX(o.x,o.z),misLZ(o.x,o.z),o.r||120));});
+  var bad=(d&&Array.isArray(d.obj)?d.obj:[]).filter(function(o){return o&&(o.t==='bridge'||o.t==='cross')&&!(BRG.on&&brgNear(misLXd(d,o.x,o.z),misLZd(d,o.x,o.z),o.r||120));});
   if(!bad.length)return true;
   msg('Misi nejde spustit: ve výseku chybí most.',6000);console.warn('Mise '+(d&&d.id)+': chybí most u cíle '+bad.map(function(o){return o.id;}).join(', '));return false;
 }

@@ -229,7 +229,7 @@ var PATH_NODES_PER_TICK=15000;   // deterministický rozpočet: součet expandov
 var pathNodes=0;
 var PSRCH=null;   // rozpracované hledání cesty {u, gx, gz, pri, ph (vozidlo: 0 = vozidlová mřížka, 1 = úzká), sx, sz, st}
 function processPaths(){
-  var used=0;pathNodes=0;
+  var used=0;pathNodes=0;navRegTick();   // souvislé oblasti po změně navigace (40-budovy-prostredi)
   for(;;){
     var P=PSRCH;
     if(P){
@@ -304,6 +304,7 @@ function stepTo(u,tx,tz,dt,stop){
   ax=ST_AX;az=ST_AZ;
   if(ax||az){var vx=ux+ax*.9,vz=uz+az*.9,vl=Math.hypot(vx,vz)||1;ux=vx/vl;uz=vz/vl;}
   var nx=u.x+ux*s,nz=u.z+uz*s;
+  if(!u.def.veh&&!u.def.air&&Math.random()<.015)auStep(u.x,u.z);   // občas kroky pěchoty (jen zvuk, Math.random mimo simulaci)
   if(freeFor(u,nx,nz)){u.x=nx;u.z=nz;}
   else if(freeFor(u,nx,u.z)){u.x=nx;}
   else if(freeFor(u,u.x,nz)){u.z=nz;}
@@ -321,6 +322,7 @@ function followPath(u,dt,stop){
   if(u.pi>=u.path.length)return true;
   var w=u.path[u.pi],last=u.pi===u.path.length-1;
   var arrive=last?stop:Math.max(2.5,u.r*1.2);
+  if(!last){var d0=Math.hypot(u.x-w[0],u.z-w[1]);if(d0<=arrive&&d0>.6){var nw=u.path[u.pi+1];if(!los(u.x,u.z,nw[0],nw[1],u.def.veh))arrive=.6;}}   // z místa, kde by bod uznal, není na další bod vidět (roh budovy): dojít až k němu
   var bx0=u.x,bz0=u.z;
   if(stepTo(u,w[0],w[1],dt,arrive)){u.pi++;return u.pi>=u.path.length;}
   // zaseknutí
@@ -624,18 +626,183 @@ function spawnFrom(b,type){
 
 // ---------- červ ----------
 var worm={warn:0,on:false,life:0,tx:0,tz:0,hx:0,hz:0,segs:[],grp:new THREE.Group(),ring:null,eaten:0,face:0,age:0};
+// Vzhled červa (vlastní návrh): jedna trubice po Catmull-Romově splinu přes simulační segmenty (jen čte worm.segs, simulaci nemění),
+// prstence a hřbetní hřeben, čtyři laloky tlamy (parametr otevření), 3 řady zubů (InstancedMesh), tělo pod terénem ořezané ve fragmentu.
+// Vizuál používá jen Math.random a anim (nikdy SRND). wormVisOn=false = jen test (stateHash musí vyjít stejně).
+var wormVisOn=true,WORMSP=14,WORMLOB=4;
+var WV={mesh:null,teeth:null,mat:null,tmat:null,N:0,RS:0,LT:0,LA:0,qq:'',open:0,face:0,eat:0,pulse:0,tm:0,glowU:{value:0},timeU:{value:0},cross:[],
+  cx:new Float32Array(WORMSP+1),cy:new Float32Array(WORMSP+1),cz:new Float32Array(WORMSP+1),rr:new Float32Array(WORMSP+1),
+  ax:null,ay:null,az:null,tx:null,ty:null,tz:null,at:null,rad:null,
+  cSand:new THREE.Color(0xa68e68),cDark:new THREE.Color(0x3a2d22),cBelly:new THREE.Color(0xd0b98f),cPlate:new THREE.Color(0x6a553f),cLip:new THREE.Color(0x7d4b37)};
 (function(){
   for(var i=0;i<14;i++){
     var r=i===0?6.5:6.2-i*.3;
-    var s=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),M(i===0?0x6e5646:(i%2?0x7d6452:0x725a49)));s.castShadow=true;
-    worm.grp.add(s);worm.segs.push({m:s,x:0,z:0,r:r});
+    worm.segs.push({x:0,z:0,r:r});
   }
-  var mouth=new THREE.Mesh(new THREE.TorusGeometry(4.2,1.4,8,18),M(0x3a1d14));
-  mouth.position.set(0,0,5);worm.segs[0].m.add(mouth);
+  WV.mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+  WV.mat.customProgramCacheKey=function(){return 'wormbody1';};
+  WV.tmat=new THREE.MeshLambertMaterial({color:0xe6d9bd});
+  var tg=new THREE.ConeGeometry(.5,2.1,6,3);tg.translate(0,1.05,0);
+  var tp=tg.attributes.position;for(var q=0;q<tp.count;q++){var ty0=tp.getY(q);tp.setX(q,tp.getX(q)+.16*ty0*ty0);}
+  WV.teeth=new THREE.InstancedMesh(tg,WV.tmat,36);WV.teeth.frustumCulled=false;WV.teeth.castShadow=false;WV.teeth.visible=false;
+  worm.grp.add(WV.teeth);
   worm.grp.visible=false;scene.add(worm.grp);
   worm.ring=new THREE.Mesh(new THREE.RingGeometry(28,34,48),new THREE.MeshBasicMaterial({color:0xff3b2a,transparent:true,opacity:.7,side:THREE.DoubleSide,forceSinglePass:true,depthTest:false}));
   worm.ring.rotation.x=-Math.PI/2;worm.ring.visible=false;worm.ring.renderOrder=6;scene.add(worm.ring);
+  wormMake();
+  // mlha války (fogPatch je až v 70): až po načtení všech souborů, před prvním vykreslením
+  setTimeout(function(){
+    fogPatch(WV.mat);var f0=WV.mat.onBeforeCompile;WV.mat.onBeforeCompile=function(sh){f0(sh);wormShader(sh);};
+    fogPatch(WV.tmat);
+  },0);
 })();
+// záplata materiálu těla: ořez pod terénem (aWT.x = výška nad terénem ve vrcholu), zrnitá kůže, žhnutí hrdla na rubu ploch
+function wormShader(sh){
+  sh.uniforms.uWGlow=WV.glowU;sh.uniforms.uWT=WV.timeU;
+  sh.vertexShader=chunkIns('attribute vec2 aWT;varying vec2 vWT;varying vec3 vWP;\n'+sh.vertexShader,'project_vertex','vWT=aWT;vWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
+  var nz='uniform float uWGlow;uniform float uWT;varying vec2 vWT;varying vec3 vWP;\n'+
+    'float wh3(vec3 p){p=fract(p*0.3183099+0.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\n'+
+    'float wn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);return mix(mix(mix(wh3(i),wh3(i+vec3(1,0,0)),f.x),mix(wh3(i+vec3(0,1,0)),wh3(i+vec3(1,1,0)),f.x),f.y),mix(mix(wh3(i+vec3(0,0,1)),wh3(i+vec3(1,0,1)),f.x),mix(wh3(i+vec3(0,1,1)),wh3(i+vec3(1,1,1)),f.x),f.y),f.z);}\n';
+  sh.fragmentShader=chunkIns(nz+sh.fragmentShader,'color_fragment',
+    'if(vWT.x<-0.08)discard;\nfloat wnz=wn3(vWP*1.3)*.5+wn3(vWP*4.1)*.32+wn3(vWP*11.0)*.18;\ndiffuseColor.rgb*=.66+.62*wnz;\nif(!gl_FrontFacing)diffuseColor.rgb=vec3(.13,.05,.035);\n');
+  sh.fragmentShader=chunkIns(sh.fragmentShader,'emissivemap_fragment',
+    'if(!gl_FrontFacing){float wg=smoothstep(.0,.16,vWT.y)*(.55+.45*wn3(vWP*.8+vec3(0.,uWT*.7,0.)));totalEmissiveRadiance+=vec3(.62,.17,.05)*uWGlow*wg;}\n');
+}
+function wormMake(){
+  var lowq=Q==='low',N=lowq?44:(Q==='mid'?68:96),RS=lowq?10:(Q==='mid'?14:18),LT=lowq?4:6,LA=lowq?4:6,L=WORMLOB,j,k,t,a,l;
+  if(WV.mesh){worm.grp.remove(WV.mesh);WV.mesh.geometry.dispose();WV.mesh=null;}
+  var nv=N*RS+L*(LT+1)*(LA+1),idx=[];
+  for(j=0;j<N-1;j++)for(k=0;k<RS;k++){var a0=j*RS+k,b0=j*RS+(k+1)%RS,c0=(j+1)*RS+k,d0=(j+1)*RS+(k+1)%RS;idx.push(a0,b0,c0,b0,d0,c0);}
+  for(l=0;l<L;l++){var vb=N*RS+l*(LT+1)*(LA+1);for(t=0;t<LT;t++)for(a=0;a<LA;a++){var p0=vb+t*(LA+1)+a,p1=p0+1,p2=p0+LA+1,p3=p2+1;idx.push(p0,p2,p1,p1,p2,p3);}}
+  var g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(nv*3),3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(nv*3),3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(nv*3),3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('aWT',new THREE.BufferAttribute(new Float32Array(nv*2),2).setUsage(THREE.DynamicDrawUsage));
+  var nn0=g.attributes.normal.array;for(j=0;j<nv;j++)nn0[j*3+1]=1;   // výchozí normály (do prvního výpočtu ve wormVis)
+  g.setIndex(idx);
+  WV.mesh=new THREE.Mesh(g,WV.mat);WV.mesh.frustumCulled=false;WV.mesh.castShadow=true;WV.mesh.receiveShadow=true;
+  worm.grp.add(WV.mesh);
+  WV.N=N;WV.RS=RS;WV.LT=LT;WV.LA=LA;WV.qq=Q;
+  WV.ax=new Float32Array(N);WV.ay=new Float32Array(N);WV.az=new Float32Array(N);WV.tx=new Float32Array(N);WV.ty=new Float32Array(N);WV.tz=new Float32Array(N);WV.at=new Float32Array(N);WV.rad=new Float32Array(N);
+}
+function wormSm(a,b,x){x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);}
+function wcr(a,i0,i1,i2,i3,f){var p0=a[i0],p1=a[i1],p2=a[i2],p3=a[i3],f2=f*f;return .5*(2*p1+(p2-p0)*f+(2*p0-5*p1+4*p2-p3)*f2+(3*p1-p0-3*p2+p3)*f2*f);}
+function wcd(a,i0,i1,i2,i3,f){var p0=a[i0],p1=a[i1],p2=a[i2],p3=a[i3];return .5*((p2-p0)+2*(2*p0-5*p1+4*p2-p3)*f+3*(3*p1-p0-3*p2+p3)*f*f);}
+var WTOOTH=[[16,.9,.5,.55],[12,.62,2.3,.7],[8,.34,4.1,.85]];   // řady zubů: počet, poloměr (násobek ústí), hloubka, sklon dopředu
+function wormVis(dt,bd){
+  if(!wormVisOn||!WV.mesh)return;
+  if(WV.qq!==Q)wormMake();
+  var N=WV.N,RS=WV.RS,LT=WV.LT,LA=WV.LA,SP=WORMSP,seg=worm.segs,i,j,k,l,t,a;
+  var grow=cl(Math.min(worm.age,worm.life)/1.6,0,1),cx=WV.cx,cy=WV.cy,cz=WV.cz,rr=WV.rr;
+  // otevření tlamy: vynoření, blízká kořist, právě sežraná jednotka; jinak jen pomalé dýchání
+  var want=.16+.1*Math.sin(anim*1.6);
+  if(worm.age<3)want=1;
+  if(bd<46)want=Math.max(want,cl(1.15-bd/46,.35,1));
+  if(worm.eaten!==WV.eat){WV.eat=worm.eaten;WV.pulse=1.3;}
+  WV.pulse=Math.max(0,WV.pulse-dt);if(WV.pulse>0)want=1;
+  WV.open+=(want-WV.open)*Math.min(1,dt*(want>WV.open?5:2.2));
+  var dfc=worm.face-WV.face;dfc=Math.atan2(Math.sin(dfc),Math.cos(dfc));
+  WV.face=worm.age<.1?worm.face:WV.face+dfc*Math.min(1,dt*2.2);
+  var fx=Math.sin(WV.face),fz=Math.cos(WV.face);
+  WV.glowU.value=(.25+.75*WV.open)*(.85+.15*Math.sin(anim*3.1));WV.timeU.value=anim;
+  // řídicí body: 0 = ústí před hlavou, 1..14 = segmenty (kde se tělo nesmí vynořit, je zanořené)
+  var vx=seg[0].x,vz=seg[0].z,dbx=-fx,dbz=-fz,e=1,pvx=vx,pvz=vz;
+  for(i=0;i<SP;i++){
+    var sg=seg[i];
+    if(i>0){
+      var sx=sg.x-seg[i-1].x,sz=sg.z-seg[i-1].z,ln=Math.hypot(sx,sz);
+      if(ln>.5){dbx=sx/ln;dbz=sz/ln;vx=sg.x;vz=sg.z;}else{vx=pvx+dbx*3.5;vz=pvz+dbz*3.5;}
+      e*=wormSm(.5,6.5,ln);
+    }
+    var hs=Math.sin(anim*.8-i*.7),hump=cl(hs*1.2+.15,0,1),wh=Math.exp(-i*i/5),rd=sg.r;
+    var lift=rd*(-.8+1.9*hump);lift+=(rd*1+2.5-lift)*wh;
+    if(i>9)lift-=(i-9)*.8;
+    var bury=Math.max(1-e,1-grow);
+    cx[i+1]=vx;cz[i+1]=vz;cy[i+1]=H(vx,vz)+lift*(.4+.6*grow)-bury*(rd+5);
+    rr[i+1]=rd;pvx=vx;pvz=vz;
+  }
+  rr[0]=5;cx[0]=cx[1]+fx*5.5;cz[0]=cz[1]+fz*5.5;cy[0]=Math.max(H(cx[0],cz[0])+3.2,cy[1]+.6+1.8*WV.open);
+  var geo=WV.mesh.geometry,P=geo.attributes.position.array,C=geo.attributes.color.array,AT=geo.attributes.aWT.array;
+  var cS=WV.cSand,cD=WV.cDark,cB=WV.cBelly,cP=WV.cPlate,cL=WV.cLip,nf=N/4.6,gs=.4+.6*grow;
+  var ax=WV.ax,ay=WV.ay,az=WV.az,tx=WV.tx,ty=WV.ty,tz=WV.tz,at=WV.at,rad=WV.rad,cr=WV.cross;cr.length=0;
+  var n0x=0,n0y=1,n0z=0,b0x=0,b0y=0,b0z=0,ui=1;
+  for(j=0;j<N;j++){
+    var u=j*SP/(N-1),kk=u>=SP?SP-1:u|0,f=u-kk,i0=kk>0?kk-1:0,i2=kk+1,i3=kk+2>SP?SP:kk+2;
+    var fs=f*f*(3-2*f);
+    var px=wcr(cx,i0,kk,i2,i3,f),py=wcr(cy,i0,kk,i2,i3,f),pz=wcr(cz,i0,kk,i2,i3,f);
+    var dx=wcd(cx,i0,kk,i2,i3,f),dy=wcd(cy,i0,kk,i2,i3,f),dz=wcd(cz,i0,kk,i2,i3,f),dl=Math.hypot(dx,dy,dz)||1;dx/=dl;dy/=dl;dz/=dl;
+    ax[j]=px;ay[j]=py;az[j]=pz;tx[j]=dx;ty[j]=dy;tz[j]=dz;
+    var rj=(rr[kk]+(rr[kk+1>SP?SP:kk+1]-rr[kk])*fs)*gs;
+    var cs=Math.cos(6.2832*u/SP*nf),gro=Math.pow(Math.max(0,cs),5),ff=wormSm(.6,2.8,u);
+    var rj2=rj*(1-.12*gro*ff);if(u<.6)rj2*=1+.1*(1-u/.6);
+    rad[j]=rj2;at[j]=py-H(px,pz);
+    // rám: N = „nahoru“ kolmé na tečnu (hřbet), B = T × N
+    n0x=-dy*dx;n0y=1-dy*dy;n0z=-dy*dz;var nl=Math.hypot(n0x,n0y,n0z)||1;n0x/=nl;n0y/=nl;n0z/=nl;
+    b0x=dy*n0z-dz*n0y;b0y=dz*n0x-dx*n0z;b0z=dx*n0y-dy*n0x;
+    if(j===0){WV.n0=[n0x,n0y,n0z];WV.b0=[b0x,b0y,b0z];}
+    for(k=0;k<RS;k++){
+      var ph=6.2832*k/RS,c=Math.cos(ph),s=Math.sin(ph),ex=c*n0x+s*b0x,ey=c*n0y+s*b0y,ez=c*n0z+s*b0z;
+      var pw=ph>3.1416?ph-6.2832:ph,crest=Math.exp(-pw*pw/.09)*(1-gro)*wormSm(1.2,3.5,u)*(1-.5*wormSm(10,14,u));
+      var rv=rj2*(1+.03*Math.sin(ph*5+u*1.9))+.55*crest;
+      var vi=(j*RS+k)*3,wx=px+ex*rv,wy=py+ey*rv,wz=pz+ez*rv;
+      P[vi]=wx;P[vi+1]=wy;P[vi+2]=wz;
+      var ai=(j*RS+k)*2;AT[ai]=wy-H(wx,wz);AT[ai+1]=u/SP;
+      var bel=wormSm(.05,-.55,ey),cre=Math.min(1,crest*1.6),vr=1+.07*Math.sin(u*3.1+ph*2.3),gd=Math.min(.85,gro*ff*.8);
+      var r0=cS.r*(1-cre)+cP.r*cre,g0=cS.g*(1-cre)+cP.g*cre,b1=cS.b*(1-cre)+cP.b*cre;
+      r0+=(cB.r-r0)*bel;g0+=(cB.g-g0)*bel;b1+=(cB.b-b1)*bel;
+      r0+=(cD.r-r0)*gd;g0+=(cD.g-g0)*gd;b1+=(cD.b-b1)*gd;
+      if(u<.5){var lp=1-u*2;r0+=(cL.r-r0)*lp*.8;g0+=(cL.g-g0)*lp*.8;b1+=(cL.b-b1)*lp*.8;}
+      C[vi]=r0*vr;C[vi+1]=g0*vr;C[vi+2]=b1*vr;
+    }
+  }
+  // místa, kde osa těla protíná terén (sypající se písek)
+  for(j=0;j<N-1&&cr.length<4;j++)if((at[j]>0)!==(at[j+1]>0))cr.push(j);
+  // laloky tlamy v rámu prvního prstence
+  var Rf=rad[0],fwx=-tx[0],fwy=-ty[0],fwz=-tz[0],nx0=WV.n0[0],ny0=WV.n0[1],nz0=WV.n0[2],bx0=WV.b0[0],by0=WV.b0[1],bz0=WV.b0[2];
+  var al=WV.open*1.05,ca=Math.cos(al),sa=Math.sin(al),Lm=Rf*.95,vb0=N*RS;
+  for(l=0;l<WORMLOB;l++){
+    var phk=(l+.5)*6.2832/WORMLOB;
+    for(t=0;t<=LT;t++){
+      var tt=t/LT,hw=.8*(1-.38*tt),rc=Rf*Math.cos(tt*1.45),fc=Lm*Math.sin(tt*1.4),dr=rc-Rf,r2=Rf+dr*ca+fc*sa,f2=-dr*sa+fc*ca;
+      for(a=0;a<=LA;a++){
+        var aa=a/LA*2-1,ph2=phk+aa*hw,c2=Math.cos(ph2),s2=Math.sin(ph2),keel=(1-aa*aa)*Math.sin(tt*3.1416)*.5;
+        var ex2=c2*nx0+s2*bx0,ey2=c2*ny0+s2*by0,ez2=c2*nz0+s2*bz0,vi2=(vb0+l*(LT+1)*(LA+1)+t*(LA+1)+a)*3,rv2=r2+keel;
+        var wx2=ax[0]+ex2*rv2+fwx*f2,wy2=ay[0]+ey2*rv2+fwy*f2,wz2=az[0]+ez2*rv2+fwz*f2;
+        P[vi2]=wx2;P[vi2+1]=wy2;P[vi2+2]=wz2;
+        var ai2=(vb0+l*(LT+1)*(LA+1)+t*(LA+1)+a)*2;AT[ai2]=wy2-H(wx2,wz2);AT[ai2+1]=0;
+        var rib=.5+.5*Math.cos(aa*6.2832*1.5),lw=1-tt*.3,cm=.55+.45*rib,ed=Math.abs(aa)>.85?.5:0;
+        C[vi2]=(cP.r*(1-cm*.5)+cS.r*cm*.5)*lw*(1-ed)+cL.r*ed;C[vi2+1]=(cP.g*(1-cm*.5)+cS.g*cm*.5)*lw*(1-ed)+cL.g*ed;C[vi2+2]=(cP.b*(1-cm*.5)+cS.b*cm*.5)*lw*(1-ed)+cL.b*ed;
+      }
+    }
+  }
+  geo.computeVertexNormals();
+  geo.attributes.position.needsUpdate=geo.attributes.normal.needsUpdate=geo.attributes.color.needsUpdate=geo.attributes.aWT.needsUpdate=true;
+  // zuby: tři řady uvnitř ústí, vidět jen při otevřené tlamě
+  var tm=WV.teeth;tm.visible=WV.open>.12;
+  if(tm.visible){
+    var m4=WV.m4||(WV.m4=new THREE.Matrix4()),vX=WV.vX||(WV.vX=new THREE.Vector3()),vY=WV.vY||(WV.vY=new THREE.Vector3()),vZ=WV.vZ||(WV.vZ=new THREE.Vector3()),vP=WV.vP||(WV.vP=new THREE.Vector3()),ix=0;
+    for(var r=0;r<WTOOTH.length;r++){
+      var row=WTOOTH[r];
+      for(var q=0;q<row[0];q++){
+        var ph3=(q+.5*(r%2))*6.2832/row[0],c3=Math.cos(ph3),s3=Math.sin(ph3),ex3=c3*nx0+s3*bx0,ey3=c3*ny0+s3*by0,ez3=c3*nz0+s3*bz0;
+        var rho=Rf*row[1],dep=row[2],tsz=(.85+.3*((q*7+r*3)%5)/4)*(1.15-r*.18)*(.55+.45*WV.open);
+        vP.set(ax[0]-fwx*dep+ex3*rho,ay[0]-fwy*dep+ey3*rho,az[0]-fwz*dep+ez3*rho);
+        vY.set(fwx*row[3]*1.4-ex3*.55,fwy*row[3]*1.4-ey3*.55,fwz*row[3]*1.4-ez3*.55).normalize();
+        vX.set(ex3,ey3,ez3);vZ.crossVectors(vX,vY).normalize();vX.crossVectors(vY,vZ).normalize();
+        m4.makeBasis(vX,vY,vZ);m4.scale(vZ.set(tsz,tsz,tsz));m4.setPosition(vP);tm.setMatrixAt(ix++,m4);
+      }
+    }
+    tm.instanceMatrix.needsUpdate=true;
+  }
+  // písek sypající se v místech, kde tělo vystupuje ze země (jen vizuál: Math.random, stávající částice SMK)
+  for(i=0;i<cr.length;i++){
+    j=cr[i];var qx=ax[j],qz=az[j],rq=rad[j];
+    if(!visNow(qx,qz))continue;
+    var nn=Math.floor(dt*34+Math.random());
+    for(var m=0;m<nn;m++){var a2=Math.random()*6.28,rd2=rq*(.9+Math.random()*.5),xx=qx+Math.cos(a2)*rd2,zz=qz+Math.sin(a2)*rd2;SMK.add(xx,H(xx,zz)+.4,zz,Math.cos(a2)*2.6,1+Math.random()*2.6,Math.sin(a2)*2.6,1.7,3,8,.38,.84,.70,.50,.74,.6,.44,0,1);}
+  }
+}
 function farFromHQ(x,z,R){for(var i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&e.type==='hq'&&Math.hypot(e.x-x,e.z-z)<R)return false;}return true;}
 function wormUpdate(dt){
   var i,e;wormFx(dt);
@@ -662,7 +829,6 @@ function wormUpdate(dt){
   }
   if(worm.on){
     worm.life-=dt;worm.age+=dt;
-    var grow=cl(Math.min(worm.age,worm.life)/1.6,0,1);
     var best=null,bd=1e9;
     for(i=0;i<ents.length;i++){e=ents[i];if(e.dead||e.b||e.def.air||e.team===NEUT||!farFromHQ(e.x,e.z,220))continue;var d=Math.hypot(e.x-worm.hx,e.z-worm.hz);if(d<bd){bd=d;best=e;}}
     if(best&&bd<300){
@@ -683,12 +849,7 @@ function wormUpdate(dt){
       var a=worm.segs[i-1],b=worm.segs[i],vx=a.x-b.x,vz=a.z-b.z,vd=Math.hypot(vx,vz)||1,want=7;
       if(vd>want){b.x=a.x-vx/vd*want;b.z=a.z-vz/vd*want;}
     }
-    for(i=0;i<worm.segs.length;i++){
-      var sg=worm.segs[i];
-      sg.m.position.set(sg.x,H(sg.x,sg.z)+sg.r*.5*grow+Math.sin(anim*4-i*.7)*1.2,sg.z);
-      sg.m.scale.setScalar(Math.max(.01,grow));
-    }
-    worm.segs[0].m.rotation.y=worm.face||0;
+    wormVis(dt,best&&bd<300?bd:1e9);   // jen vizuál (60: tělo, tlama, zuby, prach), simulaci nemění
     if(worm.life<=0){
       worm.on=false;worm.grp.visible=false;nextWorm=(110+SRND()*60)*wormK;
       msg(worm.eaten?'Červ zalezl zpět pod zem. Sežral '+worm.eaten+' jednotek.':'Červ zalezl zpět pod zem.',3500);

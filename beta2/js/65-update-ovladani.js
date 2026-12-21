@@ -16,7 +16,7 @@ function update(dt){
   for(i=0;i<list.length;i++){
     e=list[i];if(e.dead)continue;
     if(e.b){
-      if(e.prog<1){e.prog=Math.min(1,e.prog+dt/(e.def.bt||5));e.mesh.scale.y=.12+.88*e.prog;if(e.prog>=1)onBuilt(e);continue;}
+      if(e.prog<1){e.prog=Math.min(1,e.prog+dt/(e.def.bt||5));if(Math.random()<.03)auBuild(e.x,e.z);e.mesh.scale.y=.12+.88*e.prog;if(e.prog>=1)onBuilt(e);continue;}
       if(e.type==='pump'||e.type==='depot'){if(RULES.res2)e.yld=rsYieldE(e);else if(e.yld===undefined)e.yld=resYieldAt(e.type,e.x,e.z);var ryw=dt*e.yld*RES_Y*(!HUMAN[e.team]?DIFF[diff].inc:1);if(e.type==='pump')water[e.team]+=ryw;else fuel[e.team]+=ryw;}
       if(e.def.heal)healAround(e,dt);
       if(e.type==='silo')siloTick(e,dt);
@@ -109,7 +109,7 @@ var shadowsOn=true;
 var _shS=0,_shM=0,_shT=new THREE.Vector3(),_shX=new THREE.Vector3(),_shY=new THREE.Vector3();
 function pitchOf(d){return .52+.5*cl((d-40)/1600,0,1);}
 // beta2: volná kamera. cam.pa = automatický náklon podle zoomu (pitchOf), jinak ruční cam.pt (cíl) a cam.pitch (plynule k cíli).
-var PMIN=.21,PMAX=Math.PI/2,DMIN=35,DMAX=9000;
+var PMIN=.21,PMAX=Math.PI/2,DMIN=35,DMAX=9000,BMAXK=1.1;   // BMAXK: nejvyšší oddálení v bitvě = BMAXK × polovina výseku
 var _camUp=new THREE.Vector3();
 function camSet(x,z,dist,yaw,pitch){   // okamžité nastavení kamery (testy, nástroje); pitch jen číslo = ruční náklon
   cam.x=x;cam.z=z;cam.dist=cl(dist,DMIN,DMAX);cam.yaw=yaw;
@@ -139,6 +139,7 @@ function updateCam(dt){
   if(edgeOn&&state==='play'&&mouseIn&&!drag&&!rot&&!aim){var EM=18,ex=EDX<EM?-1:(EDX>innerWidth-EM?1:0),ez=EDY<EM?1:(EDY>innerHeight-EM?-1:0);if(helpOn||!document.hasFocus())ex=ez=0;
     if(ex||ez){cam.x+=(rx*ex+fx2*ez)*sp*.9;cam.z+=(rz*ex+fz2*ez)*sp*.9;}}
   if(W2.on)W2.clampCam();else{cam.x=cl(cam.x,-HALF,HALF);cam.z=cl(cam.z,-HALF,HALF);}   // režim Mapa Prahy (32-svet): obálka dat terénu
+  if(!W2.on){var dmB=Math.max(900,HALF*BMAXK);if(cam.dist>dmB)cam.dist=dmB;}   // bitva: výsek má pořád vyplňovat většinu obrazu (okolí je jen tmavý kontext)
   if(cam.pa)cam.pitch=pitchOf(cam.dist);
   else if(cam.pitch!==cam.pt){var dp=cam.pt-cam.pitch;cam.pitch=Math.abs(dp)<.002?cam.pt:cam.pitch+dp*Math.min(1,dt*9);}
   shake=Math.max(0,shake-dt*.15);
@@ -230,9 +231,13 @@ function formation(units,x,z,type){
   var n=units.length,cols=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols);
   var sp=units.some(function(u){return u.def.veh;})?11:3;
   var stamp=time+(++FSTAMP)*1e-7;   // jedinečná značka skupiny (deterministicky, bez náhody)
+  var used=new Set();   // formace jen do dosažitelných buněk: místo v budově nebo v jiné souvislé oblasti → nejbližší volná buňka oblasti jednotky
   units.forEach(function(u,i){
     var cx=i%cols,cy2=Math.floor(i/cols);
     u.order={type:type,x:cl(x+(cx-(cols-1)/2)*sp,-HALF+20,HALF-20),z:cl(z+(cy2-(rows-1)/2)*sp,-HALF+20,HALF-20)};
+    if(!u.def.air){var lab=navRegOf(u.x,u.z),oc=navCell(u.order.x,u.order.z);
+      if(lab>0&&!(oc>=0&&NREG[oc]===lab&&DYN[oc]===0)){var rq=navReach(u.order.x,u.order.z,lab,used);if(rq){u.order.x=rq[0];u.order.z=rq[1];oc=rq[2];}}
+      if(oc>=0)used.add(oc);}
     u.target=null;u.goal=null;
     requestPath(u,u.order.x,u.order.z);u.pathT=stamp;
   });
