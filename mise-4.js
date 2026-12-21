@@ -1,6 +1,6 @@
 // Pražská poušť (beta2): mise Dějství IV – Podzemí. Jen data pro stavebnici misí (MISD), formát jako mise-1.js.
 // Na rozdíl od Dějství I–III (souřadnice staré mapy 8 × 8 km, převod LEGX) mají tyto mise w2:true: souřadnice rovnou ve světě W2
-// (S-JTSK, world_x = E + 744000, world_z = −(N + 1054000), 1 jednotka = 1 m), stejné jako beta2/data (zóny dominant, metro, mosty).
+// (S-JTSK, world_x = E + 744000, world_z = −(N + 1054000), 1 jednotka = 1 m), stejné jako data (zóny dominant, metro, mosty).
 // wc = střed výseku bitvy (výsek se posune tak, aby obsáhl všechny body mise), zones:true / bridges:true / metro:true / metroD:true podle mise-b2.js.
 // zo přepíše vlastníka zóny dominanty (Syndikát = tým podle FACT, v kampani hraje pra/poust tedy tým 1; není-li Syndikát ve hře, tým 1). Nepřítel je jen z dat mise (foe:false), vlny řídí spouštěče.
 // Příběh: po Dějství I našli odbojáři u Libuše a Písnice vstup do rozestavěné trasy D metra. Tunely vedou pod Krčí až pod Pankrác.

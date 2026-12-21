@@ -115,7 +115,7 @@ def run():
                    st.get('doly') in ('next', 'open') and st.get('komorany') in ('next', 'open') and st.get('konvoj') == 'lock'
                    and all(st.get(i) == 'lock' for i in ('posadka', 'zasobovani', 'bitva')), ok)
         ok = check('mapa: čáry pořadí (16 + vidlička volby = 17), podklad ortofoto, legenda dějství, seznam pod mapou',
-                   m['lines'] == 17 and 'ortho_2048.jpg' in m['bg'] and 'Dějství II' in m['leg'] and m['list'] == (22 if 'beta2' in smoke.PAGE else 17), ok)
+                   m['lines'] == 17 and 'ortho_2048.jpg' in m['bg'] and 'Dějství II' in m['leg'] and m['list'] == (22 if smoke.B2 else 17), ok)
         ok = check('mapa: detail ukazuje další misi s volbou cesty', 'Písnické doly' in m['det'] and 'Odkud vezmeme benzín' in m['det'], ok)
         pg.evaluate("()=>document.getElementById('cmap').scrollIntoView({block:'start'})")
         pg.screenshot(path=os.path.join(OUT, 'campmap.png'))

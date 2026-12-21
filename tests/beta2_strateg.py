@@ -22,8 +22,6 @@ Sekce (--only čárkami): data, start, prijem, pohyb, boj, ai, ulozeni, bot, log
            rozpočet (draw cally +≤ 2 proti Mapě bez tažení, čas snímku), snímky do tests/out/strateg/.
 """
 import os, sys, json, time, math
-if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta2/index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 smoke.EXTRA += "get STGB(){return STGB},get WOX(){return WOX},get WOZ(){return WOZ},camSet:camSet,get cam(){return cam},setPost:setPost,get postOn(){return postOn},"
@@ -32,7 +30,7 @@ from playwright.sync_api import sync_playwright   # noqa: E402
 
 OUT = os.path.join(ROOT, 'tests', 'out', 'strateg')
 os.makedirs(OUT, exist_ok=True)
-DATA = os.path.join(ROOT, 'beta2', 'data', 'strategy')
+DATA = os.path.join(ROOT, 'data', 'strategy')
 ONLY = [s for s in (sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else []) if s]
 QUICK = '--quick' in sys.argv
 W, HH = 1280, 800
@@ -918,7 +916,7 @@ def t_snimky(b):
 def main():
     for f in ('sectors', 'links', 'landmarks_zones'):
         if not os.path.exists(os.path.join(DATA, f + '.json')):
-            print('chybí beta2/data/strategy/%s.json (vyrob pipeline)' % f)
+            print('chybí data/strategy/%s.json (vyrob pipeline)' % f)
             sys.exit(1)
     smoke.build_test_copy()
     try:

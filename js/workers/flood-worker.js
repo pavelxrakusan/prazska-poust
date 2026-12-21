@@ -3,7 +3,7 @@
 // od kterého buňka zaplavuje: 1 = Q5, 2 = Q20, 3 = Q100, 4 = rozliv 2013 (0 = nikdy; platí nejnižší stupeň ze všech vrstev, které buňku pokrývají).
 // Zpráva: {urls:[url], cx, cz, half, nc, cs} (cx, cz = střed výřezu ve světě W2). Odpověď: {ok:true, lv} nebo {ok:false, why}.
 // Rasterizace je řádková (even-odd, střed buňky), čistá aritmetika bez náhody: výsledek je ve všech prohlížečích stejný.
-import '../../../pipeline/js/vector_decode.js';
+import '../../pipeline/js/vector_decode.js';
 
 const G = globalThis;
 const LAYERS = [['rozliv2013', 4], ['q100', 3], ['q20', 2], ['q5', 1]];

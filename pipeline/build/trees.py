@@ -24,7 +24,7 @@ from scipy.spatial import cKDTree  # noqa: E402
 CACHE = os.path.join(crs.ROOT, '.cache', 'beta2')
 IPR = os.path.join(CACHE, 'ipr_stromy', 'prvky_praha.geojsonl.gz')
 OSMX = os.path.join(CACHE, 'osm_extract', 'trees.pkl')
-OUT = os.path.join(crs.ROOT, 'beta2', 'data', 'trees')
+OUT = os.path.join(crs.ROOT, 'data', 'trees')
 
 ATTRIB_IPR = 'data base © IPR Praha, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); vegetační prvky – body, upraveno'
 ATTRIB_OSM = '© přispěvatelé OpenStreetMap, ODbL 1.0 (https://www.openstreetmap.org/copyright); upraveno'

@@ -1,6 +1,6 @@
 """Beta2: režim „Mapa Prahy“ – streamovaný terén celé Prahy z dlaždic DMR 5G (W2, beta2/js/32-svet.js). Běží v pp-dev:
 
-    docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/beta2_mapa.py [--page beta2/index.html] [--quick]
+    docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/beta2_mapa.py [--page index.html] [--quick]
 
 Kontroly:
   1. #mapa otevře režim mapy, manifest a všechny dlaždice L0 se načtou, V1/V2 se složí; v konzoli žádná chyba;
@@ -12,8 +12,6 @@ Kontroly:
 Výstup: řádky VÝKON s počty a časy (zapisují se do zprávy), VÝSLEDEK OK/SELHALO.
 """
 import os, sys, math, json, time
-if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta2/index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 smoke.EXTRA += "camSet:camSet,get cam(){return cam},setPost:setPost,get postOn(){return postOn},"
@@ -26,7 +24,7 @@ from playwright.sync_api import sync_playwright   # noqa: E402
 
 OUT = os.path.join(ROOT, 'tests', 'out', 'beta2_mapa')
 os.makedirs(OUT, exist_ok=True)
-TER = os.path.join(ROOT, 'beta2', 'data', 'terrain')
+TER = os.path.join(ROOT, 'data', 'terrain')
 QUICK = '--quick' in sys.argv
 QL = sys.argv[sys.argv.index('--q') + 1] if '--q' in sys.argv else 'high'   # kvalita: high (výchozí), mid, low
 BUD = {'high': (250, 4e6), 'mid': (190, 3e6), 'low': (125, 2e6)}[QL]   # rozpočet terénu: draw cally, trojúhelníky
@@ -215,7 +213,7 @@ def run():
 
 def main():
     if not os.path.exists(os.path.join(TER, 'manifest.json')):
-        print('chybí beta2/data/terrain (vyrob pipeline/build/terrain.py)')
+        print('chybí data/terrain (vyrob pipeline/build/terrain.py)')
         sys.exit(1)
     smoke.build_test_copy()
     try:

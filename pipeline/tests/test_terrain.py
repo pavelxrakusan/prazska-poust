@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 from pipeline.common import crs, tilefmt  # noqa: E402
 import numpy as np  # noqa: E402
 
-DATA = os.path.join(crs.ROOT, os.environ.get('TERRAIN_DIR') or os.path.join('beta2', 'data', 'terrain'))
+DATA = os.path.join(crs.ROOT, os.environ.get('TERRAIN_DIR') or os.path.join('data', 'terrain'))
 HAVE = os.path.exists(os.path.join(DATA, 'manifest.json'))
 _man = []
 

@@ -1,11 +1,9 @@
 """Beta2 UI fáze U1: snímky menu (všechny záložky), načítací obrazovky a bitvy, desktop 1440×900 a úzký dotykový 640×900.
 Výstup: tests/out/ui_u1/*.png. Kontroly: viditelný focus, klávesnice, žádné chyby v konzoli, font Archivo načtený.
 
-    docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/ui_u1_shots.py [--page beta2/index.html]
+    docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/ui_u1_shots.py [--page index.html]
 """
 import os, sys
-if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta2/index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 from smoke import BASE, ROOT, TEST, wait_js

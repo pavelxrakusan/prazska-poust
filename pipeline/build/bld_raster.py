@@ -13,7 +13,7 @@ from scipy import ndimage  # noqa: E402
 # Pixel rastru IPR (i, j) má střed ve světových souřadnicích x = i + 0,5 - PX_X, z = j + 0,5 - PX_Z
 PX_X = crs.E0 - ipr.X0
 PX_Z = ipr.Y1 - crs.N0
-TERRAIN_DIR = os.path.join(crs.ROOT, 'beta2', 'data', 'terrain')
+TERRAIN_DIR = os.path.join(crs.ROOT, 'data', 'terrain')
 
 
 class RasterStore:

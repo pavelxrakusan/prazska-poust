@@ -15,8 +15,6 @@ Snímky: tests/out/povoden/.
 """
 import os, sys, json, time
 from urllib.parse import quote
-if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta2/index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 from smoke import BASE, ROOT, TEST, wait_js
@@ -459,8 +457,8 @@ def run():
 
 def main():
     for d in ('terrain', 'buildings', 'osm', 'strategy', 'flood'):
-        if not os.path.isdir(os.path.join(ROOT, 'beta2', 'data', d)):
-            print('chybí beta2/data/%s' % d)
+        if not os.path.isdir(os.path.join(ROOT, 'data', d)):
+            print('chybí data/%s' % d)
             sys.exit(1)
     smoke.EXTRA += "camSet:camSet,get FACT(){return FACT;},"
     smoke.build_test_copy()

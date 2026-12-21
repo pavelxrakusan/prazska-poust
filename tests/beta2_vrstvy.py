@@ -14,8 +14,6 @@ Kontroly:
   5. přechod mapa → menu → rychlá bitva funguje.
 """
 import os, sys, json, time, math
-if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta2/index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 smoke.EXTRA += "camSet:camSet,get cam(){return cam},setPost:setPost,get postOn(){return postOn},"
@@ -26,7 +24,7 @@ from playwright.sync_api import sync_playwright   # noqa: E402
 
 OUT = os.path.join(ROOT, 'tests', 'out', 'beta2_vrstvy')
 os.makedirs(OUT, exist_ok=True)
-DATA = os.path.join(ROOT, 'beta2', 'data')
+DATA = os.path.join(ROOT, 'data')
 QUICK = '--quick' in sys.argv
 QL = sys.argv[sys.argv.index('--q') + 1] if '--q' in sys.argv else 'high'
 BUD = {'high': (250, 8e6), 'mid': (150, 4e6), 'low': (80, 2e6)}[QL]
@@ -207,7 +205,7 @@ def run():
 def main():
     for d in ('terrain', 'buildings', 'osm', 'trees'):
         if not os.path.exists(os.path.join(DATA, d, 'manifest.json')):
-            print('chybí beta2/data/%s (vyrob pipeline)' % d)
+            print('chybí data/%s (vyrob pipeline)' % d)
             sys.exit(1)
     smoke.build_test_copy()
     try:

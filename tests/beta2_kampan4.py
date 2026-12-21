@@ -10,8 +10,6 @@ Kontroly:
 """
 import os, sys, json, time
 from urllib.parse import quote
-if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta2/index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 from smoke import BASE, ROOT, TEST, wait_js
@@ -180,7 +178,7 @@ BOT = r"""()=>{window.__bot=function(d){
       i++;}},get i(){return i;}};};return 1;}"""
 
 
-# kořenová hra běží na stejném originu a čte pp_camp2 (s validací podle id misí): beta2 do něj nesmí zapsat ani ho smazat (vlastní klíče pp2_camp2*)
+# pp_camp2 = postup staré hry Prahy 12 (smazaná, hráči ho mají v localStorage): hra ho jednou importuje, ale nesmí do něj zapsat ani ho smazat (vlastní klíče pp2_camp2*)
 ROOT_C2 = json.dumps({'v': 2, 'fac': 'pra', 'done': ['c0', 'c1', 'vysadek'], 'choice': {}, 'squad': [], 'hero': {'lvl': 2, 'xp': 100, 'pts': 1, 'tree': [], 'gear': [0, 0, 0], 'kills': 1}, 't': 1000})
 SEED_ROOT = ("try{if(!sessionStorage.getItem('t_rc2')){sessionStorage.setItem('t_rc2','1');localStorage.setItem('pp_'+'camp2',%s);}}catch(e){}" % json.dumps(ROOT_C2))
 

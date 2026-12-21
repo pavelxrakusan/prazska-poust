@@ -3,12 +3,10 @@ Obsah: nastavení, jak hrát, hra pro dva, vzkazy, kampaň s detailem mise, insp
 výsledek bitvy (vítězství, porážka), pauza, Mapa Prahy (celek, s otevřeným info), nepodporovaný prohlížeč.
 Výstup: tests/out/ui_u3/*.png. Kontroly: bez chyb v konzoli, bez vodorovného přetečení, inspektor se vejde do okna, texty v #cmd ≤ 70 znaků na řádek (max-width).
 
-    docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/ui_u3_shots.py [--page beta2/index.html] [--only menu|bitva|mapa|nogl]
+    docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/ui_u3_shots.py [--page index.html] [--only menu|bitva|mapa|nogl]
 """
 import os, sys, json
 from urllib.parse import quote
-if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta2/index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 from smoke import BASE, ROOT, TEST, wait_js

@@ -1,7 +1,7 @@
-// Pražská poušť (beta2): mise jen pro beta2 (zóny dominant, beta2/js/37-zony.js). Jen data pro stavebnici misí, formát jako mise-1.js.
+// Pražská poušť (beta2): mise jen pro beta2 (zóny dominant, js/37-zony.js). Jen data pro stavebnici misí, formát jako mise-1.js.
 // Nejde do window.PP_MIS (MISD a menu kampaně sdílené s kořenovou hrou), ale do window.PP_MISB2: hra je po kontrole (misCheck) vloží do MISX.
 // Spouští je tlačítko v Rychlé bitvě (#zmis) nebo #boot {mis2:id}. Souřadnice jsou v souřadnicích celé staré mapy (převod LEGX, 36-mapa2),
-// zóny se ale hledají podle id z beta2/data/strategy/landmarks_zones.json. Úkol t:'zone' {z: id dominanty, T: s držení} je jen v beta2.
+// zóny se ale hledají podle id z data/strategy/landmarks_zones.json. Úkol t:'zone' {z: id dominanty, T: s držení} je jen v beta2.
 (function () {
 'use strict';
 (window.PP_MISB2 = window.PP_MISB2 || []).push(

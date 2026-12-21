@@ -18,7 +18,7 @@ from pipeline.common import crs  # noqa: E402
 from pipeline.build import transit_gtfs, transit_osm, transit_depth, transit_metro, transit_d, transit_tram, transit_graph  # noqa: E402
 from pipeline.build import transit_geo as geo  # noqa: E402
 
-OUT = os.path.join(crs.ROOT, 'beta2', 'data', 'transit')
+OUT = os.path.join(crs.ROOT, 'data', 'transit')
 ATTR_PID = 'Jízdní řády PID © ROPID, CC BY 4.0, upraveno (https://pid.cz/o-systemu/opendata/)'
 ATTR_OSM = '© přispěvatelé OpenStreetMap, ODbL 1.0 (https://www.openstreetmap.org/copyright); extrakt BBBike „Prag“, upraveno'
 ATTR_DMR = 'Výška terénu: DMR 5G © ČÚZK, CC BY 4.0'

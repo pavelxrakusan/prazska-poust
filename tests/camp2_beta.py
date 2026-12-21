@@ -144,7 +144,7 @@ def run():
         # pořadí dějství I: vysadek, rokle, c0, hlidka, vodarna, c1, libus, c2, c3, c4, c5 (převedený hráč: nové mise souběžně podle pořadí, klasické po staru)
         OPN = ('next', 'open')
         ok = check('menu: stav (c0–c2 hotové, Výsadek, Ztracená hlídka, Spojení na Libuši a c3 dostupné, Noc v rokli, Vodárna a c4+ zamčené)',
-                   len(m['st']) == (22 if 'beta2' in smoke.PAGE else 17) and [m['st'][i] for i in (2, 5, 7)] == ['done'] * 3 and all(m['st'][i] in OPN for i in (0, 3, 6, 8))
+                   len(m['st']) == (22 if smoke.B2 else 17) and [m['st'][i] for i in (2, 5, 7)] == ['done'] * 3 and all(m['st'][i] in OPN for i in (0, 3, 6, 8))
                    and m['st'][1] == 'lock' and m['st'][4] == 'lock' and m['st'][9:11] == ['lock', 'lock'], ok)
         ok = check('menu: nové mise dějství I v menu', all(t in m['txt'] for t in ('Noc v rokli', 'Ztracená hlídka', 'Vodárna', 'Spojení na Libuši')), ok)
         ok = check('menu: Dějství II – Benzín (Písnické doly, Komořanský průmysl, Konvoj přes Cholupice), zamčené do dohrání dějství I (%s)' % m['st'][11:14],

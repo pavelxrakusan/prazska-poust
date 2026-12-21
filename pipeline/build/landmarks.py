@@ -35,9 +35,9 @@ from pipeline.build import landmarks_list as LL  # noqa: E402
 from pipeline.build import landmarks_geom as G  # noqa: E402
 import numpy as np  # noqa: E402
 
-OUT = os.path.join(crs.ROOT, 'beta2', 'data', 'landmarks')
+OUT = os.path.join(crs.ROOT, 'data', 'landmarks')
 PREVIEW = os.path.join(crs.ROOT, '.cache', 'beta2', 'landmarks_preview')
-BLD_DIR = os.path.join(crs.ROOT, 'beta2', 'data', 'buildings')
+BLD_DIR = os.path.join(crs.ROOT, 'data', 'buildings')
 LOD1_RATIO = 0.2
 SRC_INFO = {
     'A': {'source': 'IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)',

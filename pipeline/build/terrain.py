@@ -17,7 +17,7 @@ from pipeline.common import crs, tilefmt  # noqa: E402
 from pipeline.fetch import dmr5g  # noqa: E402
 import numpy as np  # noqa: E402
 
-OUT = os.environ.get('TERRAIN_OUT') or os.path.join(crs.ROOT, 'beta2', 'data', 'terrain_next')
+OUT = os.environ.get('TERRAIN_OUT') or os.path.join(crs.ROOT, 'data', 'terrain_next')
 ATTRIB = ('Digitální model reliéfu ČR 5. generace (DMR 5G), © ČÚZK, 2026, CC BY 4.0 '
           '(https://creativecommons.org/licenses/by/4.0/); převzorkováno a kvantizováno')
 SOURCE = dmr5g.SERVICE

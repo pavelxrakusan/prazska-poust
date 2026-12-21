@@ -161,7 +161,7 @@ def main():
     t0 = time.time()
     if args.no_terrain:
         bld_roof.USE_TERRAIN = False
-    out = os.path.join(crs.ROOT, 'beta2', 'data', 'buildings') if args.bbox == 'praha' else os.path.join(CACHE, 'bld_home')
+    out = os.path.join(crs.ROOT, 'data', 'buildings') if args.bbox == 'praha' else os.path.join(CACHE, 'bld_home')
     if args.out:
         out = os.path.join(crs.ROOT, args.out)
     os.makedirs(os.path.join(out, 'L1'), exist_ok=True)

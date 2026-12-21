@@ -1,0 +1,427 @@
+{
+ "fps": 30,
+ "scenes": {
+  "mapa": {
+   "kind": "mapa"
+  },
+  "staromak": {
+   "kind": "mission",
+   "mis": "b2_staromak"
+  },
+  "bitva": {
+   "kind": "skirmish",
+   "win": [
+    1194,
+    -10990,
+    2000
+   ]
+  },
+  "povoden": {
+   "kind": "skirmish",
+   "win": [
+    3300,
+    -12000,
+    2000
+   ],
+   "flood": {
+    "lvl": 3,
+    "at": 1
+   }
+  },
+  "strateg": {
+   "kind": "strateg"
+  }
+ },
+ "shots": [
+  {
+   "id": "S1",
+   "title": "svítání nad Prahou, Hrad a Vltava, pomalý nájezd",
+   "scene": "mapa",
+   "dur": 3,
+   "env": {
+    "doy": 172,
+    "tod": 0.235,
+    "sand": 0.0
+   },
+   "cam": [
+    {
+     "t": 0,
+     "p": [
+      1150,
+      -10650,
+      400
+     ],
+     "l": [
+      -233,
+      -11563,
+      90
+     ],
+     "fov": 38
+    },
+    {
+     "t": 3,
+     "p": [
+      800,
+      -10900,
+      300
+     ],
+     "l": [
+      -233,
+      -11563,
+      110
+     ],
+     "fov": 36
+    }
+   ]
+  },
+  {
+   "id": "S2",
+   "title": "nízký přelet nad Vltavou a mosty, písek nad městem",
+   "scene": "mapa",
+   "dur": 4,
+   "env": {
+    "doy": 172,
+    "tod": 0.245,
+    "sand": 0.35
+   },
+   "cam": [
+    {
+     "t": 0,
+     "p": [
+      330,
+      -10250,
+      24
+     ],
+     "l": [
+      400,
+      -11000,
+      20
+     ],
+     "fov": 55
+    },
+    {
+     "t": 4,
+     "p": [
+      390,
+      -10800,
+      20
+     ],
+     "l": [
+      430,
+      -11500,
+      45
+     ],
+     "fov": 55
+    }
+   ],
+   "cam_9x16": [
+    {
+     "t": 0,
+     "p": [
+      330,
+      -10250,
+      26
+     ],
+     "l": [
+      130,
+      -11050,
+      -190
+     ],
+     "fov": 68
+    },
+    {
+     "t": 4,
+     "p": [
+      390,
+      -10800,
+      22
+     ],
+     "l": [
+      200,
+      -11500,
+      -190
+     ],
+     "fov": 68
+    }
+   ]
+  },
+  {
+   "id": "S3",
+   "title": "bitva na Staroměstském náměstí",
+   "scene": "staromak",
+   "dur": 6,
+   "warm": 0,
+   "rel": "tank",
+   "env": {
+    "doy": 200,
+    "tod": 0.62,
+    "sand": 0.15
+   },
+   "actions": [
+    {
+     "t": 0,
+     "op": "amove",
+     "team": 0,
+     "leg": [
+      -126,
+      -11069
+     ]
+    },
+    {
+     "t": 3,
+     "op": "js",
+     "code": "const g=window.__game;const L=g.ents.filter(e=>!e.dead&&e.team===0&&!e.b);let x=0,z=0;L.forEach(e=>{x+=e.x;z+=e.z});x/=L.length;z/=L.length;const ax=misLX(-126,-11069),az=misLZ(-126,-11069),d=Math.hypot(ax-x,az-z)||1,fx=(ax-x)/d,fz=(az-z)/d;for(let i=0;i<4;i++)boom(x+fx*(40+i*14)+fz*(i-2)*8,z+fz*(40+i*14)-fx*(i-2)*8,H(x,z)+3,16,0xffa040);"
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "p": [
+      0,
+      -34,
+      30
+     ],
+     "l": [
+      0,
+      12,
+      2
+     ],
+     "fov": 55
+    },
+    {
+     "t": 6,
+     "p": [
+      4,
+      -30,
+      30
+     ],
+     "l": [
+      0,
+      14,
+      2
+     ],
+     "fov": 55
+    }
+   ],
+   "hd": true,
+   "aim": [
+    -126,
+    -11069
+   ],
+   "until": "window.__game.ents.some(e=>!e.dead&&!e.b&&e.team===0&&e.target)",
+   "until_max": 120
+  },
+  {
+   "id": "S4",
+   "title": "písečný červ pohltí vozidlo",
+   "scene": "bitva",
+   "dur": 4,
+   "rel": "worm",
+   "env": {
+    "doy": 200,
+    "tod": 0.6,
+    "sand": 0.0
+   },
+   "actions": [
+    {
+     "t": -1.5,
+     "op": "worm",
+     "bait": [
+      [
+       "tank",
+       0,
+       24,
+       0
+      ],
+      [
+       "soldier",
+       0,
+       32,
+       6
+      ],
+      [
+       "soldier",
+       0,
+       34,
+       -6
+      ]
+     ],
+     "warn": 0.05
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "p": [
+      18,
+      48,
+      15
+     ],
+     "l": [
+      0,
+      0,
+      9
+     ],
+     "fov": 55
+    },
+    {
+     "t": 4,
+     "p": [
+      -18,
+      42,
+      16
+     ],
+     "l": [
+      0,
+      2,
+      9
+     ],
+     "fov": 55
+    }
+   ],
+   "warm": 1.5,
+   "hd": true,
+   "hide_js": "window.__game.fields.forEach(f=>{if(f.mesh){f.mesh.visible=false;f.mesh.scale.setScalar(0);f.mesh.updateMatrix();}});"
+  },
+  {
+   "id": "S5",
+   "title": "noc, déšť a povodeň v Karlíně",
+   "scene": "povoden",
+   "dur": 4,
+   "env": {
+    "doy": 172,
+    "tod": 0.24,
+    "rain": 0.3
+   },
+   "actions": [],
+   "cam": [
+    {
+     "t": 0,
+     "p": [
+      0,
+      500,
+      260
+     ],
+     "l": [
+      0,
+      0,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "t": 4,
+     "p": [
+      150,
+      380,
+      200
+     ],
+     "l": [
+      0,
+      0,
+      0
+     ],
+     "fov": 50
+    }
+   ],
+   "rel": "flood",
+   "warm": 0,
+   "until": "typeof FLD!=='undefined'&&FLD.app>=3",
+   "until_max": 150
+  },
+  {
+   "id": "S6",
+   "title": "strategická mapa Prahy, rozšiřující se dobývání",
+   "scene": "strateg",
+   "dur": 4,
+   "env": {
+    "doy": 172,
+    "tod": 0.4
+   },
+   "setup": [
+    {
+     "op": "js",
+     "code": "const S=window.__strateg;S.newGame(5);for(let i=0;i<8;i++)S.endTurn();S.refresh();"
+    }
+   ],
+   "actions": [
+    {
+     "t": 2,
+     "op": "js",
+     "code": "const S=window.__strateg;for(let i=0;i<8;i++)S.endTurn();S.refresh();"
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "p": [
+      1800,
+      1500,
+      15000
+     ],
+     "l": [
+      1800,
+      -8000,
+      0
+     ],
+     "fov": 40
+    },
+    {
+     "t": 4,
+     "p": [
+      1800,
+      -800,
+      13000
+     ],
+     "l": [
+      1800,
+      -7800,
+      0
+     ],
+     "fov": 40
+    }
+   ]
+  },
+  {
+   "id": "S7",
+   "title": "hrdinský široký záběr, místo na závěrečnou kartu",
+   "scene": "mapa",
+   "dur": 5,
+   "env": {
+    "doy": 172,
+    "tod": 0.78,
+    "sand": 0.25
+   },
+   "cam": [
+    {
+     "t": 0,
+     "p": [
+      -2600,
+      -9000,
+      900
+     ],
+     "l": [
+      700,
+      -10900,
+      150
+     ],
+     "fov": 42
+    },
+    {
+     "t": 5,
+     "p": [
+      -2300,
+      -9300,
+      800
+     ],
+     "l": [
+      700,
+      -10900,
+      150
+     ],
+     "fov": 42
+    }
+   ]
+  }
+ ]
+}

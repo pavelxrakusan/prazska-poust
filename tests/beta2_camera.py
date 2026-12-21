@@ -1,6 +1,6 @@
 """Beta2: volná kamera (náklon 12–90°, zoom do 9 km, pohled kolmo shora, natáčená minimapa). Běží v pp-dev:
 
-    docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/beta2_camera.py [--page beta2/index.html] [--quick]
+    docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/beta2_camera.py [--page index.html] [--quick]
 
 Kontroly:
   1. matice yaw 0/90/180/270 x náklon 25/55/90 x vzdálenost 150/800/6000 (snímky tests/out/beta2_cam/): kamera i matice konečné, groundAt ve středu
@@ -12,8 +12,6 @@ Kontroly:
   6. minimapa: klik přesune kameru, natočená minimapa (pp_minirot) míří klik správně a její „nahoru“ = směr pohledu kamery.
 """
 import os, sys, math, json
-if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta2/index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 smoke.EXTRA += ("camSet:camSet,get cam(){return cam},groundAt:groundAt,toScreen:toScreen,pickEntity:pickEntity,get selection(){return selection},"

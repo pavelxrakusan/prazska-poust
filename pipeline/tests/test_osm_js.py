@@ -12,7 +12,7 @@ from pipeline.common import crs  # noqa: E402
 from pipeline.build import osm_vec as V  # noqa: E402
 import numpy as np  # noqa: E402
 
-DATA = os.path.join(crs.ROOT, 'beta2', 'data')
+DATA = os.path.join(crs.ROOT, 'data')
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 

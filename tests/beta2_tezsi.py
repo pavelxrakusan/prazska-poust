@@ -11,8 +11,6 @@ Dále kontroluje (malou stránkou bez bota): misCheck bez chyb, posádka z mise 
 """
 import os, sys, json, time
 from urllib.parse import quote
-if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta2/index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 from smoke import BASE, ROOT, TEST, wait_js

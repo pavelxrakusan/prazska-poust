@@ -2,7 +2,7 @@
 // Pražská poušť (beta2) – jádro hry, část 37-zony: zóny dominant v bitvě (obsazení, držení, bonusy, prestiž), krok 1 návrhu docs/beta2/DESIGN-KAMPAN.md.
 // Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
 //
-// Data: beta2/data/strategy/landmarks_zones.json (dominanty, střed ve světě W2, poloměr, vlastník, prestiž, doba dobytí, bonus, podzóny).
+// Data: data/strategy/landmarks_zones.json (dominanty, střed ve světě W2, poloměr, vlastník, prestiž, doba dobytí, bonus, podzóny).
 // Načítá se jen s novými daty (MAP2.on); start bitvy na JSON čeká (99-start: mapStart → ZONP → init), takže stav simulace nezávisí na tom,
 // kdy fetch doběhne. Chybí-li JSON, hraje se bez zón. Otisk JSON se přidá k window.__heights.sha (kontrola shody dat v multiplayeru).
 // Souřadnice bitvy = svět − (WOX, WOZ). Zóna = dominanta; obsazuje se jednotkami v kterékoli podzóně (kruhy), bez podzón v kruhu dominanty.
@@ -17,7 +17,7 @@
 // Vliv na simulaci: e.zrk (dostřel), e.zvk (výhled), e.zdr (přijaté poškození), e.zsp (rychlost) jednotek v držené zóně, ZDK[t] (poškození týmu),
 //   zonTrainK (rychlost výroby), zonVis (mlha), příjem cukru. Hodnoty se počítají jen v zonStep / zonRefresh ze stavu zón.
 // Zóny jsou zapnuté v rychlé bitvě (i MP) a v misích s příznakem zones:true; v kampani c0–c5 a v ostatních misích ne.
-// Budovy památek pro prestiž: kódy RÚIAN z manifestu dominant (beta2/data/landmarks/manifest.json, replaces_ruian), načtené stejně jako zóny
+// Budovy památek pro prestiž: kódy RÚIAN z manifestu dominant (data/landmarks/manifest.json, replaces_ruian), načtené stejně jako zóny
 // (před init, v otisku dat), nezávisle na tom, jestli se GLB modely načetly (b.lm z 36-mapa2 slouží jen vizuálu a výběru).
 function zonFetch(u,what){return fetch(u,{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})
   .catch(function(e){console.warn(what+' se nenačetl(y), bitva bez nich:',e&&e.message);return null;});}
@@ -332,7 +332,7 @@ function zonMisOk(d){
   msg('Misi nejde spustit: ve výseku chybí zóna dominanty ('+bad.map(function(o){return o.z;}).join(', ')+').',6000);
   console.warn('Mise '+(d&&d.id)+': chybí zóna dominanty '+bad.map(function(o){return o.z;}).join(', '));return false;
 }
-// ---------- mise ze stavebnice jen pro beta2 (beta2/mise-b2.js, window.PP_MISB2): do MISX (mimo MISD a menu kampaně) ----------
+// ---------- mise ze stavebnice jen pro beta2 (mise-b2.js, window.PP_MISB2): do MISX (mimo MISD a menu kampaně) ----------
 function zonMisReg(){
   var L=Array.isArray(window.PP_MISB2)?window.PP_MISB2:[];
   L.forEach(function(d){if(!d||typeof d!=='object'||typeof d.id!=='string')return;var E=misCheck(d);if(E.length){console.warn('Mise '+d.id+' neprošla kontrolou: '+E.join('; '));return;}MISX[d.id]=d;});

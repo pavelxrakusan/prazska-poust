@@ -9,10 +9,10 @@
 // ter = {l1:url|null, l3:[4× url|null]} terén pro výšky (L3 2 m kde je, jinak L1 10 m; stejné dělení čtverců jako síť terénu v 32-svet).
 // Souřadnice geometrie: x, z lokálně k rohu dlaždice (tx*1280, tz*1280), y v m n. m.; mesh dostane polohu rohu (přesnost float32 i 20 km od počátku).
 // Barvy ve vrcholech jsou sRGB bajty (převod na lineární v shaderu), rastry jsou lineární a premultiplikované (a = síla tónu).
-import '../../../pipeline/js/buildings_decode.js';
-import '../../../pipeline/js/vector_decode.js';
-import '../../../pipeline/js/terrain_decode.js';
-import { ShapeUtils, Vector2 } from '../../../vendor/three-0.187.0/three.core.js';
+import '../../pipeline/js/buildings_decode.js';
+import '../../pipeline/js/vector_decode.js';
+import '../../pipeline/js/terrain_decode.js';
+import { ShapeUtils, Vector2 } from '../../vendor/three-0.187.0/three.core.js';
 
 const T = 1280, OVR = 64, DR = 512;   // dlaždice (m), rastr přehledu (20 m/px), detailní rastr (2,5 m/px)
 const G = globalThis;

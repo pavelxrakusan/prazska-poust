@@ -5,7 +5,7 @@
 //   {id, op:'tile', url, n, step}           stáhne a dekóduje dlaždici
 //   {id, op:'synth', kids:[q0..q3|null], n, step}  složí dlaždici dvojnásobné velikosti z 4 potomků (každý 2. vzorek, chybějící = NODATA)
 // Odpověď: {id, ok, q:Uint16Array, nrm:Uint8Array (RG8: normála x,z), err:[chyba pro krok 1,2,4,…], kidErr2, minH, maxH, ms, bytes} nebo {id, ok:false, why}
-importScripts('../../../pipeline/js/terrain_decode.js');
+importScripts('../../pipeline/js/terrain_decode.js');
 var ND = 65535, OFF = 150, QU = 0.05;
 
 function hq(v) { return OFF + v * QU; }

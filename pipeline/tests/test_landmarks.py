@@ -24,7 +24,7 @@ from pipeline.build import landmarks_list as LL  # noqa: E402
 from pipeline.build import landmarks_geom as G  # noqa: E402
 import numpy as np  # noqa: E402
 
-DIR = os.path.join(crs.ROOT, 'beta2', 'data', 'landmarks')
+DIR = os.path.join(crs.ROOT, 'data', 'landmarks')
 MAX_TOTAL = 15 * 1024 * 1024
 FAIL = []
 

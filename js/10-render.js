@@ -47,7 +47,7 @@ var skyDome=new THREE.Mesh(new THREE.SphereGeometry(12500,24,16),new THREE.Shade
   side:THREE.BackSide,depthWrite:false,fog:false,
   uniforms:{uSun:{value:SUNDIR},uHor:{value:SKYH},uZen:{value:SKYZ}},
   vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*p;gl_Position.z=gl_Position.w*0.99995;}',
-  fragmentShader:'uniform vec3 uSun,uHor,uZen;varying vec3 vD;void main(){vec3 d=normalize(vD);float h=clamp(d.y,0.0,1.0);vec3 c=mix(uHor,uZen,pow(h,0.5));float s=max(dot(d,normalize(uSun)),0.0);c+=vec3(1.0,0.70,0.40)*(pow(s,5.0)*0.30+pow(s,60.0)*0.9+pow(s,900.0)*6.0);gl_FragColor=vec4(c,1.0);\n#include <colorspace_fragment>\n}'
+  fragmentShader:'uniform vec3 uSun,uHor,uZen;varying vec3 vD;void main(){vec3 d=normalize(vD);float h=clamp(d.y,0.0,1.0);vec3 c=mix(uHor,uZen,pow(h,0.38));float s=max(dot(d,normalize(uSun)),0.0);c+=vec3(1.0,0.70,0.40)*(pow(s,5.0)*0.30+pow(s,60.0)*0.9+pow(s,900.0)*6.0);gl_FragColor=vec4(c,1.0);\n#include <colorspace_fragment>\n}'
 }));
 skyDome.frustumCulled=false;skyDome.renderOrder=-10;scene.add(skyDome);
 
@@ -187,7 +187,7 @@ function fxFrame(){
 var FOGPOST={value:1};   // 1 = s postem (míchá se lineárně), 0 = bez postu (míchá se v zobrazovacím prostoru jako r128; viz setPost)
 var composer=null,postOn=!LOWQ,gradePass=null,bloomPass=null;
 // ladění gradingu: den (GRD) a noc (GRN) se plynule prolíná podle NIGHTU; hodnoty doladěny proti r128 s postem (tests/compare.py --post-ref)
-var GRD={sat:.5,gam:.9,exp:1,con:.2,lift:0,warm:0,satd:.75,cool:.2,chr:.3,hue:-.09},GRN={sat:1.2,gam:1.1,exp:1,con:.2,lift:0,warm:.18,satd:0,cool:1,chr:0,hue:0};   // satd = přidaná sytost ve stínech a středních tónech (střechy, koruny), cool = chladný nádech stínů, hue = otočení odstínu v YIQ (rad, záporné = k žluté), chr = sytost jen u už sytých barev (koruny, střechy; terén zůstává)
+var GRD={sat:.72,gam:.9,exp:1,con:.26,lift:0,warm:0,satd:.3,cool:.1,chr:.2,hue:0},GRN={sat:1.2,gam:1.1,exp:1,con:.2,lift:0,warm:.18,satd:0,cool:1,chr:0,hue:0};   // satd = přidaná sytost ve stínech a středních tónech (střechy, koruny), cool = chladný nádech stínů, hue = otočení odstínu v YIQ (rad, záporné = k žluté), chr = sytost jen u už sytých barev (koruny, střechy; terén zůstává)
 var GRK=Object.keys(GRD),GRU=GRK.map(function(k){return 'u'+k.charAt(0).toUpperCase()+k.slice(1);});
 var SUN_POST=4.9; // v postu je slunce silnější než v přímém režimu (LIGHT_K.sun), aby den seděl na r128 s postem
 var GRADE={uniforms:{tDiffuse:{value:null},uExp:{value:1.0},uSat:{value:1.34},uGam:{value:1},uCon:{value:.2},uLift:{value:0},uWarm:{value:.18},uSatd:{value:0},uChr:{value:0},uHue:{value:0},uCool:{value:1},uVig:{value:1.2},uT:{value:0},uHaze:{value:0},uRay:{value:0},uSun:{value:new THREE.Vector2(.5,1.2)},uTilt:{value:0},uRes:{value:new THREE.Vector2(1,1)}},
@@ -236,6 +236,7 @@ function initPost(){
 }
 function renderFrame(){
   uiFrame();   // instance jednotek z poloh proxy (po interpolaci a mlze)
+  W2.battleFrame();   // okolí výseku (beta2, 36-mapa2): výběr dlaždic W2 a uniformy podle světla a mlhy bitvy; bez okolí nic nedělá
   if(postOn&&composer){gradePass.uniforms.uT.value=anim%10;composer.render();}
   else renderer.render(scene,camera);
 }

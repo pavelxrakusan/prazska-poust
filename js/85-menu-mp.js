@@ -9,7 +9,7 @@ function forumLoad(){FORUM.err='';forumMod();sbReq('/rest/v1/messages?select=id,
 function forumMod(){var u=SB.s?SB.s.uid:null;if(u===FORUM.modU)return;FORUM.modU=u;FORUM.mod=false;if(!u)return;
   sbFresh().then(function(){return sbReq('/rest/v1/rpc/is_moderator',{m:'POST',auth:true,body:{}});}).then(function(r){FORUM.mod=r===true;if(FORUM.mod&&MTAB==='forum'&&FORUM.rows)renderForum();}).catch(function(){FORUM.mod=false;FORUM.modU=null;});}
 function fMsg(m,isRep){var mine=SB.s&&(m.user_id===SB.s.uid||FORUM.mod);
-  return '<div class="fm'+(isRep?' rep':'')+'"><div class="fmh"><b>'+esc(m.nick)+'</b>'+(m.mod===true?'<span class="fk" style="background:#c98a2c;color:#20140a">autor hry</span>':'')+(isRep?'':'<span class="fk k-'+esc(m.kind)+'">'+esc(FKIND[m.kind])+'</span>')+'<span class="ft">'+fAgo(m.created_at)+'</span>'+(mine?'<button class="lnk" data-fdel="'+esc(m.id)+'">smazat</button>':'')+'</div><p>'+esc(m.body).replace(/\n/g,'<br>')+'</p>'+(isRep?'':'<button class="lnk" data-frep="'+esc(m.id)+'">Odpovědět</button>')+'</div>';}
+  return '<div class="fm'+(isRep?' rep':'')+'"><div class="fmh"><b>'+esc(m.nick)+'</b>'+(m.mod===true?'<span class="fk mod">autor hry</span>':'')+(isRep?'':'<span class="fk k-'+esc(m.kind)+'">'+esc(FKIND[m.kind])+'</span>')+'<span class="ft">'+fAgo(m.created_at)+'</span>'+(mine?'<button class="lnk" data-fdel="'+esc(m.id)+'">smazat</button>':'')+'</div><p>'+esc(m.body).replace(/\n/g,'<br>')+'</p>'+(isRep?'':'<button class="lnk" data-frep="'+esc(m.id)+'">Odpovědět</button>')+'</div>';}
 function renderForum(){
   var h='';
   if(SB.s){var rp=FORUM.reply&&FORUM.rows?FORUM.rows.find(function(r){return r.id===FORUM.reply;}):null;
@@ -42,27 +42,66 @@ var VOLS=[['m','Celkem'],['s','Efekty'],['mu','Hudba'],['v','Hlas velitele']];
 function volHTML(){return VOLS.map(function(q){var v=Math.round(AU.vol[q[0]]*100);return '<label class="vrow"><span>'+q[1]+'</span><input type="range" min="0" max="100" step="5" value="'+v+'" data-vol="'+q[0]+'"><b>'+v+'</b></label>';}).join('');}
 var QNAMES=[['auto','Automaticky'],['low','Nízká'],['mid','Střední'],['high','Vysoká']];
 function qualHTML(){
-  return '<h3 class="sth">Kvalita grafiky</h3><div class="stog">'+QNAMES.map(function(q){return '<button class="tb'+(q[0]===QSET?' on':'')+'" data-q="'+q[0]+'">'+esc(q[1])+'</button>';}).join('')+'</div><p class="note" id="qnote">Teď běží: '+esc((QNAMES.filter(function(q){return q[0]===Q;})[0]||QNAMES[0])[1].toLowerCase())+'. Změna se projeví po novém načtení stránky.</p>';
+  return '<section class="sg"><h3>Grafika</h3><div class="sgb"><label id="qlab">Kvalita</label><div class="seg" role="group" aria-labelledby="qlab">'+QNAMES.map(function(q){return '<button class="tb'+(q[0]===QSET?' on':'')+'" data-q="'+q[0]+'" aria-pressed="'+(q[0]===QSET)+'">'+esc(q[1])+'</button>';}).join('')+'</div><p class="hint" id="qnote">Teď běží: '+esc((QNAMES.filter(function(q){return q[0]===Q;})[0]||QNAMES[0])[1].toLowerCase())+'. Změna se projeví po novém načtení stránky.</p></div></section>';
 }
+function swHTML(id,txt,on,attr){return '<button type="button" class="sw'+(on?' on':'')+'" role="switch" aria-checked="'+(on?'true':'false')+'" '+attr+'="'+id+'"><span>'+esc(txt)+'</span><i></i></button>';}
 function setHTML(){
   var T=[['sndbtn','Zvukové efekty'],['musbtn','Hudba'],['voicebtn','Hlas velitele'],['shbtn','Stíny'],['fxbtn','Vizuální efekty'],['edgebtn','Posun myší u okraje']];
-  return '<h3 class="sth">Zvuk</h3><div class="vols">'+volHTML()+'</div><h3 class="sth">Přepínače</h3><div class="stog">'+T.map(function(q){var b=$(q[0]);return '<button class="tb'+(b&&/\bon\b/.test(b.className)?' on':'')+'" data-tog="'+q[0]+'">'+q[1]+'</button>';}).join('')+'</div>'+qualHTML()+'<p class="note">Hlas velitele používá české hlasy prohlížeče. Když chybí mužský hlas, velitel mluví přes vysílačku. Mužský hlas Antonín má například prohlížeč Microsoft Edge.</p>';
+  return '<section class="sg"><h3>Zvuk</h3><div class="sgb vols">'+volHTML()+'</div></section>'+qualHTML()+
+    '<section class="sg"><h3>Přepínače</h3><div class="sgb swl">'+T.map(function(q){var b=$(q[0]);return swHTML(q[0],q[1],!!(b&&/\bon\b/.test(b.className)),'data-tog');}).join('')+swHTML('1','Natáčet minimapu podle kamery',!!MINIROT,'data-minirot')+'</div></section>'+
+    '<p class="note">Hlas velitele používá české hlasy prohlížeče. Když chybí mužský hlas, velitel mluví přes vysílačku. Mužský hlas Antonín má například prohlížeč Microsoft Edge.</p>';
 }
 document.addEventListener('input',function(ev){var r=ev.target;if(!r.dataset||!r.dataset.vol)return;var v=+r.value/100;auSetVol(r.dataset.vol,v);document.querySelectorAll('input[data-vol="'+r.dataset.vol+'"]').forEach(function(q){if(q!==r)q.value=r.value;var b=q.parentNode.querySelector('b');if(b)b.textContent=r.value;});});
 document.addEventListener('change',function(ev){var r=ev.target;if(r.dataset&&r.dataset.vol){auInit();if(r.dataset.vol==='s'||r.dataset.vol==='m')auChime('ready');}});
 $('optvol').innerHTML=volHTML();
+// ---------- vrstevnice v pozadí menu (jednou, stylizované) ----------
+// Skutečný výškopis DMR 5G tu zatím není: menu se ukáže dřív než terén (načítá se po mapě) a vrstevnice jsou motiv načítací obrazovky. Proto deterministické pole
+// (hladký šum + údolí vlnící se jako Vltava), žádné Math.random ani SRND, vždy stejný obrázek. Kreslí se jednou na #mcont; odkrytí zleva řeší CSS (mreveal).
+function mcHash(i,j){var h=(i*374761393+j*668265263)|0;h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967295;}
+function mcVal(x,y){var i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j;fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);
+  var a=mcHash(i,j),b=mcHash(i+1,j),c=mcHash(i,j+1),d=mcHash(i+1,j+1);return (a*(1-fx)+b*fx)*(1-fy)+(c*(1-fx)+d*fx)*fy;}
+function mcRiver(v){return .6+.12*Math.sin(v*5.4+.6)+.05*Math.sin(v*12.7+2.1);}   // osa údolí (podíl šířky) ve výšce v (0 nahoře, 1 dole)
+function mcField(u,v){
+  var n=mcVal(u*3.2+1.7,v*1.9+.3)*.55+mcVal(u*7+9.1,v*4.2+2.2)*.28+mcVal(u*15+4.4,v*8.5+7.7)*.12+mcVal(u*31,v*17)*.05;
+  var d=(u-mcRiver(v))*1.78,s=Math.min(1,Math.abs(d)/.45);
+  return n*.7+s*s*.34-Math.exp(-d*d/.011)*.26;
+}
+function mcDraw(){
+  var cv=document.getElementById('mcont');if(!cv||!cv.getContext||cv.dataset.d)return;cv.dataset.d='1';
+  var g=cv.getContext('2d');if(!g)return;
+  var W=cv.width,Hh=cv.height,NX=200,NY=113,f=new Float32Array((NX+1)*(NY+1)),mn=1e9,mx=-1e9,i,j,t,k,px=[0,0,0,0],py=[0,0,0,0];
+  for(j=0;j<=NY;j++)for(i=0;i<=NX;i++){var v=mcField(i/NX,j/NY);f[j*(NX+1)+i]=v;if(v<mn)mn=v;if(v>mx)mx=v;}
+  var NL=24,sx=W/NX,sy=Hh/NY,lw=W/1600;g.lineCap='round';g.lineJoin='round';
+  g.strokeStyle='rgba(111,179,165,.16)';g.lineWidth=7*lw;g.beginPath();   // údolí řeky jako široká stopa
+  for(j=0;j<=60;j++){var rv=j/60;if(j)g.lineTo(mcRiver(rv)*W,rv*Hh);else g.moveTo(mcRiver(rv)*W,0);}
+  g.stroke();
+  for(var L=1;L<NL;L++){
+    var lv=mn+(mx-mn)*L/NL,idx=L%5===0;g.beginPath();
+    for(j=0;j<NY;j++)for(i=0;i<NX;i++){
+      k=j*(NX+1)+i;var a=f[k]-lv,b=f[k+1]-lv,c=f[k+NX+2]-lv,d=f[k+NX+1]-lv,n=0;
+      if((a>0)!==(b>0)){t=a/(a-b);px[n]=i+t;py[n]=j;n++;}
+      if((b>0)!==(c>0)){t=b/(b-c);px[n]=i+1;py[n]=j+t;n++;}
+      if((d>0)!==(c>0)){t=d/(d-c);px[n]=i+t;py[n]=j+1;n++;}
+      if((a>0)!==(d>0)){t=a/(a-d);px[n]=i;py[n]=j+t;n++;}
+      if(n===2){g.moveTo(px[0]*sx,py[0]*sy);g.lineTo(px[1]*sx,py[1]*sy);}
+      else if(n===4){g.moveTo(px[0]*sx,py[0]*sy);g.lineTo(px[1]*sx,py[1]*sy);g.moveTo(px[2]*sx,py[2]*sy);g.lineTo(px[3]*sx,py[3]*sy);}
+    }
+    g.strokeStyle=idx?'rgba(111,179,165,.62)':'rgba(233,221,198,.2)';g.lineWidth=(idx?1.7:1)*lw;g.stroke();
+  }
+}
+mcDraw();
 // ================= HLAVNÍ MENU =================
 function homeHTML(){
-  var h='<p class="lead">Vltava se scvrkla a z jižní Prahy zbyl vyprahlý písek. Jediné, co tu má cenu, je <b>modřanský cukr</b>. Kdo ovládne Točnou, ovládne nebe – a pod Komořany se probouzí obří červ.</p>';
-  h+='<div class="tiles"><div class="tile"><b>1 : 1</b><span>Skutečné domy, ulice, lesy a výškopis Prahy 12</span></div><div class="tile"><b>'+(SEEDS?SEEDS.length:14)+' čtvrtí</b><span>Zabírej sektory, těž cukr a stav kdekoli ve svém území</span></div><div class="tile"><b>Velitel</b><span>Hrdina se strom dovedností, výbavou a vlastním hlasem</span></div></div>';
+  var h='<p class="lead">Vltava se scvrkla a z Prahy zbyl vyprahlý písek. Jediné, co tu má cenu, je <b>cukr</b>, a o ten se bojuje v celém městě: o dominanty, o mosty přes nízkou řeku, o letiště Ruzyně. Syndikát chce Prahu celou. A pod zemí se budí obří červ.</p>';
+  h+='<div class="tiles"><div class="tile"><b>1 : 1</b><span>skutečné domy, ulice a výškopis celé Prahy</span></div><div class="tile"><b>57</b><span>městských částí, dominanty, mosty a letiště Ruzyně</span></div><div class="tile"><b>Velitel</b><span>hrdina se stromem dovedností, výbavou a vlastním hlasem</span></div></div>';
   h+='<div class="ctas">';
   var vyn=misDef('vycvik')&&vycvikNew();   // nový hráč: Výcvik je první a zvýrazněný („Začni tady“), kampaň hned za ním
   if(vyn)h+=vycvikBtn(true);
   if(CAMP2){h+=camp2NextBtn(!vyn)||'<button class="cta'+(vyn?'':' pri')+'" data-t="camp">Kampaň dokončena<small>zahraj si mise znovu</small></button>';}
   else h+='<button class="cta'+(vyn?'':' pri')+'" data-t="camp">Začít kampaň<small>'+(vyn?'až budeš chtít':'doporučeno pro začátek')+'</small></button>';
   if(misDef('vycvik')&&!vyn)h+=vycvikBtn(false);
-  h+='<button class="cta" data-t="skirm">Rychlá bitva<small>vlastní nastavení</small></button></div>';
-  h+='<p class="mcopy">© 2026 <a href="https://www.airepublic.cz/" target="_blank" rel="noopener">Pavel X. Rakušan</a> · mapa © OpenStreetMap, výškopis a ortofoto © ČÚZK, výšky budov © IPR Praha (CC BY 4.0) · modely: Quaternius, kazuma (CC0); <a href="https://poly.pizza/m/DNbUoMtG3H" target="_blank" rel="noopener">Drone</a> © NateGazzard (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>) · <a href="https://github.com/pavelxrakusan/prazska-poust/blob/main/assets/LICENSES.md" target="_blank" rel="noopener">licence</a></p>';
+  h+='<button class="cta" data-t="skirm">Rychlá bitva<small>výsek 4 × 4 km kdekoli v Praze</small></button></div>';
+  h+='<p class="mcopy">© 2026 <a href="https://www.airepublic.cz/" target="_blank" rel="noopener">Pavel X. Rakušan</a> · mapa © OpenStreetMap, výškopis a ortofoto © ČÚZK, výšky budov a záplavová území © IPR Praha (CC BY 4.0) · modely: Quaternius, kazuma (CC0); <a href="https://poly.pizza/m/DNbUoMtG3H" target="_blank" rel="noopener">Drone</a> © NateGazzard (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>) · <a href="https://github.com/pavelxrakusan/prazska-poust/blob/main/assets/LICENSES.md" target="_blank" rel="noopener">licence</a></p>';
   return h;
 }
 function helpHTML(){
@@ -70,14 +109,18 @@ function helpHTML(){
   return '<div class="hgrid">'+
   '<div class="hb"><h3>Cíl</h3><p>Znič nepřátelské velitelství, nebo drž aspoň <b>'+nd+' z '+ns+'</b> sektorů po dobu 3 minut. V kampani má každá mise vlastní cíl.</p></div>'+
   '<div class="hb"><h3>Ekonomika</h3><p>Sběrače vozí <b>cukr</b> z polí. Elektrárna napájí budovy, Ubikace a Kasárna zvedají limit jednotek. Každý sektor přidává příjem a dohled.</p></div>'+
-  '<div class="hb"><h3>Sektory</h3><p>Mapa '+km+' × '+km+' km je rozdělená na '+ns+' čtvrtí s vlajkou. Postav k vlajce jednotky a zabereš ji. Stavět můžeš v celém svém sektoru.</p></div>'+
+  '<div class="hb"><h3>Sektory a výsek</h3><p>Bitva se hraje ve výseku '+km+' × '+km+' km kdekoli v Praze (57 městských částí) a ten je rozdělený na '+ns+' sektorů s vlajkou. Postav k vlajce jednotky a zabereš ji. Stavět můžeš v celém svém sektoru.</p></div>'+
+  '<div class="hb"><h3>Dominanty</h3><p>Zóny kolem dominant (Staroměstské náměstí, Pražský hrad, letiště Ruzyně a další) dobyješ a udržíš jednotkami. Každá dává bonus, třeba radar, dělostřelectvo nebo cukr navíc, a prestiž.</p></div>'+
+  '<div class="hb"><h3>Vltava a mosty</h3><p>Řeka je nízká, ale přechody přes ni jsou úzká místa. Most zničí jen výbušné zbraně a nálož pěchoty a zničený most přechod uzavře. Mostovku hlídej a zvaž, jestli ji nechceš sám vyhodit.</p></div>'+
+  '<div class="hb"><h3>Metro</h3><p>V centru Prahy jsou vstupy do metra (ikona M, klávesa <kbd>`</kbd> vlevo od 1, na české klávesnici <kbd>;</kbd>, ukáže tunely a stanice). Pěchota vstoupí na jednom vstupu (<kbd>R</kbd> Metrem), zmizí a vynoří se u jiného, jízdní doba je z jízdního řádu PID. <kbd>V</kbd> vstup zaminuje: první nepřítel, který jím projde, utrpí těžké ztráty. Vstup, u kterého stojí jen nepřítel, je <b>zablokovaný</b> a vlak cestující vyloží jinde.</p></div>'+
+  '<div class="hb"><h3>Budovy a posádky</h3><p>Pěchota obsadí budovu, střílí z oken a má kryt podle konstrukce. Nemocnice léčí. Když budovu zasáhne dělostřelectvo, posádka ji vyklidí nebo se s ní zřítí.</p></div>'+
   '<div class="hb"><h3>Voda a benzín</h3><p>Na mapě jsou zdroje vody (modrá kapka) a benzínu (oranžový kanystr). Zaber je jednotkami jako sektory a postav k nim <b>Čerpací stanici</b> nebo <b>Palivový sklad</b>: v kruhu drženého zdroje jedou naplno, jinde jen jako nouzová studna (čtvrtina). Bez benzínu vozidla zpomalí a nejdou vyrábět, bez vody je pěchota pomalejší a slabší. Platí to i pro nepřítele.</p></div>'+
-  '<div class="hb"><h3>Letiště Točná</h3><p>Kdo drží jeho sektor, postaví Heliport a vyrábí bitevní vrtulníky. Proti nim pomůže PVO a raketometníci.</p></div>'+
+  '<div class="hb"><h3>Letiště Točná a Ruzyně</h3><p>Kdo drží sektor Točné, postaví Heliport a vyrábí bitevní vrtulníky. Na letišti Ruzyně se navíc staví letecká základna: bitevní letoun, těžký vrtulník a průzkumný letoun. Proti nim pomůže PVO a raketometníci.</p></div>'+
   '<div class="hb"><h3>Velitel</h3><p>Naverbuj ho ve velitelství. Sbírá zkušenosti, na každé úrovni dostane bod do stromu dovedností (<kbd>K</kbd>) a na úrovních 3, 6 a 9 výbavu.</p></div>'+
   '<div class="hb"><h3>Hra pro dva</h3><p>V menu <b>Hra pro dva</b> založ hru a pošli soupeři odkaz. Až se připojí, spusť ji. Hrajete 1 proti 1 na stejné mapě, mezerník pozastaví hru pro oba (nejvýš 3× za hru). Odchod soupeře znamená tvoje vítězství.</p></div>'+
   '<div class="hb"><h3>Podpora a speciální jednotky</h3><p><b>Opravář</b> (Továrna) opravuje vozidla, <b>Zdravotník</b> (Kasárna) léčí pěchotu a <b>Ženista</b> opravuje budovy: pravé tlačítko na vlastní poškozený cíl (zelený kurzor), jinak pomáhají sami v okolí. <b>Transportér</b> uveze 5 pěšáků (<kbd>B</kbd> nastoupit, <kbd>V</kbd> vystoupit). <b>Odstřelovač</b> (s Radarem) kosí pěchotu na 260 m.</p></div>'+
-  '<div class="hb"><h3>Nebezpečí</h3><p>Mlha války skrývá nepřítele. Když se země zachvěje a objeví se červený kruh, ujížděj – vozidla červovi utečou, pěchota ne.</p></div>'+
-  '</div><div class="hctl"><p class="donly"><b>Myš:</b> levé tlačítko vybírá (tažením víc jednotek), pravé dává rozkazy, <kbd>Shift</kbd>+pravé útočí na cestě. <kbd>WASD</kbd> posun, <kbd>Q</kbd>/<kbd>E</kbd> otáčení, kolečko zoom.</p><p class="monly"><b>Dotyk:</b> klepnutím vybereš, dalším klepnutím dáš rozkaz, podržením útok na cestě. Jeden prst posouvá, dva přibližují a otáčejí. Hraj na šířku.</p><button class="tb" id="keys">Všechny klávesy</button></div>';
+  '<div class="hb"><h3>Nebezpečí</h3><p>Mlha války skrývá nepřítele. Když se země zachvěje a objeví se červený kruh, ujížděj. Vozidla červovi utečou, pěchota ne.</p></div>'+
+  '</div><div class="hctl"><p class="donly"><b>Myš:</b> levé tlačítko vybírá (tažením víc jednotek), pravé dává rozkazy, <kbd>Shift</kbd>+pravé útočí na cestě. <kbd>WASD</kbd> posun, <kbd>Q</kbd>/<kbd>E</kbd> otáčení, <kbd>PgUp</kbd>/<kbd>PgDn</kbd> náklon, <kbd>Home</kbd> pohled shora, kolečko zoom.</p><p class="monly"><b>Dotyk:</b> klepnutím vybereš, dalším klepnutím dáš rozkaz, podržením útok na cestě. Jeden prst posouvá, dva přibližují a otáčejí. Hraj na šířku.</p><button class="tb" id="keys">Všechny klávesy</button></div>';
 }
 function pauseHTML(){
   var o=$('obj'),ob=(o&&o.style.display!=='none'&&o.textContent)?o.textContent:(CAMPI>=0?CAMPD[CAMPI].n:'Boj o Prahu – znič velitelství nebo ovládni '+NEEDS+' sektorů');
@@ -86,28 +129,29 @@ function pauseHTML(){
    '<div class="ctas"><button class="cta pri" data-act="cont">Pokračovat<small>Esc / M</small></button><button class="cta" data-act="save">Uložit hru<small>přepíše předchozí uložení</small></button></div><p class="note">Nová bitva nebo mise přes nabídku vlevo ukončí tuhle rozehranou hru.</p>');
 }
 function mtab(t){
-  MTAB=t;$('card').dataset.tab=t;campView=t==='camp';
+  MTAB=t;$('card').dataset.tab=t;if(t!=='res')delete $('card').dataset.res;campView=t==='camp';
   document.querySelectorAll('#mnav [data-tab]').forEach(function(b){b.classList.toggle('on',b.dataset.tab===t);});
   var sk=t==='skirm';$('skirm').style.display=sk?'':'none';$('mb').style.display=sk?'none':'';
-  if(t==='home'){$('mt').textContent='Vítej, veliteli';$('ms').textContent='Realtime strategie v kulisách Prahy 12 v měřítku 1 : 1';$('mb').innerHTML=homeHTML();}
+  if(t==='home'){$('mt').textContent='Vítej, veliteli';$('ms').textContent='Realtime strategie ve vyprahlé Praze v měřítku 1 : 1';$('mb').innerHTML=homeHTML();}
   else if(t==='help'){$('mt').textContent='Jak hrát';$('ms').textContent='Pravidla v kostce';$('mb').innerHTML=helpHTML();}
-  else if(t==='camp'){$('mt').textContent='Kampaň';$('ms').textContent='Mise po Praze 12 seřazené do dějství. Velitel si nese úroveň, strom dovedností a výbavu z mise do mise.';renderCamp();}
+  else if(t==='camp'){$('mt').textContent='Kampaň';$('ms').textContent='Mise po celé Praze seřazené do dějství. Velitel si nese úroveň, strom dovedností a výbavu z mise do mise.';renderCamp();}
   else if(t==='forum'){$('mt').textContent='Vzkazy';$('ms').textContent='Napiš, co tě ve hře baví, štve nebo chybí. Autor hry to čte.';FORUM.rows=null;renderForum();}
   else if(t==='set'){$('mt').textContent='Nastavení';$('ms').textContent='Hlasitost, grafika a ovládání';$('mb').innerHTML=setHTML();}
   else if(t==='mp'){$('mt').textContent='Hra pro dva';$('ms').textContent='Hrát proti kamarádovi po internetu, každý ve svém prohlížeči.';$('mb').innerHTML=mpTabHTML();}
-  else if(t==='skirm'){$('mt').textContent='Rychlá bitva';$('ms').textContent='Vyber frakci, kus mapy a soupeře.';}
+  else if(t==='skirm'){$('mt').textContent='Rychlá bitva';$('ms').textContent='Vyber místo v Praze, stranu a soupeře.';}
   else if(t==='pause'){$('mt').textContent=MP.on?'Menu':'Pozastaveno';$('ms').textContent=MP.on?'Hra pro dva hráče':CAMPI>=0?'Kampaň – mise '+(CAMPI+1)+': '+CAMPD[CAMPI].n:(C2RUN&&MSTATE?'Kampaň – '+MSTATE.d.n:'Rychlá bitva');$('mb').innerHTML=pauseHTML();}
-  menuBtns();var p=$('mpane');if(p)p.scrollTop=0;
+  menuBtns();cdfSync();var p=$('mpane');if(p)p.scrollTop=0;
 }
 function showMenu(t){$('modal').className='';document.body.classList.add('inmenu');mtab(t);}
 function hideMenu(){$('modal').className='hide';document.body.classList.remove('inmenu');campView=false;}
 function menuBtns(){
   $('mpnav').style.display=(MP.on||state==='pause')?'none':'';
   var pz=state==='pause'||MP.menu;$('bcont').style.display=pz?'':'none';$('sv').style.display=pz&&!MP.on?'':'none';$('ld').style.display=hasSave()?'':'none';
+  $('sv').disabled=!!STGB;$('sv').title=STGB?'Bitvu z tažení nelze uložit, výsledek se zapíše do tažení':'';
   $('mstat').textContent=MREADY?'':($('go').textContent||'Načítám mapu…');
 }
 function resumeGame(){if(MP.menu){MP.menu=false;hideMenu();return;}if(state==='pause'){state='play';hideMenu();}}
-document.querySelector('#mside .brand').addEventListener('click',function(){if(state!=='play')mtab(state==='pause'?'pause':(state==='over'?'res':'home'));});
+(function(){var br=document.querySelector('#card .brand');function goHome(){if(state!=='play')mtab(state==='pause'?'pause':(state==='over'?'res':'home'));}br.addEventListener('click',goHome);br.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();goHome();}});})();
 $('mnav').addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b)return;if(b.dataset.tab){mtab(b.dataset.tab);return;}if(b.id==='bcont')resumeGame();});
 $('mb').addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b)return;
   if(b.dataset.t){mtab(b.dataset.t);return;}
@@ -122,8 +166,9 @@ $('mb').addEventListener('click',function(ev){var b=ev.target.closest('button');
   if(b.dataset.act==='misagain'){if(MSTATE)misLoad(MSTATE.d,C2RUN);return;}
   if(b.id==='keys'){toggleHelp();return;}
   if(b.dataset.q){var qv=b.dataset.q;if(!/^(auto|low|mid|high)$/.test(qv))return;try{localStorage.setItem('pp_q',qv);}catch(_){}QSET=qv;
-    b.parentNode.querySelectorAll('[data-q]').forEach(function(q){q.classList.toggle('on',q===b);});var qn=$('qnote');if(qn)qn.textContent='Uloženo. Projeví se po novém načtení stránky (F5), rozehraná bitva se tím ukončí.';return;}
-  if(b.dataset.tog){var o=$(b.dataset.tog);if(o){o.click();b.classList.toggle('on',/\bon\b/.test(o.className));}return;}
+    b.parentNode.querySelectorAll('[data-q]').forEach(function(q){q.classList.toggle('on',q===b);q.setAttribute('aria-pressed',q===b?'true':'false');});var qn=$('qnote');if(qn)qn.textContent='Uloženo. Projeví se po novém načtení stránky (F5), rozehraná bitva se tím ukončí.';return;}
+  if(b.dataset.minirot){MINIROT=!MINIROT;try{localStorage.setItem('pp_minirot',MINIROT?'1':'0');}catch(e){}b.classList.toggle('on',MINIROT);b.setAttribute('aria-checked',MINIROT?'true':'false');return;}
+  if(b.dataset.tog){var o=$(b.dataset.tog);if(o){o.click();var on1=/\bon\b/.test(o.className);b.classList.toggle('on',on1);b.setAttribute('aria-checked',on1?'true':'false');}return;}
 });
 $('sv').addEventListener('click',function(){var ok=saveGame('pp_save');$('ms').textContent=ok?'Hra uložena.':'Uložení se nepodařilo (úložiště prohlížeče je plné nebo zakázané).';menuBtns();});
 $('ld').addEventListener('click',function(){if(MP.on)return;if(!MREADY){loadNote();return;}if(loadGame('pp_save')){state='play';hideMenu();paused=false;msg('Hra načtena',1800);}else $('ms').textContent='Žádná uložená hra.';});
@@ -134,9 +179,15 @@ menuBtns();
 function openMenu(){if(state!=='play')return;if(MP.on){MP.menu=true;showMenu('pause');return;}state='pause';showMenu('pause');}   // MP: menu hru nezastaví (simulace běží dál u obou)
 $('menuBtn').addEventListener('click',openMenu);
 $('go').addEventListener('click',function(){
-  if(!MREADY||MP.on)return;CAMPI=-1;MISSEL=null;C2RUN=false;var ww=wantWin();if(!sameWin(ww)){rebootTo(ww,{auto:1});return;}newGame();state='play';hideMenu();
+  if(!MREADY||MP.on)return;CAMPI=-1;MISSEL=null;C2RUN=false;STGB=null;STGP=null;var ww=wantWin();if(!sameWin(ww)){rebootTo(ww,{auto:1});return;}newGame();state='play';hideMenu();
 });
-document.querySelectorAll('[data-df]').forEach(function(b){b.addEventListener('click',function(){diff=b.dataset.df;document.querySelectorAll('[data-df]').forEach(function(q){q.className='tb'+(q===b?' on':'');});});});
+document.querySelectorAll('[data-df]').forEach(function(b){b.addEventListener('click',function(){diff=b.dataset.df;document.querySelectorAll('[data-df]').forEach(function(q){q.className='tb'+(q===b?' on':'');});cdfSync();});});
+// obtížnost misí v záložce Kampaň (mise ze stavebnice s příznakem dif ji berou z globálního diff, stejná volba jako v Rychlé bitvě)
+function cdfSync(){var c=$('cdiff');if(!c)return;c.style.display=MTAB==='camp'?'flex':'none';c.querySelectorAll('[data-cdf]').forEach(function(q){q.className='tb'+(q.dataset.cdf===diff?' on':'');});}
+(function(){var h=$('mhd');if(!h)return;var c=document.createElement('div');c.id='cdiff';c.style.cssText='display:none;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap';
+  c.innerHTML='<span style="font-size:12px;opacity:.8">Obtížnost misí:</span><button class="tb" data-cdf="easy">Lehká</button><button class="tb" data-cdf="normal">Normální</button><button class="tb" data-cdf="hard">Těžká</button>';
+  c.addEventListener('click',function(ev){var q=ev.target.closest('[data-cdf]');if(!q)return;diff=q.dataset.cdf;document.querySelectorAll('[data-df]').forEach(function(z){z.className='tb'+(z.dataset.df===diff?' on':'');});cdfSync();});
+  h.appendChild(c);})();
 
 function resize(){
   renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
@@ -264,7 +315,7 @@ var MPUI={win:'klasik'};
 function mpRandCode(){var A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',o='',a=new Uint8Array(32),i;
   while(o.length<12){crypto.getRandomValues(a);for(i=0;i<a.length&&o.length<12;i++)if(a[i]<248)o+=A.charAt(a[i]%62);}   // 248 = 4 × 62: bez zkreslení
   return o;}
-function mpWantWin(){var hw=2000;if(MPUI.win==='nahodny')return randWin(hw);var w=WINS[MPUI.win]||WINS.klasik,L=4000-hw;return [Math.max(-L,Math.min(L,w[1])),Math.max(-L,Math.min(L,w[2])),hw];}
+function mpWantWin(){var hw=2000;if(MPUI.win==='nahodny')return randWin(hw);return winOf(WINS[MPUI.win]||WINS.klasik,hw);}
 function mpCreate(){
   if(MP.on||state==='pause')return;var code=mpRandCode(),boot={win:mpWantWin(),fac:menuFac,mis:'0',nen:'1',diff:diff};MREADY=false;
   location.hash='boot='+encodeURIComponent(JSON.stringify(boot))+'&mp='+code+'&host=1'+(MPTR0?'&tr='+MPTR0:'');location.reload();
@@ -272,9 +323,9 @@ function mpCreate(){
 function mpTabHTML(){
   var opts=['klasik','nahodny','zbraslav','chuchle','libus','brezany'].map(function(k){return '<option value="'+k+'"'+(MPUI.win===k?' selected':'')+'>'+esc(k==='nahodny'?'Náhodný (vždy s letištěm Točná)':WINS[k][0])+'<'+'/option>';}).join('');
   return '<p class="lead">Dva hráči, jedna mapa, každý ve svém prohlížeči. Založ hru, pošli kamarádovi odkaz a po jeho připojení ji spusť. Hra se spojí napřímo (P2P), nebo přes server.</p>'+
-   '<div class="optl">Tvoje přezdívka <i>nepovinné, nejvýš 20 znaků</i></div><input id="mpnick0" maxlength="20" autocomplete="off" value="'+esc(mpNickGet())+'" style="font:inherit;box-sizing:border-box;width:100%;max-width:360px;background:rgba(0,0,0,.3);color:inherit;border:1px solid var(--brd);border-radius:6px;padding:7px 9px;margin:4px 0 14px">'+
-   '<div class="optl">Tvoje frakce</div><div class="facs" style="flex-direction:column;margin:4px 0 14px"><button class="fc'+(menuFac==='pra'?' on':'')+'" data-mpfc="pra"><b>Pražský odboj</b><span>Budovy o 15 % odolnější · Těžký tank</span></button><button class="fc'+(menuFac==='poust'?' on':'')+'" data-mpfc="poust"><b>Pouštní klany</b><span>Jednotky o 10 % rychlejší · Pouštní stíhač</span></button></div>'+
-   '<div class="optl">Výsek mapy <i>4 × 4 km, soupeř dostane stejný</i></div><select id="mpwin" style="font:inherit;background:#4a3320;color:#fff3dc;border:1px solid #c9a165;border-radius:6px;padding:7px;max-width:100%;margin:4px 0 16px">'+opts+'</select>'+
+   '<section class="sg"><h3>Ty</h3><div class="sgb"><label for="mpnick0">Přezdívka</label><input id="mpnick0" class="inp" maxlength="20" autocomplete="off" value="'+esc(mpNickGet())+'"><p class="hint">nepovinné, nejvýš 20 znaků</p></div></section>'+
+   '<section class="sg"><h3>Za koho</h3><div class="sgb"><div class="facs"><button class="fc'+(menuFac==='pra'?' on':'')+'" data-mpfc="pra"><b>Pražský odboj</b><span>Budovy o 15 % odolnější · Těžký tank</span></button><button class="fc'+(menuFac==='poust'?' on':'')+'" data-mpfc="poust"><b>Pouštní klany</b><span>Jednotky o 10 % rychlejší · Pouštní stíhač</span></button></div></div></section>'+
+   '<section class="sg"><h3>Kde</h3><div class="sgb"><label for="mpwin">Výsek mapy</label><select id="mpwin" class="inp">'+opts+'</select><p class="hint">4 × 4 km, soupeř dostane stejný</p></div></section>'+
    '<div class="ctas"><button class="cta pri" data-act="mpcreate">Založit hru<small>vytvoří odkaz pro soupeře</small></button></div>'+
    '<p class="note">Soupeř odkaz jen otevře, nic nezadává. Obě hry musí mít stejnou verzi (obnov stránku, Ctrl+F5). Rozehranou hru a uložení hra pro dva nepoužívá.</p>';
 }
@@ -313,6 +364,8 @@ function mpInt(v){return typeof v==='number'&&v===Math.floor(v)&&isFinite(v);}
 function mpWinOk(w){
   if(!Array.isArray(w)||w.length!==3||!w.every(function(v){return typeof v==='number'&&isFinite(v);}))return false;
   var hw=w[2];if(hw!==2000&&hw!==3000)return false;
+  if(MAP2.on){var c=winClamp(w[0],w[1],hw),ap=winXZ([0,268,173]);   // beta2: střed v datech na 8 m, letiště Točná uvnitř výseku
+    return c[0]===w[0]&&c[1]===w[1]&&Math.abs(w[0]-ap[0])<=hw-200&&Math.abs(w[1]-ap[1])<=hw-200;}
   if(Math.abs(w[0])>4000-hw||Math.abs(w[1])>4000-hw)return false;
   return Math.abs(w[0]-268)<=hw-500+20&&Math.abs(w[1]-173)<=hw-500+20;
 }
@@ -512,6 +565,7 @@ function stateHash(){
   for(i=0;i<a.length;i++){e=a[i];tg=e.target;
     h=hsW(h,e.id);h=hsS(h,e.type);h=hsW(h,e.team);h=hsW(h,e.dead?1:0);h=hsN(h,e.x);h=hsN(h,e.z);h=hsN(h,e.hp);
     h=hsW(h,tg?(typeof tg.id==='number'?tg.id:-2):-1);if(e.cargo)h=hsW(h,e.cargo.length);
+    if(e.av){h=hsW(h,e.av.ph);h=hsW(h,e.av.rdy);h=hsN(h,e.av.rt);h=hsW(h,e.av.tr.length);h=hsW(h,e.av.k);}   // stav letu pokročilého letectva (60-simulace)
     if(e.b){h=hsN(h,e.prog);if(e.queue){h=hsW(h,e.queue.length);for(j=0;j<e.queue.length;j++){h=hsS(h,e.queue[j].type);h=hsN(h,e.queue[j].t);}}}}
   h=hsW(h,BINFO.length);
   for(i=0;i<BINFO.length;i++){e=BINFO[i];if(e.dead||e.hp!==e.maxhp){h=hsW(h,i);h=hsW(h,e.dead?1:0);h=hsN(h,e.hp);}}
@@ -520,6 +574,12 @@ function stateHash(){
   for(t=0;t<2;t++){var hr=HERO[t];if(hr){h=hsN(h,hr.lvl);h=hsN(h,hr.xp);if(hr.cd)for(j=0;j<hr.cd.length;j++)h=hsN(h,hr.cd[j]);}
     var ex=EXPS[t],c=0;if(ex)for(j=0;j<ex.length;j++)if(ex[j])c=(Math.imul(c,31)+j)|0;h=hsW(h,c);}
   if(MSTATE)h=misHash(h);   // stav mise: úkoly, spouštěče, čas
+  if(ZON.on)h=zonHash(h);   // zóny dominant (37-zony)
+  if(GARB.length)h=garHash(h);   // posádky budov (38-budovy-vyska)
+  if(BRG.list.length)h=brgHash(h);   // mosty (39-mosty)
+  if(MET.on)h=metHash(h);   // metro (41-metro)
+  if(SIMD.on)h=simdHash(h);   // datum a mlha z mise / tažení (75-pocasi-ai), v rychlé bitvě nic
+  if(FLD.on&&FLD.tgt>0)h=fldHash(h);   // povodeň (43-povoden), jen když už stoupá
   return (h>>>0).toString(16);
 }
 function mpHashCmp(n){
@@ -554,6 +614,7 @@ function simTick(dt){
   time+=dt;update(dt);
   if(state!=='play')return;
   if(MSTATE){misTick(dt);if(state!=='play')return;}   // stavebnice misí (po AI a pohybu; bez mise nic)
+  fldSim(dt);   // povodeň (43-povoden)
   envSim(dt);floodSim(dt);missilesUpdate(dt);cloudsUpdate(dt);radsUpdate(dt);
   if(++fogTk>=6)fogSim();   // viditelnost pro simulaci každých 6 ticků (0,2 s herního času)
 }
@@ -585,6 +646,7 @@ function frame(now){
   requestAnimationFrame(frame);
   var rdt0=Math.max(0,(now-last)/1000),rdt=Math.min(.1,rdt0);last=now;anim+=rdt;if(QAUTO)qAutoFrame(rdt);
   fpsN++;fpsT+=rdt;if(fpsT>1){fps=fpsN/fpsT;fpsN=0;fpsT=0;}
+  if(W2.on)return;   // režim Mapa Prahy má vlastní smyčku (W2, 32-svet)
   if(MP.on){MP.hidT=now;mpPoll();}
   if(state==='play'&&!paused){
     simAdvance(rdt,rdt0,8);
@@ -612,7 +674,7 @@ function frame(now){
       placing.ghost.material.color.setHex(placing.ok?(placing.yl<1?0xffc040:0x3de6d3):0xff5a4a);
     }
   }
-  rsZoneFrame();visFrame(rdt);landmarksFrame(rdt);game6Frame(rdt);flushBuildings();treeLodFrame();envUFrame();propsFrame();flushTrees();fxFrame();auFrame(rdt);
+  rsZoneFrame();zonFrame();brgFrame(rdt);metFrame();fldFrame(rdt);visFrame(rdt);landmarksFrame(rdt);game6Frame(rdt);flushBuildings();treeLodFrame();envUFrame();propsFrame();flushTrees();fxFrame();auFrame(rdt);
   // během načítání modelů v menu na velmi pomalém zařízení (snímek > 100 ms) se nevykresluje každý snímek: parsování a pečení (ugCpu) se střídá se snímky
   // a každý vykreslený snímek by ho zdržel o celou svou dobu. Za bitvy a na běžném stroji (snímek pod 100 ms) se vykresluje vždy.
   // Při přeskočení odhad doby snímku klesá, takže jeden pomalý snímek nevypne vykreslování na celou dobu načítání.

@@ -15,8 +15,6 @@ ONLY = None
 if '--only' in sys.argv:
     ONLY = sys.argv[sys.argv.index('--only') + 1]
     del sys.argv[sys.argv.index('--only'):sys.argv.index('--only') + 2]
-if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta2/index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 from smoke import BASE, ROOT, TEST, wait_js

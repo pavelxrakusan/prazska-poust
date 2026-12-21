@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 from pipeline.common import crs, tilefmt  # noqa: E402
 import numpy as np  # noqa: E402
 
-TERRAIN_DIR = os.path.join(crs.ROOT, 'beta2', 'data', 'terrain')
+TERRAIN_DIR = os.path.join(crs.ROOT, 'data', 'terrain')
 
 
 # ------------------------------------------------------------------------------------------ terén

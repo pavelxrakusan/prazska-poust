@@ -3,13 +3,60 @@
 // Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
 // ================= stage 3: den/noc, písečná bouře, provoz, voda =================
 var DAYLEN=1500,WX={k:0,target:0,next:170,left:0,wx:.8,wz:.35,rt:0,dt:0,r:0,dr:0,flood:0};
-var SKC={dH:new THREE.Color(0xeec597),dZ:new THREE.Color(0x93a4ae),sH:new THREE.Color(0xe88c55),sZ:new THREE.Color(0x5a4a6a),nH:new THREE.Color(0x2a2236),nZ:new THREE.Color(0x0c0a16),st:new THREE.Color(0xc0905a)};
-var SUNC={d:new THREE.Color(0xffd29a),s:new THREE.Color(0xff9048),n:new THREE.Color(0x9c90d0)};
-var HEMS={d:new THREE.Color(0xf2e2c6),n:new THREE.Color(0x6e6488)},HEMG={d:new THREE.Color(0xb59d7e),n:new THREE.Color(0x3a3044)};
+var SKC={dH:new THREE.Color(0xe2cfae),dZ:new THREE.Color(0x5f8fc4),sH:new THREE.Color(0xe88c55),sZ:new THREE.Color(0x5a4a6a),nH:new THREE.Color(0x2a2236),nZ:new THREE.Color(0x0c0a16),st:new THREE.Color(0xc0905a)};
+var SUNC={d:new THREE.Color(0xfff1dc),s:new THREE.Color(0xff9048),n:new THREE.Color(0x8c9ed8)};   // n = měsíc (chladný, slabý)
+var HEMS={d:new THREE.Color(0xeee8d8),n:new THREE.Color(0x6e6488)},HEMG={d:new THREE.Color(0x9a8c64),n:new THREE.Color(0x3a3044)};
 var _ca=new THREE.Color(),_cb=new THREE.Color(),TOD=.3;
+// ---- skutečná poloha slunce nad Prahou (7b) ----
+// SUNDOY = den v roce 1–365 (výchozí 172 = 21. 6.), čas = TOD (0–1 den) v SEČ (UTC+1, letní čas se neřeší). Mimo hru (menu, Mapa Prahy) zůstává dnešní vzhled, dokud SUNFORCE není true.
+var SUNDOY=172,SUNFORCE=false,WXFOG={h:0,k:0},SJNORTH=7.8356*Math.PI/180;   // WXFOG: výšková mlha (hladina m n. m., hustota 0–1); SJNORTH: o kolik je zeměpisný sever stočený od −z světa (S-JTSK)
+function sunPosPraha(doy,tod){   // NOAA zjednodušeně; 50,08° N, 14,42° E → {el, az} v radiánech (az od severu po směru hodin)
+  var g=2*Math.PI/365*(doy-1+(tod*24-12)/24),lat=50.08*Math.PI/180,lon=14.42;
+  var eqt=229.18*(.000075+.001868*Math.cos(g)-.032077*Math.sin(g)-.014615*Math.cos(2*g)-.040849*Math.sin(2*g));
+  var dec=.006918-.399912*Math.cos(g)+.070257*Math.sin(g)-.006758*Math.cos(2*g)+.000907*Math.sin(2*g)-.002697*Math.cos(3*g)+.00148*Math.sin(3*g);
+  var ha=((tod*1440+eqt+4*lon-60)/4-180)*Math.PI/180;
+  var sz=Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(ha);
+  return {el:Math.asin(Math.max(-1,Math.min(1,sz))),az:Math.atan2(Math.sin(ha),Math.cos(ha)*Math.sin(lat)-Math.tan(dec)*Math.cos(lat))+Math.PI};
+}
+function sunWorldDir(az,el,out){   // azimut od zeměpisného severu → směr ve světě (sever = −z, stočený o SJNORTH)
+  var a=az+SJNORTH,c=Math.cos(el);return out.set(Math.sin(a)*c,Math.sin(el),-Math.cos(a)*c);
+}
+var WXTODF=null,SUNLEG=false,DOYOVR=false,FOGOVR=false;
+// ---- prostředí pro simulaci (7b): datum, denní doba a mlha z mise (date, fog) nebo z tažení (STGB.doy); simulace nikdy nečte vizuál (HZ, NIGHTU, SUNDIR, WXFOG) ----
+// V rychlé bitvě je vše vypnuté (nk = 1 přesně, fogK = 0, do stateHash nic nepřibude). dt = mise/tažení udává datum (noc snižuje dohled), on = cokoli z toho.
+var SIMD={on:false,dt:false,doy:172,tod0:.30,fogH:0,fogK:0,nk:1,lo:null};
+function simEnvReset(){SIMD.on=false;SIMD.dt=false;SIMD.doy=172;SIMD.tod0=.30;SIMD.fogH=0;SIMD.fogK=0;SIMD.nk=1;SIMD.lo=null;}
+function simEnvApply(){   // volá misApply při každé nové hře (MISSEL a STGB už platí)
+  simEnvReset();
+  var d=MISSEL,dd=d&&d.date,fg=d&&d.fog;
+  if(dd&&isNum(dd.doy)&&isNum(dd.tod)){SIMD.dt=true;SIMD.doy=Math.max(1,Math.min(365,Math.round(dd.doy)));SIMD.tod0=Math.max(0,Math.min(.9999,dd.tod));}
+  else if(STGB&&isNum(STGB.doy)){SIMD.dt=true;SIMD.doy=Math.max(1,Math.min(365,Math.round(STGB.doy)));SIMD.tod0=isNum(STGB.tod)?Math.max(0,Math.min(.9999,STGB.tod)):.40;}
+  if(fg&&isNum(fg.h)&&isNum(fg.k)){SIMD.fogH=fg.h;SIMD.fogK=Math.max(0,Math.min(1,fg.k));}
+  SIMD.on=SIMD.dt||SIMD.fogK>0;
+  simEnvTick();
+}
+function simEnvTick(){   // dohled podle výšky slunce: den 1, hluboká noc 0,6, soumrak plynule; jen z herního času (time) a data, ne z vizuálu
+  if(!SIMD.dt){SIMD.nk=1;return;}
+  var el=Math.sin(sunPosPraha(SIMD.doy,(SIMD.tod0+time/DAYLEN)%1).el);
+  SIMD.nk=.6+.4*sstep(-.10,.22,el);
+}
+function simFogMask(){   // buňky mřížky mlhy, jejichž terén leží pod hladinou mlhy
+  var n=NF*NF,m=new Uint8Array(n),i,j;
+  for(j=0;j<NF;j++)for(i=0;i<NF;i++)m[j*NF+i]=H(-HALF+(i+.5)*FC,-HALF+(j+.5)*FC)<SIMD.fogH?1:0;
+  SIMD.lo=m;return m;
+}
+function stampVisF(V,x,z,r){   // jako stampVis, ale v mlze (terén pod SIMD.fogH): pozorovatel pod hladinou vidí ×(1−0,4k) a cíle pod hladinou jsou vidět jen na ×(1−0,4k)
+  if(!(SIMD.fogK>0)){stampVis(V,x,z,r);return;}
+  var lo=SIMD.lo||simFogMask(),f=1-.4*SIMD.fogK,below=H(x,z)<SIMD.fogH;
+  var ci=(x+HALF)/FC,cj=(z+HALF)/FC,rr=r/FC,rf=rr*f,i0=Math.max(0,Math.floor(ci-rr)),i1=Math.min(NF-1,Math.ceil(ci+rr)),j0=Math.max(0,Math.floor(cj-rr)),j1=Math.min(NF-1,Math.ceil(cj+rr));
+  for(var j=j0;j<=j1;j++){var dz=j+.5-cj;for(var i=i0;i<=i1;i++){var dx=i+.5-ci,lim=(below||lo[j*NF+i])?rf:rr;if(dx*dx+dz*dz<=lim*lim)V[j*NF+i]=1;}}
+}
+function simdHash(h){h=hsN(h,SIMD.dt?SIMD.doy:0);h=hsN(h,SIMD.tod0);h=hsN(h,SIMD.fogH);h=hsN(h,SIMD.fogK);return h;}
+var _sdS=new THREE.Vector3(),_sdM=new THREE.Vector3();
 function sstep(a,b,x){var t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);}
 function weatherReset(){WX.k=0;WX.target=0;WX.rt=0;WX.dt=0;WX.r=0;WX.dr=0;WX.flood=0;WX.next=mission===3?45:150+SRND()*80;WX.left=0;}
 function envSim(gdt){   // počasí: simulace v pevném kroku
+  if(SIMD.dt)simEnvTick();
   if(state==='play'){
     if(WX.target===0&&WX.rt===0&&WX.dt===0){WX.next-=gdt;if(WX.next<=0){var ty=mission===3?0:SRND();WX.left=55+SRND()*50;var a=SRND()*6.28;WX.wx=Math.cos(a);WX.wz=Math.sin(a);
       if(ty<.45){WX.target=1;msg('Blíží se písečná bouře – viditelnost klesá!',4500);}
@@ -28,16 +75,26 @@ function envFrame(rdt){   // vizuál oblohy, světel a prachu po snímku; mimo h
   }
   var k=WX.k;
   // den a noc
-  TOD=((MSTATE&&isNum(MSTATE.d.tod)?MSTATE.d.tod:0.30)+time/DAYLEN)%1;   // mise může začít v noci (d.tod), jen vizuál
-  var el=Math.sin((TOD-.25)*6.2832),day=sstep(-.10,.22,el),dusk=Math.max(0,1-Math.abs(el)/.38);
-  var e=Math.max(.15,Math.abs(el)*1.15),az=-.9+(TOD-.25)*2.2;
-  SUNDIR.set(Math.cos(az)*Math.cos(e),Math.sin(e),Math.sin(az)*Math.cos(e)).normalize();
+  TOD=WXTODF!==null?WXTODF:(((SIMD.dt?SIMD.tod0:(MSTATE&&isNum(MSTATE.d.tod)?MSTATE.d.tod:0.30))+time/DAYLEN)%1);   // mise může začít v noci (d.tod, date.tod), jen vizuál
+  if(!FOGOVR){if(state!=='menu'){WXFOG.h=SIMD.fogH;WXFOG.k=SIMD.fogK;}else{WXFOG.h=0;WXFOG.k=0;}}   // výšková mlha ze stavu simulace (mise fog)
+  var el,day,dusk,sdip=1,real=(state!=='menu'||SUNFORCE)&&!SUNLEG;
+  if(real){   // skutečné slunce: pod obzorem svítí měsíc (opačná strana oblohy), v přechodu se směr plynule prolíná
+    var sp=sunPosPraha((SIMD.dt&&!DOYOVR)?SIMD.doy:SUNDOY,TOD);el=Math.sin(sp.el);day=sstep(-.10,.22,el);dusk=Math.max(0,1-Math.abs(el)/.38);
+    sunWorldDir(sp.az,Math.max(.15,sp.el),_sdS);sunWorldDir(sp.az+Math.PI,.75,_sdM);
+    var sw=sstep(-.13,-.09,el);SUNDIR.copy(_sdM).lerp(_sdS,sw).normalize();sdip=1-.65*(1-Math.abs(2*sw-1));   // směr slunce ↔ měsíce se přepne rychle pod obzorem a světlo se při přepnutí ztlumí, stín nepřeskočí přes zenit
+  }else{
+    el=Math.sin((TOD-.25)*6.2832);day=sstep(-.10,.22,el);dusk=Math.max(0,1-Math.abs(el)/.38);
+    var e=Math.max(.15,Math.abs(el)*1.15),az=-.9+(TOD-.25)*2.2;
+    SUNDIR.set(Math.cos(az)*Math.cos(e),Math.sin(e),Math.sin(az)*Math.cos(e)).normalize();
+  }
   _ca.copy(SKC.nH).lerp(SKC.dH,day).lerp(SKC.sH,dusk*.75).lerp(SKC.st,k*.85);SKYH.copy(_ca);if(WX.r>.01)SKYH.lerp(RAINC,WX.r*.75);if(WX.dr>.01)SKYH.lerp(DRYC,WX.dr*.25);
   _ca.copy(SKC.nZ).lerp(SKC.dZ,day).lerp(SKC.sZ,dusk*.6).lerp(SKC.st,k*.7);SKYZ.copy(_ca);
-  scene.background.copy(SKYH);scene.fog.color.copy(SKYH);
+  scene.background.copy(SKYH);scene.fog.color.copy(SKYH).lerp(SKYZ,.16);
   _ca.copy(SUNC.n).lerp(SUNC.d,day).lerp(SUNC.s,dusk*.7);sun.color.copy(_ca);
-  sun.intensity=(LIGHT_K.sunN*.26+LIGHT_K.sun*1.02*day)*(1-.55*k)*(1-.45*WX.r)*(1+.12*WX.dr);
+  sun.intensity=(LIGHT_K.sunN*.26+LIGHT_K.sun*1.02*day)*(1-.55*k)*(1-.45*WX.r)*(1+.12*WX.dr)*sdip;
   hemi.color.copy(HEMS.n).lerp(HEMS.d,day);hemi.groundColor.copy(HEMG.n).lerp(HEMG.d,day);hemi.intensity=LIGHT_K.hemiN*.26+LIGHT_K.hemi*.17*day;
+  if(real){var nt=1-day;sun.intensity*=1+1.2*nt;hemi.intensity=hemi.intensity*(1+4*nt)+LIGHT_K.hemi*.12*day;hemi.groundColor.lerp(hemi.color,.5);}   // noc musí být čitelná (měsíc a modravý rozptyl nebe), ne černá
+  // (denní příspěvek .12 drží strmé stínové svahy nad černou; původní .4 zvedal denní ambient ~3,3× proti vzhledu před 7b)
   NIGHTU.value=1-sstep(-.12,.10,el);HZ.el=el;HZ.haze=day*sstep(.25,.7,el)*(1-k)+WX.dr*.5*day;HZ.ray=Math.max(k*.9,dusk*.45)*Math.max(.25,day);
   // prach bouře
   if(k>.04&&state==='play'){
@@ -84,7 +141,7 @@ function carsInit(){
 var _cm=new THREE.Matrix4(),_cq=new THREE.Quaternion(),_cp=new THREE.Vector3(),_cs=new THREE.Vector3(1,1,1),_cy=new THREE.Vector3(0,1,0);
 function carsFrame(dt){
   if(!CARS)return;
-  var night=TOD>.74||TOD<.26;
+  var night=NIGHTU.value>.5;   // světla aut podle skutečného slunce (envFrame)
   for(var i=0;i<CARR.length;i++){
     var c=CARR[i],r=c.r,T=r.L[r.L.length-1];
     if(state==='play'&&!paused)c.s+=c.d*c.v*dt*speed;
@@ -112,7 +169,7 @@ function waterPatch(m){
 
 // ================= stage 2: chytřejší AI =================
 var aiPVeh=0;
-function aiSees(x,z,mine){for(var i=0;i<mine.length;i++){var m=mine[i];if(Math.hypot(m.x-x,m.z-z)<(m.def.sight||150)+20)return true;}return false;}
+function aiSees(x,z,mine){for(var i=0;i<mine.length;i++){var m=mine[i];if(Math.hypot(m.x-x,m.z-z)<(m.def.sight||150)*SIMD.nk+20)return true;}return false;}
 function aiSmart(army,free,hq,mine){
   var i,u,pl=[];
   var bit=1<<AIT;for(i=0;i<ents.length;i++){var e=ents[i];if(aiFoe(e)&&(e.b?((e.aisn|0)&bit):aiSeen(e.x,e.z)))pl.push(e);}   // jen viděné jednotky a známé budovy
@@ -166,12 +223,15 @@ function aiExpl(x,z){var k=fogIdx(x,z);return k>=0&&EXPS[AIT][k]===1;}
 function aiFoe(e){return !e.dead&&e.team!==AIT&&e.team!==NEUT&&!e.osm;}
 // viditelnost AI týmu (jako fogSim pro lidi, ale jen jednou za aiTick) + paměť zahlédnutých budov
 function aiVision(mine){
-  var V=VISS[AIT],X=EXPS[AIT],vk=1-.35*WX.k,pk=PW[AIT].k,bit=1<<AIT,i,e,k;
+  var V=VISS[AIT],X=EXPS[AIT],vk=(1-.35*WX.k)*SIMD.nk,pk=PW[AIT].k,bit=1<<AIT,i,e,k;
   if(!V)return;
   V.fill(0);
-  for(i=0;i<mine.length;i++){e=mine[i];stampVis(V,e.x,e.z,(e.prog<1?e.def.sight*.5:e.def.sight)*vk*(e.type==='radar'&&pk<1?Math.max(.25,pk):1));}
+  for(i=0;i<mine.length;i++){e=mine[i];stampVisF(V,e.x,e.z,(e.prog<1?e.def.sight*.5:e.def.sight)*vk*(e.type==='radar'&&pk<1?Math.max(.25,pk):1)*(e.zvk||1)*vysVK(e));}
+  garVis(AIT,V,vk);   // posádky budov (38-budovy-vyska)
   for(i=0;i<SECTORS.length;i++){var S=SECTORS[i];if(S.owner===AIT)stampVis(V,S.x,S.z,200);}
+  zonVis(AIT,V);   // zóny dominant (37-zony)
   for(i=0;i<V.length;i++)if(V[i])X[i]=1;
+  zonRadar(AIT,V);   // radar jen do aktuální viditelnosti
   for(i=0;i<ents.length;i++){e=ents[i];if(!aiFoe(e))continue;
     if(e.type==='harv'){k=fogIdx(e.x,e.z);if(k>=0&&V[k])aiHarvSeen(AIP[AIT],e);continue;}
     if(!e.b||((e.aisn|0)&bit))continue;k=fogIdx(e.x,e.z);if(k>=0&&V[k])e.aisn=(e.aisn|0)|bit;}
@@ -244,7 +304,7 @@ function aiOps(P){
     }
     // fáze útoku
     if(op.tac==='expand'){var done=false;for(i=0;i<RSRC.length;i++){var R=RSRC[i];if(R.x===op.tx&&R.z===op.tz&&R.owner===AIT&&R.cap>=100)done=true;}
-      var sx=sectorAt(op.tx,op.tz);if(op.sec&&sx>=0&&SECTORS[sx].owner===AIT)done=true;if(done){aiOpEnd(op);continue;}}
+      var sx=sectorAt(op.tx,op.tz);if(op.sec&&sx>=0&&SECTORS[sx].owner===AIT)done=true;if(op.zon>=0&&ZONES[op.zon]&&ZONES[op.zon].own===AIT)done=true;if(done){aiOpEnd(op);continue;}}
     if(op.tac==='siege'){var tl=0,nt=null,ntd=1e9,ha=false;if(!kb)kb=aiKnownB();for(i=0;i<kb.length;i++){var b=kb[i];if(b.def.wpn&&Math.hypot(b.x-op.cx,b.z-op.cz)<320){tl++;var bd2=Math.hypot(b.x-op.tx,b.z-op.tz);if(bd2<ntd){ntd=bd2;nt=b;}}}if(!tl){aiOpEnd(op);continue;}
       for(i=0;i<al.length;i++)if(al[i].type==='arty')ha=true;
       if(!ha&&time>op.arr+90){op.tac='assault';op.tgt=nt;op.tx=nt.x;op.tz=nt.z;for(i=0;i<al.length;i++)aiOrder(al[i],op);continue;}}   // raketomety nedorazily: útok na nejbližší věž
@@ -306,7 +366,8 @@ function aiPlan(hq,pool,mine,cnt){
   var W={},ok=function(t){return A.tactics.indexOf(t)>=0;};
   var expT=aiExpandTarget(hq);
   if(ok('expand')&&expT&&gnd.length>=2)W.expand=time<300?4:2;
-  if(ok('defend')&&gnd.length>=3)W.defend=thr?3:(P.last!=='defend'&&time>200?.4:0);
+  var zt=zonAiThreat(AIT);if(zt)zt=zonPt(zt,hq.x,hq.z);   // zóna dominanty AI, o kterou se bojuje (37-zony): nejbližší podzóna
+  if(ok('defend')&&gnd.length>=3)W.defend=thr||zt?3:(P.last!=='defend'&&time>200?.4:0);
   if(ok('raid')&&time>120&&fast.length>=2&&(sup.length||rsT.length))W.raid=3;
   if(ok('feint')&&!mainOn&&time>270&&T&&big.length>=AIWV[AIT]+3)W.feint=2.5;
   if(ok('assault')&&!mainOn&&time>270&&T&&big.length>=AIWV[AIT])W.assault=3;
@@ -325,8 +386,8 @@ function aiPlan(hq,pool,mine,cnt){
     for(i=P.ops.length-1;i>=0;i--)if(P.ops[i].done)P.ops.splice(i,1);
     gnd=big;}
   var us,rt;
-  if(tac==='expand'){us=aiNearest(gnd,expT.x,expT.z,Math.min(6,Math.max(3,Math.floor(gnd.length/3))));var eo=aiOp(P,hq,'expand',us,null,expT.x,expT.z,null,0,false,expT.foe);if(eo)eo.sec=!!expT.sec;}
-  else if(tac==='defend'){var px=thr?thr.x:expT?expT.x:hq.x,pz=thr?thr.z:expT?expT.z:hq.z;us=aiNearest(gnd,px,pz,Math.min(8,Math.max(3,Math.floor(gnd.length/2))));aiOp(P,hq,'defend',us,null,px,pz,thr,0,false,false);}
+  if(tac==='expand'){us=aiNearest(gnd,expT.x,expT.z,Math.min(6,Math.max(3,Math.floor(gnd.length/3))));var eo=aiOp(P,hq,'expand',us,null,expT.x,expT.z,null,0,false,expT.foe);if(eo){eo.sec=!!expT.sec;eo.zon=expT.zon>=0?expT.zon:-1;}}
+  else if(tac==='defend'){var px=thr?thr.x:zt?zt.x:expT?expT.x:hq.x,pz=thr?thr.z:zt?zt.z:expT?expT.z:hq.z;us=aiNearest(gnd,px,pz,Math.min(8,Math.max(3,Math.floor(gnd.length/2))));aiOp(P,hq,'defend',us,null,px,pz,thr,0,false,false);}
   else if(tac==='raid'){
     var bt=null,bs=1e9,isR=false;
     for(i=0;i<sup.length;i++){e=sup[i];var s=Math.hypot(e.x-hq.x,e.z-hq.z)+aiRisk(hq.x,hq.z,null,e.x,e.z,tw)*300-(e.type==='harv'?250:0)+SRND()*150;if(s<bs){bs=s;bt=e;isR=false;}}
@@ -355,6 +416,8 @@ function aiExpandTarget(hq){
   var P=AIP[AIT],busy=function(x,z){for(var k=0;k<P.ops.length;k++){var o=P.ops[k];if(o.tac==='expand'&&o.tx===x&&o.tz===z)return true;}return false;};
   for(i=0;i<RSRC.length;i++){var R=RSRC[i];if(R.owner===AIT||busy(R.x,R.z))continue;var s=Math.hypot(R.x-hq.x,R.z-hq.z)+(R.owner>=0?200:0);if(s<bs){bs=s;best={x:R.x,z:R.z,foe:R.owner>=0&&R.owner!==NEUT};}}
   for(i=0;i<SECTORS.length;i++){var S=SECTORS[i];if(S.owner===AIT||busy(S.x,S.z))continue;s=Math.hypot(S.x-hq.x,S.z-hq.z)+(S.owner>=0?250:0)+(RULES.res2?300:0)+(S.id===AIRS?-200:0);if(s<bs){bs=s;best={x:S.x,z:S.z,foe:false,sec:true};}}
+  if(ZON.on)for(i=0;i<ZONES.length;i++){var Z=ZONES[i],za=zonPt(Z,hq.x,hq.z);if(Z.own===AIT||busy(za.x,za.z))continue;   // zóny dominant (37-zony): přednost podle prestiže, cizí držené jsou cíl útoku; cíl = nejbližší podzóna (leží v zóně)
+    s=Math.hypot(za.x-hq.x,za.z-hq.z)-Z.pr*80+(Z.own>=0?150:0);if(s<bs){bs=s;best={x:za.x,z:za.z,foe:Z.own>=0&&Z.own!==NEUT,zon:i};}}
   return best;
 }
 // cíl výsadku: známá hospodářská budova nebo sběrač daleko od známé PVO
@@ -375,4 +438,6 @@ function aiAnnounce(){
       msg(o.tac==='raid'?'⚠ Nájezd na naše zásobování ze směru '+nm+'!':o.tac==='drop'?'⚠ Nepřátelské vrtulníky v týlu – '+nm+'!':o.tac==='siege'?'⚠ Nepřátelské dělostřelectvo obléhá naše věže ('+nm+')!':'⚔ Nepřítel útočí ze směru '+nm+'!',4500);
       auChime('deny');return;}}
 }
+// ladicí API 7b (testy, snímky): __wx2.fog(h,k) výšková mlha, .doy(d) den v roce, .tod(t) pevná denní doba (null = zpět na hodiny hry), .real(true/false) skutečné slunce i v menu
+window.__wx2={pos:function(d,t){return sunPosPraha(d,t);},dir:function(d,t){var q=sunPosPraha(d,t);return sunWorldDir(q.az,q.el,new THREE.Vector3()).toArray();},fog:function(h,k){if(h===null){FOGOVR=false;return;}if(isNum(h)&&isNum(k)){WXFOG.h=h;WXFOG.k=Math.max(0,Math.min(1,k));FOGOVR=true;}},doy:function(d){if(d===null){DOYOVR=false;return;}if(isNum(d)){SUNDOY=Math.max(1,Math.min(365,d));DOYOVR=true;SUNFORCE=true;}},tod:function(t){if(t===null){WXTODF=null;return;}if(isNum(t)){WXTODF=((t%1)+1)%1;SUNFORCE=true;}},real:function(b){SUNFORCE=!!b;},legacy:function(b){SUNLEG=!!b;},simd:function(){return {on:SIMD.on,dt:SIMD.dt,doy:SIMD.doy,tod0:SIMD.tod0,fogH:SIMD.fogH,fogK:SIMD.fogK,nk:SIMD.nk,wf:[WXFOG.h,WXFOG.k]};}};
 window.__ppLoaded.push('75-pocasi-ai');

@@ -11,8 +11,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 from pipeline.common import crs, tilefmt  # noqa: E402
 import numpy as np  # noqa: E402
 
-TERRAIN = os.path.join(crs.ROOT, 'beta2', 'data', 'terrain')
-SECTORS = os.path.join(crs.ROOT, 'beta2', 'data', 'sectors', 'sectors.json')
+TERRAIN = os.path.join(crs.ROOT, 'data', 'terrain')
+SECTORS = os.path.join(crs.ROOT, 'data', 'sectors', 'sectors.json')
 
 
 class Terrain:

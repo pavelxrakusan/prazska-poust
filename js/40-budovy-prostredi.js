@@ -64,6 +64,7 @@ var FACADE_GLSL=[
 ' return col;}'
 ].join('\n')+'\n';
 function buildBuildings(){
+  if(MAPD.v2)return buildBuildings2();   // beta2: budovy RÚIAN se střechami z dat (36-mapa2)
   var P=[],N=[],C=[],U=[],NOAO=[],col=new THREE.Color(),rc=new THREE.Color(),noao=0;
   var SANDB=new THREE.Color(0xd9b67c),aoc=new THREE.Color(),snd=new THREE.Color(),WDX=.8,WDZ=.6;
   var mute=false,RST={gable:0,hip:0,flat:0,stan:0,props:{panelak:0,dum:0,hala:0,obcan:0}};window.__roofStats=RST;
@@ -334,6 +335,12 @@ function buildBuildings(){
   for(ak=0;ak<NOAO.length;ak++){AB[NOAO[ak]]=AB[NOAO[ak]+1]=AB[NOAO[ak]+2]=9;}
   if(DET)g.setAttribute('aFac',new THREE.Float32BufferAttribute(FAC,3));
   g.setAttribute('aBase',new THREE.Float32BufferAttribute(AB,1));window.__aoMs=performance.now()-aoT0;
+  var m=new THREE.Mesh(g,bldMaterial(DET));
+  m.castShadow=true;m.receiveShadow=true;scene.add(m);BMESH=m;initBuildingData();
+  return P.length/9;
+}
+// materiál budov (fasády FACADE_GLSL, noční okna, kontaktní AO u paty): sdílí stará mapa i beta2 (buildBuildings2)
+function bldMaterial(DET){
   // textura oken
   var wc=document.createElement('canvas');wc.width=wc.height=64;var w=wc.getContext('2d');
   w.fillStyle='#fff';w.fillRect(0,0,64,64);w.fillStyle='#4b5a66';w.fillRect(18,22,28,24);w.fillStyle='#93a7b5';w.fillRect(20,24,24,9);
@@ -351,9 +358,7 @@ function buildBuildings(){
       else sh.fragmentShader=fs.replace(litSrc,'texture2D(litTex,fUv*0.125).rgb*fLit');
     }};
   bmat.customProgramCacheKey=function(){return 'nightwin_bao'+(DET?'_fac':'');};
-  var m=new THREE.Mesh(g,bmat);
-  m.castShadow=true;m.receiveShadow=true;scene.add(m);BMESH=m;initBuildingData();
-  return P.length/9;
+  return bmat;
 }
 // ================= zničitelné budovy mapy =================
 var BINFO=[],BMESH,BPOS0,BCOL0,TRI2B,BGRID={},BG=50,collapsing=[],bDirty={pos:[1e9,-1],col:[1e9,-1]},rubbleMat,DMGB=[];
@@ -361,9 +366,9 @@ var BTNAMES=['Rodinný dům','Bytový dům','Hala / sklad','Garáž / kůlna','V
 function initBuildingData(){
   var g=BMESH.geometry;g.attributes.position.setUsage(THREE.DynamicDrawUsage);g.attributes.color.setUsage(THREE.DynamicDrawUsage);
   BPOS0=new Float32Array(g.attributes.position.array);BCOL0=new Float32Array(g.attributes.color.array);
-  TRI2B=new Int32Array(g.attributes.position.count/3);
+  TRI2B=new Int32Array(g.index?g.index.count/3:g.attributes.position.count/3);   // beta2: indexovaná geometrie, trojúhelníky budovy t0..t1
   BINFO.forEach(function(b,i){
-    for(var t=b.v0/3;t<b.v1/3;t++)TRI2B[t]=i;
+    for(var t=b.t0!==undefined?b.t0:b.v0/3;t<(b.t1!==undefined?b.t1:b.v1/3);t++)TRI2B[t]=i;
     var k=Math.floor((b.x+HALF)/BG)+'_'+Math.floor((b.z+HALF)/BG);(BGRID[k]||(BGRID[k]=[])).push(i);
   });
   rubbleMat=fogPatch(new THREE.MeshLambertMaterial({vertexColors:true}));
@@ -375,7 +380,8 @@ function bldNear(x,z,R,cb){
 function markRange(rng,a,b){rng[0]=Math.min(rng[0],a);rng[1]=Math.max(rng[1],b);}
 function osmDamage(b,amt){
   if(b.dead||!(amt>0))return;if(!isFinite(b.hp))b.hp=b.maxhp;
-  b.hp-=amt;b.hitT=time;
+  b.hp-=amt;b.hitT=time;if(!LOADING)auHitB(b.x,b.z);   // zvuk zásahu budovy (jen zvuk)
+  if(b.gq)garBldHit(b,amt);   // posádka budovy (38-budovy-vyska)
   if(DMGB.indexOf(b)<0)DMGB.push(b);
   var f=.42+.58*Math.max(0,b.hp/b.maxhp),ca=BMESH.geometry.attributes.color.array;
   for(var v=b.v0*3;v<b.v1*3;v++)ca[v]=BCOL0[v]*f;
@@ -384,6 +390,8 @@ function osmDamage(b,amt){
 }
 function destroyOSM(b){
   b.dead=true;b.hp=0;PROPDIRTY=true;
+  if(b.gq)garCollapse(b);   // zřícení s posádkou (38-budovy-vyska)
+  if(!LOADING&&b.zlm!==undefined&&ZDMGT>=0)zonLmDead(b,ZDMGT);   // budova památky (kód RÚIAN z manifestu dominant) zničená týmem: prestiž (37-zony)
   var i=selection.indexOf(b);if(i>=0){selection.splice(i,1);refreshPanel();}
   i=DMGB.indexOf(b);if(i>=0)DMGB.splice(i,1);
   collapsing.push({b:b,t:0,pf:0});
@@ -392,6 +400,7 @@ function destroyOSM(b){
   // navigace: trosky jsou průchozí, ale pomalé
   var bb=bbox(b.p),i0=Math.floor((bb[0]+HALF)/CS)-1,i1=Math.floor((bb[2]+HALF)/CS)+1,j0=Math.floor((bb[1]+HALF)/CS)-1,j1=Math.floor((bb[3]+HALF)/CS)+1;
   for(var j=j0;j<=j1;j++)for(var ii=i0;ii<=i1;ii++){if(ii<1||j<1||ii>=NC-1||j>=NC-1)continue;var kk=j*NC+ii;if(NAVF[kk]&2){var cx=ii*CS-HALF+CS/2,cz=j*CS-HALF+CS/2;if(pip(cx,cz,b.p)||!NAV[kk]){NAVF[kk]=(NAVF[kk]&~2)|8;if(!(NAVF[kk]&1))NAV[kk]=6;}}}
+  fldFix(i0,j0,i1,j1);   // povodeň (43-povoden): zbořeniště v zaplavené zóně zůstává pod vodou
   calcNAVV(i0-1,j0-1,i1+1,j1+1);
 }
 function makeRubble(b){
@@ -426,11 +435,12 @@ function flushBuildings(){
 }
 function pickBuilding(sx,sy){
   ray.setFromCamera({x:sx/innerWidth*2-1,y:-(sy/innerHeight)*2+1},camera);
-  var hits=ray.intersectObject(BMESH,false);
-  for(var i=0;i<hits.length;i++){var b=BINFO[TRI2B[hits[i].faceIndex]];if(b&&!b.dead){var k=fogIdx(b.x,b.z);if(k>=0&&EXPL[k])return b;}}
-  return null;
+  var hits=ray.intersectObject(BMESH,false),lm=typeof m2LmPick==='function'?m2LmPick(ray):null,k;   // beta2: model dominanty (36-mapa2) zastupuje své budovy RÚIAN
+  if(lm){k=fogIdx(lm.b.x,lm.b.z);if(k<0||!EXPL[k])lm=null;}
+  for(var i=0;i<hits.length;i++){if(lm&&hits[i].distance>lm.dist)break;var b=BINFO[TRI2B[hits[i].faceIndex]];if(b&&!b.dead){k=fogIdx(b.x,b.z);if(k>=0&&EXPL[k])return b;}}
+  return lm?lm.b:null;
 }
-function areaDamage(x,z,R,amt){bldNear(x,z,R,function(b){var d=Math.max(0,Math.hypot(b.x-x,b.z-z)-b.r*.6);if(d<R)osmDamage(b,amt*(1-d/R*.6));});}
+function areaDamage(x,z,R,amt){brgArea(x,z,R,amt);bldNear(x,z,R,function(b){var d=Math.max(0,Math.hypot(b.x-x,b.z-z)-b.r*.6);if(d<R)osmDamage(b,amt*(1-d/R*.6));});}
 // lámání stromů vozidly
 var TREE0=[],NAV0,NAVF0,TREES=[],TGRID={},TG=20,tDirty=[[1e9,-1],[1e9,-1],[1e9,-1]];
 function crushTrees(u){
@@ -466,9 +476,24 @@ function mergeGeos(list,wx){
   var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
   return g;
 }
+// Primitivní stromy (daleko a mimo okruh modelů) mají siluetu, velikost a barvu Quaternius modelů, které je v okruhu LOD nahrazují:
+// jehličnan = štíhlý trojitý kužel 14 m (borovice/smrk 13–17 m), listnáč = nepravidelná koruna ze tří koulí, kmen 3,4 m, výška 10 m, koruna ±3,3 m (dub 11 m, bříza 13 m).
+// Barvy: TTONE = střední barva koruny z vrcholů GLB (lineárně, ×1,3 jako instanceColor modelů, ×1,35 na ztrátu přechodu a ploché stínování), kmen = barva kmene GLB; instanceColor nese jen tón koruny.
+var TTONE=[[.11,.19,.011],[.24,.33,.019]],TTRUNK=[.2,.09,.05];
+function treeJit(g,amp,seed){var p=g.attributes.position;for(var i=0;i<p.count;i++){var x=p.getX(i),y=p.getY(i),z=p.getZ(i),h=Math.sin(x*91.7+y*53.3+z*17.1+seed)*43758.5;h-=Math.floor(h);var f=1-amp+2*amp*h;p.setXYZ(i,x*f,y*f,z*f);}p.needsUpdate=true;return g;}
+function treeTone(g,kind,y0,y1){   // kmen (část s barvou < 0,9) dostane barvu kmene vydělenou tónem koruny (instanceColor ho násobí zpět), koruna svislý přechod tmavší dole
+  var c=g.attributes.color,p=g.attributes.position,T=TTONE[kind];
+  for(var i=0;i<c.count;i++){
+    if(c.getX(i)<.9)c.setXYZ(i,TTRUNK[0]/T[0],TTRUNK[1]/T[1],TTRUNK[2]/T[2]);
+    else{var f=.68+.4*cl((p.getY(i)-y0)/(y1-y0),0,1);c.setXYZ(i,f,f,f);}
+  }
+  c.needsUpdate=true;return g;
+}
 function buildTrees(){
-  var con=mergeGeos([{g:new THREE.CylinderGeometry(.25,.35,3,5).translate(0,1.5,0),c:0x5a4330},{g:new THREE.ConeGeometry(2.6,9,7).translate(0,7,0),c:0xffffff},{g:new THREE.ConeGeometry(1.9,6,7).translate(0,11,0),c:0xffffff}]);
-  var dec=mergeGeos([{g:new THREE.CylinderGeometry(.3,.4,4,5).translate(0,2,0),c:0x5a4330},{g:new THREE.IcosahedronGeometry(3.6,0).translate(0,7,0),c:0xffffff},{g:new THREE.IcosahedronGeometry(2.6,0).translate(1.4,9,.8),c:0xffffff}]);
+  var con=treeTone(mergeGeos([{g:new THREE.CylinderGeometry(.25,.36,3.8,5).translate(0,1.9,0),c:0x5a4330},
+    {g:new THREE.ConeGeometry(3.2,7,7,1,true).translate(0,6,0),c:0xffffff},{g:new THREE.ConeGeometry(2.4,6.5,7,1,true).translate(0,8.75,0),c:0xffffff},{g:new THREE.ConeGeometry(1.5,5.5,7,1,true).translate(0,11.75,0),c:0xffffff}]),0,2.5,14.5);
+  var dec=treeTone(mergeGeos([{g:new THREE.CylinderGeometry(.28,.4,3.6,5).translate(0,1.8,0),c:0x5a4330},
+    {g:treeJit(new THREE.IcosahedronGeometry(2.4,0),.14,1).translate(0,6.8,0),c:0xffffff},{g:treeJit(new THREE.IcosahedronGeometry(1.9,0),.14,2).translate(1.1,8.1,.6),c:0xffffff},{g:treeJit(new THREE.IcosahedronGeometry(1.8,0),.14,3).translate(-1.0,6.3,-.8),c:0xffffff}]),1,4,10.5);
   var br=[{g:new THREE.CylinderGeometry(.2,.34,7,5).translate(0,3.5,0),c:0xffffff}];
   [[4.2,.7,0],[5.3,-.8,2.1],[6.2,.6,4.0],[3.4,-.55,3.1],[6.8,-.4,1.0]].forEach(function(q){br.push({g:new THREE.CylinderGeometry(.05,.13,3.4,4).translate(0,1.7,0).rotateZ(q[1]).rotateY(q[2]).translate(0,q[0],0),c:0xffffff});});
   var dead=mergeGeos(br);
@@ -482,7 +507,9 @@ function buildTrees(){
     list[kind].push(x,z);
   }
   var total=0;
-  MAPD.a.forEach(function(a){
+  if(MAPD.tr){   // beta2: skutečné stromy IPR + OSM a výplň lesů z dat (vector-worker), keře se v bitvě nekreslí
+    for(var tq=0;tq<MAPD.tr.length;tq+=4){var tk2=MAPD.tr[tq+2];if(tk2!==3)add(MAPD.tr[tq],MAPD.tr[tq+1],tk2===1?0:1);}
+  }else MAPD.a.forEach(function(a){
     var dens={forest:1/70,scrub:1/170,park:1/320,cemet:1/260,orchard:1/110,allot:1/450,resid:1/900}[a[0]];if(!dens)return;
     var rs=ringsOf(a),b=bboxR(rs),hit=0;
     b=[Math.max(b[0],-HALF),Math.max(b[1],-HALF),Math.min(b[2],HALF),Math.min(b[3],HALF)];if(b[2]<=b[0]||b[3]<=b[1])return;
@@ -496,7 +523,7 @@ function buildTrees(){
     }
   });
   // stromy podél potoků
-  MAPD.w.forEach(function(w){var p=pts(w[1],1);for(var i=0;i<p.length-1;i++){var a=p[i],b=p[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);for(var s=0;s<L;s+=9){if(Math.random()<.6){var t=s/L,o=(Math.random()*2-1)*7;add(a[0]+(b[0]-a[0])*t+o,a[1]+(b[1]-a[1])*t+(Math.random()*2-1)*7,1);}}}});
+  if(!MAPD.tr)MAPD.w.forEach(function(w){var p=pts(w[1],1);for(var i=0;i<p.length-1;i++){var a=p[i],b=p[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);for(var s=0;s<L;s+=9){if(Math.random()<.6){var t=s/L,o=(Math.random()*2-1)*7;add(a[0]+(b[0]-a[0])*t+o,a[1]+(b[1]-a[1])*t+(Math.random()*2-1)*7,1);}}}});
   list.forEach(function(L){for(var i=L.length/2-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),tx=L[i*2],tz=L[i*2+1];L[i*2]=L[j*2];L[i*2+1]=L[j*2+1];L[j*2]=tx;L[j*2+1]=tz;}});
   var m4=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3(),p3=new THREE.Vector3(),c=new THREE.Color(),ax=new THREE.Vector3(0,1,0);
   [con,dec,dead].forEach(function(geo,kind){
@@ -506,7 +533,7 @@ function buildTrees(){
       var x=L[i*2],z=L[i*2+1],sc=.7+Math.random()*.7;
       q.setFromAxisAngle(ax,Math.random()*6.28);p3.set(x,H(x,z)-.3,z);s.set(sc,sc*(.85+Math.random()*.35),sc);
       m4.compose(p3,q,s);im.setMatrixAt(i,m4);var tr={x:x,z:z,s:sc,i:i,kind:kind};var tk=Math.floor((x+HALF)/TG)+'_'+Math.floor((z+HALF)/TG);(TGRID[tk]||(TGRID[tk]=[])).push(tr);
-      if(kind===0)c.setHSL(.19+Math.random()*.06,.26,.2+Math.random()*.07,THREE.SRGBColorSpace);else if(kind===1)c.setHSL(.09+Math.random()*.07,.4,.28+Math.random()*.12,THREE.SRGBColorSpace);else c.setHSL(.07+Math.random()*.03,.16,.34+Math.random()*.12,THREE.SRGBColorSpace);
+      if(kind<2){var tv=.85+Math.random()*.3,td=kind?Math.random()*.4:Math.random()*.15,tt=TTONE[kind];c.setRGB(tt[0]*tv*(1+td*.9),tt[1]*tv*(1-td*.25),tt[2]*tv*(1+td));}else c.setHSL(.07+Math.random()*.03,.16,.34+Math.random()*.12,THREE.SRGBColorSpace);   // koruna: tón GLB, jen mírně proschlá (td), bez jasně zelených fleků
       im.setColorAt(i,c);
     }
     im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;
@@ -745,7 +772,8 @@ function envPush(t,g,x,z,a,b,c){   // a,b,c: indexy hashe dlaždice; vybere vari
   var vs=ENVU.grp[g];if(!vs||!vs.length)return;
   var h0=eh(a,b,c+1),h1=eh(a,b,c+2),h2=eh(a,b,c+3),h3=eh(a,b,c+4),h4=eh(a,b,c+5),mi=vs[Math.min(vs.length-1,Math.floor(h0*vs.length))];
   var sc=g===0?.8+h1*.7:(g===1?.7+h1*.7:(g===2?.13+h1*.2:.6+h1*.75)),br=(.86+h2*.28)*1.25,y=ES.y-(g>=2?ES.sl*sc*.9:0),dr=ES.dry,sy=sc*(g===3?.55+h4*.8:(g===2?.6+h4*.8:.75+h4*.5));   // jedna varianta na skupinu (úspora draw callů): rozmanitost dá poměr os, otočení a odstín
-  if(g<2)t.push(mi+g*100,x,y,z,h3*6.2832,sc,sy,br*(1+.14*dr),br*(1-.06*dr),br*(1-.42*dr));
+  if(g===1){var dd=.55+.45*dr;t.push(mi+g*100,x,y,z,h3*6.2832,sc,sy,br*(1+.6*dd),br*(1-.5*dd),br*(1+3*dd));}   // tráva: vyprahlá (barva terénu a ortofota), ne jasně zelená
+  else if(g<2)t.push(mi+g*100,x,y,z,h3*6.2832,sc,sy,br*(1+.14*dr),br*(1-.06*dr),br*(1-.42*dr));
   else t.push(mi+g*100,x,y,z,h3*6.2832,sc,sy,br,br*.98,br*.93);
 }
 function envEvict(m,n){var it=m.keys();for(var i=0;i<n;i++){var k=it.next();if(k.done)break;m.delete(k.value);}}   // maže nejstarší dlaždice (pořadí vložení), ne celou cache
@@ -849,11 +877,17 @@ function buildNav(){
   WATERS.forEach(function(w){pathR(g,w.rs);g.fillStyle='rgb(255,0,0)';g.fill('evenodd');});
   g.lineCap='round';g.lineJoin='round';
   MAPD.r.forEach(function(r){
-    if(r[1]===2)return;var cls=r[0];if(cls>=4&&!r[1])return;if(cls===6)return;
+    if(r[1]===2)return;var cls=r[0];if(cls>=4&&cls<6&&!r[1])return;   // třída 6 = ranveje a pojezdové dráhy: průchozí jako silnice
     var p=pts(r[2],1);g.beginPath();p.forEach(function(q,i){i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});
     g.strokeStyle='rgb(0,0,255)';g.lineWidth=Math.max(RW[cls],5);g.stroke();
   });
-  MAPD.b.forEach(function(b){if(b[0]===3&&b[1]<2)return;poly(pts(b[2],.5),'rgb(0,255,0)');});
+  MAPD.b.forEach(function(b){if(b[0]===3&&b[1]<2)return;if(b[4]&&b[4].length){pathR(g,[pts(b[2],.5)].concat(b[4].map(function(h){return pts(h,.5);})));g.fillStyle='rgb(0,255,0)';g.fill('evenodd');return;}poly(pts(b[2],.5),'rgb(0,255,0)');});   // beta2: dvory (díry RÚIAN) průchozí
+  // osa silnic a pěších ulic (třídy 0–3, ne tunely) má přednost před budovami: pruh 6 m = aspoň 1 buňka osy průchozí (nepřesné obrysy v centru jinak zazdí ulici)
+  MAPD.r.forEach(function(r){
+    if(r[1]===2||r[0]>3)return;
+    var p=pts(r[2],1);g.beginPath();p.forEach(function(q,i){i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});
+    g.strokeStyle='rgb(0,0,255)';g.lineWidth=6;g.stroke();
+  });
   var d=g.getImageData(0,0,NC,NC).data;
   NAV=new Uint8Array(NC*NC);NAVF=new Uint8Array(NC*NC);DYN=new Uint8Array(NC*NC);
   for(var k=0;k<NC*NC;k++){
@@ -866,9 +900,107 @@ function buildNav(){
   for(k=0;k<NC;k++){NAV[k]=NAV[(NC-1)*NC+k]=NAV[k*NC]=NAV[k*NC+NC-1]=0;}
   calcNAVV(0,0,NC-1,NC-1);
 }
+// Vozidlová mřížka NAVV: 1 = volné celé okolí 3×3, 2 = u překážky, ale buňka leží v některém volném bloku 2×2 (ulice široká aspoň 2 buňky = 8 m projede,
+// A* za ni vozidlu přičte cenu, aby jelo středem), 0 = neprůchozí nebo jednobuňkový průchod (< ~5 m, tank se nevejde).
 var NAVV;
-function calcNAVV(i0,j0,i1,j1){if(!NAVV)NAVV=new Uint8Array(NC*NC);i0=Math.max(1,i0);j0=Math.max(1,j0);i1=Math.min(NC-2,i1);j1=Math.min(NC-2,j1);for(var j=j0;j<=j1;j++)for(var i=i0;i<=i1;i++){var k=j*NC+i,ok=NAV[k]>0;if(ok)for(var dj=-1;dj<=1&&ok;dj++)for(var di=-1;di<=1;di++)if(!NAV[k+dj*NC+di]){ok=false;break;}NAVV[k]=ok?1:0;}}
-function walkV(i,j){if(i<1||j<1||i>=NC-1||j>=NC-1)return false;var k=j*NC+i;return NAVV[k]>0&&DYN[k]===0&&DYN[k-1]===0&&DYN[k+1]===0&&DYN[k-NC]===0&&DYN[k+NC]===0&&DYN[k-NC-1]===0&&DYN[k-NC+1]===0&&DYN[k+NC-1]===0&&DYN[k+NC+1]===0;}
+function calcNAVV(i0,j0,i1,j1){if(!NAVV||NAVV.length!==NC*NC)NAVV=new Uint8Array(NC*NC);i0=Math.max(1,i0);j0=Math.max(1,j0);i1=Math.min(NC-2,i1);j1=Math.min(NC-2,j1);
+  if(i0<=1&&j0<=1&&i1>=NC-2&&j1>=NC-2)NREGF=true;else NREGD=true;   // souvislé oblasti: celá mřížka (start, nová hra) = přepočet hned, jinak v příštím pevném ticku
+  for(var j=j0;j<=j1;j++)for(var i=i0;i<=i1;i++){var k=j*NC+i,v=0;
+    if(NAV[k]>0){
+      var n=NAV[k-NC-1]>0,nn=NAV[k-NC]>0,ne=NAV[k-NC+1]>0,w=NAV[k-1]>0,e=NAV[k+1]>0,sw=NAV[k+NC-1]>0,s=NAV[k+NC]>0,se=NAV[k+NC+1]>0;
+      if(n&&nn&&ne&&w&&e&&sw&&s&&se)v=1;else if((n&&nn&&w)||(nn&&ne&&e)||(w&&sw&&s)||(e&&s&&se))v=2;}
+    NAVV[k]=v;}}
+function walkV(i,j){if(i<1||j<1||i>=NC-1||j>=NC-1)return false;var k=j*NC+i;return NAVV[k]>0&&DYN[k]===0;}
+// ---------- souvislé oblasti navigace (flood fill 4-sousedů, deterministicky v pořadí buněk) ----------
+// NREG = oblasti pěchotní mřížky (NAV > 0), NREGV = vozidlové (NAVV > 0); dynamické překážky (DYN, budovy hráčů) se nepočítají.
+// Platná oblast = největší nebo aspoň NREG_BIG buněk (dvory a uzavřené kapsy ne; břehy řeky bez mostu ano). Spawny jdou jen do platných oblastí,
+// povel do jiné oblasti se přesměruje na nejbližší dosažitelnou buňku. Přepočet: celá mřížka (buildNav, resetWorld) hned při prvním dotazu,
+// dílčí změna (zřícení budovy, most, povodeň) jen v ticku dělitelném NREG_TK (pevný rozvrh = stejné oblasti ve všech klientech MP).
+var NREG=null,NREGV=null,NREGQ=null,NREGS=[0],NREGVS=[0],NREGM=0,NREGVM=0,NREGD=false,NREGF=true,NREG_BIG=3000,NREG_TK=30;
+function navLabel(L,A,Q){   // okraj NAV je nulový (buildNav), NAVV se okraje nedotkne: sousedé q±1 nepřetečou přes hranu řádku
+  L.fill(0);var S=[0],n=0,NN=NC*NC;
+  for(var k0=NC;k0<NN-NC;k0++){if(L[k0]||!A[k0])continue;
+    n++;var sp=0,c=0;Q[sp++]=k0;L[k0]=n;
+    while(sp){var q=Q[--sp];c++;
+      if(A[q-1]&&!L[q-1]){L[q-1]=n;Q[sp++]=q-1;}if(A[q+1]&&!L[q+1]){L[q+1]=n;Q[sp++]=q+1;}
+      if(A[q-NC]&&!L[q-NC]){L[q-NC]=n;Q[sp++]=q-NC;}if(A[q+NC]&&!L[q+NC]){L[q+NC]=n;Q[sp++]=q+NC;}}
+    S.push(c);}
+  return S;
+}
+// Rozložený přepočet (dílčí změna): kopie NAV/NAVV s nulovým okrajem (sousedé q±1 nepřetečou přes hranu řádku), flood fill po částech
+// s pevným rozpočtem práce na tick (NRJ_BUD), výsledek se přepne až po dokončení. Rozvrh závisí jen na tickNo a stavu simulace.
+var NRJ=null,NRJ_BUD=120000,NRSP=null,NRA=null;
+function navRegStart(){
+  var NN=NC*NC;if(!NREG||NREG.length!==NN){navRegCalc();return;}
+  if(!NRSP||NRSP[0].length!==NN){NRSP=[new Int32Array(NN),new Int32Array(NN)];NRA=[new Uint8Array(NN),new Uint8Array(NN)];}
+  NREGD=false;NRA[0].set(NAV);NRA[1].set(NAVV);NRSP[0].fill(0);NRSP[1].fill(0);
+  for(var m=0;m<2;m++){var A=NRA[m];for(var k=0;k<NC;k++){A[k]=A[(NC-1)*NC+k]=A[k*NC]=A[k*NC+NC-1]=0;}}
+  NRJ={S:[[0],[0]],ph:0,k0:NC,n:0,sp:0,c:0,done:false};
+}
+function navRegStep(){
+  var J=NRJ,NN=NC*NC,w=NRJ_BUD,A=NRA[J.ph],L=NRSP[J.ph],Q=NREGQ,k0=J.k0,n=J.n,sp=J.sp,c=J.c;
+  while(w>0&&!J.done){
+    if(sp===0){
+      while(k0<NN-NC&&(L[k0]||!A[k0])){k0++;w--;if(w<=0)break;}
+      if(k0>=NN-NC){
+        if(J.ph===0){J.ph=1;A=NRA[1];L=NRSP[1];k0=NC;n=0;continue;}
+        J.done=true;break;}
+      if(w<=0)break;
+      n++;c=0;Q[sp++]=k0;L[k0]=n;
+    }
+    while(sp&&w>0){var q=Q[--sp];c++;w--;
+      if(A[q-1]&&!L[q-1]){L[q-1]=n;Q[sp++]=q-1;}if(A[q+1]&&!L[q+1]){L[q+1]=n;Q[sp++]=q+1;}
+      if(A[q-NC]&&!L[q-NC]){L[q-NC]=n;Q[sp++]=q-NC;}if(A[q+NC]&&!L[q+NC]){L[q+NC]=n;Q[sp++]=q+NC;}}
+    if(sp===0)J.S[J.ph].push(c);
+  }
+  J.k0=k0;J.n=n;J.sp=sp;J.c=c;
+  if(J.done){   // hotovo: přepnutí (staré pole se vrátí jako náhradní)
+    var o0=NREG,o1=NREGV;NREG=NRSP[0];NREGV=NRSP[1];NRSP=[o0,o1];
+    NREGS=J.S[0];NREGVS=J.S[1];NREGM=navRegMain(NREGS);NREGVM=navRegMain(NREGVS);NRJ=null;
+  }
+}
+function navRegMain(S){var b=0;for(var i=1;i<S.length;i++)if(b===0||S[i]>S[b])b=i;return b;}
+function navRegCalc(){
+  var NN=NC*NC;if(!NREG||NREG.length!==NN){NREG=new Int32Array(NN);NREGV=new Int32Array(NN);NREGQ=new Int32Array(NN);}
+  NREGS=navLabel(NREG,NAV,NREGQ);NREGVS=navLabel(NREGV,NAVV,NREGQ);NREGM=navRegMain(NREGS);NREGVM=navRegMain(NREGVS);NREGD=false;NREGF=false;NRJ=null;
+}
+function navReg(){if(NREGF||!NREG)navRegCalc();}   // dotaz: přepočet jen po změně celé mřížky
+function navRegTick(){if(NREGF||!NREG){navRegCalc();return;}if(NRJ){navRegStep();return;}if(NREGD&&tickNo%NREG_TK===0){navRegStart();navRegStep();}}   // ze simulace (processPaths) každý tick
+function navRegOk(k,veh){navReg();var L=veh?NREGV:NREG,S=veh?NREGVS:NREGS,l=k>=0?L[k]:0;return l>0&&(S[l]>=NREG_BIG||l===(veh?NREGVM:NREGM));}
+// nejbližší buňka (eukleidovsky, při shodě první v pořadí prohledávání) s podmínkou ok(k) do maxR buněk; null = žádná
+function navNear(i,j,maxR,ok){
+  i=Math.max(0,Math.min(NC-1,i));j=Math.max(0,Math.min(NC-1,j));
+  if(ok(j*NC+i))return [i,j];
+  var best=null,bd=1e18,lim=maxR;
+  for(var r=1;r<=lim;r++){
+    for(var a=-r;a<=r;a++)for(var sd=0;sd<4;sd++){
+      var ii,jj;if(sd===0){ii=i+a;jj=j-r;}else if(sd===1){ii=i+a;jj=j+r;}else if(sd===2){if(a===-r||a===r)continue;ii=i-r;jj=j+a;}else{if(a===-r||a===r)continue;ii=i+r;jj=j+a;}
+      if(ii<0||jj<0||ii>=NC||jj>=NC)continue;var d=(ii-i)*(ii-i)+(jj-j)*(jj-j);if(d>=bd)continue;
+      if(ok(jj*NC+ii)){bd=d;best=[ii,jj];}}
+    if(best&&lim===maxR)lim=Math.min(maxR,Math.ceil(r*1.415));   // dohledat bližší buňky v dalších prstencích (rohy čtverce jsou dál než strany)
+  }
+  return best;
+}
+// po stupních (24, 96, maxR buněk): nejbližší buňka uvnitř kruhu poloměru R je i nejbližší celkově, takže výsledek je stejný jako při plném hledání, jen levnější
+function navNearS(i,j,maxR,ok){
+  var R=24;
+  while(R<maxR){var q=navNear(i,j,R,ok);if(q&&(q[0]-i)*(q[0]-i)+(q[1]-j)*(q[1]-j)<=R*R)return q;R*=4;}
+  return navNear(i,j,maxR,ok);
+}
+// nejbližší průchozí buňka v platné oblasti (spawn): veh = vozidlová mřížka (bez ní pěchotní)
+function navSpawnCell(x,z,veh){
+  navReg();var i=Math.floor((x+HALF)/CS),j=Math.floor((z+HALF)/CS);
+  var q=veh?navNearS(i,j,NC,function(k){return NAVV[k]>0&&DYN[k]===0&&navRegOk(k,true)&&navRegOk(k,false);}):null;
+  return q||navNearS(i,j,NC,function(k){return NAV[k]>0&&DYN[k]===0&&navRegOk(k,false);});
+}
+// oblast jednotky: pěchotní oblast buňky, kde stojí (nebo nejbližší průchozí do 6 buněk)
+function navRegOf(x,z){navReg();var i=Math.floor((x+HALF)/CS),j=Math.floor((z+HALF)/CS),q=nearestFree(i,j,6);return q?NREG[q[1]*NC+q[0]]:0;}
+// nejbližší dosažitelný bod k (x,z) v pěchotní oblasti lab, různý od buněk v used (formace); vrací [x,z] středu buňky nebo null
+function navReach(x,z,lab,used){
+  if(!(lab>0))return null;var i=Math.floor((x+HALF)/CS),j=Math.floor((z+HALF)/CS);
+  var q=navNearS(i,j,250,function(k){return NREG[k]===lab&&DYN[k]===0&&!(used&&used.has(k));});
+  return q?[q[0]*CS-HALF+CS/2,q[1]*CS-HALF+CS/2,q[1]*NC+q[0]]:null;
+}
 function walkableV(x,z){return walkV(Math.floor((x+HALF)/CS),Math.floor((z+HALF)/CS));}
 function freeFor(u,x,z){if(u.def.air)return Math.abs(x)<HALF-10&&Math.abs(z)<HALF-10;if(!u.def.veh)return walkable(x,z);return walkable(x,z);}
 function walkC(i,j){if(i<0||j<0||i>=NC||j>=NC)return false;var k=j*NC+i;return NAV[k]>0&&DYN[k]===0;}
@@ -887,10 +1019,10 @@ function heapPush(n,f){var i=hsz++;HN[i]=n;HF[i]=f;while(i>0){var p=(i-1)>>1;if(
 function heapPop(){var r=HN[0];hsz--;if(hsz>0){HN[0]=HN[hsz];HF[0]=HF[hsz];var i=0;for(;;){var l=i*2+1,rr=l+1,m=i;if(l<hsz&&HF[l]<HF[m])m=l;if(rr<hsz&&HF[rr]<HF[m])m=rr;if(m===i)break;var tn=HN[m],tf=HF[m];HN[m]=HN[i];HF[m]=HF[i];HN[i]=tn;HF[i]=tf;i=m;}}return r;}
 var DIRS=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.4142],[1,-1,1.4142],[-1,1,1.4142],[-1,-1,1.4142]];
 function los(ax,az,bx,bz,veh){
-  var dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz),n=Math.ceil(L/2),WF=veh?walkableV:walkable;
-  for(var i=1;i<=n;i++){var t=i/n,x=ax+dx*t,z=az+dz*t;if(!WF(x,z))return false;
-    // nezkracovat přes les a mimo silnice, pokud by ztratil silnici – povolit
-  }
+  // přímá viditelnost s bočním odstupem (pěchota 1 m, vozidlo 1,5 m po obou stranách osy): úsek cesty nesmí jít těsně podél rohu budovy,
+  // jinak jednotka při vyhýbání narazí do zdi a zasekne se (úzké ulice centra)
+  var dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz),n=Math.ceil(L/1.5),WF=veh?walkableV:walkable,cw=veh?1.5:1,px=L>0?-dz/L*cw:0,pz=L>0?dx/L*cw:0;
+  for(var i=1;i<=n;i++){var t=i/n,x=ax+dx*t,z=az+dz*t;if(!WF(x,z)||!walkable(x+px,z+pz)||!walkable(x-px,z-pz))return false;}
   return true;
 }
 function findPath(sx,sz,tx,tz,veh,cap){   // synchronně (rozmístění základen při startu, testy); cap: vlastní strop expanzí bez negativní cache
@@ -911,7 +1043,19 @@ function asBegin(sx,sz,tx,tz,W,veh,cap){
   if(!AG){var NN=NC*NC;AG=new Float32Array(NN);APAR=new Int32Array(NN);ASTAMP=new Uint32Array(NN);ACLOSED=new Uint32Array(NN);HN=new Int32Array(NN);HF=new Float32Array(NN);}
   var st={sx:sx,sz:sz,tx:tx,tz:tz,W:W,veh:veh,cap:cap,done:false,out:null};
   var si=Math.floor((sx+HALF)/CS),sj=Math.floor((sz+HALF)/CS),ti=Math.floor((tx+HALF)/CS),tj=Math.floor((tz+HALF)/CS);
-  var s=nearestFree(si,sj,6,W)||nearestFree(si,sj,6);var t=nearestFree(ti,tj,40,W);
+  var s=nearestFree(si,sj,6,W)||nearestFree(si,sj,6),t=null,moved=false;
+  if(s){   // cíl v jiné souvislé oblasti nebo v neprůchozí buňce: nejbližší dosažitelná buňka v oblasti jednotky (A* pak neprohledává celou mapu)
+    navReg();var LB=W===walkV?NREGV:NREG,ls=LB[s[1]*NC+s[0]];
+    if(ls>0){
+      var tin=ti>=0&&tj>=0&&ti<NC&&tj<NC;
+      if(tin&&W(ti,tj)&&LB[tj*NC+ti]===ls)t=[ti,tj];
+      else{
+        if(W===walkV){st.done=true;return st;}   // vozidlo: cíl mimo vozidlovou oblast → rovnou úzká (pěchotní) mřížka
+        t=navNear(ti,tj,250,function(k){return LB[k]===ls&&DYN[k]===0;});moved=!!t;
+      }
+    }
+  }
+  if(!t)t=nearestFree(ti,tj,40,W);
   if(!s||!t){if(window.__DBGS)window.__DBGS.push(['nullend',veh?1:0,Math.round(sx),Math.round(sz),Math.round(tx),Math.round(tz),s?1:0,t?1:0]);st.done=true;return st;}
   si=s[0];sj=s[1];ti=t[0];tj=t[1];
   var NTW=Math.ceil(NC/ASTAR_NEGS),S=sj*NC+si,T=tj*NC+ti,negK=(T*2+(W===walkV?1:0))*NTW*NTW+((sj/ASTAR_NEGS)|0)*NTW+((si/ASTAR_NEGS)|0),neg=cap?null:ASTAR_NEG.get(negK),redir=false;
@@ -920,7 +1064,7 @@ function asBegin(sx,sz,tx,tz,W,veh,cap){
     if(neg.best===S){st.out=[];st.out.found=false;st.done=true;return st;}   // už stojí v nejbližším dosažitelném bodě
     T=neg.best;ti=T%NC;tj=(T/NC)|0;redir=true;   // mířit k nejbližšímu dosaženému bodu
   }
-  st.S=S;st.T=T;st.ti=ti;st.tj=tj;st.negK=negK;st.redir=redir;st.lim=cap||ASTAR_CAP;st.best=S;st.bestH=1e9;st.exp=0;st.found=false;
+  st.S=S;st.T=T;st.ti=ti;st.tj=tj;st.negK=negK;st.redir=redir;st.moved=moved;st.lim=cap||ASTAR_CAP;st.best=S;st.bestH=1e9;st.exp=0;st.found=false;
   asInit(st);
   return st;
 }
@@ -940,7 +1084,7 @@ function asStep(st,n){
       if(!W(ni,nj))continue;
       if(D[2]>1&&(!W(ci+D[0],cj)||!W(ci,cj+D[1])))continue;
       var nk=nj*NC+ni;if(ACLOSED[nk]===stampV)continue;
-      var ng=AG[cur]+NAV[nk]*D[2];
+      var ng=AG[cur]+(NAV[nk]+(st.veh&&NAVV[nk]===2?3:0))*D[2];   // vozidlo u zdi: vyšší cena (jede středem ulice)
       if(ASTAMP[nk]!==stampV||ng<AG[nk]){ASTAMP[nk]=stampV;AG[nk]=ng;APAR[nk]=cur;heapPush(nk,ng+asH(ni,nj,ti,tj));}
     }
   }
@@ -952,9 +1096,9 @@ function asFinish(st,found){
   var sx=st.sx,sz=st.sz,tx=st.tx,tz=st.tz,veh=st.veh,best=st.best,T=st.T;
   var capped=!found&&hsz>0;
   if(!found&&window.__DBGS)window.__DBGS.push(['nopath',veh?1:0,Math.round(sx),Math.round(sz),Math.round(tx),Math.round(tz),st.exp]);
-  if(!found&&!st.cap&&!st.redir){if(ASTAR_NEG.size>512)ASTAR_NEG.clear();ASTAR_NEG.set(st.negK,{until:tickNo+ASTAR_NEGT,best:best});}
+  if(!found&&!st.cap&&!st.redir&&!st.moved){if(ASTAR_NEG.size>512)ASTAR_NEG.clear();ASTAR_NEG.set(st.negK,{until:tickNo+ASTAR_NEGT,best:best});}
   var end=found?T:best,cells=[];
-  if(st.redir)found=false;   // cesta vede jen k náhradnímu bodu, ne k cíli
+  if(st.redir||st.moved)found=false;   // cesta vede jen k náhradnímu (nejbližšímu dosažitelnému) bodu, ne k cíli
   for(var c=end;c!==-1;c=APAR[c])cells.push(c);
   cells.reverse();
   var raw=cells.map(function(k){return [(k%NC)*CS-HALF+CS/2,((k/NC)|0)*CS-HALF+CS/2];});

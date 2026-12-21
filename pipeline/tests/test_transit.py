@@ -12,7 +12,7 @@ from pipeline.build import transit_geo as geo  # noqa: E402
 from pipeline.common import crs  # noqa: E402
 import numpy as np  # noqa: E402
 
-DATA = os.path.join(crs.ROOT, 'beta2', 'data', 'transit')
+DATA = os.path.join(crs.ROOT, 'data', 'transit')
 _c = {}
 
 

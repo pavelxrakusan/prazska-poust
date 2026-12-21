@@ -12,8 +12,6 @@ Kontroly:
   4. snímky do tests/out/beta2_bitva/, v konzoli žádná chyba.
 """
 import os, sys, json, time, math, re
-if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta2/index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 from smoke import BASE, ROOT, TEST, wait_js
@@ -23,7 +21,7 @@ from playwright.sync_api import sync_playwright   # noqa: E402
 
 OUT = os.path.join(ROOT, 'tests', 'out', 'beta2_bitva')
 os.makedirs(OUT, exist_ok=True)
-DATA = os.path.join(ROOT, 'beta2', 'data')
+DATA = os.path.join(ROOT, 'data')
 QUICK = '--quick' in sys.argv
 W, HH = 960, 600
 LEGX = json.load(open(os.path.join(DATA, 'legacy_xform.json'), encoding='utf-8'))['quad']
@@ -215,7 +213,7 @@ def run():
 def main():
     for d in ('terrain', 'buildings', 'osm', 'trees'):
         if not os.path.exists(os.path.join(DATA, d, 'manifest.json')):
-            print('chybí beta2/data/%s (vyrob pipeline)' % d)
+            print('chybí data/%s (vyrob pipeline)' % d)
             sys.exit(1)
     smoke.EXTRA += "camSet:camSet,"
     smoke.build_test_copy()

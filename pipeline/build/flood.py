@@ -17,7 +17,7 @@ from pipeline.build import osm_vec as V  # noqa: E402
 import numpy as np  # noqa: E402
 
 SRC = os.path.join(crs.ROOT, '.cache', 'beta2', 'ipr_zaplavy')
-OUT = os.path.join(crs.ROOT, 'beta2', 'data', 'flood')
+OUT = os.path.join(crs.ROOT, 'data', 'flood')
 ATTRIB = 'data base © IPR Praha, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); zjednodušeno a rozděleno do dlaždic'
 TOL = 1.5
 KATEG = {1: 'Aktivní zóna', 2: 'Průtočná', 3: 'Neprůtočná', 4: 'Chráněná městem', 5: 'Chráněná individuálně'}

@@ -5,8 +5,8 @@
 // Souřadnice bitvy: lokální = svět W2 (S-JTSK, 32-svet) − střed výřezu (WOX, WOZ). Střed i polovina výřezu jsou násobky 8 m, takže mřížka výšek H (2 m)
 // leží přesně na vzorcích DMR 5G (L3) a vykreslovací síť terénu (MAP2RS m) na každém MAP2RS/2-tém vzorku.
 // Stará data (mise, SEEDS, WINS, místa ve 90-vizual-hud) mají souřadnice staré mapy 8 × 8 km (tools/build8.py). Převádí je kvadratický polynom LEGX
-// (pipeline/build/legacy_xform.py → beta2/data/legacy_xform.json, reziduum < 1 mm; afinní by mělo až 3 m): misLX/misLZ(x,z) = LEGX − (WOX, WOZ).
-// Režim: MAP2.on = nová data (výchozí); #legacy nebo ?legacy = stará mapa ../map.json (jako dřív), totéž automaticky, když data beta2/data chybí.
+// (pipeline/build/legacy_xform.py → data/legacy_xform.json, reziduum < 1 mm; afinní by mělo až 3 m): misLX/misLZ(x,z) = LEGX − (WOX, WOZ).
+// Režim: MAP2.on = nová data (výchozí); #legacy nebo ?legacy = stará mapa ./map.json (jako dřív), totéž automaticky, když data data chybí.
 //
 // Data výřezu staví vector-worker (op 'battle') jedním voláním: výšky 2 m, budovy RÚIAN + IPR (záznamy, půdorysy a geometrie jako v Mapě Prahy),
 // OSM silnice/tratě/potoky/plochy/voda/POI, stromy IPR + OSM. m2Load je převede do tvaru, který čeká init (half, grid, n, hF, b, r, a, w, rl, l)

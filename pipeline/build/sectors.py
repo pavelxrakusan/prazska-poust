@@ -17,7 +17,7 @@ from pipeline.build import osm_vec as V  # noqa: E402
 import numpy as np  # noqa: E402
 
 SRC = os.path.join(crs.ROOT, '.cache', 'beta2', 'ipr_mc', 'mestske_casti.geojson')
-OUT = os.path.join(crs.ROOT, 'beta2', 'data', 'sectors')
+OUT = os.path.join(crs.ROOT, 'data', 'sectors')
 ATTRIB = 'data base © IPR Praha, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); zjednodušeno'
 TOL = 10.0
 

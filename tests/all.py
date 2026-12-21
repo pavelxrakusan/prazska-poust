@@ -58,7 +58,7 @@ def plan():
         allst.append((False, 'vendor (Three.js, sha256)', ['tests/test_vendor.py']))
     if os.path.isdir(os.path.join(ROOT, 'assets')):
         allst.append((False, 'assets (textury, licence)', ['tests/test_assets.py']))
-    if os.path.isdir(os.path.join(ROOT, 'beta2', 'assets', 'sounds')):
+    if os.path.isdir(os.path.join(ROOT, 'assets', 'sounds')):
         allst.append((False, 'zvuky (CC0, manifest)', ['tests/test_sounds.py']))
     for p in PAGES:
         allst.append((False, 'lint ' + p, ['tests/lint.py', '--page', p]))

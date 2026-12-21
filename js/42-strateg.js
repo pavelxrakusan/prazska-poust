@@ -1,7 +1,7 @@
 'use strict';
 // Pražská poušť (beta2) – jádro hry, část 42-strateg: strategické tažení „Bitva o Prahu“ na Mapě Prahy (57 městských částí = sektory).
 // Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
-// Plán: docs/beta2/PLAN-STRATEG.md (6a), data: data/strategy/{sectors,links,landmarks_zones}.json (beta2/data/strategy/README.md).
+// Plán: docs/beta2/PLAN-STRATEG.md (6a), data: data/strategy/{sectors,links,landmarks_zones}.json (data/strategy/README.md).
 //
 // Stav tažení (CAMP v tomto souboru = STRG.camp, ne kampaň misí z 96) je čistá data: {v, seed, rs (stav mulberry32), turn, nid, owner[57], armies[{id,fac,sec,str,max,moved}],
 // res[3]{cukr,nabor,benzin,voda}, hired[], bridgesDown[], log[], end}. Frakce 0 = Pražský odboj (hráč), 1 = Syndikát, 2 = Pouštní klany. Sektor = index v sectors.json

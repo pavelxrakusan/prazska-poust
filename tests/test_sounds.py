@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Offline kontrola beta2/assets/sounds: manifest vs. soubory (sha256, velikosti, CC0, zdroj), CREDITS.md a shoda
-s klíči, které volá beta2/js/20-zvuk.js (ausPlay('klíč', …) musí mít aspoň jednu variantu)."""
+"""Offline kontrola assets/sounds: manifest vs. soubory (sha256, velikosti, CC0, zdroj), CREDITS.md a shoda
+s klíči, které volá js/20-zvuk.js (ausPlay('klíč', …) musí mít aspoň jednu variantu)."""
 import json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import fetch_sounds  # noqa: E402
 
-D = os.path.join(ROOT, 'beta2', 'assets', 'sounds')
+D = os.path.join(ROOT, 'assets', 'sounds')
 rc = fetch_sounds.check()
 errs = []
 m = json.load(open(os.path.join(D, 'MANIFEST.json'), encoding='utf-8'))
 keys = {re.sub(r'\d+$', '', f['file'][:-4]) for f in m['files']}
-js = open(os.path.join(ROOT, 'beta2', 'js', '20-zvuk.js'), encoding='utf-8').read()
+js = open(os.path.join(ROOT, 'js', '20-zvuk.js'), encoding='utf-8').read()
 used = set()
 for call in re.findall(r"ausPlay\(([^,]+),", js):   # první argument může být i podmínka ('a':'b')
     used |= set(re.findall(r"'([a-z_]+)'", call))

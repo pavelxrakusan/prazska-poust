@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Jednorázové stažení jednorázových zvuků (CC0) a převod do beta2/assets/sounds/ (mono Ogg Opus).
+"""Jednorázové stažení jednorázových zvuků (CC0) a převod do assets/sounds/ (mono Ogg Opus).
 
 Jen standardní knihovna + ffmpeg (s libopus). Spouštět z kořene projektu:
     python3 tools/fetch_sounds.py            # stáhne balíky, vybere zvuky, převede, zapíše MANIFEST.json + CREDITS.md
@@ -26,7 +26,7 @@ import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, ".cache", "sounds_src")
-OUT = os.path.join(ROOT, "beta2", "assets", "sounds")
+OUT = os.path.join(ROOT, "assets", "sounds")
 MAX_ONE = 200 * 1024
 MAX_ALL = 3 * 1024 * 1024
 LICENSE = "CC0 1.0 (Public Domain)"
@@ -307,7 +307,7 @@ def check():
         errs.append("celkem nad 3 MB: %d" % total)
     if not os.path.exists(os.path.join(OUT, "CREDITS.md")):
         errs.append("chybí CREDITS.md")
-    print("beta2/assets/sounds: %d souborů, %.2f MB" % (len(listed), total / 1048576))
+    print("assets/sounds: %d souborů, %.2f MB" % (len(listed), total / 1048576))
     for e in errs:
         print("CHYBA:", e)
     return 1 if errs else 0

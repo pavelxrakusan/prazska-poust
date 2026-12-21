@@ -1,10 +1,10 @@
 'use strict';
 // Pražská poušť (beta2) – jádro hry, část 41-metro: metro (podzemní vrstva ve výřezu, vstupy do stanic, přesun pěchoty metrem), krok 5
 // návrhu docs/beta2/DESIGN-KAMPAN.md. Klasický skript ve sdíleném globálním rozsahu (window.PPJS), viz CLAUDE.md „Orientace v betě“.
-// Jen s novými daty (MAP2.on) a načteným beta2/data/transit/metro.json; bez nich (nebo ve staré mapě #legacy) je MET.on false a všechny háčky nic nedělají.
+// Jen s novými daty (MAP2.on) a načteným data/transit/metro.json; bez nich (nebo ve staré mapě #legacy) je MET.on false a všechny háčky nic nedělají.
 //
-// DATA: beta2/data/transit/metro.json (linky A/B/C: osa [x,z,y,m], úseky s time_s, intervaly, stanice s hloubkou, dwell_s a vstupy; PID © ROPID, CC BY 4.0, upraveno)
-//   a jen s příznakem mise metroD:true (nebo #boot {metroD:1} pro testy) beta2/data/transit/osm/metro_d.json (rozestavěná trasa D, OSM ODbL; stanice ve stavbě nemají
+// DATA: data/transit/metro.json (linky A/B/C: osa [x,z,y,m], úseky s time_s, intervaly, stanice s hloubkou, dwell_s a vstupy; PID © ROPID, CC BY 4.0, upraveno)
+//   a jen s příznakem mise metroD:true (nebo #boot {metroD:1} pro testy) data/transit/osm/metro_d.json (rozestavěná trasa D, OSM ODbL; stanice ve stavbě nemají
 //   vstupy, každá má jeden zástupný vstup „výstavba“ v místě stanice, doby z time_s_estimated; Náměstí Míru a Pankrác splývají s existující stanicí podle jména).
 //   Souřadnice v datech = svět W2, v bitvě − (WOX, WOZ). Data se čtou při startu (99-start: mapStart → metLoad → metData), otisk se přidá k window.__heights.sha.
 // SÍŤ (metBuild): uzly = všechny stanice sítě (i mimo výřez, ty jen vedou čas), hrany = úseky linek (time_s). Použitelné jsou vstupy ležící ve výřezu (MET.E),

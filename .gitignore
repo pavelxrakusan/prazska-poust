@@ -19,7 +19,7 @@ tests/test_guard.py
 _trailer_*.html
 _stress_base*.html
 
-# Data beta2 jsou v gitu (GitHub Pages). Lokálně zůstává jen to, co hra nenačítá:
+# Data hry jsou v gitu (GitHub Pages). Lokálně zůstává jen to, co hra nenačítá:
 # starý terén a úroveň L2 (runtime 32-svet čte jen L0, L1 a L3).
-beta2/data/terrain_old/
-beta2/data/terrain/L2/
+data/terrain_old/
+data/terrain/L2/

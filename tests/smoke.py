@@ -24,15 +24,16 @@ BASE = 'http://pp.test/'   # fiktivní adresa, soubory servíruje přímo Playwr
 PAGE = sys.argv[sys.argv.index('--page') + 1] if '--page' in sys.argv else 'index.html'
 # kopie s háčky vedle stránky (kvůli relativním cestám), jméno podle PID, aby si souběžné běhy nepřepisovaly soubor
 TEST = os.path.join(os.path.dirname(PAGE), '_test_%d.html' % os.getpid())
-# stránka, která v testech uložení načte save testované stránky („ostrá verze“): kořenová hra; beta2 s novými daty má jiné souřadnice výseku
-# (svět S-JTSK, beta2/js/36-mapa2.js), její save kořenová hra nepřečte, proto beta2 načítá svůj save sama (testovací kopie)
+# Hra na hlavní adrese je Celá Praha (dřív beta2/): ukládá pod pp2_*, kampaň 2 pod pp2_camp2*, výsek ve světě S-JTSK (js/36-mapa2.js).
+# Stará hra Prahy 12 (klíče pp_*) je smazaná; její save načítá hra jen proto, aby ho odmítla. Save testované stránky načte zase testovací kopie.
+B2 = True
 def SK(k):   # beta2 ukládá pod pp2_*, kořenová hra pod pp_*
-    return k.replace('pp_', 'pp2_', 1) if PAGE.startswith('beta2/') and k in ('pp_save', 'pp_auto') else k
+    return k.replace('pp_', 'pp2_', 1) if B2 and k in ('pp_save', 'pp_auto') else k
 def skjs(js):   # JS text se zápisy do localStorage: v beta2 přeložit pp_save/pp_auto na pp2_*
-    return js.replace("'pp_save'", "'pp2_save'").replace("'pp_auto'", "'pp2_auto'") if PAGE.startswith('beta2/') else js
+    return js.replace("'pp_save'", "'pp2_save'").replace("'pp_auto'", "'pp2_auto'") if B2 else js
 # beta2 má kampaň 2 pod vlastními klíči pp2_camp2 / pp2_camp2x / pp2_camp2_bad (kořenová hra pp_camp2*). Testy psané pro oba tvary tak v beta2
 # automaticky překládají uvozené klíče 'pp_camp2…' v JS textu i v argumentu (kořenový klíč z beta2 se píše 'pp_'+'camp2', aby se nepřeložil).
-if PAGE.startswith('beta2/'):
+if B2:
     from playwright.sync_api import Page as _Pg, BrowserContext as _Bc
     _C2RE = re.compile(r"(['\"])pp_camp2(x|_bad)?\1")
     def _c2js(t):
@@ -45,19 +46,19 @@ if PAGE.startswith('beta2/'):
     _Pg.add_init_script = lambda self, script=None, **k: _ai0(self, _c2js(script), **k)
     _ci0 = _Bc.add_init_script
     _Bc.add_init_script = lambda self, script=None, **k: _ci0(self, _c2js(script), **k)
-SAVE_PAGE = TEST.replace(os.sep, '/') if PAGE.startswith('beta2/') else 'index.html'
+SAVE_PAGE = TEST.replace(os.sep, '/') if B2 else 'index.html'
 
 
 def newmap():
-    """Beta2 hraje na nových datech (beta2/data, výsek ve světě S-JTSK): save kořenové hry a beta2 nejsou navzájem přenosné."""
-    return PAGE.startswith('beta2/') and os.path.exists(os.path.join(ROOT, 'beta2', 'data', 'legacy_xform.json')) and \
-        os.path.exists(os.path.join(ROOT, 'beta2', 'data', 'terrain', 'manifest.json'))
+    """Hra hraje na nových datech (data/, výsek ve světě S-JTSK): save staré mapy (wm 1) nenačte."""
+    return B2 and os.path.exists(os.path.join(ROOT, 'data', 'legacy_xform.json')) and \
+        os.path.exists(os.path.join(ROOT, 'data', 'terrain', 'manifest.json'))
 
 
 def page_win(w):
-    """Výsek [x, z, hw] ve starých souřadnicích celé mapy → #boot win testované stránky. Beta2 s novými daty (beta2/data) má výsek
-    ve světě S-JTSK: převod LEGX (beta2/data/legacy_xform.json, stejný polynom jako beta2/js/36-mapa2.js), střed na 8 m."""
-    xf = os.path.join(ROOT, 'beta2', 'data', 'legacy_xform.json')
+    """Výsek [x, z, hw] ve starých souřadnicích celé mapy → #boot win testované stránky. Hra s novými daty (data/) má výsek
+    ve světě S-JTSK: převod LEGX (data/legacy_xform.json, stejný polynom jako js/36-mapa2.js), střed na 8 m."""
+    xf = os.path.join(ROOT, 'data', 'legacy_xform.json')
     if not newmap():
         return list(w)
     import json as _j, math as _m
@@ -255,9 +256,9 @@ def beta_checks(b, pg, url, errs):
     wait_js(p3, "document.getElementById('go').disabled===false", 180)
     click(p3, '#mnav [data-tab=skirm]'); click(p3, '#go')
     wait_js(p3, "window.__game&&window.__game.state==='play'&&window.__game.ents.length>5", 180)
-    saved = p3.evaluate("()=>{const r=window.__game.saveGame('pp_save');return r&&!!localStorage.getItem('pp_save')}")
-    if PAGE.startswith('beta2/'):   # beta2 čte jen pp2_save: kopie savu kořenové hry slouží k ověření odmítnutí staré mapy
-        p3.evaluate("()=>{localStorage.setItem('pp2_save',localStorage.getItem('pp_save'));localStorage.removeItem('pp_save')}")
+    saved = p3.evaluate("()=>{const r=window.__game.saveGame('pp_save');return r&&!!localStorage.getItem('%s')}" % SK('pp_save'))
+    if newmap():   # stará hra je smazaná: save staré mapy se napodobí přepsáním značky mapy (wm 1) v savu hry
+        p3.evaluate("()=>{const o=JSON.parse(localStorage.getItem('pp2_save'));o.wm=1;localStorage.setItem('pp2_save',JSON.stringify(o))}")
     p3.close()
     print('save z ostré verze vytvořen:', saved); ok &= bool(saved)
     pg.goto(url)
@@ -266,7 +267,7 @@ def beta_checks(b, pg, url, errs):
     if newmap():   # beta2 na nových datech: save staré mapy odmítne s hláškou a zůstane v menu; dál se pokračuje rychlou bitvou
         wait_js(pg, "document.getElementById('banner').className==='on'", 30)
         rf = pg.evaluate("()=>({st:window.__game.state,txt:document.getElementById('banner').textContent})")
-        print('save staré mapy v beta2:', rf); ok &= rf['st'] != 'play' and 'staré mapy' in rf['txt']
+        print('save staré mapy:', rf); ok &= rf['st'] != 'play' and 'staré mapy' in rf['txt']
         pg.evaluate("()=>{document.querySelector('#mnav [data-tab=skirm]').click();document.getElementById('go').click();}")
     try:
         wait_js(pg, "window.__game&&window.__game.state==='play'", 90)  # save z jiného výseku mapy přenačte stránku
@@ -281,7 +282,7 @@ def beta_checks(b, pg, url, errs):
         ok &= len(ld['ppjs']) > 0 and ld['loaded'] == ld['ppjs']
     # (3) opačný směr: save z bety (pg běží ve hře) se načte v ostré verzi
     saved_b = pg.evaluate("()=>{const r=window.__game.saveGame('pp_save');return r&&!!localStorage.getItem('%s')}" % SK('pp_save'))
-    if PAGE.startswith('beta2/'):   # kořenový klíč zůstal nedotčený
+    if B2:   # klíč staré hry zůstal nedotčený
         pr = pg.evaluate("()=>localStorage.getItem('pp_save')===null&&localStorage.getItem('pp_auto')===null")
         print('beta2 nezapisuje pp_save/pp_auto:', pr); ok &= bool(pr)
     print('save z bety vytvořen:', saved_b); ok &= bool(saved_b)

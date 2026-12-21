@@ -284,7 +284,7 @@ function heroFrame(gdt){
   }
   if(tick&&SRND()<.4)for(var t2=0;t2<=NEN;t2++)if(!HUMAN[t2])heroAI(t2);
 }
-function dmgOf(u){var m=u.def.dmg*(1+.12*(u.vet||0));if(!u.b&&!u.def.veh&&!u.def.air&&rsDry(u.team,'w'))m*=.8;if(u.buffT>time)m*=u.buffK||1;if(u.weakT>time)m*=.6;if(u.auraK)m*=u.auraK;return m;}
+function dmgOf(u){var m=u.def.dmg*(1+.12*(u.vet||0));if(!u.b&&!u.def.veh&&!u.def.air&&rsDry(u.team,'w'))m*=.8;if(u.buffT>time)m*=u.buffK||1;if(u.weakT>time)m*=.6;if(u.auraK)m*=u.auraK;if(u.team>=0&&u.team<3)m*=ZDK[u.team];return m;}
 // ---------- cílení schopností ----------
 function startHAim(i){
   var HS=HERO[ME],ab=hkit(ME).ab[i];cancelPlace();setCmd(null);cancelAim();hAim={i:i,R:abR(ab,HS.rk[i],'R'),rng:abR(ab,HS.rk[i],'range')};

@@ -268,7 +268,7 @@ def new_features(ctx, ok, r):
     pg.evaluate(LIB)
     pg.evaluate("()=>{window.__game.paused=true}")
     mis_shot(pg, 'hlidka')
-    r = pg.evaluate(HLIDKA.replace('SCR&&', 'true&&' if smoke.PAGE.startswith('beta2/') else 'false&&'))
+    r = pg.evaluate(HLIDKA.replace('SCR&&', 'true&&' if smoke.B2 else 'false&&'))
     print('hlídka:', r)
     ok = check('hlidka: malá základna (velitelství + kasárna) na místě mise, bez nepřítele, stavební lišta', r['own'] == ['barracks', 'hq'] and 0 <= r['hqD'] < 120 and r['base'] is True and r['foe'] == 0 and r['row'] != 'none', ok)
     ok = check('hlidka: hlídka naverbována, zdravotník vyléčil raněné (o2)', len(r['ran']) >= 2 and all(t == 0 for t in r['ran']) and r['o'].get('o1') == 2 and r['o'].get('o2') == 2, ok)
@@ -307,7 +307,7 @@ def new_features(ctx, ok, r):
 
 A4 = ['d_pruzkum', 'd_krc', 'd_pankrac', 'd_nusle', 'd_vysehrad']   # Dějství IV – Podzemí (jen beta2: beta2/mise-4.js)
 A4N = ['d_pruzkum:Průzkum trasy D', 'd_krc:Výpad na Nové Dvory a Krč', 'd_pankrac:Úder z tunelu pod Pankrácí', 'd_nusle:Boj o Nuselský most', 'd_vysehrad:Vyšehrad']
-B2 = 'beta2' in smoke.PAGE
+B2 = smoke.B2
 
 
 def run():

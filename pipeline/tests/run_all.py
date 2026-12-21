@@ -7,16 +7,16 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-if not os.path.exists(os.path.join(ROOT, 'beta2', 'data', 'terrain', 'manifest.json')):
+if not os.path.exists(os.path.join(ROOT, 'data', 'terrain', 'manifest.json')):
     sys.exit('CELKEM: SELHALO (chybí beta2/data/terrain/manifest.json, nejdřív fetch + build)')
-if not os.path.exists(os.path.join(ROOT, 'beta2', 'data', 'buildings', 'manifest.json')):
+if not os.path.exists(os.path.join(ROOT, 'data', 'buildings', 'manifest.json')):
     sys.exit('CELKEM: SELHALO (chybí beta2/data/buildings/manifest.json, nejdřív fetch/ipr_vysky_raster.py + build/buildings.py)')
-if not os.path.exists(os.path.join(ROOT, 'beta2', 'data', 'transit', 'manifest.json')):
+if not os.path.exists(os.path.join(ROOT, 'data', 'transit', 'manifest.json')):
     sys.exit('CELKEM: SELHALO (chybí beta2/data/transit/manifest.json, spusť pipeline/build/transit.py)')
 for d in ('osm', 'flood', 'sectors', 'trees', 'strategy'):
-    if not os.path.exists(os.path.join(ROOT, 'beta2', 'data', d, 'manifest.json')):
+    if not os.path.exists(os.path.join(ROOT, 'data', d, 'manifest.json')):
         sys.exit('CELKEM: SELHALO (chybí beta2/data/%s/manifest.json, spusť pipeline/build/%s.py)' % (d, 'osm' if d == 'osm' else d))
-if not os.path.exists(os.path.join(ROOT, 'beta2', 'data', 'landmarks', 'manifest.json')):
+if not os.path.exists(os.path.join(ROOT, 'data', 'landmarks', 'manifest.json')):
     sys.exit('CELKEM: SELHALO (chybí beta2/data/landmarks/manifest.json, spusť pipeline/fetch/ipr_3d.py, '
              'pipeline/build/landmarks_osm.py --extract a pipeline/build/landmarks.py)')
 rc = 0

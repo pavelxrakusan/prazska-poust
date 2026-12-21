@@ -25,7 +25,7 @@ CACHE = os.path.join(crs.ROOT, '.cache', 'beta2')
 PBF = os.path.join(CACHE, 'osm', 'Prag.osm.pbf')
 RUIAN = os.path.join(CACHE, 'ruian_budovy', 'budovy_praha.geojsonl.gz')
 EXTRACT = os.path.join(CACHE, 'osm_extract')
-OUT = os.path.join(crs.ROOT, 'beta2', 'data', 'osm')
+OUT = os.path.join(crs.ROOT, 'data', 'osm')
 
 ATTRIB = '© přispěvatelé OpenStreetMap, ODbL 1.0 (https://www.openstreetmap.org/copyright); převzato z extraktu BBBike „Prag“, upraveno'
 

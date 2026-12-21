@@ -9,8 +9,6 @@ c) stateHash po stejném počtu ticků je s vzorky i bez nich stejný (zvuk nesm
 """
 import os, sys, json
 from urllib.parse import quote
-if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta2/index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 from smoke import BASE, ROOT, TEST, wait_js

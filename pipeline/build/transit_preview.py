@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 from pipeline.common import crs  # noqa: E402
 from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 
-DATA = os.path.join(crs.ROOT, 'beta2', 'data')
+DATA = os.path.join(crs.ROOT, 'data')
 OUT = os.path.join(crs.ROOT, '.cache', 'beta2', 'transit_preview')
 W = 2600
 PAD = 40

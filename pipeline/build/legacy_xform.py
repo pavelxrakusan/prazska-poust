@@ -27,7 +27,7 @@ LAT0, LON0 = 49.986, 14.4255
 KX = 111320 * math.cos(math.radians(LAT0))
 KZ = 110574.0
 CX, CZ, HALF = -200.0, -150.0, 4000.0
-OUT = os.path.join(crs.ROOT, 'beta2', 'data', 'legacy_xform.json')
+OUT = os.path.join(crs.ROOT, 'data', 'legacy_xform.json')
 
 
 def legacy_to_lonlat(gx, gz):

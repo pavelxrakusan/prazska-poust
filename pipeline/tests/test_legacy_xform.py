@@ -28,7 +28,7 @@ def check(cond, msg):
         fails.append(msg)
 
 
-J = json.load(open(os.path.join(ROOT, 'beta2', 'data', 'legacy_xform.json'), encoding='utf-8'))
+J = json.load(open(os.path.join(ROOT, 'data', 'legacy_xform.json'), encoding='utf-8'))
 check(J.get('format') == 'PPLX1' and J.get('use') == 'quad', 'formát PPLX1, model quad')
 Q = J['quad']
 check(Q['residual_m']['max_with_margin'] < 1.0, 'reziduum quad < 1 m i s okrajem (%.4f m)' % Q['residual_m']['max_with_margin'])
@@ -52,7 +52,7 @@ ia = LX.apply(Q['inv_x'], ex, ez)
 ib = LX.apply(Q['inv_z'], ex, ez)
 check(float(np.hypot(ia - a, ib - b).max()) < 1.0, 'tam a zpět < 1 m')
 
-src = open(os.path.join(ROOT, 'beta2', 'js', '36-mapa2.js'), encoding='utf-8').read()
+src = open(os.path.join(ROOT, 'js', '36-mapa2.js'), encoding='utf-8').read()
 for key, jk in (('x', 'x'), ('z', 'z'), ('ix', 'inv_x'), ('iz', 'inv_z')):
     m = re.search(r'\b' + key + r':\[([^\]]+)\]', src)
     ok = bool(m)

@@ -5,7 +5,7 @@
    ========================================================================== */
 
 /* ---------- 1. tokeny a základ ---------- */
-@font-face{font-family:"Archivo";src:url(../../assets/fonts/archivo-var.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-style:normal;font-display:swap}
+@font-face{font-family:"Archivo";src:url(../assets/fonts/archivo-var.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-style:normal;font-display:swap}
 :root{
   --slate:#1F262A;--slate2:#2B353A;--slate3:#36444a;--sandstone:#E9DDC6;--dust:#A89B86;--patina:#6FB3A5;--gold:#D6AE55;--alarm:#E2553F;
   --alarm-t:#F2806C;                       /* alarm jako text na břidlici (kontrast ≥ 4,5 : 1); plná #E2553F jen na výplně a linky */

@@ -5,8 +5,6 @@ Výstup: tests/out/v1/<tag>_*.png (tag = pred nebo po). Bez kontrol, jen snímky
 """
 import os, sys, json
 from urllib.parse import quote
-if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta2/index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 from smoke import BASE, ROOT, TEST, wait_js

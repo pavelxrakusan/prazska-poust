@@ -3,6 +3,7 @@
 // Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
 // ===== UI: vlastní SVG ikony =====
 var ICO={
+ metro:'<path d="M5 31V9h4l11 14L31 9h4v22h-4V17L20 31 9 17v14z"/>',
  hero:'<path d="M20 3l4.6 10.4L36 14.6l-8.6 7.6 2.6 11.2L20 27.6 10 33.4l2.6-11.2L4 14.6l11.4-1.2z"/>',
  hgren:'<circle cx="18" cy="24" r="10"/><path d="M22 10h6v5h-6z"/><path d="M27 8l6-4" stroke="currentColor" stroke-width="2.5" fill="none"/>',
  hrally:'<path d="M9 4v32h3V22h18l-4-6 4-6H12V4z"/>',
@@ -59,14 +60,29 @@ var ICO={
  rturret:'<rect x="6" y="27" width="28" height="8" rx="2"/><rect x="11" y="16" width="18" height="11" rx="2"/><g transform="rotate(-20 20 16)"><rect x="9" y="6" width="22" height="4.5" rx="2"/><rect x="9" y="12" width="22" height="4.5" rx="2" opacity=".7"/></g>',
  aa:'<rect x="6" y="28" width="28" height="7" rx="2"/><rect x="12" y="19" width="16" height="9" rx="2"/><g transform="rotate(-24 20 19)"><rect x="13" y="3" width="4" height="17"/><rect x="22" y="3" width="4" height="17"/></g>',
  heliport:'<circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" stroke-width="3"/><path d="M13 11h4v6h6v-6h4v18h-4v-7h-6v7h-4z"/>',
+ airbase:'<path d="M3 30h34v4H3z"/><path d="M6 30V18l14-9 14 9v12h-5V20L20 14 11 20v10z"/><path d="M17 30v-7h6v7z"/>',
+ strike:'<path d="M20 3l3 11 14 9v4l-14-3-1 9 4 3v2l-6-1-6 1v-2l4-3-1-9-14 3v-4l14-9z"/>',
+ hcarrier:'<rect x="9" y="17" width="22" height="9" rx="4"/><path d="M31 19h8v3l-8 3zM3 11h34M20 11v6" stroke="currentColor" stroke-width="2.6" fill="none"/><path d="M12 31h16" stroke="currentColor" stroke-width="2.4"/>',
+ recon:'<path d="M20 5l2 9 15 7v3l-15-3-1 8 4 3v2l-5-1-5 1v-2l4-3-1-8-15 3v-3l15-7z"/><circle cx="20" cy="17" r="2.5" fill="#1a1a1a"/>',
  army:'<circle cx="12" cy="11" r="4"/><circle cx="28" cy="11" r="4"/><path d="M4 32v-6q0-6 8-6t8 6v6zM20 32v-6q0-6 8-6t8 6v6z"/>',
+ warn:'<path d="M20 4L37 34H3z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M18.5 15h3v10h-3z"/><circle cx="20" cy="29" r="2"/>',
+ radio:'<path d="M6 16h28v18H6z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M12 16L30 5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="15" cy="25" r="4"/><path d="M23 22h7M23 28h7" stroke="currentColor" stroke-width="2.4"/>',
+ menu:'<path d="M6 10h28M6 20h28M6 30h28" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>',
  none:'<circle cx="20" cy="20" r="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="4 4"/>'
 };
+// barvy pro canvas (popisky, minimapa) se čtou z tokenů v css/ui.css; záložní hodnoty = tytéž hexy
+var UIT=(function(){var cs=getComputedStyle(document.documentElement);function g(n,d){var v=(cs.getPropertyValue(n)||'').trim();return v||d;}
+  return {sand:g('--sandstone','#E9DDC6'),dust:g('--dust','#A89B86'),patina:g('--patina','#6FB3A5'),gold:g('--gold','#D6AE55'),alarm:g('--alarm','#E2553F'),slate:g('--slate','#1F262A'),slate2:g('--slate2','#2B353A'),shade:'rgba(31,38,42,.85)'};})();
+var MINI_CONV=-7.9*Math.PI/180;   // S-JTSK je v Praze stočený o ~7,9° (meridiánová konvergence): zeměpisný sever je vůči „nahoře“ na mapě o tolik doleva
+ICO.house='<path d="M20 5L5 19h4v14h8v-9h6v9h8V19h4z"/>';
+ICO.landmark='<path d="M20 3l3 5h-6zM18 10h4v4h-4zM14 14h12l2 4H12zM13 19h3v12h-3zM18.5 19h3v12h-3zM24 19h3v12h-3zM9 32h22v4H9z"/>';
+ICO.bridge='<path d="M3 24h34v3H3zM6 24c4-12 8-12 14-12s10 0 14 12h-3C28 16 24 15 20 15s-8 1-11 9zM9 27h3v7H9zM28 27h3v7h-3zM18.5 15h3v9h-3z"/>';
 function ico(k,cls){return '<svg class="'+(cls||'ic')+'" viewBox="0 0 40 40" fill="currentColor" aria-hidden="true">'+(ICO[k]||ICO.none)+'</svg>';}
 
 function coHTML(type){var d=DEF[type],h='';if(d.cost)h+='<span class="pr">'+ico('cr')+d.cost+'</span>';if(d.w)h+='<span class="pr pw">'+ico('wa')+d.w+'</span>';if(d.f)h+='<span class="pr pf">'+ico('fu')+d.f+'</span>';return h;}
-function mkBtn(type,act){var b=document.createElement('button');b.className='b'+(act==='build'?' build':'');b.dataset.act=act;b.dataset.type=type;b.innerHTML=ico(type)+'<span class="nm">'+DEF[type].name+'</span><span class="co">'+coHTML(type)+'</span><span class="hk"></span>';b.title=DEF[type].desc;return b;}
-$('pwi').innerHTML=ico('power');document.querySelector('#herocard .hci').innerHTML=ico('hero');$('herocard').addEventListener('click',function(){heroSelect();});$('cri').innerHTML=ico('cr');$('wati').innerHTML=ico('wa');$('fuei').innerHTML=ico('fu');$('popi').innerHTML=ico('pop');$('seci').innerHTML=ico('flag');$('gear').innerHTML=ico('gear');$('todi').innerHTML=ico('sun');var lastTi='sun';
+var SHNM={pump:'Čerpadlo',depot:'Palivo',mg:'Kulomet',rturret:'Rak. věž',airbase:'Let. základna',refinery:'Cukrovar',hcarrier:'Těžký vrtulník',scout:'Průzk. vůz',raider:'Stíhač',aav:'PVO vůz',drone:'Dron',strike:'Letoun',recon:'Průzk. letoun',sniper:'Odstřelovač',rocket:'Raketometník',heliport:'Heliport'};   // krátké názvy na tlačítkách (celý je v bublině)
+function mkBtn(type,act){var b=document.createElement('button');b.className='b'+(act==='build'?' build':'');b.dataset.act=act;b.dataset.type=type;b.innerHTML=ico(type)+'<span class="nm">'+(SHNM[type]||DEF[type].name)+'</span><span class="co">'+coHTML(type)+'</span><span class="hk"></span>';b.setAttribute('aria-label',DEF[type].name);return b;}
+$('pwi').innerHTML=ico('power');document.querySelector('#herocard .hci').innerHTML=ico('hero');$('herocard').addEventListener('click',function(){heroSelect();});$('herocard').addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();heroSelect();}});$('cri').innerHTML=ico('cr');$('wati').innerHTML=ico('wa');$('fuei').innerHTML=ico('fu');$('popi').innerHTML=ico('pop');$('seci').innerHTML=ico('flag');$('gear').innerHTML=ico('gear');$('menuBtn').innerHTML=ico('menu');$('todi').innerHTML=ico('sun');var lastTi='sun';
 $('gear').addEventListener('click',function(e){e.stopPropagation();$('optp').classList.toggle('open');});
 window.addEventListener('pointerdown',function(e){if(!e.target.closest('#optp')&&!e.target.closest('#gear'))$('optp').classList.remove('open');});
 TRAINS.forEach(function(t){$('trainRow').appendChild(mkBtn(t,'train'));});
@@ -75,6 +91,100 @@ $('btns').addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b||b.disabled||state!=='play')return;
   if(b.dataset.act==='act')doAct(b.dataset.id);else if(b.dataset.act==='train')train(b.dataset.type);else buildPick(b.dataset.type);
 });
+// ---------- popisky tlačítek staveb a výroby: vlastní bublina (najetí, fokus, dotyk = první ťuknutí ukáže kartu, druhé provede), jen vizuál ----------
+var PTIP={el:null,t:0,b:null,iv:0,type:'',pass:false,h:''};
+function ptRow(k,v){return '<span>'+esc(k)+'<b>'+esc(String(v))+'</b></span>';}
+function ptNames(a){return a.map(function(t){return DEF[t].name;}).join(', ');}
+function ptCats(w){
+  var m=MULT[w];if(!m)return '';var N={inf:'pěchotě',veh:'vozidlům',bld:'budovám',air:'letectvu'},g=[],x=[],z=[];
+  for(var k in N){if(m[k]>=1.1)g.push(N[k]);else if(m[k]<=0)z.push(N[k]);else if(m[k]<=.35)x.push(N[k]);}
+  return (g.length?'<div class="pl g">Silná proti: <b>'+esc(g.join(', '))+'</b></div>':'')+(x.length?'<div class="pl x">Slabá proti: <b>'+esc(x.join(', '))+'</b></div>':'')+(z.length?'<div class="pl x">Nezasáhne: <b>'+esc(z.join(', '))+'</b></div>':'');
+}
+function ptipHTML(type,touch,hk){
+  var d=DEF[type],n1=function(v){return String(Math.round(v*10)/10).replace('.',',');},st='',ls='';
+  st+=ptRow('Zdraví',Math.round(d.hp));
+  if(d.dmg)st+=ptRow('Útok',n1(d.dmg*(d.salvo||1))+(d.cd?' / '+n1(d.cd)+' s':''));
+  if(d.range)st+=ptRow('Dostřel',Math.round(d.range)+' m');
+  if(d.speed)st+=ptRow('Rychlost',n1(d.speed)+' m/s');
+  if(d.sight)st+=ptRow('Dohled',Math.round(d.sight)+' m');
+  if(d.heal&&!d.b)st+=ptRow('Léčí / opravuje',n1(d.heal)+' HP/s');
+  if(d.cap)st+=ptRow('Posádka',d.cap);
+  if(d.carry)st+=ptRow('Náklad',d.carry);
+  if(d.bt)st+=ptRow(d.b?'Stavba':'Výroba',d.bt+' s');
+  if(d.b){if(d.use)st+=ptRow('Energie','−'+d.use);if(d.power)st+=ptRow('Energie','+'+d.power);if(d.pop)st+=ptRow('Limit jednotek','+'+d.pop);}
+  else st+=ptRow('Limit jednotek','zabere 1');
+  if(d.wpn)ls+=ptCats(d.wpn);
+  if(d.produces&&d.produces.length)ls+='<div class="pl">Vyrábí: <b>'+esc(ptNames(d.produces))+'</b></div>';
+  var un=BUILDS.concat(TRAINS).filter(function(t){return DEF[t].req===type||DEF[t].req2===type;});
+  if(un.length)ls+='<div class="pl">Odemyká: <b>'+esc(ptNames(un))+'</b></div>';
+  if(!d.b){var fr=BUILDS.filter(function(t){return DEF[t].produces&&DEF[t].produces.indexOf(type)>=0;});if(type==='hero'||type==='harv')fr=fr.concat(['hq']);if(fr.length)ls+='<div class="pl">Vyrábí se v: <b>'+esc(ptNames(fr))+'</b></div>';}
+  var rq=reqText(type),ok=reqOk(ME,type),sh=ok?resShort(ME,type):'',w='';
+  if(misLocked(ME,type))w='Zatím nedostupné v této misi.';else if(!ok)w='Zamčeno – vyžaduje: '+(rq||'splnit podmínku');else if(sh)w='Chybí '+sh+'.';
+  else if(rq)ls+='<div class="pl">Vyžaduje: <b>'+esc(rq)+'</b> ✓</div>';
+  var tc=costText(type);
+  return '<div class="pth"><b>'+esc(d.name)+'</b>'+(hk?'<kbd>'+esc(hk)+'</kbd>':'')+'</div><p>'+esc(d.desc)+'</p><div class="pts">'+st+'</div>'+ls+
+    '<div class="ptc">Cena: <b>'+esc(tc||'zdarma')+'</b></div>'+(w?'<div class="ptw">'+esc(w)+'</div>':'')+
+    (touch?'<button class="ptgo" type="button">'+(d.b?'Postavit':'Vyrobit')+'</button>':'');
+}
+function ptipPlace(b){
+  var el=PTIP.el,r=b.getBoundingClientRect(),w=el.offsetWidth,h=el.offsetHeight,x=Math.max(6,Math.min(innerWidth-w-6,r.left+r.width/2-w/2)),y=r.top-h-8;
+  if(y<6)y=Math.min(innerHeight-h-6,r.bottom+8);el.style.left=x+'px';el.style.top=Math.max(6,y)+'px';
+}
+function ptipDraw(){
+  var b=PTIP.b;if(!b||!b.offsetParent||b.style.display==='none'){ptipHide();return;}
+  // obsah jen při změně (cena, zámek): přepis innerHTML každých 400 ms by odpojoval tlačítko Postavit a ťuknutí by se ztratilo
+  var k=b.querySelector('.hk'),h=ptipHTML(PTIP.type,PTIP.touch,k?k.textContent:'');if(h!==PTIP.h){PTIP.el.innerHTML=h;PTIP.h=h;}ptipPlace(b);
+}
+function ptipShow(b,touch){
+  if(!b||!b.offsetParent||!DEF[b.dataset.type])return;
+  if(!PTIP.el){var d=document.createElement('div');d.id='ptip';d.setAttribute('role','tooltip');document.body.appendChild(d);PTIP.el=d;
+    d.addEventListener('click',function(e){if(e.target.closest('.ptgo')&&PTIP.b){var bb=PTIP.b;PTIP.pass=true;ptipHide();bb.click();PTIP.pass=false;}});}
+  PTIP.b=b;PTIP.type=b.dataset.type;PTIP.touch=!!touch;PTIP.el.classList.toggle('touch',!!touch);PTIP.el.style.display='block';ptipDraw();
+  if(!PTIP.iv)PTIP.iv=setInterval(function(){if(PTIP.b)ptipDraw();},400);
+}
+function ptipHide(){
+  clearTimeout(PTIP.t);PTIP.t=0;if(PTIP.iv){clearInterval(PTIP.iv);PTIP.iv=0;}PTIP.b=null;PTIP.type='';PTIP.h='';if(PTIP.el)PTIP.el.style.display='none';
+}
+function ptipArm(b,delay,touch){clearTimeout(PTIP.t);PTIP.t=setTimeout(function(){ptipShow(b,touch);},delay);}
+(function(){
+  var bt=$('btns'),tb=function(e){var b=e.target.closest&&e.target.closest('button.b');return b&&!b.classList.contains('act')&&b.dataset.type?b:null;};
+  bt.addEventListener('pointerover',function(e){if(e.pointerType==='touch')return;var b=tb(e);if(b&&b!==PTIP.b)ptipArm(b,250,false);});
+  bt.addEventListener('pointerout',function(e){if(e.pointerType==='touch')return;var b=tb(e);if(b&&!(e.relatedTarget&&b.contains(e.relatedTarget)))ptipHide();});
+  bt.addEventListener('focusin',function(e){var b=tb(e);if(b&&b.matches(':focus-visible'))ptipArm(b,250,false);});
+  bt.addEventListener('focusout',function(e){var r=e.relatedTarget;if(PTIP.touch||(r&&r.closest&&r.closest('#ptip')))return;ptipHide();});   // fokus přešel do bubliny (ťuknutí na Postavit) = nezavírat
+  bt.addEventListener('scroll',function(){ptipHide();});
+  bt.addEventListener('pointerdown',function(e){if(e.pointerType!=='touch')ptipHide();});
+  // dotyk: první ťuknutí jen ukáže kartu (bez hoveru by šlo stavět a vyrábět naslepo), druhé na totéž tlačítko nebo „Postavit/Vyrobit“ v kartě provede
+  bt.addEventListener('click',function(e){
+    var b=tb(e);if(!b||PTIP.pass||!TOUCH)return;
+    if(PTIP.b===b){ptipHide();return;}
+    e.stopPropagation();ptipShow(b,true);
+  },true);
+  // zamčené (disabled) tlačítko na dotyk událost nedostane: na dotyku mu vypneme pointer-events, ťuknutí dopadne na kontejner a tlačítko najdeme podle polohy
+  if(TOUCH){
+    var tst=document.createElement('style');tst.textContent='#btns button.b:disabled{pointer-events:none}';document.head.appendChild(tst);
+    bt.addEventListener('click',function(e){
+      if(PTIP.pass||e.target.closest('button.b'))return;
+      var ds=bt.querySelectorAll('button.b:disabled');
+      for(var i=0;i<ds.length;i++){var b=ds[i];if(b.classList.contains('act')||!b.dataset.type||!b.offsetParent)continue;
+        var r=b.getBoundingClientRect();
+        if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){if(PTIP.b===b)ptipHide();else ptipShow(b,true);return;}}
+    });
+  }
+  window.addEventListener('pointerdown',function(e){if(PTIP.b&&PTIP.touch&&!e.target.closest('#ptip')&&!e.target.closest('#btns'))ptipHide();});
+  window.addEventListener('keydown',function(e){if(e.key==='Escape'&&PTIP.b)ptipHide();});
+})();
+// záložky Výroba / Stavby: když je vybraná budova s výrobou, mřížka 5×3 by pojala jen jedno z toho (jen vizuál, řádky zůstávají v DOM)
+var BTAB='train',BTK='';
+function btabsSync(){
+  var tr=$('trainRow').style.display!=='none'&&visRow('trainRow').length>0,bl=$('buildRow').style.display!=='none',both=tr&&bl&&!TOUCH;
+  var key=selection.length?selection[0].type:'';
+  if(both&&key!==BTK){BTK=key;BTAB=key==='hq'?'build':'train';}
+  if(!both)BTK='';
+  $('panel').classList.toggle('tabs',both);$('btns').className=both?'t-'+BTAB:'';
+  var tb=$('btabs').children;for(var i=0;i<tb.length;i++)tb[i].classList.toggle('on',tb[i].dataset.bt===BTAB);
+}
+$('btabs').addEventListener('click',function(e){var b=e.target.closest('[data-bt]');if(!b)return;BTAB=b.dataset.bt;btabsSync();});
 function refreshPanel(){
   refreshPanel0();
   if(selection.length===1&&selection[0].hero&&!selection[0].dead){$('portrait').innerHTML=portraitHTML(selection[0].team);$('portrait').classList.add('hero');}else $('portrait').classList.remove('hero');
@@ -84,9 +194,12 @@ function refreshPanel(){
   var nb=$('nobld');if(nob&&!hasU&&!silo){if(!nb){nb=document.createElement('div');nb.id='nobld';nb.className='nobld';nb.textContent='Stavba zatím nedostupná – mise bez základny';$('btns').appendChild(nb);}nb.style.display='';}else if(nb)nb.style.display='none';
   $('trainRow').style.display=(hasU||silo)?'none':'';
   $('actRow').style.display=(hasU||silo)?'':'none';
-  var apc=own.some(function(e){return e.type==='apc';}),inf=apc&&own.some(function(e){return infOk(e.type)&&!e.hero;});   // transportér: Nastoupit (s pěšáky ve výběru), Vystoupit
-  document.querySelectorAll('#actRow button').forEach(function(b){var g=b.dataset.grp;b.style.display=((g==='u'&&hasU)||(g==='s'&&silo)||(g==='a'&&inf)||(g==='b'&&apc))?'':'none';});
+  btabsSync();
+  var apc=own.some(function(e){return e.def.cap;}),inf=apc&&own.some(function(e){return !e.def.cap&&cargoUnit(e);}),stk=own.some(function(e){return e.type==='strike';}),rcn=own.some(function(e){return e.type==='recon';});   // transportér: Nastoupit (s pěšáky ve výběru), Vystoupit
+  document.querySelectorAll('#actRow button').forEach(function(b){var g=b.dataset.grp;b.style.display=((g==='u'&&hasU)||(g==='o'&&hasU&&garInfSel(own))||(g==='s'&&silo)||(g==='a'&&inf)||(g==='b'&&apc)||(g==='n'&&stk)||(g==='m'&&rcn)||(g==='p'&&brgArmSel(own))||(g==='q'&&brgInfSel(own))||(g==='r'&&metInfSel(own))||(g==='t'&&metMineSel(own)))?'':'none';});
   if(pendingBuild)showPending();
+  bcardSync();
+  if(MAP2.ok)m2SelInfo();   // beta2: vybraná budova mapy → údaje RÚIAN (36-mapa2)
 }
 function refreshPanel0(){
   var bt=document.querySelectorAll('#trainRow button'),own=selection.filter(function(e){return e.team===ME;});
@@ -96,15 +209,99 @@ function refreshPanel0(){
     if(b.dataset.act==='train')b.style.display=prod[b.dataset.type]&&facOk(ME,b.dataset.type)?'':'none';
   }
   var nm=$('selname'),sb=$('selsub');
-  if(!selection.length){nm.textContent='Nic nevybráno';sb.textContent='Vyber jednotku nebo budovu';nm.style.color='#f2c777';$('portrait').className='';$('portrait').innerHTML=ico('none');return;}
+  if(!selection.length){nm.textContent='Nic nevybráno';sb.textContent='Vyber jednotku nebo budovu';nm.className='';$('portrait').className='';$('portrait').innerHTML=ico('none');return;}
   var types={};selection.forEach(function(e){types[e.type]=(types[e.type]||0)+1;});
   var keysT=Object.keys(types);
   nm.textContent=keysT.length===1?(selection.length>1?selection.length+'× '+DEF[keysT[0]].name:nameOf(selection[0])):selection.length+' objektů';
-  nm.style.color=selection[0].team===ME?'#f2c777':(selection[0].osm||selection[0].team===NEUT?'#e8dcc4':'#ff9a8a');
+  nm.className=selection[0].team===ME?'':(selection[0].osm||selection[0].team===NEUT?'neu':'foe');
   var pt=$('portrait');pt.className=selection[0].team===ME?'':(selection[0].osm||selection[0].team===NEUT?'neu':'foe');pt.innerHTML=ico(keysT.length===1&&!selection[0].osm?keysT[0]:(selection[0].osm?'hq':'army'));
 }
+// ---------- karta budovy města vlevo: co je to za budovu (RÚIAN, IPR) a co z toho plyne ve hře; dominanta s vlastním popisem. Jen vizuál, nic nemění ----------
+var LMTXT={   // popisy dominant (id zóny z landmarks_zones.json), vlastními slovy
+  zizkov_vysilac:'Televizní věž na Žižkově, dokončená na počátku devadesátých let. Svou výškou přes dvě stě metrů vyčnívá nad celé město.',
+  vitkov:'Funkcionalistický památník na vrchu Vítkov s velkou jezdeckou sochou Jana Žižky. Kopec nad Karlínem a Žižkovem má výhled do širokého okolí.',
+  staromestske_namesti:'Historické náměstí s radnicí a astronomickým orlojem, vedle něj tyčí dvě věže Týnského chrámu. Je to obchodní a turistické srdce Starého Města.',
+  prazsky_hrad:'Rozsáhlý hradní areál nad Vltavou se sídlem prezidenta a chrámem svatého Víta. Po staletí je symbolem moci v zemi.',
+  narodni_muzeum:'Neorenesanční budova na horním konci Václavského náměstí se sbírkami z přírodních věd i historie. Před ní se tradičně scházejí davy.',
+  vysehrad:'Hradiště na skále nad řekou s bazilikou svatého Petra a Pavla a hřbitovem významných osobností. Zbytky bastionového opevnění hlídají údolí pod ním.',
+  petrin:'Rozhledna na vrchu Petřín, připomínající menší Eiffelovu věž, dokončená v roce 1891. Vidět je z velké části města.',
+  karluv_most:'Gotický kamenný most z druhé poloviny čtrnáctého století se sochami po obou stranách. Na obou březích ho střeží mostecké věže.',
+  nuselsky_most:'Dálniční a metrový most vysoko nad Nuselským údolím, otevřený v sedmdesátých letech. Vede po něm i linka metra C.',
+  pankracke_veze:'Skupina výškových budov na Pankráci, které tvoří nezaměnitelnou siluetu jižního okraje centra. Horní patra vidí daleko přes střechy okolí.',
+  hlavni_nadrazi:'Největší železniční uzel v zemi, jehož secesní nádražní budova pochází z počátku dvacátého století. Pod ní se pro cestující otevírá moderní hala.',
+  tancici_dum:'Moderní budova na nábřeží, jejíž dvě věže připomínají tančící pár. Dokončena byla v devadesátých letech.',
+  narodni_divadlo:'Divadlo na nábřeží Vltavy, postavené v osmdesátých letech devatenáctého století z národní sbírky. Je jedním z nejvýznamnějších kulturních symbolů města.',
+  rudolfinum:'Neorenesanční koncertní budova u Vltavy, sídlo České filharmonie. Stojí na náměstí Jana Palacha poblíž Starého Města.',
+  obecni_dum:'Secesní společenský dům z počátku dvacátého století s koncertním sálem, vedle něj stojí gotická Prašná brána. Spolu uzavírají jeden z hlavních vstupů do Starého Města.',
+  letiste_tocna:'Malé sportovní letiště na jižním okraji Prahy. Je domovskou základnou vrtulníků.',
+  ruzyne:'Mezinárodní letiště na západním okraji Prahy, které nese jméno Václava Havla. Je hlavní vzdušnou bránou města.'
+};
+var VYZN={3:'Obytná budova',5:'Budova občanské vybavenosti',9:'Budova pro shromažďování osob',10:'Obchod',11:'Ubytovací zařízení',12:'Výroba nebo sklad',13:'Zemědělská stavba',14:'Administrativní budova',15:'Budova občanské vybavenosti',16:'Technická stavba',17:'Dopravní stavba',20:'Víceúčelová budova',19:'Jiná stavba'};
+var BC={el:null,e:null,hidden:null,hp:-1,sig:''};
+function bcPoi(e){   // škola / nemocnice: bod OSM v půdorysu nebo do 25 m; část obce: nejbližší místo OSM
+  var P=MAP2.poi||[],kind=null,part=null,bd=1e18,pd=1e18,i;
+  for(i=0;i<P.length;i++){var q=P[i],c=q[0];if(c!==3&&c!==4&&!(c===10&&/suburb|quarter|village|town/.test(q[2])))continue;
+    var d=Math.hypot(q[3]-e.x,q[4]-e.z);
+    if(c===10){if(d<pd&&d<3500&&q[1]){pd=d;part=q[1];}}
+    else if(d<e.r+60&&(pip(q[3],q[4],e.p)||d<25)&&d<bd){bd=d;kind=q;}}
+  return {kind:kind,part:part};
+}
+function bcInfo(e){
+  var i=e.ru,r=m2Rec(i),z=null,zi=e.zlm!==undefined?e.zlm:(e.lm!==undefined&&typeof ZLM!=='undefined'&&ZLM[e.lm]!==undefined?ZLM[e.lm]:-1);
+  if(zi>=0&&typeof ZONES!=='undefined'&&ZONES[zi])z=ZONES[zi];
+  var lmL=e.lm!==undefined&&MAP2.lm?MAP2.lm.list.find(function(L){return L.i===e.lm;}):null;
+  var po=bcPoi(e),title,kind,sub=[];
+  kind=po.kind&&po.kind[0]===4?'Škola':(po.kind&&po.kind[0]===3?'Nemocnice':(VYZN[r.vyuziti]||m2BName(i)));
+  title=z?z.name:(lmL?lmL.name:kind);
+  var tp=r.typ_so===1?'č. p. ':r.typ_so===2?'č. ev. ':'č. ';
+  var tl=[];if(r.tel)tl.push(tp+r.tel);if(po.part)tl.push(po.part);
+  var rows='',row=function(k,v){rows+='<span>'+esc(k)+'<b>'+esc(String(v))+'</b></span>';};
+  if(r.rok)row('Rok výstavby',r.rok);
+  if(r.podlazi)row('Podlaží',r.podlazi);
+  row('Výška',Math.round(e.h)+' m');
+  var kon=m2Cl('konstrukce',r.konstrukce);if(kon&&r.konstrukce!==8&&r.konstrukce!==9)row('Konstrukce',kon);
+  if(r.byty!==null&&r.byty>0)row('Počet bytů',r.byty);
+  // popis: nejdřív co to je (z dat), pak co z toho plyne ve hře (obsazení a krytí z 38-budovy-vyska, nic navíc)
+  var txt='';
+  if(z&&LMTXT[z.id])txt=LMTXT[z.id];
+  else if(lmL)txt='Významná dominanta Prahy.';
+  else{
+    var nm=po.kind?(po.kind[1]?kind+' '+po.kind[1]:kind):(r.panel&&/dům|obytná/i.test(kind)?'Panelový dům':kind);
+    txt=nm+(r.rok?' z roku '+r.rok:'')+(r.podlazi?', '+r.podlazi+' podlaží':'')+(r.byty>0?', '+r.byty+' '+(r.byty===1?'byt':(r.byty<5?'byty':'bytů')):'')+'.';
+  }
+  if(typeof garPrep==='function'&&typeof GAR!=='undefined'&&GAR.on){garPrep(e);
+    if(e.gc>0){txt+=' Pěchota ji může obsadit (až '+e.gc+' vojáků) a střílet zevnitř; materiál ('+e.gmat+') jí dává kryt, posádka dostane jen '+Math.round(e.gk*100)+' % poškození.';
+      var gr=Math.round((e.grk-1)*100),gv=Math.round((e.gvk-1)*100);if(gr>=3)txt+=' Z výšky dosáhne posádka dál (dostřel +'+gr+' %, výhled +'+gv+' %).';}
+    else txt+=' Obsadit ji nejde, ale jde ji zničit palbou.';}
+  var zb='';
+  if(z&&z.code&&ZCODES[z.code])zb='<div class="bcz"><b>Zóna: '+esc(ZCODES[z.code].n)+'</b> '+esc(ZCODES[z.code].d(z.st))+(z.pr?' Držení dává '+esc(String(z.pr))+' prestiže za minutu.':'')+'</div>';
+  return {head:'<div class="bch"><span class="bcic">'+ico(z||lmL?'landmark':'house')+'</span><div class="bct"><b>'+esc(title)+'</b>'+(z||lmL?'<em>'+esc(kind)+'</em>':'')+'<span>'+esc(tl.join(' · '))+'</span></div><button class="bcx" type="button" title="Zavřít (Esc)">×</button></div>',
+    body:'<div class="bcs">'+rows+'</div><div class="bchp" title="Zdraví budovy"><i id="bchpi"></i></div><p>'+esc(txt)+'</p>'+zb};
+}
+function bcardSync(){
+  var e=selection.length===1?selection[0]:null;
+  if(!(e&&e.osm&&e.ru!==undefined&&MAP2.ok&&MAP2.B&&!e.dead)){BC.e=null;BC.hidden=null;if(BC.el)BC.el.style.display='none';return;}
+  if(BC.e===e&&BC.el&&BC.el.style.display==='block')return;
+  if(BC.hidden===e)return;
+  if(!BC.el){var d=document.createElement('div');d.id='bcard';document.body.appendChild(d);BC.el=d;
+    d.addEventListener('click',function(ev){if(ev.target.closest('.bcx')){BC.hidden=BC.e;bcardHide();}});
+    window.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&BC.e&&BC.el.style.display==='block'){BC.hidden=BC.e;bcardHide();}});}
+  BC.e=e;BC.hp=-1;var f=bcInfo(e);BC.el.innerHTML=f.head+f.body;BC.el.style.display='block';bcardHp();
+}
+function bcardHide(){if(BC.el)BC.el.style.display='none';BC.e=null;}
+function bcardHp(){
+  var e=BC.e;if(!e||!BC.el||BC.el.style.display!=='block')return;
+  var hp=Math.round(100*e.hp/e.maxhp);if(hp===BC.hp)return;BC.hp=hp;
+  var i=BC.el.querySelector('#bchpi');if(i){i.style.width=cl(hp,0,100)+'%';i.className=hp>60?'':(hp>30?'mid':'low');}
+}
+var lastSelSt='';
+function selStHTML(d){   // vlastnosti jedné vybrané jednotky pod pruhem zdraví (jen čtení z DEF)
+  var n1=function(v){return String(Math.round(v*10)/10).replace('.',',');},c=function(k,v){return '<span>'+k+'<b>'+esc(String(v))+'</b></span>';};
+  return (d.dmg?c('útok',n1(d.dmg)+(d.cd?' / '+n1(d.cd)+' s':'')):'')+(d.range?c('dostřel',Math.round(d.range)+' m'):'')+c('rychlost',n1(d.speed||0)+' m/s')+(d.sight?c('dohled',Math.round(d.sight)+' m'):'')+(d.cap?c('posádka',d.cap):'')+(d.carry?c('náklad',d.carry):'');
+}
 function updateUI(){
-  var tn=(TOD>.74||TOD<.26)?'moon':'sun';if(tn!==lastTi){lastTi=tn;$('todi').innerHTML=ico(tn);}
+  bcardHp();
+  var tn=NIGHTU.value>.5?'moon':'sun';if(tn!==lastTi){lastTi=tn;$('todi').innerHTML=ico(tn);}
   var wxo=$('wxi'),wk=WX.k>.3?'storm':(WX.r>.3?'rain':(WX.dr>.3?'dry':''));if(wk){if(lastWxI!==wk){lastWxI=wk;wxo.innerHTML=ico(wk);}wxo.style.display='inline-flex';}else wxo.style.display='none';
   $('ore').textContent=Math.floor(credits[ME]);
   var rr=resRates(ME),wv=Math.floor(water[ME]),fv=Math.floor(fuel[ME]);
@@ -115,52 +312,82 @@ function updateUI(){
   if(rsk!==lastRsK){lastRsK=rsk;   // titulky a barva jen při změně
     $('watbox').title='Voda: +'+rr[0].toFixed(1)+' / s (čerpací stanice'+(mw?', držíš '+nw+' z '+mw+' zdrojů':'')+')'+(dw?' – DOŠLA: pěchota slábne':'');
     $('fuebox').title='Benzín: +'+rr[1].toFixed(1)+' / s (palivové sklady'+(mf?', držíš '+nf+' z '+mf+' zdrojů':'')+')'+(df?' – DOŠEL: vozidla zpomalí, výroba vozidel stojí':'');
-    $('watv').style.color=dw?'#ff6a5a':'';$('fuev').style.color=df?'#ff6a5a':'';}
-  $('pop').textContent=misNoBase()?String(popOf(ME)):popOf(ME)+' / '+popCap(ME);   // mise bez základny: limit jednotek se neukazuje (síly dává mise, výroba není)
+    $('watbox').classList.toggle('lo',!!dw);$('fuebox').classList.toggle('lo',!!df);}
+  $('pop').textContent=misNoBase()?String(popOf(ME)):popOf(ME)+' / '+popCap(ME);
+  $('pop').parentNode.classList.toggle('lo',!misNoBase()&&popOf(ME)>=popCap(ME));   // limit jednotek vyčerpán: výroba stojí
+  hudRates();selGridUI();   // mise bez základny: limit jednotek se neukazuje (síly dává mise, výroba není)
   aiAnnounce();
   var FT=ME?0:1;   // soupeř v počítadle sektorů (ve hře jednoho hráče tým 1, v 1v1 ten druhý)
   if(SECTORS.length){$('sec').textContent=ownedCount(ME)+' / '+SECTORS.length+(ownedCount(FT)&&!(TOUCH||innerWidth<640)?' (nepř. '+ownedCount(FT)+')':'');
     var fm=function(t){t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+(t%60<10?'0':'')+t%60;},hs=$('hold');
     var hF=0;for(var ht=0;ht<3;ht++)if(ht!==ME)hF=Math.max(hF,holdT[ht]||0);
-    if(holdT[ME]>0){hs.textContent='Nadvláda za '+fm(HOLD-holdT[ME]);hs.style.color='#7dd0ff';}else if(hF>0){hs.textContent='⚠ Nepřítel vyhraje za '+fm(HOLD-hF);hs.style.color='#ff8a7a';}else hs.textContent='';}
-  misUI();
+    if(holdT[ME]>0){hs.textContent='Nadvláda za '+fm(HOLD-holdT[ME]);hs.className='mine';}else if(hF>0){hs.textContent='Nepřítel vyhraje za '+fm(HOLD-hF);hs.className='foe';}else hs.textContent='';}
+  misUI();zonUI();garUI();brgUI();metUI();
   var m=Math.floor(time/60),s=Math.floor(time%60);$('clock').textContent=m+':'+(s<10?'0':'')+s;
   var bt=document.querySelectorAll('#btns button');
   for(var i=0;i<bt.length;i++){
     var b=bt[i];if(b.style.display==='none'||b.dataset.act==='act')continue;var ty=b.dataset.type,ok=reqOk(ME,ty);
-    b.disabled=!!resShort(ME,ty)||!ok;b.title=DEF[ty].desc+' Cena: '+costText(ty)+'.'+(ok?'':(misLocked(ME,ty)?' (Zatím nedostupné)':' (Vyžaduje: '+reqText(ty)+')'));
-    b.classList.toggle('mlock',!ok&&misLocked(ME,ty));
+    b.disabled=!!resShort(ME,ty)||!ok;    b.classList.toggle('mlock',!ok&&misLocked(ME,ty));
   }
   if(selection.length){
     var hp=0,mx=0;selection.forEach(function(e){hp+=e.hp;mx+=e.maxhp;});
-    $('hp').firstChild.style.width=(100*hp/mx)+'%';var hr=hp/mx;$('hp').firstChild.style.background=hr>.6?'linear-gradient(90deg,#3de6d3,#b8fff4)':(hr>.3?'linear-gradient(90deg,#ffb84a,#ffe0a0)':'linear-gradient(90deg,#ff5a40,#ff9a80)');
+    $('hp').firstChild.style.width=(100*hp/mx)+'%';var hr=hp/mx;$('hp').firstChild.className=hr>.6?'':(hr>.3?'mid':'low');
     var sub='';
     if(selection.length===1){
       var e=selection[0];
       if(e.b&&e.prog<1)sub='Stavba '+Math.round(e.prog*100)+' %';
       else if(e.queue&&e.queue.length)sub='Výroba: '+DEF[e.queue[0].type].name+' '+Math.round(e.queue[0].t/DEF[e.queue[0].type].bt*100)+' % (+'+(e.queue.length-1)+')';
       else if(e.type==='harv')sub='Náklad: '+Math.round(e.carry)+' / '+e.def.carry+(e.pending?' · plánuje trasu':'');
-      else sub=Math.round(e.hp)+' / '+Math.round(e.maxhp)+' HP'+(e.def.range?' · dostřel '+Math.round(e.def.range)+' m':'')+(e.cargo?' · posádka '+e.cargo.length+' / '+e.def.cap:'');
+      else sub=Math.round(e.hp)+' / '+Math.round(e.maxhp)+' HP'+(e.cargo?' · posádka '+e.cargo.length+' / '+e.def.cap:'')+vysTxt(e);
+      if(e.av&&e.type==='strike')sub+=' · '+(e.av.ph===0?(e.av.rdy?'připraven k náletu':'čeká'):(e.av.ph===3?'přezbrojení '+Math.ceil(e.av.rt)+' s':'ve vzduchu'));
+      else if(e.av&&e.type==='recon'&&e.av.ph)sub+=' · ve vzduchu';
       if(e.vet)sub=new Array(e.vet+1).join('★')+' '+sub;
     }else sub=Math.round(hp)+' / '+mx+' HP celkem';
     if(!pendingBuild)$('selsub').textContent=sub;
-  }else $('hp').firstChild.style.width='0';
+    var e1=selection.length===1?selection[0]:null,st1=e1&&!e1.osm&&!e1.b&&DEF[e1.type]?e1.type:'';
+    if(st1!==lastSelSt){lastSelSt=st1;$('selst').innerHTML=st1?selStHTML(DEF[st1]):'';}
+  }else{$('hp').firstChild.style.width='0';if(lastSelSt){lastSelSt='';$('selst').innerHTML='';}}
 }
 
+// ---------- HUD: změna surovin za minutu, mřížka výběru (jen vizuál, čte stav, nic nemění) ----------
+var HRN=61,HRT=new Float32Array(HRN),HRV=[new Float32Array(HRN),new Float32Array(HRN),new Float32Array(HRN)],HRI=0,HRC=0,HRL=-9,HRTX=['','',''],HRID=['crr','war','fur'];
+function hudRates(){
+  if(time<HRL){HRI=0;HRC=0;HRL=-9;HRTX[0]=HRTX[1]=HRTX[2]='\u0000';}
+  if(time-HRL>=1){HRL=time;HRT[HRI]=time;HRV[0][HRI]=credits[ME];HRV[1][HRI]=water[ME];HRV[2][HRI]=fuel[ME];HRI=(HRI+1)%HRN;if(HRC<HRN)HRC++;}
+  var k,txt,oi=(HRI-HRC+HRN)%HRN,li=(HRI-1+HRN)%HRN,dt=HRC>1?HRT[li]-HRT[oi]:0;
+  for(k=0;k<3;k++){
+    if(dt<8)txt='';else{var d=Math.round((HRV[k][li]-HRV[k][oi])/dt*60);txt=(d>=0?'+':'−')+Math.abs(d)+'/min';}
+    if(txt!==HRTX[k]){HRTX[k]=txt;var el=$(HRID[k]);el.textContent=txt;el.className='rt'+(txt.charAt(0)==='+'&&txt!=='+0/min'?' up':'');}
+  }
+}
+var SGSIG='',SELE=[];
+function selGridUI(){
+  var g=$('selgrid');if(!g)return;
+  var n=selection.length,i;
+  if(n<2){if(SGSIG!==''){SGSIG='';SELE.length=0;g.textContent='';}return;}
+  var lim=Math.min(n,18),sig=n+':';for(i=0;i<lim;i++)sig+=selection[i].id+',';
+  if(sig!==SGSIG){SGSIG=sig;SELE.length=0;var h='';
+    for(i=0;i<lim;i++){var e=selection[i];SELE.push(e);h+='<button type="button" class="sc'+(e.team===ME?'':(e.osm||e.team===NEUT?' neu':' foe'))+'" data-i="'+i+'" title="'+esc(nameOf(e))+'">'+ico(e.osm?'hq':e.type)+'<i></i></button>';}
+    if(n>lim)h+='<span class="scm">+'+(n-lim)+'</span>';
+    g.innerHTML=h;}
+  for(i=0;i<SELE.length;i++){var q=SELE[i],c=g.children[i];if(!c)break;var r=q.maxhp>0?q.hp/q.maxhp:0;c.firstElementChild.nextElementSibling.style.width=Math.max(0,Math.min(100,r*100))+'%';c.classList.toggle('lowhp',r<=.3);}
+}
+$('selgrid').addEventListener('click',function(ev){var b=ev.target.closest('.sc');if(!b||state!=='play')return;var e=SELE[+b.dataset.i];if(e&&!e.dead)setSel([e]);});
 // ---------- překryv ----------
 function drawOverlay(){
   var W=innerWidth,Hh=innerHeight;octx.clearRect(0,0,W,Hh);
   var i;
   octx.textAlign='center';octx.lineJoin='round';
-  // popisky míst
-  for(i=0;i<MAPD.l.length;i++){
+  // popisky míst (v hlavním menu a pauze se neukazují, prosvítaly by za menu)
+  var inMenu=document.body.classList.contains('inmenu');
+  for(i=0;i<(inMenu?0:MAPD.l.length);i++){
     var L=MAPD.l[i],major=L[3]===1||L[3]===2;
     if(!major&&cam.dist>950)continue;
     var gx=L[1],gz=L[2],gh=H(gx,gz);
     var s0=toScreen(gx,gh+(major?25:12),gz);if(s0.z>1||s0.x<-80||s0.x>W+80||s0.y<-20||s0.y>Hh+20)continue;
     var t=L[0]+(L[3]===2?' '+Math.round(gh)+' m':'');
     octx.font=(L[3]===1?'700 14px ':(L[3]===2?'600 12px ':'500 11px '))+HFONT;
-    octx.lineWidth=3.5;octx.strokeStyle='rgba(30,18,8,.85)';octx.fillStyle=L[3]===1?'#fff2cc':(L[3]===2?'#ffe3a8':'#f3e2bd');
+    octx.lineWidth=3.5;octx.strokeStyle=UIT.shade;octx.fillStyle=L[3]===1?UIT.sand:(L[3]===2?UIT.gold:UIT.dust);
     octx.strokeText(t,s0.x,s0.y);octx.fillText(t,s0.x,s0.y);
   }
   // jednotky – ikony, výběr, HP
@@ -198,15 +425,19 @@ function drawOverlay(){
   }
   // vlajky sektorů
   for(i=0;i<SECTORS.length;i++){var S=SECTORS[i],sy=toScreen(S.x,H(S.x,S.z)+17,S.z);if(sy.z>1||sy.x<-80||sy.x>W+80||sy.y<-30||sy.y>Hh+30)continue;
-    var fcol=S.owner<0?HOLO_N:TCS[S.owner];octx.font='600 11px '+HFONT;octx.textAlign='center';octx.lineWidth=3;octx.strokeStyle='rgba(30,16,6,.8)';octx.fillStyle='#fff';
-    var lab=S.name.toUpperCase(),lw=octx.measureText(lab).width;octx.strokeText(lab,sy.x+7,sy.y);octx.fillText(lab,sy.x+7,sy.y);
+    var fcol=S.owner<0?HOLO_N:TCS[S.owner];octx.font='600 12px '+HFONT;octx.textAlign='center';octx.lineWidth=3;octx.strokeStyle=UIT.shade;octx.fillStyle=UIT.sand;
+    var lab=S.name,lw=octx.measureText(lab).width;octx.strokeText(lab,sy.x+7,sy.y);octx.fillText(lab,sy.x+7,sy.y);
     octx.save();octx.fillStyle=fcol;octx.shadowColor=fcol;octx.shadowBlur=8;octx.beginPath();var dxq=sy.x-lw/2-4,dyq=sy.y-4;octx.moveTo(dxq,dyq-5);octx.lineTo(dxq+5,dyq);octx.lineTo(dxq,dyq+5);octx.lineTo(dxq-5,dyq);octx.closePath();octx.fill();octx.restore();
     if(Math.abs(S.cap)<100&&(S.cap!==0||S.contest)){var bw=70,f2=(S.cap+100)/200;segBar(sy.x-bw/2,sy.y+5,bw,f2,TCS[0]);}
   }
   if(RSRC.length)rsOverlay(W,Hh);   // zdroje vody a benzínu
+  zonOverlay(W,Hh);   // zóny dominant (37-zony)
+  garOverlay(W,Hh);   // posádky budov (38-budovy-vyska)
+  brgOverlay(W,Hh);   // mosty (39-mosty)
+  metOverlay(W,Hh);   // vstupy do metra (41-metro)
   if(MSTATE)misOverlay(W,Hh);   // značky úkolů mise a odpočet nálože
   // cukr – ikony při oddálení
-  if(cam.dist>700)for(i=0;i<fields.length;i++){var fd=fields[i];if(fd.amt<=0||!fd.known)continue;var sf=toScreen(fd.x,H(fd.x,fd.z)+2,fd.z);if(sf.z>1)continue;octx.fillStyle='#fff';octx.strokeStyle='#37a';octx.lineWidth=2;octx.beginPath();octx.arc(sf.x,sf.y,5,0,6.3);octx.fill();octx.stroke();}
+  if(cam.dist>700)for(i=0;i<fields.length;i++){var fd=fields[i];if(fd.amt<=0||!fd.known)continue;var sf=toScreen(fd.x,H(fd.x,fd.z)+2,fd.z);if(sf.z>1)continue;octx.fillStyle=UIT.gold;octx.strokeStyle=UIT.slate;octx.lineWidth=2;octx.beginPath();octx.arc(sf.x,sf.y,5,0,6.3);octx.fill();octx.stroke();}
   if(drag&&(Math.abs(drag.x1-drag.x0)>5||Math.abs(drag.y1-drag.y0)>5)){
     holoBox(Math.min(drag.x0,drag.x1),Math.min(drag.y0,drag.y1),Math.abs(drag.x1-drag.x0),Math.abs(drag.y1-drag.y0));
   }
@@ -214,7 +445,7 @@ function drawOverlay(){
   // měřítko
   var g1=TOUCH?null:groundAt(W/2-50,Hh-60),g2=TOUCH?null:groundAt(W/2+50,Hh-60);
   if(g1&&g2){var mpp=Math.hypot(g2.x-g1.x,g2.z-g1.z)/100,nice=[5,10,20,50,100,200,500,1000],L2=nice[0];for(i=0;i<nice.length;i++)if(nice[i]/mpp<160)L2=nice[i];var pxl=L2/mpp;
-    octx.fillStyle='rgba(30,18,8,.7)';octx.fillRect(W-260-pxl,Hh-34,pxl+16,22);octx.fillStyle='#fff';octx.fillRect(W-252-pxl,Hh-20,pxl,3);octx.font='600 11px system-ui';octx.textAlign='left';octx.fillText(L2+' m',W-252-pxl,Hh-24);}
+    octx.fillStyle=UIT.shade;octx.fillRect(W-260-pxl,Hh-34,pxl+16,22);octx.fillStyle=UIT.sand;octx.fillRect(W-252-pxl,Hh-20,pxl,3);octx.font='600 11px '+HFONT;octx.textAlign='left';octx.fillText(L2+' m',W-252-pxl,Hh-24);}
 }
 var miniBg;
 function buildMiniBg(){
@@ -223,17 +454,21 @@ function buildMiniBg(){
   var S=mini.width,X=function(v){return(v+HALF)/(2*HALF)*S;};
   c.globalCompositeOperation='multiply';c.fillStyle='#f3cf98';c.fillRect(0,0,S,S);c.globalCompositeOperation='source-over';
   c.strokeStyle='rgba(255,236,200,.13)';c.lineWidth=1;for(var gi=1;gi<8;gi++){var gp=Math.round(gi*S/8)+.5;c.beginPath();c.moveTo(gp,0);c.lineTo(gp,S);c.moveTo(0,gp);c.lineTo(S,gp);c.stroke();}
-  c.font='600 13px '+HFONT;c.textAlign='center';c.lineWidth=3;c.strokeStyle='rgba(30,16,6,.75)';c.fillStyle='#fff';
+  c.font='600 22px '+HFONT;c.textAlign='center';c.lineWidth=4;c.strokeStyle=UIT.shade;c.fillStyle=UIT.sand;
   MAPD.l.forEach(function(L){if(L[3]!==1)return;c.strokeText(L[0],X(L[1]),X(L[2]));c.fillText(L[0],X(L[1]),X(L[2]));});
 }
+var MINIROT=false;try{MINIROT=localStorage.getItem('pp_minirot')==='1';}catch(e){}   // beta2: minimapa se natáčí podle yaw kamery (Nastavení)
 function drawMini(){
   var S=mini.width,c=mctx;
+  c.setTransform(1,0,0,1,0,0);c.fillStyle=UIT.slate;c.fillRect(0,0,S,S);
+  if(MINIROT){c.save();c.translate(S/2,S/2);c.rotate(cam.yaw);c.translate(-S/2,-S/2);}
   c.drawImage(miniBg,0,0);c.imageSmoothingEnabled=true;c.globalAlpha=.8;c.drawImage(miniFog(),0,0,S,S);c.globalAlpha=1;if(ownCanvas){c.globalAlpha=.55;c.drawImage(ownCanvas,0,0,S,S);c.globalAlpha=1;}
-  SECTORS.forEach(function(Q){var qx=(Q.x+HALF)/(2*HALF)*S,qz=(Q.z+HALF)/(2*HALF)*S;c.fillStyle=Q.owner<0?'#f3e2bd':TCS[Q.owner];c.strokeStyle='#000';c.lineWidth=1.5;c.fillRect(qx-1,qz-12,2.5,13);c.beginPath();c.moveTo(qx+1,qz-12);c.lineTo(qx+11,qz-8);c.lineTo(qx+1,qz-4);c.closePath();c.fill();c.stroke();});
+  SECTORS.forEach(function(Q){var qx=(Q.x+HALF)/(2*HALF)*S,qz=(Q.z+HALF)/(2*HALF)*S;c.fillStyle=Q.owner<0?UIT.sand:TCS[Q.owner];c.strokeStyle=UIT.slate;c.lineWidth=1.5;c.fillRect(qx-1,qz-12,2.5,13);c.beginPath();c.moveTo(qx+1,qz-12);c.lineTo(qx+11,qz-8);c.lineTo(qx+1,qz-4);c.closePath();c.fill();c.stroke();});
   var X=function(v){return(v+HALF)/(2*HALF)*S;},i;
   if(RSRC.length)rsMini(c,S);
+  zonMini(c,S);garMini(c,S);brgMini(c,S);metMini(c,S);
   if(MSTATE)misMini(c,S);
-  for(i=0;i<fields.length;i++){var f=fields[i];if(f.amt<=0||!f.known)continue;c.fillStyle='#fff';c.strokeStyle='#37a';c.lineWidth=2;c.beginPath();c.arc(X(f.x),X(f.z),5,0,6.3);c.fill();c.stroke();}
+  for(i=0;i<fields.length;i++){var f=fields[i];if(f.amt<=0||!f.known)continue;c.fillStyle=UIT.gold;c.strokeStyle=UIT.slate;c.lineWidth=2;c.beginPath();c.arc(X(f.x),X(f.z),5,0,6.3);c.fill();c.stroke();}
   for(i=0;i<ents.length;i++){
     var e=ents[i];if(e.dead||!shownP(e))continue;
     c.fillStyle=TCS[e.team];var sz=e.b?9:4;c.strokeStyle='#000';c.lineWidth=1;c.fillRect(X(e.x)-sz/2,X(e.z)-sz/2,sz,sz);if(e.b)c.strokeRect(X(e.x)-sz/2,X(e.z)-sz/2,sz,sz);
@@ -242,19 +477,28 @@ function drawMini(){
   if(worm.warn>0){c.strokeStyle='rgba(255,40,30,'+(.5+.5*Math.sin(anim*8))+')';c.lineWidth=3;c.beginPath();c.arc(X(worm.tx),X(worm.tz),12,0,6.3);c.stroke();}
   // výhled kamery
   var W=innerWidth,Hh=innerHeight,cs=[[0,Hh*.08],[W,Hh*.08],[W,Hh],[0,Hh]].map(function(p){return groundAt(p[0],p[1]);});
-  c.shadowColor='#3de6d3';c.shadowBlur=6;
-  if(cs.every(function(p){return p;})){c.strokeStyle='#3de6d3';c.lineWidth=2;c.beginPath();cs.forEach(function(p,k){k?c.lineTo(X(p.x),X(p.z)):c.moveTo(X(p.x),X(p.z));});c.closePath();c.stroke();}
-  else{c.strokeStyle='#3de6d3';c.lineWidth=2;c.beginPath();c.arc(X(cam.x),X(cam.z),6,0,6.3);c.stroke();}
+  c.shadowColor=UIT.patina;c.shadowBlur=6;
+  if(cs.every(function(p){return p;})){c.strokeStyle=UIT.patina;c.lineWidth=2;c.beginPath();cs.forEach(function(p,k){k?c.lineTo(X(p.x),X(p.z)):c.moveTo(X(p.x),X(p.z));});c.closePath();c.stroke();}
+  else{c.strokeStyle=UIT.patina;c.lineWidth=2;c.beginPath();c.arc(X(cam.x),X(cam.z),6,0,6.3);c.stroke();}
   c.shadowBlur=0;
+  if(MINIROT)c.restore();
+  // šipka severu (zeměpisný sever = sever mapy otočený o konvergenci S-JTSK, s natočením minimapy podle kamery)
+  c.save();c.translate(36,38);c.fillStyle=UIT.shade;c.beginPath();c.arc(0,0,27,0,6.3);c.fill();c.rotate((MINIROT?cam.yaw:0)+MINI_CONV);
+  c.fillStyle=UIT.sand;c.beginPath();c.moveTo(0,-20);c.lineTo(7,4);c.lineTo(0,0);c.lineTo(-7,4);c.closePath();c.fill();c.fillStyle=UIT.dust;c.beginPath();c.moveTo(0,0);c.lineTo(7,4);c.lineTo(0,12);c.lineTo(-7,4);c.closePath();c.fill();
+  c.font='700 15px '+HFONT;c.textAlign='center';c.fillStyle=UIT.sand;c.fillText('S',0,-22);c.restore();
 }
-var miniDown=false;
-function miniGo(e){var r=mini.getBoundingClientRect();cam.x=cl(((e.clientX-r.left)/r.width*2-1)*HALF,-HALF,HALF);cam.z=cl(((e.clientY-r.top)/r.height*2-1)*HALF,-HALF,HALF);}
+var miniDown=false,_mp={x:0,z:0};
+function miniXZ(e){   // souřadnice na mapě z kliku na minimapu (s natočením podle yaw, když je zapnuté)
+  var r=mini.getBoundingClientRect(),u=(e.clientX-r.left)/r.width*2-1,v=(e.clientY-r.top)/r.height*2-1;
+  if(MINIROT){var cs=Math.cos(cam.yaw),sn=Math.sin(cam.yaw),a=u*cs+v*sn;v=-u*sn+v*cs;u=a;}
+  _mp.x=cl(u*HALF,-HALF,HALF);_mp.z=cl(v*HALF,-HALF,HALF);return _mp;
+}
+function miniGo(e){var m=miniXZ(e);cam.x=m.x;cam.z=m.z;}
 mini.addEventListener('pointerdown',function(e){
   if(state!=='play')return;
   var right=e.button===2||(e.button===0&&e.ctrlKey);
   if(right){
-    var r=mini.getBoundingClientRect();
-    var x=((e.clientX-r.left)/r.width*2-1)*HALF,z=((e.clientY-r.top)/r.height*2-1)*HALF;
+    var mq=miniXZ(e),x=mq.x,z=mq.z;
     var sel=selection.filter(function(q){return q.team===ME&&!q.b&&!q.dead;});
     if(sel.length){issueCmd({c:e.shiftKey?'am':'mv',ids:idsOf(sel),x:x,z:z});marker(x,z,0x7dff8a);}
     return;
@@ -296,12 +540,16 @@ function stampVis(V,x,z,r){
 function fogUpdate(instant){fogSim();fogVis(instant);}
 function fogSim(){   // viditelnost pro simulaci (VISS, EXPS) pro každý lidský tým, volá se z pevného kroku
   fogTk=0;
-  var vk=1-.35*WX.k;
+  var vk=(1-.35*WX.k)*SIMD.nk;
   for(var t=0;t<3;t++){if(!HUMAN[t])continue;var V=VISS[t],X=EXPS[t],pk=PW[t].k;
     V.fill(0);
-    for(var i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&e.team===t)stampVis(V,e.x,e.z,(e.prog<1?e.def.sight*.5:e.def.sight)*vk*(e.type==='radar'&&pk<1?Math.max(.25,pk):1));}
+    for(var i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&e.team===t){stampVisF(V,e.x,e.z,(e.prog<1?e.def.sight*.5:e.def.sight)*vk*(e.type==='radar'&&pk<1?Math.max(.25,pk):1)*(e.zvk||1)*vysVK(e));
+      if(e.av&&e.av.tr.length)for(var rk=0;rk<e.av.tr.length;rk+=3)if(e.av.tr[rk+2]>time)stampVis(V,e.av.tr[rk],e.av.tr[rk+1],RECON_R);}}   // stopa průzkumného letounu (60-simulace)
+    garVis(t,V,vk);   // posádky budov (38-budovy-vyska)
     for(var si=0;si<SECTORS.length;si++){var S=SECTORS[si];if(S.owner===t)stampVis(V,S.x,S.z,200);}
-    for(var k=0;k<V.length;k++)if(V[k])X[k]=1;}
+    zonVis(t,V);   // zóny dominant (37-zony): pozorovatelny
+    for(var k=0;k<V.length;k++)if(V[k])X[k]=1;
+    zonRadar(t,V);}   // radar: jen aktuální viditelnost, ne prozkoumání
 }
 function fogVis(instant){   // vykreslení mlhy a viditelnost modelů po snímku
   var i,e,fc=fogCanvas.getContext('2d'),img=fc.createImageData(NF,NF),d=img.data;
@@ -339,7 +587,7 @@ function drapedRing(x,z,R,w,col,op){
   var m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true}));m.renderOrder=3;scene.add(m);return m;
 }
 function sectorInit(){
-  if(!SEEDS.local){SEEDS=SEEDS.map(function(s){return [s[0],s[1]-WOX,s[2]-WOZ];}).filter(function(s){return Math.abs(s[1])<HALF-160&&Math.abs(s[2])<HALF-160;});SEEDS.local=true;}
+  if(!SEEDS.local){SEEDS=m2Seeds(SEEDS.map(function(s){return [s[0],legLX(s[1],s[2]),legLZ(s[1],s[2]),s[0]==='Letiště Točná'?'air':''];}).filter(function(s){return Math.abs(s[1])<HALF-160&&Math.abs(s[2])<HALF-160;}));SEEDS.local=true;}   // beta2: převod LEGX a doplnění jmen z dat mimo domácí výsek
   NEEDS=Math.floor(SEEDS.length/2)+1;
   var km=Math.round(HALF/500);document.querySelectorAll('.nkm').forEach(function(e){e.textContent=km+' × '+km;});document.querySelectorAll('.nsec').forEach(function(e){e.textContent=SEEDS.length;});document.querySelectorAll('.nneed').forEach(function(e){e.textContent=NEEDS;});
   SECT=new Uint8Array(NF*NF);
@@ -358,7 +606,7 @@ function sectorInit(){
     var ring=drapedRing(q[0],q[1],60,1.6,0xf0e8d8,.55);
     return {id:i,name:s[0],x:q[0],z:q[1],owner:-1,cap:0,flag:g,cloth:cloth,clothM:clothM,ring:ring,contest:0};
   });
-  AIRS=SEEDS.findIndex(function(s){return s[0]==='Letiště Točná';});
+  AIRS=MAP2.on?m2AirIdx(SEEDS):SEEDS.findIndex(function(s){return s[0]==='Letiště Točná';});
 }
 var OWNC=[[63,164,255],[230,80,56],[240,194,60],[245,236,214]];
 function paintOwn(){
@@ -366,7 +614,7 @@ function paintOwn(){
   for(var j=0;j<NF;j++)for(var i=0;i<NF;i++){
     var k=j*NF+i,s=SECT[k],o=SECTORS[s].owner,col=OWNC[o<0?3:o];
     var bd=(i>0&&SECT[k-1]!==s)||(i<NF-1&&SECT[k+1]!==s)||(j>0&&SECT[k-NF]!==s)||(j<NF-1&&SECT[k+NF]!==s);
-    var a=bd?(o<0?95:215):(o<0?0:40);
+    var a=bd?(o<0?60:90):(o<0?0:14);   // V1: hranice sektoru 215→90 a vnitřek 40→14 (na světlé zemi dělaly sněhobílomodrý závoj)
     ownData[k*4]=col[0];ownData[k*4+1]=col[1];ownData[k*4+2]=col[2];ownData[k*4+3]=a;
     d[k*4]=col[0];d[k*4+1]=col[1];d[k*4+2]=col[2];d[k*4+3]=bd?(o<0?110:230):(o<0?0:70);
   }
@@ -413,12 +661,16 @@ function sectorUpdate(dt){
 }
 
 // ---------- průběh hry ----------
-function findFree(x,z,r,maxR){
+// volné místo pro jednotku nebo budovu: kruh r průchozí (areaFree) a střed v platné souvislé oblasti (navRegOk, ne dvůr ani kapsa; veh = i vozidlová
+// mřížka). Když do maxR nic, nejbližší průchozí buňka platné oblasti bez omezení vzdálenosti (navSpawnCell) – nikdy bod v budově.
+function findFree(x,z,r,maxR,veh){
   for(var rr=0;rr<=maxR;rr+=8){
     var n=Math.max(1,Math.round(rr/6));
-    for(var k=0;k<n;k++){var a=k/n*6.283+rr*.1,px=x+Math.cos(a)*rr,pz=z+Math.sin(a)*rr;if(Math.abs(px)<HALF-r-30&&Math.abs(pz)<HALF-r-30&&areaFree(px,pz,r))return [px,pz];}
+    for(var k=0;k<n;k++){var a=k/n*6.283+rr*.1,px=x+Math.cos(a)*rr,pz=z+Math.sin(a)*rr;if(Math.abs(px)<HALF-r-30&&Math.abs(pz)<HALF-r-30&&areaFree(px,pz,r)){
+      var c=navCell(px,pz);if(navRegOk(c,false)&&(!veh||(NAVV[c]>0&&navRegOk(c,true))))return [px,pz];}}
   }
-  return [x,z];
+  var q=navSpawnCell(x,z,veh);
+  return q?[q[0]*CS-HALF+CS/2,q[1]*CS-HALF+CS/2]:[x,z];
 }
 function resetWorld(){
   BINFO.forEach(function(b){b.dead=false;b.hp=b.maxhp;b.hitT=0;if(b.rubble){scene.remove(b.rubble);b.rubble.geometry.dispose();b.rubble=null;}});
@@ -454,9 +706,12 @@ function placeFields(P,E,X){
     if(areaFree(q[0],q[1],26)&&ok(q[0],q[1])&&BS.every(function(B){return Math.hypot(q[0]-B[0],q[1]-B[1])>480;}))list.push([q[0],q[1],2600+SRND()*1200]);}
   list.forEach(function(f){makeField(f[0],f[1],Math.round(f[2]));});
 }
+// bitva z tažení (42-strateg, STRG.bt*): STGP = parametry z #boot čekající na další newGame (jen auto start po přenačtení), STGB = parametry běžící bitvy; každé jiné newGame je vynuluje
+var STGB=null,STGP=null;
 function newGame(){
+  STGB=STGP;STGP=null;if(STGB){SIMSEED=STGB.seed;MISSEL=null;CAMPI=-1;C2RUN=false;$('mis').value='0';if($('nen'))$('nen').value='1';}   // bitva z tažení je vždy rychlá 1v1 bez mise
   warmPending();   // modely došly až po limitu čekání: shadery se přeloží teď (start bitvy), ne v prvním boji
-  envReset();nextId=1;FSTAMP=0;tickNo=0;CMDQ=[];cmdSeq=0;
+  envReset();nextId=1;FSTAMP=0;tickNo=0;CMDQ=[];cmdSeq=0;RSTAT[0]=RSTAT[1]=RSTAT[2]=RSTAT[3]=0;
   srndSeed(SIMSEED!==null?SIMSEED:(typeof window.__simSeed==='number'?window.__simSeed:(Math.random()*4294967296)>>>0));SIMSEED=null;   // MP/testy: window.__simSeed (nebo SIMSEED) před newGame
   if(gamesN++>0)resetWorld();
   FACT=[menuFac,menuFac==='pra'?'poust':'pra','syn'];if(MISSEL){mission=0;NEN=MISSEL.nen===2?2:1;}else if(CAMPI>=0&&CAMPD[CAMPI]){mission=CAMPD[CAMPI].mode;NEN=CAMPD[CAMPI].nen;}else{mission=+$('mis').value||0;NEN=(mission===0&&+($('nen')||{value:1}).value===2)?2:1;}DEAD=[false,false,false];missionT=0;airHold=0;wormK=mission===3?.45:1;GRP={};weatherReset();time=0;if(typeof g6Reset==='function')g6Reset();
@@ -468,7 +723,11 @@ function newGame(){
   worm.on=false;worm.warn=0;worm.grp.visible=false;worm.ring.visible=false;
   var D=DIFF[diff];
   credits=[0,1,2].map(function(t){return HUMAN[t]?700:D.cred;});water=[150,150,150];fuel=[150,150,150];AINS={};time=0;nextWorm=240;aiT=0;aiWave=D.wave;AIWV=[0,D.wave,D.wave];aipReset();paused=false;shake=0;holdT=[0,0,0];secT=0;SECOFF=false;
-  var bp=pickBases();BASEP[0]=bp[0];BASEP[1]=bp[1];if(NEN>1)BASEP[2]=bp[2];
+  garReset();   // posádky budov (38-budovy-vyska)
+  brgReset();   // mosty (39-mosty): všechny celé, nálože pryč (NAV obnovil resetWorld)
+  metReset();   // metro (41-metro): bez cestujících a min
+  zonReset();   // zóny dominant (37-zony): vlastníci podle dat dřív než první fogUpdate (zonVis nesmí vidět stav minulé hry)
+  var bp=STGB?STRG.btBases():pickBases();BASEP[0]=bp[0];BASEP[1]=bp[1];if(NEN>1)BASEP[2]=bp[2];
   RULES.res2=!(MISSEL&&MISSEL.start&&MISSEL.start.res2===false);RSDRY=[[0,0],[0,0],[0,0]];RSRC=[];   // boj o vodu a benzín: nové hry (mise může vypnout start.res2:false); zdroje až po misApply
   var P=BASEP[0],E=BASEP[1],X=NEN>1?BASEP[2]:null;
   spawn('hq',0,P[0],P[1]);spawn('hq',1,E[0],E[1]);if(X)spawn('hq',2,X[0],X[1]);
@@ -477,12 +736,14 @@ function newGame(){
   var s0=sectorAt(P[0],P[1]),s1=sectorAt(E[0],E[1]);if(s0>=0){SECTORS[s0].owner=0;SECTORS[s0].cap=100;}if(s1>=0){SECTORS[s1].owner=1;SECTORS[s1].cap=-100;SECTORS[s1].who=1;}if(X){var s2=sectorAt(X[0],X[1]);if(s2>=0){SECTORS[s2].owner=2;SECTORS[s2].cap=-100;SECTORS[s2].who=2;}}paintOwn();
   function near(e,type,n){for(var k=0;k<n;k++){var a=k*1.3+.5,q=findFree(e[0]+Math.cos(a)*35,e[1]+Math.sin(a)*35,4,80);spawn(type,e===P?0:(e===E?1:2),q[0],q[1]);}}
   [P,E,X].forEach(function(B,tm){if(!B)return;near(B,'harv',2);near(B,'soldier',HUMAN[tm]?4:3);if(HUMAN[tm]||!MISSEL)near(B,'scout',1);});   // lidský tým: 4 pěšáci a průzkumník, AI: 3 pěšáci a průzkumník (velitel AI vidí jen to, co prozkoumá); mise ze stavebnice si síly určují samy
+  if(STGB){SECOFF=true;STRG.btForces(P,E);msg('⚔ Tažení: zničte nepřátelské velitelství uprostřed sektoru.',7000);}   // síly z armád tažení
   enemyRally={x:E[0]-(E[0]-P[0])*.08,z:E[1]-(E[1]-P[1])*.08};ENR[1]=enemyRally;ENR[2]=X?{x:X[0]-(X[0]-P[0])*.08,z:X[1]-(X[1]-P[1])*.08}:{x:0,z:0};
   VISS.forEach(function(v){v.fill(0);});EXPS.forEach(function(v){v.fill(0);});FOGD.fill(0);fogUpdate(true);
-  cam.x=BASEP[ME][0];cam.z=BASEP[ME][1]+30;cam.dist=TOUCH?380:320;cam.yaw=0;
+  if(!(typeof W2!=='undefined'&&W2.on)){cam.x=BASEP[ME][0];cam.z=BASEP[ME][1]+30;cam.dist=TOUCH?380:320;cam.yaw=0;cam.pa=true;cam.top=false;}   // na Mapě Prahy (otevřené dřív než doběhl init, např. #mapa&tazeni) kameru nepřebíjet
   boxMode=false;amoveMode=false;['tbBox','tbAtk'].forEach(function(id){$(id).classList.remove('on');});
-  setSel([]);$('banner').className='';setSpeed(1);
+  setSel([]);$('banner').className='';radioClear();setSpeed(1);
   applyMission();campApply();misApply();
+  zonRefresh();   // zóny dominant (37-zony): účinky na jednotkách po rozmístění startu (mise)
   if(!RSQUIET)rsSetup();else{RSRC=[];rsVisBuild();}   // podle skutečné základny (mise s start.hq ji přesouvá); načtení hry je nastaví samo
   if(RULES.res2&&RSRC.length&&!RSQUIET&&!(MSTATE&&!MSTATE.base))msg('💧⛽ Voda a benzín jsou na mapě – drž zdroje, jinak jedeš z nouzových studní.',7000);
 }
@@ -502,16 +763,20 @@ function endGame(win,reason){
   EXPL.fill(1);ents.forEach(function(e){if(e.b)e.seen=true;});
   showMenu('res');
   $('mt').textContent=win?'Vítězství!':'Porážka';
-  $('ms').textContent=reason==='mission'?(win?'Mise splněna – ':'Mise selhala – ')+(MSTATE?MSTATE.d.n:(CAMPI>=0?CAMPD[CAMPI].n:MISN[mission]))+'.':reason==='sectors'?(win?'Ovládl jsi většinu čtvrtí jižní Prahy.':'Nepřítel ovládl většinu čtvrtí.'):reason==='disc'?'Soupeř se odpojil.':(win?'Nepřátelské velitelství leží v troskách.':'Naše velitelství padlo.');
-  var st='<div class="pst"><div><span>Čas</span><b>'+$('clock').textContent+'</b></div><div><span>Sektory</span><b>'+ownedCount(ME)+' / '+SECTORS.length+'</b></div>'+(HERO[ME].rec?'<div><span>'+esc(hkit(ME).name)+'</span><b>úroveň '+HERO[ME].lvl+'</b></div>':'')+'</div>',h;
-  if(CAMPI>=0){var ce=campEnd(win);var sc=win&&reason==='sectors'&&!SECOFF;h=ce+st+'<div class="ctas">'+(sc?'<button class="cta pri" data-act="secoff">Pokračovat v boji<small>do zničení nepřítele</small></button>':'')+(win?camp2NextBtn(!sc):'')+'<button class="cta'+(win?'':' pri')+'" data-cm="'+CAMPI+'">Hrát misi znovu</button><button class="cta" data-t="camp">Přehled kampaně</button></div>';}
+  $('ms').textContent=reason==='mission'?(win?'Mise splněna – ':'Mise selhala – ')+(MSTATE?MSTATE.d.n:(CAMPI>=0?CAMPD[CAMPI].n:MISN[mission]))+'.':reason==='sectors'?(win?'Ovládl jsi většinu čtvrtí ve výseku Prahy.':'Nepřítel ovládl většinu čtvrtí.'):reason==='disc'?'Soupeř se odpojil.':(win?'Nepřátelské velitelství leží v troskách.':'Naše velitelství padlo.');
+  $('card').dataset.res=win?'win':'lose';
+  var sc1=function(k,v){return '<div><span>'+esc(k)+'</span><b>'+esc(String(v))+'</b></div>';};
+  var st='<div class="pst rst">'+sc1('Čas',$('clock').textContent)+sc1('Ztráty',RSTAT[0]+' '+(RSTAT[0]===1?'jednotka':RSTAT[0]>=2&&RSTAT[0]<=4?'jednotky':'jednotek'))+sc1('Zničeno',RSTAT[1]+' nepřátel'+(RSTAT[3]?' a '+RSTAT[3]+' staveb':''))+sc1('Sektory',ownedCount(ME)+' / '+SECTORS.length)+(ZON.on?sc1('Prestiž',Math.round(PRESTIGE[ME])):'')+(HERO[ME].rec?sc1(hkit(ME).name,'úroveň '+HERO[ME].lvl):'')+'</div>',h;
+  if(STGB){var bt=STRG.btEnd(win);h='<p id="stgbres">'+esc(win?'Sektor je dobytý. Armáda se vrací do tažení se zbylou silou.':'Útok se nezdařil. Zbytky armády se stahují.')+'</p>'+st+'<div class="ctas"><button class="cta pri" id="stgbback" disabled>Zpět do tažení<small>výsledek se zapisuje…</small></button></div>';}
+  else if(CAMPI>=0){var ce=campEnd(win);var sc=win&&reason==='sectors'&&!SECOFF;h=ce+st+'<div class="ctas">'+(sc?'<button class="cta pri" data-act="secoff">Pokračovat v boji<small>do zničení nepřítele</small></button>':'')+(win?camp2NextBtn(!sc):'')+'<button class="cta'+(win?'':' pri')+'" data-cm="'+CAMPI+'">Hrát misi znovu</button><button class="cta" data-t="camp">Přehled kampaně</button></div>';}
   else if(MSTATE&&C2RUN)h=camp2End(win)+misResHTML()+st+'<div class="ctas">'+(win?camp2NextBtn(true):'')+'<button class="cta'+(win&&camp2Next()?'':' pri')+'" data-act="misagain">Hrát misi znovu</button><button class="cta" data-t="camp">Přehled kampaně</button></div>';
   else if(MSTATE&&MSTATE.d.id==='vycvik'){if(win)vycvikDone();h='<p>'+(win?'Výcvik je hotový. Teď už víš, jak se hýbat, bojovat, stavět, hlídat suroviny a používat velitele. Kampaň na tebe čeká, ale nikam nespěchá.':'Tentokrát to nevyšlo, výcvik můžeš kdykoli zopakovat.')+'</p>'+misResHTML()+st+'<div class="ctas">'+(win?'<button class="cta pri" data-t="camp">Začít kampaň<small>první mise je Výsadek u Chuchle</small></button>':'')+'<button class="cta'+(win?'':' pri')+'" data-act="misagain">Hrát výcvik znovu</button><button class="cta" data-t="home">Hlavní menu</button></div>';}
   else if(MSTATE)h='<p>'+(win?'Úkol splněn. ':'Tentokrát to nevyšlo. ')+esc(MSTATE.d.n)+'</p>'+misResHTML()+st+'<div class="ctas"><button class="cta pri" data-act="misagain">Hrát misi znovu</button><button class="cta" data-t="home">Hlavní menu</button></div>';
-  else if(MP.on)h='<p>'+(reason==='disc'?'Soupeř opustil hru nebo ztratil spojení, vítězství je tvoje.':win?'Porazil jsi soupeře. Jižní Praha je tvoje.':'Soupeř tě porazil. Příště zabírej sektory včas a chraň sběrače.')+'</p>'+st+'<div class="ctas">'+(reason==='disc'?'':'<button class="cta pri" id="mprm" data-act="mprm">Odveta<small>stejný výsek, nové semínko</small></button>')+'<button class="cta'+(reason==='disc'?' pri':'')+'" data-act="mpquit">Zpět do menu<small>nová hra</small></button></div>';
-  else if(win&&reason==='sectors'&&!SECOFF)h='<p>Jižní Praha je tvoje. Můžeš skončit, nebo dál bojovat o zničení nepřátelského velitelství.</p>'+st+'<div class="ctas"><button class="cta pri" data-act="secoff">Pokračovat v boji<small>do zničení nepřítele</small></button><button class="cta" data-act="again">Hrát znovu<small>stejné nastavení</small></button><button class="cta" data-t="skirm">Změnit nastavení</button><button class="cta" data-t="home">Hlavní menu</button></div>';
-  else h='<p>'+(win?'Jižní Praha je tvoje. Červ zalezl zpět pod Komořany.':'Zkus to znovu: zabírej sektory včas, chraň sběrače a postav PVO, pokud má nepřítel letiště.')+'</p>'+st+'<div class="ctas"><button class="cta pri" data-act="again">Hrát znovu<small>stejné nastavení</small></button><button class="cta" data-t="skirm">Změnit nastavení</button><button class="cta" data-t="home">Hlavní menu</button></div>';
+  else if(MP.on)h='<p>'+(reason==='disc'?'Soupeř opustil hru nebo ztratil spojení, vítězství je tvoje.':win?'Porazil jsi soupeře. Praha je tvoje.':'Soupeř tě porazil. Příště zabírej sektory včas a chraň sběrače.')+'</p>'+st+'<div class="ctas">'+(reason==='disc'?'':'<button class="cta pri" id="mprm" data-act="mprm">Odveta<small>stejný výsek, nové semínko</small></button>')+'<button class="cta'+(reason==='disc'?' pri':'')+'" data-act="mpquit">Zpět do menu<small>nová hra</small></button></div>';
+  else if(win&&reason==='sectors'&&!SECOFF)h='<p>Praha je tvoje. Můžeš skončit, nebo dál bojovat o zničení nepřátelského velitelství.</p>'+st+'<div class="ctas"><button class="cta pri" data-act="secoff">Pokračovat v boji<small>do zničení nepřítele</small></button><button class="cta" data-act="again">Hrát znovu<small>stejné nastavení</small></button><button class="cta" data-t="skirm">Změnit nastavení</button><button class="cta" data-t="home">Hlavní menu</button></div>';
+  else h='<p>'+(win?'Praha je tvoje a červ se zahrabal zpět do písku.':'Zkus to znovu: zabírej sektory včas, chraň sběrače a postav PVO, pokud má nepřítel letiště.')+'</p>'+st+'<div class="ctas"><button class="cta pri" data-act="again">Hrát znovu<small>stejné nastavení</small></button><button class="cta" data-t="skirm">Změnit nastavení</button><button class="cta" data-t="home">Hlavní menu</button></div>';
   $('mb').innerHTML=h;if(MP.on)mpRmUI();
+  if(STGB)STRG.btBind(bt);
 }
 var introHTML=null,MTAB='home',MREADY=false;
 window.__ppLoaded.push('70-ui-mlha-sektory');

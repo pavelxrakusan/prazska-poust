@@ -1,6 +1,6 @@
 'use strict';
 // Pražská poušť (beta2) – jádro hry, část 43-povoden: povodeň podle skutečných záplavových území IPR Praha (krok 7a, docs/beta2/PLAN-KROK7.md).
-// Klasický skript ve sdíleném globálním rozsahu (window.PPJS), viz CLAUDE.md „Orientace v betě“. Data: beta2/data/flood (PVT1, dlaždice L1; data base © IPR Praha, CC BY 4.0).
+// Klasický skript ve sdíleném globálním rozsahu (window.PPJS), viz CLAUDE.md „Orientace v betě“. Data: data/flood (PVT1, dlaždice L1; data base © IPR Praha, CC BY 4.0).
 //
 // DATA: při startu (99-start: fldLoad po mapStart) worker js/workers/flood-worker.js stáhne dlaždice výseku a rasterizuje vrstvy q5, q20, q100, rozliv2013 na mřížku NAV
 //   (stejné rozlišení CS, stejný počátek): FLD.lv[buňka] = stupeň, od kterého buňka zaplavuje (1 Q5, 2 Q20, 3 Q100, 4 rozliv 2013; 0 nikdy). Bez dat nebo mimo Prahu je FLD.lv null a vše nic nedělá.

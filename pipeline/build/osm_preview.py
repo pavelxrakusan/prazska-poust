@@ -11,7 +11,7 @@ from pipeline.build import osm_vec as V  # noqa: E402
 from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 import numpy as np  # noqa: E402
 
-DATA = os.path.join(crs.ROOT, 'beta2', 'data')
+DATA = os.path.join(crs.ROOT, 'data')
 OUT = os.path.join(crs.ROOT, '.cache', 'beta2', 'osm_preview')
 
 AREA_COL = {1: (178, 208, 160), 2: (196, 224, 176), 3: (206, 226, 186), 4: (214, 230, 190), 5: (238, 232, 196),

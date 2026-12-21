@@ -16,8 +16,6 @@ Kontroly (výsek centrum Prahy, Muzeum – Vyšehrad – Náměstí Míru, stani
 """
 import os, sys, json, time, math
 from urllib.parse import quote
-if '--page' not in sys.argv:
-    sys.argv += ['--page', 'beta2/index.html']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
 from smoke import BASE, ROOT, TEST, wait_js
@@ -25,7 +23,7 @@ from playwright.sync_api import sync_playwright   # noqa: E402
 
 OUT = os.path.join(ROOT, 'tests', 'out', 'metro')
 os.makedirs(OUT, exist_ok=True)
-DATA = os.path.join(ROOT, 'beta2', 'data')
+DATA = os.path.join(ROOT, 'data')
 ONLY = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else ''
 W, HH = 1280, 800
 WIN = [1800, -9800, 2000]
@@ -572,7 +570,7 @@ def run():
 def main():
     for d in ('terrain', 'buildings', 'osm', 'strategy', 'transit'):
         if not os.path.isdir(os.path.join(DATA, d)):
-            print('chybí beta2/data/%s' % d)
+            print('chybí data/%s' % d)
             sys.exit(1)
     smoke.EXTRA += "camSet:camSet,get FACT(){return FACT;},"
     smoke.build_test_copy()

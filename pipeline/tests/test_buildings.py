@@ -16,7 +16,7 @@ from pipeline.common import crs  # noqa: E402
 import numpy as np  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BDIR = os.environ.get('BLD_DIR') or os.path.join(crs.ROOT, 'beta2', 'data', 'buildings')
+BDIR = os.environ.get('BLD_DIR') or os.path.join(crs.ROOT, 'data', 'buildings')
 if not os.path.isabs(BDIR):
     BDIR = os.path.join(crs.ROOT, BDIR)
 BBOX = os.environ.get('BLD_BBOX', 'praha')
