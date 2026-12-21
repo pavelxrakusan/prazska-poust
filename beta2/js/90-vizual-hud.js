@@ -688,26 +688,31 @@ function aimFrame(){
   var g=groundAt(mouse.x,mouse.y);AIMR.visible=!!g;if(g){AIMR.position.set(g.x,H(g.x,g.z)+1.5,g.z);}
 }
 // ---------- déšť, povodeň ----------
-var RAIN=null,RAINN=LOWQ?1500:(Q==='mid'?2400:3000);
+var RAIN=null,RAINN=3000,RAINF=0;
+function rainCnt(){return Q==='low'?1500:(Q==='mid'?2400:3000);}   // počet kapek podle aktuální kvality (změna Q za běhu = nový buffer)
 function rainInit(){
+  RAINN=rainCnt();
   var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(RAINN*6),3));
   RAIN=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xbcd0e4,transparent:true,opacity:0,depthWrite:false}));
   RAIN.frustumCulled=false;RAIN.visible=false;scene.add(RAIN);
-  RAIN.userData.p=[];for(var i=0;i<RAINN;i++)RAIN.userData.p.push([Math.random()*2-1,Math.random(),Math.random()*2-1]);
+  RAIN.userData.p=[];for(var i=0;i<RAINN;i++)RAIN.userData.p.push([Math.random()*2-1,Math.random(),Math.random()*2-1,0,false]);
 }
 // Déšť kryje celý viditelný výsek: čtverec kolem bodu před středem pohledu roste s oddálením (span úměrný dist), počet kapek roste s dist (hustota na obrazovce zhruba stálá),
 // délka kapky a výška sloupce deště také (kapka zůstává na obrazovce stejně dlouhá), výška každé kapky se odvíjí od terénu H v jejím místě.
 function rainFrame(rdt){
+  if(RAIN&&RAINN!==rainCnt()){scene.remove(RAIN);RAIN.geometry.dispose();RAIN.material.dispose();RAIN=null;}
   if(!RAIN)rainInit();
   var r=WX.r;RAIN.visible=r>.02;if(!RAIN.visible)return;
   var dist=cam.dist,span=Math.min(3200,dist*1.05+110),top=60+dist*.12,len=Math.max(7,Math.min(90,dist*.026)),
     n=Math.min(RAINN,Math.round(RAINN*cl(dist/1400,.3,1))),ahead=dist*.3*Math.cos(cam.pitch),
     cx=cam.x-Math.sin(cam.yaw)*ahead,cz=cam.z-Math.cos(cam.yaw)*ahead;
   RAIN.material.opacity=(.5-.15*cl(dist/2000,0,1))*r;
-  var pos=RAIN.geometry.attributes.position.array,P=RAIN.userData.p,wl=len/8;
+  var pos=RAIN.geometry.attributes.position.array,P=RAIN.userData.p,wl=len/8,fk=(++RAINF)&7;
   for(var i=0;i<n;i++){
-    var q=P[i];q[1]-=rdt*1.7;if(q[1]<0)q[1]+=1;
-    var x=cx+q[0]*span,z=cz+q[2]*span,y=H(x,z)+q[1]*top;
+    var q=P[i],rs=false;q[1]-=rdt*1.7;if(q[1]<0){q[1]+=1;rs=true;}
+    var x=cx+q[0]*span,z=cz+q[2]*span;
+    if(rs||!q[4]||(i&7)===fk){q[3]=H(x,z);q[4]=true;}   // výška terénu jen při respawnu kapky a obnovou 1/8 kapek za snímek (kamera se posouvá)
+    var y=q[3]+q[1]*top;
     pos[i*6]=x;pos[i*6+1]=y;pos[i*6+2]=z;pos[i*6+3]=x+WX.wx*1.4*wl;pos[i*6+4]=y+len;pos[i*6+5]=z+WX.wz*1.4*wl;
   }
   RAIN.geometry.setDrawRange(0,n*2);
@@ -905,7 +910,7 @@ function g6Reset(){
   FLOODY=-999;floodT=0;floodMsg=false;lastPw='';lastGrpStr='';lastHK='';
 }
 function game6Frame(rdt){
-  rainFrame(rdt);floodFrame(rdt);
+  rainFrame(rdt);floodFrame(rdt);wormVisFrame(rdt*speed);
   hAimFrame();heroUI();bubFrame();
   aimFrame();hudPW();updateAct();grpUI();hotkeyLabels();
 }

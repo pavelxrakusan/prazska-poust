@@ -917,7 +917,7 @@ function walkV(i,j){if(i<1||j<1||i>=NC-1||j>=NC-1)return false;var k=j*NC+i;retu
 // povel do jiné oblasti se přesměruje na nejbližší dosažitelnou buňku. Přepočet: celá mřížka (buildNav, resetWorld) hned při prvním dotazu,
 // dílčí změna (zřícení budovy, most, povodeň) jen v ticku dělitelném NREG_TK (pevný rozvrh = stejné oblasti ve všech klientech MP).
 var NREG=null,NREGV=null,NREGQ=null,NREGS=[0],NREGVS=[0],NREGM=0,NREGVM=0,NREGD=false,NREGF=true,NREG_BIG=3000,NREG_TK=30;
-function navLabel(L,A,Q){
+function navLabel(L,A,Q){   // okraj NAV je nulový (buildNav), NAVV se okraje nedotkne: sousedé q±1 nepřetečou přes hranu řádku
   L.fill(0);var S=[0],n=0,NN=NC*NC;
   for(var k0=NC;k0<NN-NC;k0++){if(L[k0]||!A[k0])continue;
     n++;var sp=0,c=0;Q[sp++]=k0;L[k0]=n;
@@ -927,13 +927,45 @@ function navLabel(L,A,Q){
     S.push(c);}
   return S;
 }
+// Rozložený přepočet (dílčí změna): kopie NAV/NAVV s nulovým okrajem (sousedé q±1 nepřetečou přes hranu řádku), flood fill po částech
+// s pevným rozpočtem práce na tick (NRJ_BUD), výsledek se přepne až po dokončení. Rozvrh závisí jen na tickNo a stavu simulace.
+var NRJ=null,NRJ_BUD=120000,NRSP=null,NRA=null;
+function navRegStart(){
+  var NN=NC*NC;if(!NREG||NREG.length!==NN){navRegCalc();return;}
+  if(!NRSP||NRSP[0].length!==NN){NRSP=[new Int32Array(NN),new Int32Array(NN)];NRA=[new Uint8Array(NN),new Uint8Array(NN)];}
+  NREGD=false;NRA[0].set(NAV);NRA[1].set(NAVV);NRSP[0].fill(0);NRSP[1].fill(0);
+  for(var m=0;m<2;m++){var A=NRA[m];for(var k=0;k<NC;k++){A[k]=A[(NC-1)*NC+k]=A[k*NC]=A[k*NC+NC-1]=0;}}
+  NRJ={S:[[0],[0]],ph:0,k0:NC,n:0,sp:0,c:0,done:false};
+}
+function navRegStep(){
+  var J=NRJ,NN=NC*NC,w=NRJ_BUD,A=NRA[J.ph],L=NRSP[J.ph],Q=NREGQ,k0=J.k0,n=J.n,sp=J.sp,c=J.c;
+  while(w>0&&!J.done){
+    if(sp===0){
+      while(k0<NN-NC&&(L[k0]||!A[k0])){k0++;w--;if(w<=0)break;}
+      if(k0>=NN-NC){
+        if(J.ph===0){J.ph=1;A=NRA[1];L=NRSP[1];k0=NC;n=0;continue;}
+        J.done=true;break;}
+      if(w<=0)break;
+      n++;c=0;Q[sp++]=k0;L[k0]=n;
+    }
+    while(sp&&w>0){var q=Q[--sp];c++;w--;
+      if(A[q-1]&&!L[q-1]){L[q-1]=n;Q[sp++]=q-1;}if(A[q+1]&&!L[q+1]){L[q+1]=n;Q[sp++]=q+1;}
+      if(A[q-NC]&&!L[q-NC]){L[q-NC]=n;Q[sp++]=q-NC;}if(A[q+NC]&&!L[q+NC]){L[q+NC]=n;Q[sp++]=q+NC;}}
+    if(sp===0)J.S[J.ph].push(c);
+  }
+  J.k0=k0;J.n=n;J.sp=sp;J.c=c;
+  if(J.done){   // hotovo: přepnutí (staré pole se vrátí jako náhradní)
+    var o0=NREG,o1=NREGV;NREG=NRSP[0];NREGV=NRSP[1];NRSP=[o0,o1];
+    NREGS=J.S[0];NREGVS=J.S[1];NREGM=navRegMain(NREGS);NREGVM=navRegMain(NREGVS);NRJ=null;
+  }
+}
 function navRegMain(S){var b=0;for(var i=1;i<S.length;i++)if(b===0||S[i]>S[b])b=i;return b;}
 function navRegCalc(){
   var NN=NC*NC;if(!NREG||NREG.length!==NN){NREG=new Int32Array(NN);NREGV=new Int32Array(NN);NREGQ=new Int32Array(NN);}
-  NREGS=navLabel(NREG,NAV,NREGQ);NREGVS=navLabel(NREGV,NAVV,NREGQ);NREGM=navRegMain(NREGS);NREGVM=navRegMain(NREGVS);NREGD=false;NREGF=false;
+  NREGS=navLabel(NREG,NAV,NREGQ);NREGVS=navLabel(NREGV,NAVV,NREGQ);NREGM=navRegMain(NREGS);NREGVM=navRegMain(NREGVS);NREGD=false;NREGF=false;NRJ=null;
 }
 function navReg(){if(NREGF||!NREG)navRegCalc();}   // dotaz: přepočet jen po změně celé mřížky
-function navRegTick(){if(NREGF||!NREG||(NREGD&&tickNo%NREG_TK===0))navRegCalc();}   // ze simulace (processPaths) každý tick
+function navRegTick(){if(NREGF||!NREG){navRegCalc();return;}if(NRJ){navRegStep();return;}if(NREGD&&tickNo%NREG_TK===0){navRegStart();navRegStep();}}   // ze simulace (processPaths) každý tick
 function navRegOk(k,veh){navReg();var L=veh?NREGV:NREG,S=veh?NREGVS:NREGS,l=k>=0?L[k]:0;return l>0&&(S[l]>=NREG_BIG||l===(veh?NREGVM:NREGM));}
 // nejbližší buňka (eukleidovsky, při shodě první v pořadí prohledávání) s podmínkou ok(k) do maxR buněk; null = žádná
 function navNear(i,j,maxR,ok){
@@ -949,18 +981,24 @@ function navNear(i,j,maxR,ok){
   }
   return best;
 }
+// po stupních (24, 96, maxR buněk): nejbližší buňka uvnitř kruhu poloměru R je i nejbližší celkově, takže výsledek je stejný jako při plném hledání, jen levnější
+function navNearS(i,j,maxR,ok){
+  var R=24;
+  while(R<maxR){var q=navNear(i,j,R,ok);if(q&&(q[0]-i)*(q[0]-i)+(q[1]-j)*(q[1]-j)<=R*R)return q;R*=4;}
+  return navNear(i,j,maxR,ok);
+}
 // nejbližší průchozí buňka v platné oblasti (spawn): veh = vozidlová mřížka (bez ní pěchotní)
 function navSpawnCell(x,z,veh){
   navReg();var i=Math.floor((x+HALF)/CS),j=Math.floor((z+HALF)/CS);
-  var q=veh?navNear(i,j,NC,function(k){return NAVV[k]>0&&DYN[k]===0&&navRegOk(k,true)&&navRegOk(k,false);}):null;
-  return q||navNear(i,j,NC,function(k){return NAV[k]>0&&DYN[k]===0&&navRegOk(k,false);});
+  var q=veh?navNearS(i,j,NC,function(k){return NAVV[k]>0&&DYN[k]===0&&navRegOk(k,true)&&navRegOk(k,false);}):null;
+  return q||navNearS(i,j,NC,function(k){return NAV[k]>0&&DYN[k]===0&&navRegOk(k,false);});
 }
 // oblast jednotky: pěchotní oblast buňky, kde stojí (nebo nejbližší průchozí do 6 buněk)
 function navRegOf(x,z){navReg();var i=Math.floor((x+HALF)/CS),j=Math.floor((z+HALF)/CS),q=nearestFree(i,j,6);return q?NREG[q[1]*NC+q[0]]:0;}
 // nejbližší dosažitelný bod k (x,z) v pěchotní oblasti lab, různý od buněk v used (formace); vrací [x,z] středu buňky nebo null
 function navReach(x,z,lab,used){
   if(!(lab>0))return null;var i=Math.floor((x+HALF)/CS),j=Math.floor((z+HALF)/CS);
-  var q=navNear(i,j,250,function(k){return NREG[k]===lab&&DYN[k]===0&&!(used&&used.has(k));});
+  var q=navNearS(i,j,250,function(k){return NREG[k]===lab&&DYN[k]===0&&!(used&&used.has(k));});
   return q?[q[0]*CS-HALF+CS/2,q[1]*CS-HALF+CS/2,q[1]*NC+q[0]]:null;
 }
 function walkableV(x,z){return walkV(Math.floor((x+HALF)/CS),Math.floor((z+HALF)/CS));}

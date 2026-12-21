@@ -34,7 +34,7 @@ var W2LU_GLSL=['uniform sampler2D uLuO;uniform sampler2D uLuU;uniform sampler2D 
 // W2CUT_GLSL: v bitvě (36-mapa2) se svět kreslí jen za hranou bitevního výřezu: uCut = obdélník v souřadnicích scény (lokálně k bitvě), uvnitř discard.
 // Okolí mimo výřez se od hrany plynule ztmaví a odbarví („neprozkoumané“): w2OutK = 0 u hrany, 1 od W2OUTW m; w2O čte w2FogH. Vypnuté výřezem uCut.x>=uCut.z (Mapa Prahy).
 var W2OUTW='200.0';
-var W2CUT_GLSL='uniform vec4 uCut;\nfloat w2OutK(vec2 p){if(uCut.x>=uCut.z)return 0.0;float d=max(max(uCut.x-p.x,p.x-uCut.z),max(uCut.y-p.y,p.y-uCut.w));float t=1.0-clamp((d+50.0)/'+W2OUTW+',0.0,1.0);return 1.0-t*t*t;}\n#define W2CUT(p) if(p.x>uCut.x&&p.x<uCut.z&&p.y>uCut.y&&p.y<uCut.w)discard; w2O=w2OutK(p);';
+var W2CUT_GLSL='uniform vec4 uCut;\nfloat w2OutK(vec2 p){if(uCut.x>=uCut.z)return 0.0;float d=max(max(uCut.x-p.x,p.x-uCut.z),max(uCut.y-p.y,p.y-uCut.w));float t=1.0-clamp((d+50.0)/'+W2OUTW+',0.0,1.0);return 1.0-t*t*t;}\n#define W2CUT(p) {if(p.x>uCut.x&&p.x<uCut.z&&p.y>uCut.y&&p.y<uCut.w)discard; w2O=w2OutK(p);}';
 var W2SH_GLSL=['uniform sampler2D uShT;uniform mat4 uShM;uniform vec4 uShP;',
   'float w2Sh(vec3 wp,vec3 n,float nl){',
   ' if(uShP.x<0.5||nl<=0.0)return 1.0;',

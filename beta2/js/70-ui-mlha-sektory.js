@@ -92,7 +92,7 @@ $('btns').addEventListener('click',function(e){
   if(b.dataset.act==='act')doAct(b.dataset.id);else if(b.dataset.act==='train')train(b.dataset.type);else buildPick(b.dataset.type);
 });
 // ---------- popisky tlačítek staveb a výroby: vlastní bublina (najetí, fokus, dotyk = první ťuknutí ukáže kartu, druhé provede), jen vizuál ----------
-var PTIP={el:null,t:0,b:null,iv:0,type:'',pass:false};
+var PTIP={el:null,t:0,b:null,iv:0,type:'',pass:false,h:''};
 function ptRow(k,v){return '<span>'+esc(k)+'<b>'+esc(String(v))+'</b></span>';}
 function ptNames(a){return a.map(function(t){return DEF[t].name;}).join(', ');}
 function ptCats(w){
@@ -132,7 +132,8 @@ function ptipPlace(b){
 }
 function ptipDraw(){
   var b=PTIP.b;if(!b||!b.offsetParent||b.style.display==='none'){ptipHide();return;}
-  var k=b.querySelector('.hk');PTIP.el.innerHTML=ptipHTML(PTIP.type,PTIP.touch,k?k.textContent:'');ptipPlace(b);
+  // obsah jen při změně (cena, zámek): přepis innerHTML každých 400 ms by odpojoval tlačítko Postavit a ťuknutí by se ztratilo
+  var k=b.querySelector('.hk'),h=ptipHTML(PTIP.type,PTIP.touch,k?k.textContent:'');if(h!==PTIP.h){PTIP.el.innerHTML=h;PTIP.h=h;}ptipPlace(b);
 }
 function ptipShow(b,touch){
   if(!b||!b.offsetParent||!DEF[b.dataset.type])return;
@@ -142,7 +143,7 @@ function ptipShow(b,touch){
   if(!PTIP.iv)PTIP.iv=setInterval(function(){if(PTIP.b)ptipDraw();},400);
 }
 function ptipHide(){
-  clearTimeout(PTIP.t);PTIP.t=0;if(PTIP.iv){clearInterval(PTIP.iv);PTIP.iv=0;}PTIP.b=null;PTIP.type='';if(PTIP.el)PTIP.el.style.display='none';
+  clearTimeout(PTIP.t);PTIP.t=0;if(PTIP.iv){clearInterval(PTIP.iv);PTIP.iv=0;}PTIP.b=null;PTIP.type='';PTIP.h='';if(PTIP.el)PTIP.el.style.display='none';
 }
 function ptipArm(b,delay,touch){clearTimeout(PTIP.t);PTIP.t=setTimeout(function(){ptipShow(b,touch);},delay);}
 (function(){
@@ -150,7 +151,7 @@ function ptipArm(b,delay,touch){clearTimeout(PTIP.t);PTIP.t=setTimeout(function(
   bt.addEventListener('pointerover',function(e){if(e.pointerType==='touch')return;var b=tb(e);if(b&&b!==PTIP.b)ptipArm(b,250,false);});
   bt.addEventListener('pointerout',function(e){if(e.pointerType==='touch')return;var b=tb(e);if(b&&!(e.relatedTarget&&b.contains(e.relatedTarget)))ptipHide();});
   bt.addEventListener('focusin',function(e){var b=tb(e);if(b&&b.matches(':focus-visible'))ptipArm(b,250,false);});
-  bt.addEventListener('focusout',function(){ptipHide();});
+  bt.addEventListener('focusout',function(e){var r=e.relatedTarget;if(PTIP.touch||(r&&r.closest&&r.closest('#ptip')))return;ptipHide();});   // fokus přešel do bubliny (ťuknutí na Postavit) = nezavírat
   bt.addEventListener('scroll',function(){ptipHide();});
   bt.addEventListener('pointerdown',function(e){if(e.pointerType!=='touch')ptipHide();});
   // dotyk: první ťuknutí jen ukáže kartu (bez hoveru by šlo stavět a vyrábět naslepo), druhé na totéž tlačítko nebo „Postavit/Vyrobit“ v kartě provede
@@ -159,6 +160,17 @@ function ptipArm(b,delay,touch){clearTimeout(PTIP.t);PTIP.t=setTimeout(function(
     if(PTIP.b===b){ptipHide();return;}
     e.stopPropagation();ptipShow(b,true);
   },true);
+  // zamčené (disabled) tlačítko na dotyk událost nedostane: na dotyku mu vypneme pointer-events, ťuknutí dopadne na kontejner a tlačítko najdeme podle polohy
+  if(TOUCH){
+    var tst=document.createElement('style');tst.textContent='#btns button.b:disabled{pointer-events:none}';document.head.appendChild(tst);
+    bt.addEventListener('click',function(e){
+      if(PTIP.pass||e.target.closest('button.b'))return;
+      var ds=bt.querySelectorAll('button.b:disabled');
+      for(var i=0;i<ds.length;i++){var b=ds[i];if(b.classList.contains('act')||!b.dataset.type||!b.offsetParent)continue;
+        var r=b.getBoundingClientRect();
+        if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){if(PTIP.b===b)ptipHide();else ptipShow(b,true);return;}}
+    });
+  }
   window.addEventListener('pointerdown',function(e){if(PTIP.b&&PTIP.touch&&!e.target.closest('#ptip')&&!e.target.closest('#btns'))ptipHide();});
   window.addEventListener('keydown',function(e){if(e.key==='Escape'&&PTIP.b)ptipHide();});
 })();
@@ -262,7 +274,7 @@ function bcInfo(e){
       var gr=Math.round((e.grk-1)*100),gv=Math.round((e.gvk-1)*100);if(gr>=3)txt+=' Z výšky dosáhne posádka dál (dostřel +'+gr+' %, výhled +'+gv+' %).';}
     else txt+=' Obsadit ji nejde, ale jde ji zničit palbou.';}
   var zb='';
-  if(z&&z.code&&ZCODES[z.code])zb='<div class="bcz"><b>Zóna: '+esc(ZCODES[z.code].n)+'</b> '+esc(ZCODES[z.code].d(z.st))+(z.pr?' Držení dává '+z.pr+' prestiže za minutu.':'')+'</div>';
+  if(z&&z.code&&ZCODES[z.code])zb='<div class="bcz"><b>Zóna: '+esc(ZCODES[z.code].n)+'</b> '+esc(ZCODES[z.code].d(z.st))+(z.pr?' Držení dává '+esc(String(z.pr))+' prestiže za minutu.':'')+'</div>';
   return {head:'<div class="bch"><span class="bcic">'+ico(z||lmL?'landmark':'house')+'</span><div class="bct"><b>'+esc(title)+'</b>'+(z||lmL?'<em>'+esc(kind)+'</em>':'')+'<span>'+esc(tl.join(' · '))+'</span></div><button class="bcx" type="button" title="Zavřít (Esc)">×</button></div>',
     body:'<div class="bcs">'+rows+'</div><div class="bchp" title="Zdraví budovy"><i id="bchpi"></i></div><p>'+esc(txt)+'</p>'+zb};
 }

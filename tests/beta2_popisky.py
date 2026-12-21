@@ -139,6 +139,9 @@ def main(b):
     print('d) dotyk 800×600')
     ctx, pg = start(b, 800, 600, True)
     sel = '#buildRow button[data-type=barracks]'
+    if not pg.is_visible(sel):
+        pg.tap('#tbBuild')   # na dotyku je řada staveb schovaná za tlačítkem Stavět
+        pg.wait_for_timeout(300)
     pg.tap(sel)
     pg.wait_for_timeout(400)
     t = pg.evaluate("()=>{const e=document.getElementById('ptip');return e&&getComputedStyle(e).display!=='none'?e.innerText:null}")

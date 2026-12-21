@@ -205,7 +205,8 @@ def mise(b, mid):
       const own=g.ents.filter(e=>!e.dead&&e.team===0&&!e.b),foe=g.ents.filter(e=>!e.dead&&e.team===1&&!e.b);
       // jednotky nesmí stát mimo výsek ani ve vodě / v budově (spawn je přesunul na volné místo): poloha vůči plánované
       const shift=[],PU=d.start.units.concat(d.start.hero?[['hero',0,d.start.hero[0],d.start.hero[1]]]:[]),cnt=(t,ty)=>g.ents.filter(q=>!q.dead&&q.team===t&&!q.b&&q.type===ty).length;
-      PU.forEach(u=>{const px=misLX(u[2],u[3]),pz=misLZ(u[2],u[3]);
+      PU.forEach(u=>{if(u[6]||u[7]||(d.dif&&u[1]===1))return;   // posádka v budově a jednotky podle obtížnosti nejsou v ents na plánovaném místě, u nepřítele s `dif` se kopie a padlé originály nedají spárovat
+        const px=misLX(u[2],u[3]),pz=misLZ(u[2],u[3]);
         if(cnt(u[1],u[0])<PU.filter(q=>q[0]===u[0]&&q[1]===u[1]).length)return;   // některá jednotka toho typu už padla (boj hned po startu, než se hra zastaví): poloha se nedá přiřadit
         const e=g.ents.filter(q=>!q.dead&&q.team===u[1]&&!q.b&&q.type===u[0]).sort((a,c)=>Math.hypot(a.x-px,a.z-pz)-Math.hypot(c.x-px,c.z-pz))[0];if(e&&Math.hypot(e.x-px,e.z-pz)>60)shift.push(u[0]+u[1]+':'+Math.round(Math.hypot(e.x-px,e.z-pz)));});
       return {n:P.length,bad:bad,win:[WOX,WOZ,HALF],own:own.length,foe:foe.length,hero:own.some(e=>e.hero),base:g.ents.filter(e=>e.team===0&&e.b).length,shift:shift,

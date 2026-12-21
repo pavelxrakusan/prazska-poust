@@ -690,6 +690,7 @@ function wormSm(a,b,x){x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);}
 function wcr(a,i0,i1,i2,i3,f){var p0=a[i0],p1=a[i1],p2=a[i2],p3=a[i3],f2=f*f;return .5*(2*p1+(p2-p0)*f+(2*p0-5*p1+4*p2-p3)*f2+(3*p1-p0-3*p2+p3)*f2*f);}
 function wcd(a,i0,i1,i2,i3,f){var p0=a[i0],p1=a[i1],p2=a[i2],p3=a[i3];return .5*((p2-p0)+2*(2*p0-5*p1+4*p2-p3)*f+3*(3*p1-p0-3*p2+p3)*f*f);}
 var WTOOTH=[[16,.9,.5,.55],[12,.62,2.3,.7],[8,.34,4.1,.85]];   // řady zubů: počet, poloměr (násobek ústí), hloubka, sklon dopředu
+function wormVisFrame(dt){if(worm.on&&state==='play'&&!paused&&dt>0)wormVis(dt,WV.bd===undefined?1e9:WV.bd);}
 function wormVis(dt,bd){
   if(!wormVisOn||!WV.mesh)return;
   if(WV.qq!==Q)wormMake();
@@ -849,7 +850,7 @@ function wormUpdate(dt){
       var a=worm.segs[i-1],b=worm.segs[i],vx=a.x-b.x,vz=a.z-b.z,vd=Math.hypot(vx,vz)||1,want=7;
       if(vd>want){b.x=a.x-vx/vd*want;b.z=a.z-vz/vd*want;}
     }
-    wormVis(dt,best&&bd<300?bd:1e9);   // jen vizuál (60: tělo, tlama, zuby, prach), simulaci nemění
+    WV.bd=best&&bd<300?bd:1e9;   // vzdálenost kořisti pro vizuál; samotný vizuál se kreslí jednou za snímek (wormVisFrame z game6Frame), simulaci nemění
     if(worm.life<=0){
       worm.on=false;worm.grp.visible=false;nextWorm=(110+SRND()*60)*wormK;
       msg(worm.eaten?'Červ zalezl zpět pod zem. Sežral '+worm.eaten+' jednotek.':'Červ zalezl zpět pod zem.',3500);

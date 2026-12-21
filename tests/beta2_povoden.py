@@ -122,9 +122,12 @@ def t_efekt(b):
     r0 = pg.evaluate("""()=>{const q=findFree(-520,-700,6,200);const p=findPath(q[0],q[1],-54,686,false);
       let z=0;for(let k=0;k<NAV.length;k++)if(!NAV[k])z++;window.__q=q;
       let br=0;for(let k=0;k<NAV.length;k++)if(FLD.lv[k]&&FLD.lv[k]<=3&&BRG.D[k]>0&&NAV[k]>0)br++;
-      return {found:p&&p.found,n:p&&p.length,zero:z,brg:br,nb:BRG.list.length}}""")
+      const g=findFree(-54,686,6,200),p2=findPath(q[0],q[1],g[0],g[1],false);
+      return {found:p&&p.found,n:p&&p.length,zero:z,brg:br,nb:BRG.list.length,
+        rq:navRegOf(q[0],q[1]),rt:navRegOf(-54,686),okT:navRegOk(navCell(-54,686),false),navT:NAV[navCell(-54,686)],
+        g:[Math.round(g[0]),Math.round(g[1])],rg:navRegOf(g[0],g[1]),found2:p2&&p2.found,n2:p2&&p2.length}}""")
     print('  před:', r0)
-    check(r0['found'] and r0['brg'] > 20, 'před povodní cesta Holešovice → Karlín existuje, mosty mají %d průchozích buněk v záplavové zóně' % r0['brg'])
+    check(r0['found2'] and r0['rq'] == r0['rg'] and r0['brg'] > 20, 'před povodní cesta Holešovice → Karlín existuje (cíl = nejbližší volná buňka, bod sám leží v budově), mosty mají %d průchozích buněk v záplavové zóně' % r0['brg'])
     step(pg, 10)
     r1 = pg.evaluate("()=>({cur:FLD.cur,app:FLD.app,fl:FLD.fl.reduce((a,v)=>a+v,0)})")
     check(r1['app'] == 0 and r1['fl'] == 0, 'hladina plynule stoupá (po 10 s cur %.2f), NAV se nemění před polovinou stupně' % r1['cur'])

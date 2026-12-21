@@ -141,7 +141,7 @@ function mtab(t){
   else if(t==='mp'){$('mt').textContent='Hra pro dva';$('ms').textContent='Hrát proti kamarádovi po internetu, každý ve svém prohlížeči.';$('mb').innerHTML=mpTabHTML();}
   else if(t==='skirm'){$('mt').textContent='Rychlá bitva';$('ms').textContent='Vyber místo v Praze, stranu a soupeře.';}
   else if(t==='pause'){$('mt').textContent=MP.on?'Menu':'Pozastaveno';$('ms').textContent=MP.on?'Hra pro dva hráče':CAMPI>=0?'Kampaň – mise '+(CAMPI+1)+': '+CAMPD[CAMPI].n:(C2RUN&&MSTATE?'Kampaň – '+MSTATE.d.n:'Rychlá bitva');$('mb').innerHTML=pauseHTML();}
-  menuBtns();var p=$('mpane');if(p)p.scrollTop=0;
+  menuBtns();cdfSync();var p=$('mpane');if(p)p.scrollTop=0;
 }
 function showMenu(t){$('modal').className='';document.body.classList.add('inmenu');mtab(t);}
 function hideMenu(){$('modal').className='hide';document.body.classList.remove('inmenu');campView=false;}
@@ -182,7 +182,13 @@ $('menuBtn').addEventListener('click',openMenu);
 $('go').addEventListener('click',function(){
   if(!MREADY||MP.on)return;CAMPI=-1;MISSEL=null;C2RUN=false;STGB=null;STGP=null;var ww=wantWin();if(!sameWin(ww)){rebootTo(ww,{auto:1});return;}newGame();state='play';hideMenu();
 });
-document.querySelectorAll('[data-df]').forEach(function(b){b.addEventListener('click',function(){diff=b.dataset.df;document.querySelectorAll('[data-df]').forEach(function(q){q.className='tb'+(q===b?' on':'');});});});
+document.querySelectorAll('[data-df]').forEach(function(b){b.addEventListener('click',function(){diff=b.dataset.df;document.querySelectorAll('[data-df]').forEach(function(q){q.className='tb'+(q===b?' on':'');});cdfSync();});});
+// obtížnost misí v záložce Kampaň (mise ze stavebnice s příznakem dif ji berou z globálního diff, stejná volba jako v Rychlé bitvě)
+function cdfSync(){var c=$('cdiff');if(!c)return;c.style.display=MTAB==='camp'?'flex':'none';c.querySelectorAll('[data-cdf]').forEach(function(q){q.className='tb'+(q.dataset.cdf===diff?' on':'');});}
+(function(){var h=$('mhd');if(!h)return;var c=document.createElement('div');c.id='cdiff';c.style.cssText='display:none;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap';
+  c.innerHTML='<span style="font-size:12px;opacity:.8">Obtížnost misí:</span><button class="tb" data-cdf="easy">Lehká</button><button class="tb" data-cdf="normal">Normální</button><button class="tb" data-cdf="hard">Těžká</button>';
+  c.addEventListener('click',function(ev){var q=ev.target.closest('[data-cdf]');if(!q)return;diff=q.dataset.cdf;document.querySelectorAll('[data-df]').forEach(function(z){z.className='tb'+(z.dataset.df===diff?' on':'');});cdfSync();});
+  h.appendChild(c);})();
 
 function resize(){
   renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
