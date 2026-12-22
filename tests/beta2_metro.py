@@ -178,7 +178,7 @@ def povel(b):
 
 
 def mys(b):
-    print('b2) myš: skutečné události pointerdown na plátně (V + klik = mina, Ctrl+pravé = nástup, běžné pravé = pohyb)')
+    print('b2) myš: skutečné události pointerdown na plátně (V + klik = mina, pravé = nástup, vozidla = pohyb)')
     ctx, pg = skirmish(b)
     pg.evaluate(HELP)
     pg.evaluate("""()=>{const g=window.__game;__clear();const S=__st('Muzeum'),A0=MET.E[S.eis[0]],A1=MET.E[S.eis[1]];
@@ -214,9 +214,32 @@ def mys(b):
     # 3) běžné pravé tlačítko na vstupu = pohyb, žádný režim Metrem
     r3 = pg.evaluate("""()=>{const g=window.__game;__us.forEach(u=>{u.order=null;});setSel(__us);const E=__A1,s=toScreen(E.ex+0,E.y+3,E.ez);
       cv.dispatchEvent(new PointerEvent('pointerdown',{button:2,clientX:s.x,clientY:s.y,pointerType:'mouse',bubbles:true,pointerId:1}));g.step(1/30,3);
-      return {mode:cmdMode,org:MET.org,ord:__us.map(u=>u.order&&u.order.type)};}""")
+      return {mode:cmdMode,org:MET.org,A1:E.i,ord:__us.map(u=>u.order&&u.order.type)};}""")
     print('  pravé:', r3)
-    check(r3['mode'] is None and r3['org'] == -1 and all(o != 'metro' for o in r3['ord']), 'běžné pravé tlačítko na vstupu režim Metrem nespustí (pohyb)')
+    check(r3['mode'] == 'met' and r3['org'] == r3['A1'] and all(o != 'metro' for o in r3['ord']), 'běžné pravé tlačítko na vstupu s pěchotou zvolí nástup a režim Metrem (bez Ctrl)')
+    # tooltip nad vstupem, snímek, seznam stanic s cílem mise
+    pg.evaluate("()=>{window.__game.step(1/30,2);metUI();}")
+    pos = pg.evaluate("()=>{const E=__A1,s=toScreen(E.ex,E.y+3,E.ez);return [s.x,s.y]}")
+    pg.mouse.move(pos[0], pos[1])
+    pg.evaluate("()=>{const s=toScreen(__A1.ex,__A1.y+3,__A1.ez);mouse.x=s.x;mouse.y=s.y;MET.hT=0;metHover(s.x,s.y);metFrame();}")
+    tip = pg.evaluate("()=>{const t=document.getElementById('mettip');return [t&&!t.hidden,t&&t.textContent,cv.style.cursor]}")
+    print('  tooltip:', tip)
+    check(tip[0] and 'klikni pro cíl' in tip[1] and tip[2] == 'pointer', 'nad vstupem s pěchotou je tooltip a kurzor pointer')
+    pg.screenshot(path='tests/out/metro_ux_1.jpg', type='jpeg', quality=80)
+    # cíl mise v seznamu (dočasný falešný stav mise jen pro UI), snímek
+    r6 = pg.evaluate("""()=>{const H1=__st('Hlavní nádraží'),save=MSTATE;MSTATE={d:{w2:true,obj:[{id:'x',t:'hold',x:H1.x+WOX+30,z:H1.z+WOZ+20}]},o:{},t:0};MET.uik='';metUI();
+      const bs=[...document.querySelectorAll('#metp [id^="metst"]')].map(x=>x.textContent);MSTATE=save;return bs;}""")
+    print('  cíl mise:', r6)
+    check(sum('cíl mise' in t for t in r6) == 1 and any('cíl mise' in t and 'Hlavní nádraží' in t for t in r6), 'v seznamu stanic je jen Hlavní nádraží označeno jako cíl mise')
+    pg.screenshot(path='tests/out/metro_ux_2.jpg', type='jpeg', quality=80)
+    pg.evaluate("()=>{MET.uik='';metUI();}")
+    r4 = pg.evaluate("""()=>{const g=window.__game;const bs=[...document.querySelectorAll('#metp [id^="metst"]')],b=bs.find(x=>x.textContent.includes('Hlavní nádraží'));
+      if(!b)return {ok:false,t:bs.map(x=>x.textContent)};b.click();g.step(1/30,3);return {ok:true,ord:__us.map(u=>u.order&&u.order.type),B:MET.E[__us[0].order.b].s===__st('Hlavní nádraží').i};}""")
+    print('  seznam:', r4)
+    check(r4['ok'] and all(o == 'metro' for o in r4['ord']) and r4['B'], 'klik na Hlavní nádraží v seznamu pošle jednotky metrem')
+    r5 = pg.evaluate("""()=>{const g=window.__game;setCmd(null);const t=__put('tank',0,__A1,3);setSel([t]);const E=__A1,s=toScreen(E.ex,E.y+3,E.ez);
+      cv.dispatchEvent(new PointerEvent('pointerdown',{button:2,clientX:s.x,clientY:s.y,pointerType:'mouse',bubbles:true,pointerId:1}));g.step(1/30,2);return {mode:cmdMode,org:MET.org};}""")
+    check(r5['mode'] is None and r5['org'] == -1, 'jen vozidla + pravý klik na vstup = běžný pohyb, ne režim Metrem')
     ctx.close()
 
 

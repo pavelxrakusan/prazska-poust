@@ -348,27 +348,39 @@ function vycvikPlay(){if(!MREADY||MP.on||!misDef('vycvik'))return;menuFac=(CAMP2
 function vycvikDone(){try{localStorage.setItem('pp_vycvik','1');}catch(e){}}
 // ---------- obrazovka kampaně ----------
 function openCamp(){showMenu('camp');}
+var C2SUB='map';   // podzáložka Kampaně: map (mapa tažení / výběr frakce), city (mise ve městě), hero (velitel a účet), list (seznam misí)
 function renderCamp(){
-  var acc='<div class="acct" id="acct">'+acctHTML()+'</div>',h=misDef('vycvik')?'<div class="ctas">'+vycvikBtn(false)+'</div>':'';   // s rozehranou kampaní je přihlášení až pod mapou (mapa + detail se vejdou do okna)
-  if(!CAMP){h+=acc;
+  cityPark();   // sekce Mise ve městě je jediný živý uzel (obsluhy v 37-zony), před přepsáním #mb ji vyjmout
+  var acc='<div class="acct" id="acct">'+acctHTML()+'</div>',h='',top='',sv=STRG.menuHTML();
+  var subs=CAMP?[['map','Mapa kampaně'],['city','Mise ve městě'],['hero','Velitel a účet'],['list','Seznam misí']]:[['map','Nová kampaň'],['city','Mise ve městě'],['hero','Účet']];
+  if(!subs.some(function(q){return q[0]===C2SUB;}))C2SUB='map';
+  var vy=misDef('vycvik')?'<div class="ctas">'+vycvikBtn(false)+'</div>':'';
+  if(sv||vy)top='<div class="ctop'+(sv&&vy?' two':'')+'">'+sv+vy+'</div>';   // karta „Bitva o Prahu“ (42-strateg) a Výcvik vedle sebe
+  top+='<div class="csub" role="tablist" aria-label="Kampaň">'+subs.map(function(q){return '<button type="button" role="tab" class="tb'+(q[0]===C2SUB?' on':'')+'" aria-selected="'+(q[0]===C2SUB)+'" data-csub="'+q[0]+'">'+q[1]+'</button>';}).join('')+'</div>';
+  if(C2SUB==='city')h='<div id="cityslot"></div>';
+  else if(C2SUB==='hero'){
+    if(CAMP){var H0=CAMP2.hero;
+      h+='<div class="chero"><div class="chp">'+campPortrait()+'</div><div><b>'+(HKIT[CAMP2.fac]||HKIT.pra).name+'</b> · '+FACN[CAMP2.fac]+'<br>Úroveň '+H0.lvl+' · dovednosti '+H0.tree.length+' · výbava '+H0.gear.filter(function(g){return g;}).length+'/3'+(H0.pts?' · <em>'+bodu(H0.pts)+'</em>':'')+'</div></div>';
+      if(CAMP2.squad.length)h+='<p class="csq">Družina: '+camp2SqTxt(CAMP2.squad)+'</p>';}
+    h+=acc;if(CAMP)h+='<p class="cres"><button class="lnk" id="creset">Nová kampaň (smaže dosavadní postup)</button></p>';
+  }else if(!CAMP){
     h+='<p>Vyber frakci pro novou kampaň. Později ji nejde změnit.</p><div class="facs cfac"><button class="fc" data-cn="pra"><b>Pražský odboj</b><span>Poručík Horák · odolné budovy · těžký tank</span></button><button class="fc" data-cn="poust"><b>Pouštní klany</b><span>Jarmila „Duna“ · rychlé jednotky · pouštní stíhač</span></button></div>';
-  }else{
-    var H0=CAMP2.hero,nx=camp2Next();
-    h+='<div class="chero"><div class="chp">'+campPortrait()+'</div><div><b>'+(HKIT[CAMP2.fac]||HKIT.pra).name+'</b> · '+FACN[CAMP2.fac]+'<br>Úroveň '+H0.lvl+' · dovednosti '+H0.tree.length+' · výbava '+H0.gear.filter(function(g){return g;}).length+'/3'+(H0.pts?' · <em>'+bodu(H0.pts)+'</em>':'')+'</div></div>';
-    if(CAMP2.squad.length)h+='<p class="csq">Družina: '+camp2SqTxt(CAMP2.squad)+'</p>';
-    h+=camp2MapHTML()+'<details class="cmls"><summary>Seznam misí</summary>';   // mapa tažení, pod ní záložní seznam
+  }else if(C2SUB==='list'){
+    var nx=camp2Next();h='<div class="cmlist" data-scroll>';
     CAMP2ACTS.forEach(function(A){
       h+='<h3 class="cact">'+esc(A.n)+'</h3><ol class="cml">';
       A.ids.forEach(function(id){var M=camp2Def(id);if(!M)return;var st=camp2St(id);if(id===nx)st='next';
         h+='<li class="'+st+'"><div class="cmh"><b>'+esc(M.n)+'</b><span>'+camp2StTxt(st,id)+'</span></div>'+(st!=='lock'&&st!=='alt'?'<p>'+camp2Html(M.b)+'</p><button class="tb" data-c2="'+esc(id)+'">'+(st==='done'?'Hrát znovu':'Hrát')+'</button>':'')+'</li>';});
       h+='</ol>';});
-    h+='</details>'+acc+'<p class="cres"><button class="lnk" id="creset">Nová kampaň (smaže dosavadní postup)</button></p>';
-  }
-  $('mb').innerHTML=STRG.menuHTML()+h;   // karta „Bitva o Prahu“ (42-strateg)
+    h+='</div>';
+  }else h+=camp2MapHTML();
+  $('mb').innerHTML=top+h;
+  var cs=$('cityslot');if(cs&&$('zmisg'))cs.appendChild($('zmisg'));
 }
 $('mb').addEventListener('click',function(ev){
   var b=ev.target.closest('button');if(!b)return;
   if(b.dataset.stg){STRG.fromMenu(b.dataset.stg==='new',b);return;}
+  if(b.dataset.csub){C2SUB=b.dataset.csub;renderCamp();return;}
   if(b.dataset.cmv){C2VIEW=b.dataset.cmv==='w'?'w':'o';C2SEL=null;renderCamp();return;}
   if(b.dataset.cmk){C2SEL=b.dataset.cmk;var d=$('cmd');if(d)d.innerHTML=camp2Detail(C2SEL);document.querySelectorAll('#mb .cmk').forEach(function(m){m.classList.toggle('sel',m.dataset.cmk===C2SEL);});if(d&&d.scrollIntoView)d.scrollIntoView({block:'nearest',behavior:'smooth'});return;}
   if(b.dataset.cn){CAMP2=camp2New(b.dataset.cn==='poust'?'poust':'pra');camp2Save();campSync();renderCamp();return;}

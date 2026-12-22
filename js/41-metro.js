@@ -25,7 +25,7 @@
 // VIZUÁL (jen po snímku): jedna InstancedMesh portálů (konstrukce) + jedna značek M v barvě linky (2 draw cally), podzemní vrstva = tunely a stanice průsvitně (jedna síť
 //   + jedna LineSegments spojnic, depthTest vypnutý) viditelná klávesou ` (Backquote), tlačítkem „Podzemí“ a automaticky při povelu Metrem.
 //   Stavba sítě je mimo update, žádné alokace ve smyčce snímku.
-var MET={alt:false,on:false,raw:null,rawD:null,wantD:false,dOn:false,L:[],S:[],E:[],G:[],adj:[],rt:{},nl:0,gid:0,mv:[0,0,0],sel:-1,org:-1,hov:-1,hT:0,ug:false,ugA:false,grp:null,ugM:null,cnM:null,pM:null,sM:null,ms:0,aiT:[0,0,0],uik:'',f1:'',attr:'',blkT:-1,lst:null};
+var MET={alt:false,on:false,raw:null,rawD:null,wantD:false,dOn:false,L:[],S:[],E:[],G:[],adj:[],rt:{},nl:0,gid:0,mv:[0,0,0],sel:-1,org:-1,hov:-1,hT:0,ug:false,ugA:false,grp:null,ugM:null,cnM:null,pM:null,sM:null,ms:0,aiT:[0,0,0],uik:'',f1:'',attr:'',blkT:-1,lst:null,ux:null,uxT:'',cur:false,pu:false,pb:null,tipM:null};
 var MET_K=.25,MET_MIN=6,MET_W0=25,MET_WD=2.4,MET_TR=120,MET_BR=25,MET_MW=10,MET_MD=.7,MET_JOIN=15,MET_IV=240,MET_AIT=60,MET_ENT=4,METMIN={soldier:1,engi:1};
 // ---------- načtení dat ----------
 function metFetch(u,what){return fetch(u,{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})
@@ -367,8 +367,22 @@ function metDispose(){
   MET.grp=null;MET.ugM=null;MET.cnM=null;MET.pM=null;MET.sM=null;
 }
 function metUgOn(){return MET.on&&(MET.ug||cmdMode==='met'||cmdMode==='mine');}
+function metSelInf(){for(var i=0;i<selection.length;i++){var u=selection[i];if(u.team===ME&&!u.dead&&!u.b&&infOk(u.type)&&!u.hero)return true;}return false;}
+function metUx(){   // jen vizuál a DOM: kurzor a nápověda nad vstupem, puls tlačítka Metrem v misi s metrem, tip na začátku mise
+  if(!MET.ux){MET.ux=document.createElement('div');MET.ux.id='mettip';MET.ux.hidden=true;MET.ux.setAttribute('style','position:fixed;z-index:30;pointer-events:none;padding:4px 9px;background:rgba(20,18,16,.92);border:1px solid #3de6d3;border-radius:6px;color:#f1e6c8;font:600 12px/1.3 sans-serif;white-space:nowrap');document.body.appendChild(MET.ux);
+    var st=document.createElement('style');st.textContent='@keyframes metpulse{0%,100%{box-shadow:0 0 0 0 rgba(61,230,211,.0)}50%{box-shadow:0 0 0 5px rgba(61,230,211,.75)}}#actRow button.metpulse{animation:metpulse 1.3s ease-in-out infinite;border-color:#3de6d3}@media (prefers-reduced-motion:reduce){#actRow button.metpulse{animation:none;box-shadow:0 0 0 3px rgba(61,230,211,.75)}}';document.head.appendChild(st);}
+  var inf=state==='play'&&metSelInf(),sh=inf&&MET.hov>=0&&!drag&&(!cmdMode||cmdMode==='met'),E=sh?MET.E[MET.hov]:null;
+  if(E){var t='🚇 '+MET.S[E.s].name+(cmdMode==='met'?' – klikni pro cíl':' – pravým klikem nastoupit');if(MET.uxT!==t){MET.uxT=t;MET.ux.textContent=t;}
+    MET.ux.style.left=Math.min(mouse.x+16,innerWidth-260)+'px';MET.ux.style.top=(mouse.y+18)+'px';cv.style.cursor='pointer';MET.cur=true;}
+  if(MET.ux.hidden===!!E)MET.ux.hidden=!E;
+  if(!E&&MET.cur){MET.cur=false;cv.style.cursor=cmdMode?'crosshair':'';}
+  var pu=false,M=MSTATE;if(inf&&M&&M.d&&M.d.metro&&M.d.obj)for(var i=0;i<M.d.obj.length;i++)if(M.d.obj[i].t==='metro'&&M.o[M.d.obj[i].id]!==2)pu=true;
+  if(pu&&(!MET.pb||!MET.pb.isConnected)){MET.pb=document.querySelector('#actRow button[data-id="metg"]');}
+  if(MET.pb)MET.pb.classList.toggle('metpulse',pu&&cmdMode!=='met');
+  if(M&&M.d&&M.d.metro){if(MET.tipM!==M&&M.t>=1){MET.tipM=M;setTimeout(function(){if(MSTATE===M&&state==='play')msg('Tip: vyber pěchotu a klikni pravým tlačítkem na vstup do metra (ikona M), nebo stiskni R.',6000);},7300);}}
+}
 function metFrame(){   // po snímku: viditelnost podzemní vrstvy
-  if(!MET.on||!MET.grp)return;
+  if(!MET.on||!MET.grp){if(MET.ux&&!MET.ux.hidden)MET.ux.hidden=true;if(MET.cur){MET.cur=false;cv.style.cursor='';}return;}metUx();   // bez metra (nová hra, jiný výsek) nápovědu a kurzor schovat
   var on=metUgOn();if(MET.ugM&&MET.ugM.visible!==on)MET.ugM.visible=on;if(MET.cnM&&MET.cnM.visible!==on)MET.cnM.visible=on;
   var b=$('metbtn');if(b){var c=MET.ug?'tb on':'tb';if(b.className!==c)b.className=c;}
 }
@@ -412,7 +426,7 @@ function metPickCmd(cm,org,sx,sy){   // klik v režimu Metrem / Zaminovat (reži
   metGo(i,org);
 }
 function metCmdUI(sx,sy,units){   // pravý klik na vstup s vybranou pěchotou: nástup zde, pak výběr cíle
-  if(!MET.on||!MET.alt||!units.some(function(u){return infOk(u.type)&&!u.hero;}))return false;   // jen s Ctrl+pravým tlačítkem (běžný pravý klik = pohyb)
+  if(!MET.on||!MET.alt||MET.E.length<2||!units.some(function(u){return u.team===ME&&infOk(u.type)&&!u.hero;}))return false;   // pravý klik (i s Ctrl) s vlastní pěchotou; jen vozidla = běžný pohyb
   var i=metPickE(sx,sy,16);if(i<0)return false;
   MET.org=i;setCmd('met');marker(MET.E[i].ex,MET.E[i].ez,0x3de6d3);return true;
 }
@@ -424,7 +438,7 @@ function metAct(id){
 }
 function metMode(m){   // setCmd: hlášky režimů
   if(m!=='met')MET.org=-1;
-  if(m==='met')msg('Metrem: klikni na vstup cíle, nebo vyber stanici v seznamu vpravo. Esc = zrušit.',4500);
+  if(m==='met')msg('Vyber cílovou stanici vpravo nebo klikni na jiný vstup. Esc = zrušit.',4500);
   else if(m==='mine')msg('Zaminovat: klikni na vstup do metra. Pěšák ho zaminuje za '+MET_MW+' s. Esc = zrušit.',4000);
   MET.uik='';
 }
@@ -453,6 +467,12 @@ function metRows(E){
   R.push(['Čas v bitvě','jízdní doba × '+MET_K+' (čtvrtinová stupnice)']);
   return R;
 }
+function metMisSt(){   // stanice nejblíž cílům aktivní mise (úkoly s x,z), jen UI
+  var r=[];if(!MSTATE||!MSTATE.d||!MSTATE.d.obj)return r;
+  MSTATE.d.obj.forEach(function(o){if(!isNum(o.x)||!isNum(o.z))return;var x=misLXd(MSTATE.d,o.x,o.z),z=misLZd(MSTATE.d,o.x,o.z),b=-1,bd=1e18;
+    MET.S.forEach(function(S){if(!S.eis.length)return;var d=Math.hypot(S.x-x,S.z-z);if(d<bd){bd=d;b=S.i;}});if(b>=0&&r.indexOf(b)<0)r.push(b);});
+  return r;
+}
 function metList(){   // seznam stanic ve výřezu s odhadem doby jízdy z nástupního vstupu (režim Metrem)
   var us=metOwnInf(),ai=us.length?(MET.org>=0?MET.org:metNearEnt(us,-1)):-1,A=ai>=0?MET.E[ai]:null,out=[];
   MET.S.forEach(function(S){if(!S.eis.length)return;
@@ -470,7 +490,7 @@ function metUI(){
   if(key===MET.uik)return;MET.uik=key;
   w.hidden=false;
   if(lm){
-    var li=metList(),acts=li.L.map(function(q){var S=MET.S[q.s];return {id:'metst'+q.s,t:S.name+' ('+metLines(S)+')'+(q.ok?' · '+Math.round(q.t)+' s':''),off:!q.ok};});
+    var li=metList(),ms=metMisSt(),acts=li.L.map(function(q){var S=MET.S[q.s];return {id:'metst'+q.s,t:(ms.indexOf(q.s)>=0?'★ cíl mise · ':'')+S.name+' ('+metLines(S)+')'+(q.ok?' · '+Math.round(q.t)+' s':''),off:!q.ok};});
     w.innerHTML=inspHTML({ic:'metro',name:'Metrem: cíl cesty',type:li.A?'nástup: '+MET.S[li.A.s].name+(MET.org>=0?'':' (nejbližší vstup)'):'nástup neznámý',close:'metx',
       text:'Vyber stanici v seznamu, nebo klikni na vstup do metra v mapě. Doba je herní čas (jízdní doba × '+MET_K+').',acts:acts,src:MET.attr});
     var bs=w.querySelectorAll('[id^="metst"]');

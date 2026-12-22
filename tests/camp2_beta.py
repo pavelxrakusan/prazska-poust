@@ -137,8 +137,8 @@ def run():
         # 4: menu kampaně, spuštění mise, výhra
         click(pg, '#mnav [data-tab=camp]')
         wait_js(pg, "document.querySelector('#mb [data-c2=vysadek]')", 30)
-        m = pg.evaluate("""()=>{const mb=document.getElementById('mb');return {txt:mb.textContent,
-          st:[...mb.querySelectorAll('.cml li')].map(li=>li.className),btn:[...mb.querySelectorAll('[data-c2]')].map(b=>b.dataset.c2)};}""")
+        m = pg.evaluate("""()=>{C2SUB='list';renderCamp();const mb=document.getElementById('mb');const r={txt:mb.textContent,
+          st:[...mb.querySelectorAll('.cml li')].map(li=>li.className),btn:[...mb.querySelectorAll('[data-c2]')].map(b=>b.dataset.c2)};C2SUB='map';renderCamp();return r;}""")   # seznam misí je v podzáložce Seznam misí
         print('menu:', m['st'], m['btn'])
         ok = check('menu: dějství I, Výsadek u Chuchle a klasické mise', 'Dějství I' in m['txt'] and 'Výsadek u Chuchle' in m['txt'] and 'Jiskra v Chuchli' in m['txt'], ok)
         # pořadí dějství I: vysadek, rokle, c0, hlidka, vodarna, c1, libus, c2, c3, c4, c5 (převedený hráč: nové mise souběžně podle pořadí, klasické po staru)

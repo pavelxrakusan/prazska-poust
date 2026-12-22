@@ -52,10 +52,14 @@ FC_JS = """(()=>{window.__fc={on:false,p:[0,0,0],t:[0,0,0],fov:40,roll:0};
 
 # virtuální čas: performance.now, Date.now a časové razítko rAF vrací ručně posouvaný čas (po aktivaci), takže voda, počasí, povodeň a efekty
 # běží přesně 1/30 s na snímek videa a nezávisí na rychlosti SwiftShaderu. Do aktivace (načítání) běží čas skutečný.
-VT_JS = """(()=>{const real=performance.now.bind(performance),D=Date.now.bind(Date);const v=window.__vt={on:false,t:0,d:0,real:real};
+VT_JS = """(()=>{const real=performance.now.bind(performance),D=Date.now.bind(Date);const v=window.__vt={on:false,t:0,d:0,real:real,gate:false,q:[]};
  performance.now=function(){return v.on?v.t:real();};Date.now=function(){return v.on?v.d+v.t:D();};
- const raf=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=function(cb){return raf(function(ts){cb(v.on?v.t:ts);});};})()"""
-VT_ON = "()=>{const v=window.__vt;v.t=v.real();v.d=Date.now()-v.t;v.on=true;}"
+ const raf=window.requestAnimationFrame.bind(window);v.raf=raf;
+ window.requestAnimationFrame=function(cb){if(v.gate){v.q.push(cb);return 0;}return raf(function(ts){cb(v.on?v.t:ts);});};
+ v.step=function(){return new Promise(function(res){const q=v.q;v.q=[];raf(function(ts){const t=v.on?v.t:ts;q.forEach(function(cb){try{cb(t);}catch(e){console.error(e);}});res();});});};})()"""
+# po aktivaci se smyčky hry a mapy (rAF) drží ve frontě a jeden snímek se pustí jen na povel (v.step), takže snímek stránky (screenshot) nespouští další vykreslení
+VT_ON = """async()=>{const v=window.__vt;v.t=v.real();v.d=Date.now()-v.t;v.on=true;v.gate=true;
+ await new Promise(r=>v.raf(()=>v.raf(()=>v.raf(r))));}"""
 
 TITLES = [
     dict(t0=0, t1=3, big=True, lines=[('Pražská poušť', 'big')], y=(.50, .44)),
@@ -75,7 +79,7 @@ def title_css():
     u = SCALE
     px = lambda n: '%.1fpx' % (n * u)
     wide = ASPECT == '16x9'
-    big = 150 if wide else 124
+    big = 150 if wide else 108
     mid = 66 if wide else 78
     sub = 56 if wide else 62
     url = 38 if wide else 40
@@ -276,7 +280,7 @@ SET_CAM_JS = """([c,agl])=>{const g=window.__game,w2=window.__w2&&window.__w2.on
   f.fov=c.fov||40;f.roll=c.roll||0;f.on=true;
   g.__info={bx:bx+ox,bz:bz+oz,fx:fx,fz:fz};}"""
 
-PRIME_JS = """()=>{if(typeof ZON!=='undefined'&&ZON.mesh)ZON.mesh.material.visible=false;if(typeof worm!=='undefined'&&worm.on&&typeof wormVis==='function'){for(let i=0;i<45;i++)wormVis(1/30,WV.bd===undefined?1e9:WV.bd);}
+PRIME_JS = """()=>{if(typeof ZON!=='undefined'&&ZON.mesh)ZON.mesh.material.visible=false;if(typeof RSVIS!=='undefined'&&RSVIS)RSVIS.forEach(m=>{if(m)m.material.visible=false;});if(typeof worm!=='undefined'&&worm.on&&typeof wormVis==='function'){for(let i=0;i<45;i++)wormVis(1/30,WV.bd===undefined?1e9:WV.bd);}
   scene.traverse(o=>{if(o.isMesh&&o.geometry&&(o.geometry.type==='RingGeometry'))o.visible=false;});}"""
 
 
@@ -335,18 +339,21 @@ def stills(pg, shot, out, battle):
 VFRAME_JS = """(T)=>{const v=window.__vt;v.t+=1000/30;if(window.__ttl)window.__ttl(T/30);
   if(typeof worm!=='undefined'&&worm.on&&typeof wormVis==='function')wormVis(1/30,WV.bd===undefined?1e9:WV.bd);
   scene.traverse(o=>{if(o.isMesh&&o.geometry&&(o.geometry.type==='RingGeometry'))o.visible=false;});
-  if(typeof ZON!=='undefined'&&ZON.mesh)ZON.mesh.material.visible=false;%s}"""
+  if(typeof ZON!=='undefined'&&ZON.mesh)ZON.mesh.material.visible=false;if(typeof RSVIS!=='undefined'&&RSVIS)RSVIS.forEach(m=>{if(m)m.material.visible=false;});%s}"""
 HIDE = {}   # JS navíc na snímek podle záběru (skrytí rušivých prvků), plní se z shots.json (klíč "hide")
 XDIR = None
 
 
 def vframe_wait(pg):
     """Jeden snímek s novou kamerou, pak čekání na dlaždice mapy (typicky hned hotovo)."""
-    frames(pg, 1)
+    pg.evaluate("()=>window.__vt.step()")
+    k = 1
     for _ in range(80):
         if pg.evaluate("()=>!window.__w2||!window.__w2.ready||window.__w2.idle()"):
             break
-        frames(pg, 1)
+        pg.evaluate("()=>window.__vt.step()")
+        k += 1
+    return k
 
 
 def render_shot(pg, shot, battle, g0, n, FD, PRE, POST, quality=95):
@@ -363,9 +370,12 @@ def render_shot(pg, shot, battle, g0, n, FD, PRE, POST, quality=95):
             sim_to(pg, st, t, acts, battle)
         c = cam_at(kfs, min(max(t, 0), D), shot.get('ease', 'inout'))
         c = dict(c, rel=shot.get('rel'), hd=bool(shot.get('hd')), aim=shot.get('aim'))
+        tt = time.time()
         pg.evaluate(SET_CAM_JS, [c, True])
         pg.evaluate(VFRAME_JS % extra, g0 + i)
-        vframe_wait(pg)
+        t1 = time.time()
+        kk = vframe_wait(pg)
+        t2 = time.time()
         if 0 <= i < n:
             path = os.path.join(FD, 'f_%04d.jpg' % (g0 + i))
             o = os.path.join(XDIR, 'orig_%04d.jpg' % (g0 + i))
@@ -377,6 +387,8 @@ def render_shot(pg, shot, battle, g0, n, FD, PRE, POST, quality=95):
             path = os.path.join(XDIR, '%s_post_%d.jpg' % (shot['id'], i - n))
         pg.screenshot(path=path, type='jpeg', quality=quality)
         cnt += 1
+        if os.environ.get('TRAILER_PROF'):
+            print('    prof i=%d sim+cam %.1f wait %.1f (%d rAF) shot %.1f' % (i, t1 - tt, t2 - t1, kk, time.time() - t2)); sys.stdout.flush()
         if cnt % 10 == 0:
             print('    %s snímek %d/%d' % (shot['id'], cnt, n + PRE + POST)); sys.stdout.flush()
     return cnt
@@ -433,6 +445,7 @@ def main():
                     title_setup(pg)
                 t1 = time.time()
                 g0, n = G[s['id']]
+                n = min(n, int(arg('--limit', n)))
                 cnt = render_shot(pg, s, battle, g0, n, FRAMES, PRE, POST, QUAL)
                 print('  %s: %d snímků za %.0f s (%.1f s/snímek)' % (s['id'], cnt, time.time() - t1, (time.time() - t1) / cnt))
                 continue

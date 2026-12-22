@@ -19,9 +19,11 @@ function renderForum(){
   if(FORUM.rows===null){h+='<p class="note">Načítám vzkazy…</p>';forumLoad();}
   else{
     if(FORUM.err)h+='<p class="note">'+esc(FORUM.err)+'</p>';
+    h+='<div class="flist" data-scroll>';
     var top=FORUM.rows.filter(function(r){return !r.reply_to;});
     if(!top.length&&!FORUM.err)h+='<p class="note">Zatím tu nic není. Napiš první vzkaz.</p>';
     top.forEach(function(m){h+=fMsg(m,false);FORUM.rows.filter(function(r){return r.reply_to===m.id;}).reverse().forEach(function(r){h+=fMsg(r,true);});});
+    h+='</div>';
   }
   $('mb').innerHTML=h;
 }
@@ -104,23 +106,28 @@ function homeHTML(){
   h+='<p class="mcopy">© 2026 <a href="https://www.airepublic.cz/" target="_blank" rel="noopener">Pavel X. Rakušan</a> · mapa © OpenStreetMap, výškopis a ortofoto © ČÚZK, výšky budov a záplavová území © IPR Praha (CC BY 4.0) · modely: Quaternius, kazuma (CC0); <a href="https://poly.pizza/m/DNbUoMtG3H" target="_blank" rel="noopener">Drone</a> © NateGazzard (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>) · <a href="https://github.com/pavelxrakusan/prazska-poust/blob/main/assets/LICENSES.md" target="_blank" rel="noopener">licence</a></p>';
   return h;
 }
+var HPAGE=0;   // stránka Jak hrát v menu
 function helpHTML(){
   var km=Math.round(HALF/500),ns=SEEDS?SEEDS.length:14,nd=NEEDS;
-  return '<div class="hgrid">'+
-  '<div class="hb"><h3>Cíl</h3><p>Znič nepřátelské velitelství, nebo drž aspoň <b>'+nd+' z '+ns+'</b> sektorů po dobu 3 minut. V kampani má každá mise vlastní cíl.</p></div>'+
-  '<div class="hb"><h3>Ekonomika</h3><p>Sběrače vozí <b>cukr</b> z polí. Elektrárna napájí budovy, Ubikace a Kasárna zvedají limit jednotek. Každý sektor přidává příjem a dohled.</p></div>'+
-  '<div class="hb"><h3>Sektory a výsek</h3><p>Bitva se hraje ve výseku '+km+' × '+km+' km kdekoli v Praze (57 městských částí) a ten je rozdělený na '+ns+' sektorů s vlajkou. Postav k vlajce jednotky a zabereš ji. Stavět můžeš v celém svém sektoru.</p></div>'+
-  '<div class="hb"><h3>Dominanty</h3><p>Zóny kolem dominant (Staroměstské náměstí, Pražský hrad, letiště Ruzyně a další) dobyješ a udržíš jednotkami. Každá dává bonus, třeba radar, dělostřelectvo nebo cukr navíc, a prestiž.</p></div>'+
-  '<div class="hb"><h3>Vltava a mosty</h3><p>Řeka je nízká, ale přechody přes ni jsou úzká místa. Most zničí jen výbušné zbraně a nálož pěchoty a zničený most přechod uzavře. Mostovku hlídej a zvaž, jestli ji nechceš sám vyhodit.</p></div>'+
-  '<div class="hb"><h3>Metro</h3><p>V centru Prahy jsou vstupy do metra (ikona M, klávesa <kbd>`</kbd> vlevo od 1, na české klávesnici <kbd>;</kbd>, ukáže tunely a stanice). Pěchota vstoupí na jednom vstupu (<kbd>R</kbd> Metrem), zmizí a vynoří se u jiného, jízdní doba je z jízdního řádu PID. <kbd>V</kbd> vstup zaminuje: první nepřítel, který jím projde, utrpí těžké ztráty. Vstup, u kterého stojí jen nepřítel, je <b>zablokovaný</b> a vlak cestující vyloží jinde.</p></div>'+
-  '<div class="hb"><h3>Budovy a posádky</h3><p>Pěchota obsadí budovu, střílí z oken a má kryt podle konstrukce. Nemocnice léčí. Když budovu zasáhne dělostřelectvo, posádka ji vyklidí nebo se s ní zřítí.</p></div>'+
-  '<div class="hb"><h3>Voda a benzín</h3><p>Na mapě jsou zdroje vody (modrá kapka) a benzínu (oranžový kanystr). Zaber je jednotkami jako sektory a postav k nim <b>Čerpací stanici</b> nebo <b>Palivový sklad</b>: v kruhu drženého zdroje jedou naplno, jinde jen jako nouzová studna (čtvrtina). Bez benzínu vozidla zpomalí a nejdou vyrábět, bez vody je pěchota pomalejší a slabší. Platí to i pro nepřítele.</p></div>'+
-  '<div class="hb"><h3>Letiště Točná a Ruzyně</h3><p>Kdo drží sektor Točné, postaví Heliport a vyrábí bitevní vrtulníky. Na letišti Ruzyně se navíc staví letecká základna: bitevní letoun, těžký vrtulník a průzkumný letoun. Proti nim pomůže PVO a raketometníci.</p></div>'+
-  '<div class="hb"><h3>Velitel</h3><p>Naverbuj ho ve velitelství. Sbírá zkušenosti, na každé úrovni dostane bod do stromu dovedností (<kbd>K</kbd>) a na úrovních 3, 6 a 9 výbavu.</p></div>'+
-  '<div class="hb"><h3>Hra pro dva</h3><p>V menu <b>Hra pro dva</b> založ hru a pošli soupeři odkaz. Až se připojí, spusť ji. Hrajete 1 proti 1 na stejné mapě, mezerník pozastaví hru pro oba (nejvýš 3× za hru). Odchod soupeře znamená tvoje vítězství.</p></div>'+
-  '<div class="hb"><h3>Podpora a speciální jednotky</h3><p><b>Opravář</b> (Továrna) opravuje vozidla, <b>Zdravotník</b> (Kasárna) léčí pěchotu a <b>Ženista</b> opravuje budovy: pravé tlačítko na vlastní poškozený cíl (zelený kurzor), jinak pomáhají sami v okolí. <b>Transportér</b> uveze 5 pěšáků (<kbd>B</kbd> nastoupit, <kbd>V</kbd> vystoupit). <b>Odstřelovač</b> (s Radarem) kosí pěchotu na 260 m.</p></div>'+
-  '<div class="hb"><h3>Nebezpečí</h3><p>Mlha války skrývá nepřítele. Když se země zachvěje a objeví se červený kruh, ujížděj. Vozidla červovi utečou, pěchota ne.</p></div>'+
-  '</div><div class="hctl"><p class="donly"><b>Myš:</b> levé tlačítko vybírá (tažením víc jednotek), pravé dává rozkazy, <kbd>Shift</kbd>+pravé útočí na cestě. <kbd>WASD</kbd> posun, <kbd>Q</kbd>/<kbd>E</kbd> otáčení, <kbd>PgUp</kbd>/<kbd>PgDn</kbd> náklon, <kbd>Home</kbd> pohled shora, kolečko zoom.</p><p class="monly"><b>Dotyk:</b> klepnutím vybereš, dalším klepnutím dáš rozkaz, podržením útok na cestě. Jeden prst posouvá, dva přibližují a otáčejí. Hraj na šířku.</p><button class="tb" id="keys">Všechny klávesy</button></div>';
+  var B={};
+  B['Cíl']='<div class="hb"><h3>Cíl</h3><p>Znič nepřátelské velitelství, nebo drž aspoň <b>'+nd+' z '+ns+'</b> sektorů po dobu 3 minut. V kampani má každá mise vlastní cíl.</p></div>';
+  B['Ekonomika']='<div class="hb"><h3>Ekonomika</h3><p>Sběrače vozí <b>cukr</b> z polí. Elektrárna napájí budovy, Ubikace a Kasárna zvedají limit jednotek. Každý sektor přidává příjem a dohled.</p></div>';
+  B['Sektory a výsek']='<div class="hb"><h3>Sektory a výsek</h3><p>Bitva se hraje ve výseku '+km+' × '+km+' km kdekoli v Praze (57 městských částí) a ten je rozdělený na '+ns+' sektorů s vlajkou. Postav k vlajce jednotky a zabereš ji. Stavět můžeš v celém svém sektoru.</p></div>';
+  B['Dominanty']='<div class="hb"><h3>Dominanty</h3><p>Zóny kolem dominant (Staroměstské náměstí, Pražský hrad, letiště Ruzyně a další) dobyješ a udržíš jednotkami. Každá dává bonus, třeba radar, dělostřelectvo nebo cukr navíc, a prestiž.</p></div>';
+  B['Vltava a mosty']='<div class="hb"><h3>Vltava a mosty</h3><p>Řeka je nízká, ale přechody přes ni jsou úzká místa. Most zničí jen výbušné zbraně a nálož pěchoty a zničený most přechod uzavře. Mostovku hlídej a zvaž, jestli ji nechceš sám vyhodit.</p></div>';
+  B['Metro']='<div class="hb"><h3>Metro</h3><p>V centru Prahy jsou vstupy do metra (ikona M, klávesa <kbd>`</kbd> vlevo od 1, na české klávesnici <kbd>;</kbd>, ukáže tunely a stanice). Pěchota vstoupí na jednom vstupu (<kbd>R</kbd> Metrem), zmizí a vynoří se u jiného, jízdní doba je z jízdního řádu PID. <kbd>V</kbd> vstup zaminuje: první nepřítel, který jím projde, utrpí těžké ztráty. Vstup, u kterého stojí jen nepřítel, je <b>zablokovaný</b> a vlak cestující vyloží jinde.</p></div>';
+  B['Budovy a posádky']='<div class="hb"><h3>Budovy a posádky</h3><p>Pěchota obsadí budovu, střílí z oken a má kryt podle konstrukce. Nemocnice léčí. Když budovu zasáhne dělostřelectvo, posádka ji vyklidí nebo se s ní zřítí.</p></div>';
+  B['Voda a benzín']='<div class="hb"><h3>Voda a benzín</h3><p>Na mapě jsou zdroje vody (modrá kapka) a benzínu (oranžový kanystr). Zaber je jednotkami jako sektory a postav k nim <b>Čerpací stanici</b> nebo <b>Palivový sklad</b>: v kruhu drženého zdroje jedou naplno, jinde jen jako nouzová studna (čtvrtina). Bez benzínu vozidla zpomalí a nejdou vyrábět, bez vody je pěchota pomalejší a slabší. Platí to i pro nepřítele.</p></div>';
+  B['Letiště Točná a Ruzyně']='<div class="hb"><h3>Letiště Točná a Ruzyně</h3><p>Kdo drží sektor Točné, postaví Heliport a vyrábí bitevní vrtulníky. Na letišti Ruzyně se navíc staví letecká základna: bitevní letoun, těžký vrtulník a průzkumný letoun. Proti nim pomůže PVO a raketometníci.</p></div>';
+  B['Velitel']='<div class="hb"><h3>Velitel</h3><p>Naverbuj ho ve velitelství. Sbírá zkušenosti, na každé úrovni dostane bod do stromu dovedností (<kbd>K</kbd>) a na úrovních 3, 6 a 9 výbavu.</p></div>';
+  B['Hra pro dva']='<div class="hb"><h3>Hra pro dva</h3><p>V menu <b>Hra pro dva</b> založ hru a pošli soupeři odkaz. Až se připojí, spusť ji. Hrajete 1 proti 1 na stejné mapě, mezerník pozastaví hru pro oba (nejvýš 3× za hru). Odchod soupeře znamená tvoje vítězství.</p></div>';
+  B['Podpora a speciální jednotky']='<div class="hb"><h3>Podpora a speciální jednotky</h3><p><b>Opravář</b> (Továrna) opravuje vozidla, <b>Zdravotník</b> (Kasárna) léčí pěchotu a <b>Ženista</b> opravuje budovy: pravé tlačítko na vlastní poškozený cíl (zelený kurzor), jinak pomáhají sami v okolí. <b>Transportér</b> uveze 5 pěšáků (<kbd>B</kbd> nastoupit, <kbd>V</kbd> vystoupit). <b>Odstřelovač</b> (s Radarem) kosí pěchotu na 260 m.</p></div>';
+  B['Nebezpečí']='<div class="hb"><h3>Nebezpečí</h3><p>Mlha války skrývá nepřítele. Když se země zachvěje a objeví se červený kruh, ujížděj. Vozidla červovi utečou, pěchota ne.</p></div>';
+  var P=[['Základy',['Cíl','Ekonomika','Sektory a výsek','Dominanty','Hra pro dva']],['Město',['Vltava a mosty','Metro','Budovy a posádky','Voda a benzín']],['Jednotky',['Podpora a speciální jednotky','Letiště Točná a Ruzyně','Velitel','Nebezpečí']]],h='';
+  h+='<div class="csub" role="tablist" aria-label="Jak hrát">'+P.map(function(q,i){return '<button type="button" role="tab" class="tb'+(i===HPAGE?' on':'')+'" aria-selected="'+(i===HPAGE)+'" data-help="'+i+'">'+q[0]+'</button>';}).join('')+'<button type="button" role="tab" class="tb'+(HPAGE===P.length?' on':'')+'" aria-selected="'+(HPAGE===P.length)+'" data-help="'+P.length+'">Ovládání</button></div>';
+  if(HPAGE<P.length)h+='<div class="hgrid">'+P[HPAGE][1].map(function(n){return B[n];}).join('')+'</div>';
+  else h+='<div class="hctl"><p class="donly"><b>Myš:</b> levé tlačítko vybírá (tažením víc jednotek), pravé dává rozkazy, <kbd>Shift</kbd>+pravé útočí na cestě. <kbd>WASD</kbd> posun, <kbd>Q</kbd>/<kbd>E</kbd> otáčení, <kbd>PgUp</kbd>/<kbd>PgDn</kbd> náklon, <kbd>Home</kbd> pohled shora, kolečko zoom.</p><p class="monly"><b>Dotyk:</b> klepnutím vybereš, dalším klepnutím dáš rozkaz, podržením útok na cestě. Jeden prst posouvá, dva přibližují a otáčejí. Hraj na šířku.</p><button class="tb" id="keys">Všechny klávesy</button></div>';
+  return h;
 }
 function pauseHTML(){
   var o=$('obj'),ob=(o&&o.style.display!=='none'&&o.textContent)?o.textContent:(CAMPI>=0?CAMPD[CAMPI].n:'Boj o Prahu – znič velitelství nebo ovládni '+NEEDS+' sektorů');
@@ -128,8 +135,9 @@ function pauseHTML(){
    (MP.on?'<div class="ctas"><button class="cta pri" data-act="cont">Pokračovat<small>Esc / M</small></button><button class="cta" data-act="mpquit">Opustit hru<small>soupeř vyhraje</small></button></div><p class="note">Hra pro dva běží dál i s otevřeným menu. Pauzu pro oba dáš mezerníkem (nejvýš 3× za hru, 60 s). Ukládání je v této hře vypnuté.</p>':
    '<div class="ctas"><button class="cta pri" data-act="cont">Pokračovat<small>Esc / M</small></button><button class="cta" data-act="save">Uložit hru<small>přepíše předchozí uložení</small></button></div><p class="note">Nová bitva nebo mise přes nabídku vlevo ukončí tuhle rozehranou hru.</p>');
 }
+function cityPark(){var z=$('zmisg'),p=$('mpane');if(z&&p&&z.parentNode!==p)p.appendChild(z);}   // živý uzel Mise ve městě (tlačítka z 37-zony) čeká skrytý na konci panelu; Kampaň ho vloží do podzáložky
 function mtab(t){
-  MTAB=t;$('card').dataset.tab=t;if(t!=='res')delete $('card').dataset.res;campView=t==='camp';
+  cityPark();MTAB=t;$('card').dataset.tab=t;if(t!=='res')delete $('card').dataset.res;campView=t==='camp';
   document.querySelectorAll('#mnav [data-tab]').forEach(function(b){b.classList.toggle('on',b.dataset.tab===t);});
   var sk=t==='skirm';$('skirm').style.display=sk?'':'none';$('mb').style.display=sk?'none':'';
   if(t==='home'){$('mt').textContent='Vítej, veliteli';$('ms').textContent='Realtime strategie ve vyprahlé Praze v měřítku 1 : 1';$('mb').innerHTML=homeHTML();}
@@ -165,6 +173,7 @@ $('mb').addEventListener('click',function(ev){var b=ev.target.closest('button');
   if(b.dataset.act==='again'){$('go').click();return;}
   if(b.dataset.act==='misagain'){if(MSTATE)misLoad(MSTATE.d,C2RUN);return;}
   if(b.id==='keys'){toggleHelp();return;}
+  if(b.dataset.help!=null&&MTAB==='help'){HPAGE=+b.dataset.help||0;$('mb').innerHTML=helpHTML();return;}
   if(b.dataset.q){var qv=b.dataset.q;if(!/^(auto|low|mid|high)$/.test(qv))return;try{localStorage.setItem('pp_q',qv);}catch(_){}QSET=qv;
     b.parentNode.querySelectorAll('[data-q]').forEach(function(q){q.classList.toggle('on',q===b);q.setAttribute('aria-pressed',q===b?'true':'false');});var qn=$('qnote');if(qn)qn.textContent='Uloženo. Projeví se po novém načtení stránky (F5), rozehraná bitva se tím ukončí.';return;}
   if(b.dataset.minirot){MINIROT=!MINIROT;try{localStorage.setItem('pp_minirot',MINIROT?'1':'0');}catch(e){}b.classList.toggle('on',MINIROT);b.setAttribute('aria-checked',MINIROT?'true':'false');return;}

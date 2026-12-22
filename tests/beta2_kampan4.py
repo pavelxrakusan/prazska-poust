@@ -143,7 +143,7 @@ def mapa(b):
     check(s['sel'] == 'd_krc' and 'Výpad' in s['det'], 'klik na bod mise vybere ji a ukáže detail zamčené mise (%s)' % s['det'])
     pg.evaluate("()=>document.querySelector('#mb [data-cmv=o]').click()")
     r2 = pg.evaluate("""()=>({view:C2VIEW,mk:document.querySelectorAll('#mb .cmk').length,sch:!!document.querySelector('#mb .cmap.sch'),img:!!document.querySelector('#mb .cmimg'),sel:C2SEL,
-      ls:[...document.querySelectorAll('#mb .cml li')].length})""")
+      ls:(()=>{C2SUB='list';renderCamp();const n=document.querySelectorAll('#mb .cml li').length;C2SUB='map';renderCamp();return n;})()})""")
     print('  ', r2)
     check(r2['view'] == 'o' and not r2['sch'] and r2['img'] and r2['mk'] >= 10 and r2['ls'] >= 22, 'záložka Praha 12: ortofoto a body Dějství I–III (%d), záložní seznam všech misí (%d)' % (r2['mk'], r2['ls']))
     pg.screenshot(path=os.path.join(OUT, 'mapa_praha12.png'))

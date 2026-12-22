@@ -439,7 +439,7 @@ cv.addEventListener('pointerdown',function(e){
   if(state!=='play')return;
   if(e.altKey||e.button===1){rot={x:e.clientX,y:e.clientY,yaw:cam.yaw,p:cam.pa?pitchOf(cam.dist):cam.pitch,pm:false};try{cv.setPointerCapture(e.pointerId);}catch(_){}return;}
   var right=e.button===2||(e.button===0&&e.ctrlKey);
-  if(right){if(hAim){cancelHAim();return;}if(aim){cancelAim();return;}if(cmdMode){setCmd(null);return;}if(placing){cancelPlace();return;}MET.alt=e.button===2&&e.ctrlKey;command(e.clientX,e.clientY,e.shiftKey);MET.alt=false;return;}
+  if(right){if(hAim){cancelHAim();return;}if(aim){cancelAim();return;}if(cmdMode){setCmd(null);return;}if(placing){cancelPlace();return;}MET.alt=true;command(e.clientX,e.clientY,e.shiftKey);MET.alt=false;return;}
   if(e.button!==0)return;
   if(hAim){var hg=groundAt(e.clientX,e.clientY);if(hg&&heroAimOk(hg.x,hg.z)){issueCmd({c:'hc',i:hAim.i,x:hg.x,z:hg.z});cancelHAim();}return;}
   if(aim){var ag=groundAt(e.clientX,e.clientY);if(ag&&siloReady(aim.silo,aim.kind)){issueCmd({c:'sl',id:aim.silo.id,k:aim.kind,x:ag.x,z:ag.z});auCmd();cancelAim();}return;}

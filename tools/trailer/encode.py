@@ -16,7 +16,7 @@ FF = imageio_ffmpeg.get_ffmpeg_exe()
 MUSIC = os.path.join(T, 'music', 'determined_pursuit_loop.wav')
 SND = os.path.join(ROOT, 'assets', 'sounds')
 os.makedirs(OUT, exist_ok=True)
-only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else ['9x16', '4x5', '16x9']
+only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else ['9x16', '4x5', '16x9', 'posters']
 SFX = '--sfx' in sys.argv
 DUR = 30.0
 
@@ -71,11 +71,12 @@ def posters():
 
 
 if __name__ == '__main__':
-    a = audio()
+    a = os.path.join(OUT, '_audio.m4a') if ('--reuse-audio' in sys.argv and os.path.exists(os.path.join(OUT, '_audio.m4a'))) else audio()
     if '9x16' in only:
         video('9x16', '9x16', None, a)
     if '4x5' in only:
         video('4x5', '9x16', '1080:1350:0:285', a)
     if '16x9' in only:
         video('16x9', '16x9', None, a)
-    posters()
+    if 'posters' in only:
+        posters()
