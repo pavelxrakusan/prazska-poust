@@ -79,6 +79,7 @@ def plan():
             allst.append((False, 'mise (stavebnice, nábor, uložení, dohratelnost) ' + p, ['tests/missions_beta.py', '--page', p]))
             allst.append((False, 'kampaň 2 (pp_camp2, převod, cloud c2, menu) ' + p, ['tests/camp2_beta.py', '--page', p]))
             allst.append((False, 'mapa tažení, volba cesty, družina ' + p, ['tests/campmap_beta.py', '--page', p]))
+            allst.append((False, 'Dějství V Srdce Prahy (volné pořadí, mapa, dohratelnost) ' + p, ['tests/beta2_kampan5.py', '--page', p]))
             allst.append((True, 'multiplayer 1v1 (lockstep) ' + p, ['tests/mp_beta.py', '--page', p]))
     return allst
 

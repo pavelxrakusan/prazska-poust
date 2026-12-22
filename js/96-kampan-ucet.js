@@ -224,7 +224,7 @@ function camp2End(win){   // konec mise ze stavebnice v kampani (voláno z endGa
   CAMP2.hero=camp2Hero(HERO[0]);camp2Save();campSync();
   var nx=camp2Next(),nd=nx&&camp2Def(nx);
   return '<p><b>'+esc(MSTATE.d.n)+' – splněno.</b> '+esc(hkit(0).name)+' postupuje dál na úrovni <b>'+HERO[0].lvl+'</b>'+(HERO[0].pts?' a má <b>'+bodu(HERO[0].pts)+'</b> do stromu (K)':'')+'.</p>'+
-    (CAMP2.squad.length?'<p>Družina: '+camp2SqTxt(CAMP2.squad)+(rep?' (opakovaná mise, družina beze změny)':'')+'</p>':'')+(cn?'<p>Zvolená cesta: <b>'+esc(MSTATE.d.n)+'</b>. Jiná cesta ('+esc(cn)+') se zavírá natrvalo.</p>':'')+(nd?'<p>Další: <b>'+esc(nd.n)+'</b></p>':'<p><b>Kampaň dokončena!</b> Jižní Praha je tvoje.</p>')+'<p class="csync">'+syncLine()+'</p>';
+    (CAMP2.squad.length?'<p>Družina: '+camp2SqTxt(CAMP2.squad)+(rep?' (opakovaná mise, družina beze změny)':'')+'</p>':'')+(cn?'<p>Zvolená cesta: <b>'+esc(MSTATE.d.n)+'</b>. Jiná cesta ('+esc(cn)+') se zavírá natrvalo.</p>':'')+(nd?'<p>Další: <b>'+esc(nd.n)+'</b></p>':'<p><b>Kampaň dokončena!</b> Praha je tvoje.</p>')+'<p class="csync">'+syncLine()+'</p>';
 }
 function camp2SqTxt(a){return a.map(function(q){return esc(DEF[q.t].name)+(q.vet?' '+new Array(q.vet+1).join('★'):'');}).join(', ');}
 function camp2NextBtn(pri){var nx=camp2Next(),nd=nx&&camp2Def(nx);return nd?'<button class="cta'+(pri?' pri':'')+'" data-c2="'+esc(nx)+'">Pokračovat v kampani<small>'+esc(nd.n)+'</small></button>':'';}
@@ -257,7 +257,7 @@ function campEnd(win){
   if(SECOFF){if(win){campStoreHero();campSave();}return '<p>Postup kampaně už byl zapsán při vítězství obsazením sektorů'+(win?'.':' a zůstává.')+'</p>';}   // pokračování po vítězství: nic nepřepisovat
   if(win){if(CAMP.done.indexOf(i)<0)CAMP.done.push(i);campStoreHero();campSave();
     var nx2=camp2Next(),nd2=nx2&&camp2Def(nx2);   // další položka kampaně 2 (může být i mise ze stavebnice)
-    h='<p><b>Mise '+(i+1)+' – '+M.n+' splněna.</b> '+hkit(0).name+' postupuje dál na úrovni <b>'+HERO[0].lvl+'</b>'+(HERO[0].pts?' a má <b>'+bodu(HERO[0].pts)+'</b> do stromu (K)':'')+'.</p>'+(nd2?'<p>Další: <b>'+esc(nd2.n)+'</b></p>':'<p><b>Kampaň dokončena!</b> Jižní Praha je tvoje.</p>');
+    h='<p><b>Mise '+(i+1)+' – '+M.n+' splněna.</b> '+hkit(0).name+' postupuje dál na úrovni <b>'+HERO[0].lvl+'</b>'+(HERO[0].pts?' a má <b>'+bodu(HERO[0].pts)+'</b> do stromu (K)':'')+'.</p>'+(nd2?'<p>Další: <b>'+esc(nd2.n)+'</b></p>':'<p><b>Kampaň dokončena!</b> Praha je tvoje.</p>');
   }else h='<p>Mise <b>'+M.n+'</b> se nepovedla. Velitel se vrací se zkušenostmi z doby před misí. Zkus to znovu.</p>';
   return h+'<p class="csync">'+syncLine()+'</p>';
 }

@@ -2,7 +2,7 @@
 
     docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/beta2_pruchod.py [--only a|b|c|d|e] [--ids b2_staromak,d_krc]
 
-(a) mise act 8 (mise-b2.js) a Dějství IV (mise-4.js): po startu a po spawnech (do 200 s) je každá pozemní jednotka týmu 0 a 1
+(a) mise act 8 (mise-b2.js), Dějství IV (mise-4.js) a Dějství V (mise-5.js): po startu a po spawnech (do 200 s) je každá pozemní jednotka týmu 0 a 1
     na průchozí buňce v platné souvislé oblasti (navRegOk: největší nebo aspoň NREG_BIG buněk), ne v budově ani ve dvoře.
 (b) b2_staromak: všechny naše jednotky (i tanky) dojdou do zóny staromestske_namesti (nepřítel odstraněn), měří se čas.
 (c) 30 dvojic bodů na ulicích Starého Města (seedované): pěchota 100 % dojde, tanky (ulice s vozidlovou mřížkou, >= 8 m) >= 90 %.
@@ -237,7 +237,7 @@ def run():
         ids = IDS
         if ids is None and (not ONLY or ONLY == 'a'):
             ctx, pg = page(b, 'b2_staromak')
-            ids = pg.evaluate("()=>(window.PP_MISB2||[]).filter(m=>m.act===8).map(m=>m.id).concat(((window.PP_MIS||[]).find(a=>a.act===4)||{ids:[]}).ids)")
+            ids = pg.evaluate("()=>(window.PP_MISB2||[]).filter(m=>m.act===8).map(m=>m.id).concat(((window.PP_MIS||[]).find(a=>a.act===4)||{ids:[]}).ids).concat(((window.PP_MIS||[]).find(a=>a.act===5)||{ids:[]}).ids)")
             ctx.close()
         for k, fn in (('a', lambda: part_a(b, ids)), ('b', lambda: part_b(b)), ('c', lambda: part_c(b)), ('d', lambda: part_d(b)), ('e', lambda: part_e(b))):
             if ONLY and ONLY != k:

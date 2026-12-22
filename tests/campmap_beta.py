@@ -118,7 +118,7 @@ def run():
                    m['lines'] == 17 and 'ortho_2048.jpg' in m['bg'] and 'Dějství II' in m['leg'], ok)
         click(pg, '#mb [data-csub=list]')   # záložní seznam misí je v podzáložce Seznam misí (menu se vejde do okna bez posuvníku)
         nl = pg.evaluate("()=>document.querySelectorAll('#mb .cml li').length")
-        ok = check('seznam misí v podzáložce: %d položek' % (22 if smoke.B2 else 17), nl == (22 if smoke.B2 else 17), ok)
+        ok = check('seznam misí v podzáložce: %d položek' % (28 if smoke.B2 else 17), nl == (28 if smoke.B2 else 17), ok)
         click(pg, '#mb [data-csub=map]')
         wait_js(pg, "document.querySelector('#mb .cmap .cmk')", 30)
         ok = check('mapa: detail ukazuje další misi s volbou cesty', 'Písnické doly' in m['det'] and 'Odkud vezmeme benzín' in m['det'], ok)

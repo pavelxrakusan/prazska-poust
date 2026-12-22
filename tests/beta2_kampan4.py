@@ -26,10 +26,15 @@ SEED_JS = ("(()=>{let a=%d>>>0;window.__seed=function(s){a=s>>>0};Math.random=fu
            "t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};})();" % smoke.SEED)
 
 
+FAILS = []
+
+
 def check(cond, msg):
     global ok
     print(('  OK     ' if cond else '  SELHALO ') + msg)
     sys.stdout.flush()
+    if not cond:
+        FAILS.append(msg)
     ok &= bool(cond)
 
 
@@ -74,9 +79,9 @@ def stav(b):
       o.legx=[legLX(100,200)-(legP(LEGX.x,100,200)-WOX)];
       return o;}""")
     print('  ', r)
-    check(r['acts'] == 4 and r['a4'] == IDS and not r['err'], 'CAMP2ACTS má 4 dějství, čtvrté = %s, bez PP_MISERR' % r['a4'])
+    check(r['acts'] == 5 and r['a4'] == IDS and not r['err'], 'CAMP2ACTS má 5 dějství, čtvrté = %s, bez PP_MISERR' % r['a4'])
     check(all(c == '' for c in r['chk']), 'misCheck všech pěti misí bez chyb (%s)' % r['chk'])
-    check(r['w2'] and all(f is None for f in r['free']), 'mise Dějství IV: w2, win, solve, briefing; žádné dějství zatím nemá free')
+    check(r['w2'] and all(f is None for f in r['free'][:4]), 'mise Dějství IV: w2, win, solve, briefing; Dějství I–IV nemají free (volné je až V)')
     check(abs(r['lx4'][0] - r['lx4'][1]) < 1e-9 and abs(r['lx1'][0] - r['lx1'][1]) < 1e-9 and abs(r['legx'][0]) < 1e-9, 'w2 mise: misLX = x − WOX; Dějství I: dál převod LEGX')
     # odemykání a starý postup
     u = pg.evaluate("""()=>{const o={},st=ids=>ids.map(i=>camp2St(i));
@@ -94,7 +99,7 @@ def stav(b):
     print('  ', u)
     check(u['fresh'] == ['lock', 'lock'] and u['almost'] == ['lock'], 'Dějství IV je zamčené, dokud není hotové celé Dějství III (%s, %s)' % (u['fresh'], u['almost']))
     check(u['a3'] == ['open', 'lock', 'lock', 'lock', 'lock'] and u['next'] == 'd_pruzkum' and u['valid3'], 'po Dějství III se otevře jen Průzkum trasy D, další mise zamčené, postup platný')
-    check(u['a4'] == ['done', 'open', 'lock'] and u['valid4'] and u['last'] == ['done', 'open'] and u['next2'] == 'd_vysehrad' and u['fin'] is None, 'misemi po řadě: každá odemkne další, po Vyšehradu kampaň končí (%s)' % u['last'])
+    check(u['a4'] == ['done', 'open', 'lock'] and u['valid4'] and u['last'] == ['done', 'open'] and u['next2'] == 'd_vysehrad' and u['fin'] == 's_vysilac', 'misemi po řadě: každá odemkne další, po Vyšehradu se otevře Dějství V (%s)' % u['last'])
     check(u['old'][0] and u['old'][1] == 'lock', 'starý pp_camp2 (c0, c1, Výsadek) platí, Dějství IV zůstává zamčené (další mise %s)' % u['old'][2])
     # volné pořadí (syntetické dějství): přehled v misBuild a odemykání v camp2St
     f = pg.evaluate("""()=>{const o={},mk=(id,act)=>({id:id,n:'Test '+id,act:act,win:'stmesto',start:{units:[['soldier',0,0,0]]},obj:[{id:'o',t:'reach',x:0,z:0}],solve:[['wait','time',1]]});
@@ -103,7 +108,7 @@ def stav(b):
       const ok=misBuild(P({need:3,final:'f5'})),bad=[misBuild(P({need:5,final:'f5'})),misBuild(P({need:0,final:'f5'})),misBuild(P({need:2,final:'xx'})),misBuild(P({need:2.5,final:'f5'})),misBuild(P('ano'))];
       o.ok=[ok.err,ok.acts[0].free];o.bad=bad.map(x=>[x.err,x.acts[0].free]);
       const real=CAMP2ACTS;CAMP2ACTS=real.concat(ok.acts);CAMP2=camp2New('pra');
-      const all3=real.slice(0,4).reduce((a,x)=>a.concat(x.ids),[]);
+      const all3=real.slice(0,5).reduce((a,x)=>a.concat(x.ids),[]);
       const st=()=>['f1','f2','f3','f4','f5'].map(camp2St);
       CAMP2.done=all3.slice(0,all3.length-1);o.locked=st();
       CAMP2.done=all3.slice();o.open=st();o.next=camp2Next();
@@ -131,7 +136,7 @@ def mapa(b):
     r = pg.evaluate("""()=>({view:C2VIEW,sel:C2SEL,mk:[...document.querySelectorAll('#mb .cmk')].map(m=>m.dataset.cmk),tabs:[...document.querySelectorAll('#mb [data-cmv]')].map(t=>t.dataset.cmv),
       sch:!!document.querySelector('#mb .cmap.sch'),det:document.getElementById('cmd').textContent.slice(0,120)})""")
     print('  ', r)
-    check(r['view'] == 'w' and r['sel'] == 'd_pruzkum' and r['sch'] and r['mk'] == IDS and r['tabs'] == ['o', 'w'], 'po Dějství III se otevře schématická mapa celé Prahy s pěti misemi Dějství IV a záložkami (%s)' % r['mk'])
+    check(r['view'] == 'w' and r['sel'] == 'd_pruzkum' and r['sch'] and r['mk'] == IDS + ['s_vysilac', 's_vitkov', 's_muzeum', 's_orloj', 's_karluv', 's_hrad'] and r['tabs'] == ['o', 'w'], 'po Dějství III se otevře schématická mapa celé Prahy s misemi Dějství IV a V a záložkami (%s)' % r['mk'])
     check('Průzkum trasy D' in r['det'], 'detail vybrané mise: %s' % r['det'])
     wait_js(pg, "document.querySelectorAll('#mb .cmap path.sec').length>0", 60)
     n = pg.evaluate("()=>document.querySelectorAll('#mb .cmap path.sec').length")

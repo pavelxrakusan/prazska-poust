@@ -18,7 +18,8 @@ from playwright.sync_api import sync_playwright   # noqa: E402
 
 OUT = os.path.join(ROOT, 'tests', 'out', 'tezsi')
 os.makedirs(OUT, exist_ok=True)
-ALL_IDS = ['b2_staromak', 'b2_ruzyne', 'b2_most', 'b2_metro', 'b2_povoden', 'd_pruzkum', 'd_krc', 'd_pankrac', 'd_nusle', 'd_vysehrad']
+ALL_IDS = ['b2_staromak', 'b2_ruzyne', 'b2_most', 'b2_metro', 'b2_povoden', 'd_pruzkum', 'd_krc', 'd_pankrac', 'd_nusle', 'd_vysehrad',
+           's_vysilac', 's_vitkov', 's_muzeum', 's_orloj', 's_karluv', 's_hrad']
 IDS = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else ALL_IDS
 TRACE = '--trace' in sys.argv   # jemnější výpis (60 ticků) pro ladění
 DIFFS = sys.argv[sys.argv.index('--diffs') + 1].split(',') if '--diffs' in sys.argv else ['easy', 'normal', 'hard']

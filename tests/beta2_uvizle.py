@@ -20,7 +20,8 @@ OUT = os.path.join(ROOT, 'tests', 'out', 'uvizle')
 os.makedirs(OUT, exist_ok=True)
 ONLY = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else ''
 NOSPAWN = '--nospawn' in sys.argv
-IDS = ['b2_staromak', 'b2_ruzyne', 'b2_most', 'b2_metro', 'b2_povoden', 'd_pruzkum', 'd_krc', 'd_pankrac', 'd_nusle', 'd_vysehrad']
+IDS = ['b2_staromak', 'b2_ruzyne', 'b2_most', 'b2_metro', 'b2_povoden', 'd_pruzkum', 'd_krc', 'd_pankrac', 'd_nusle', 'd_vysehrad',
+           's_vysilac', 's_vitkov', 's_muzeum', 's_orloj', 's_karluv', 's_hrad']
 SEED_JS = ("(()=>{let a=%d>>>0;window.__seed=function(s){a=s>>>0};Math.random=function(){a=(a+0x6D2B79F5)>>>0;let t=a;"
            "t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};})();" % smoke.SEED)
 W, HH = 1280, 800
