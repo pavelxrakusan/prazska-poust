@@ -61,6 +61,20 @@ Vyrobil `tools/fetch_units2.mjs` dne 2026-12-03 z katalogu **tevy.dev** (https:/
 - Licence: **CC0 1.0** (https://creativecommons.org/publicdomain/zero/1.0/). Doloženo jen **prohlášením provozovatele katalogu**: README repozitáře („Models: CC0 1.0“), LICENSE (dodatek „The 3D models in site/public/models are released under CC0 1.0“) a `asset.copyright` v každém GLB („CC0 1.0, https://tevy.dev“). **Autor ani původ modelů uveden není** (nevíme, zda jde o ruční, procedurální nebo generovanou tvorbu). Uvedení autora se proto nedá dodržet a CC0 ho nevyžaduje. Kdyby se licence ukázala sporná, vrátí se dnešní modely z `assets/models/` (zůstávají jako fallback).
 - Úpravy (odvozená díla): meshopt a KTX2 rozbaleno, textury zapečeny do barev vrcholů (COLOR_0, sRGB), bez textur, hlavní plochy označeny materiálem `team` (odstín k přebarvení týmem), geometrie sloučena do uzlů `body`/`head`/`spin*`, přeškálováno a otočeno do konvence projektu (předek +z, pivot na zemi uprostřed, metry), doplňky z primitiv (boční sukně a druhá hlaveň těžkého tanku, raketové kontejnery a radar, křidélka vrtulníku), `haul-truck` zjednodušen. Zdroj a výstup (sha256, velikost, trojúhelníky, rozměry, datum stažení) jsou v `assets/models/units2/MANIFEST.json`. Zdrojové soubory se do repozitáře nedávají (stahují se do `.cache/units2/raw` a ověřují se sha256).
 
+## Budova Velitelství (`assets/models/hq/`)
+
+- Název: `velitelstvi.glb` (zdroj v Blenderu zůstává u autora, v repozitáři není), model budovy Velitelství (typ `hq`).
+- Autor: Pavel X. Rakušan, vlastní model vytvořený v Blenderu pro tuto hru. Licence: © 2026 Pavel X. Rakušan, vlastní dílo pro hru (žádný cizí asset).
+- URL: žádná, model vznikl v tomto repozitáři.
+- Úpravy: export do glTF (Blender glTF I/O), bez textur; hra z něj při načtení upeče barvy vrcholů, týmový materiál `team` přebarvuje. Sha256, trojúhelníky a materiály v `assets/models/hq/MANIFEST.json`.
+
+## Těžký tank (`assets/models/tank_v2/`)
+
+- Název: `tank_v2.glb`, model těžkého tanku (typ `htank`).
+- Autor: Pavel X. Rakušan, vlastní model vytvořený v Blenderu pro tuto hru. Licence: © 2026 Pavel X. Rakušan, vlastní dílo pro hru (žádný cizí asset).
+- URL: žádná, model vznikl pro tento repozitář (zdroj v Blenderu zůstává u autora, v repozitáři není).
+- Úpravy: vlastní export do glTF (uzly `body` a `head`, materiály `team` a `vc`, barvy ve vrcholech), hra ho jen zmenší na délku 12,2 m. Sha256 a rozměry v `assets/models/tank_v2/MANIFEST.json`. Dříve používaný `assets/models/units2/htank.glb` zůstává jako záloha.
+
 ## Věrnější mapa: výšky budov a ortofoto (`assets/map/`)
 
 Obě sady jsou **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/), uvedení zdroje je povinné (ve hře v menu u zdrojů dat). Soubory jsou záměrně oddělené od `map.json` (OSM, ODbL), aby se licence nemíchaly. Zdroj, sha256, úpravy a datum stažení jsou v `assets/map/MANIFEST.json`, postup `tools/fetch_heights.py` a `tools/fetch_ortho.py`.

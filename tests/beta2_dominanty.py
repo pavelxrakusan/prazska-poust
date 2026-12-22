@@ -127,6 +127,8 @@ def mapa(b):
         cam(pg, x + (bb[0][0] + bb[1][0]) / 2, z + (bb[0][2] + bb[1][2]) / 2, 420, 90, 0.0)
         got = pick_center(pg)
         nm = LM[pk]['name']
+        if pk == 'hrad' and got['lm'] and got['lm']['id'] == 'hrad_katedrala':   # střed výřezu Hradu leží v katedrále (samostatný model)
+            nm = LM['hrad_katedrala']['name']
         check(got['lm'] and got['lm']['name'] == nm and got['vis'] and nm in got['txt'] and not got['b'],
               '%s: výběr klikem na model = %s' % (label, (got['lm'] or {}).get('name') or got['b'] or got['txt'][:60]))
         pg.evaluate("()=>document.getElementById('w2infox').click()")

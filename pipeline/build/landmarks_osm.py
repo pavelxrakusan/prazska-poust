@@ -475,6 +475,13 @@ def build(d, terr, pal, def_wall, def_roof):
     from pipeline.build import landmarks_geom as G
     circ = LM.circles_world(d)
     sel = select(d, circ)
+    if d.get('only_zone') and sel:      # jen části, jejichž těžiště leží v půdorysu zóny (zvětšeném o 12 %), např. katedrála bez okolních křídel
+        zp = LM.zone_polygon(d['only_zone'])
+        zc = zp.mean(0)
+        zp = zc + (zp - zc) * 1.12
+        cen = np.array([r[0].mean(0) for _rec, r in sel])
+        keep = G.in_poly(cen, zp)
+        sel = [x for x, k in zip(sel, keep) if k]
     if not sel:
         return None
     outlines = [(rec, rings) for rec, rings in load_outlines(circ)]

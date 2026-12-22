@@ -15,6 +15,7 @@ Každá položka:
   min_cover   volitelně nejmenší podíl půdorysu budovy RÚIAN pod modelem, aby se nahradila (výchozí 0,5)
   ipr_layers  volitelně vrstvy IPR (výchozí ['budovy'] + ['mosty'] u mostů)
 
+Pražský hrad je rozdělený na dva GLB s jedním zdrojem: hrad (areál, A) a hrad_katedrala (B).
 Výšky (zdroje veřejné, zaokrouhlené): katedrála sv. Víta hlavní věž 96,5 m; Žižkovský vysílač 216 m;
 Petřínská rozhledna 63,5 m; Týnský chrám 80 m; Staroměstská radnice věž 69,5 m; Vyšehradská bazilika 58 m;
 Národní muzeum (kopule) ~70 m; City Tower 109 m; City Empiria 104 m; hotel International 88 m.
@@ -24,10 +25,13 @@ OSM je tam neúplné.
 
 LANDMARKS = [
     # --- Pražský hrad a Hradčany
-    dict(id='hrad', name='Pražský hrad (katedrála sv. Víta, Starý královský palác, bazilika sv. Jiří, Zlatá ulička)',
+    dict(id='hrad_katedrala', name='Katedrála sv. Víta, Václava a Vojtěcha (Pražský hrad)', lon=14.40045, lat=50.09085, r=64,
+         height=96.5, budget=36000, osm=['katedrála svatého víta', 'katedrála sv. víta'], src='B', group='centrum', only_zone='prazsky_hrad.katedrala'),   # OSM: pilíře, věže, vížky (IPR ji má hladkou a bez věží)
+    dict(id='hrad', name='Pražský hrad (Starý královský palác, bazilika sv. Jiří, Zlatá ulička a další budovy areálu)',
          lon=14.40045, lat=50.09085, r=95,
          parts=[(14.3985, 50.0905, 110), (14.4030, 50.0912, 95), (14.4048, 50.0920, 45)],
-         height=96.5, budget=60000, osm=['katedrála svatého víta', 'katedrála sv. víta'], src='auto', group='centrum'),
+         height=None, budget=14000, osm=['první nádvoří', 'starý královský palác'], src='A', group='centrum',
+         exclude_zone='prazsky_hrad.katedrala'),   # areál z IPR (střechy), katedrála se vyřízne podle půdorysu a je zvlášť (hrad_katedrala)
     dict(id='strahov', name='Strahovský klášter', lon=14.38935, lat=50.08640, r=75, height=None, budget=15000,
          osm=['strahovský klášter', 'nanebevzetí panny marie'], src='auto', group='centrum'),
     dict(id='loreta', name='Loreta', lon=14.39183, lat=50.08932, r=40, height=None, budget=15000,
@@ -41,12 +45,12 @@ LANDMARKS = [
          r=28, parts=[(14.40685, 50.08730, 28), (14.40797, 50.08711, 28), (14.40910, 50.08691, 28),
                       (14.41022, 50.08672, 28), (14.41134, 50.08653, 28), (14.41247, 50.08633, 28),
                       (14.41359, 50.08614, 28)],
-         height=None, budget=20000, osm=['karlův most', 'mostecká věž'], src='auto', group='centrum', bridge=True),
+         height=None, budget=18000, osm=['karlův most', 'mostecká věž'], src='A', group='centrum', bridge=True),
     # --- Staré a Nové Město
-    dict(id='tyn', name='Týnský chrám', lon=14.42255, lat=50.08765, r=40, height=80.0, budget=15000,
-         osm=['matky boží před týnem'], src='auto', group='centrum'),
+    dict(id='tyn', name='Týnský chrám', lon=14.42255, lat=50.08765, r=40, height=80.0, budget=24000,
+         osm=['matky boží před týnem'], src='B', group='centrum'),
     dict(id='radnice', name='Staroměstská radnice s orlojem', lon=14.42070, lat=50.08700, r=35, height=None,
-         budget=15000, osm=['staroměstská radnice'], src='auto', group='centrum'),
+         budget=10000, osm=['staroměstská radnice'], src='A', group='centrum'),   # OSM má věž s orlojem (59 m), ale střecha plave nad chybějícím dříkem; IPR dřík má, bez špice (54 m)
     dict(id='mikulas_so', name='Kostel sv. Mikuláše (Staré Město)', lon=14.41991, lat=50.08791, r=30, height=None,
          budget=12000, osm=['svatý mikuláš'], src='auto', group='centrum'),
     dict(id='obecni_dum', name='Obecní dům a Prašná brána', lon=14.42775, lat=50.08750, r=20,
@@ -61,7 +65,7 @@ LANDMARKS = [
     dict(id='emauzy', name='Emauzy (klášter Na Slovanech)', lon=14.41757, lat=50.07238, r=65, height=None,
          budget=15000, osm=['emauzy', 'na slovanech'], src='auto', group='centrum'),
     dict(id='narodni_muzeum', name='Národní muzeum (historická a nová budova)', lon=14.43088, lat=50.07896, r=70,
-         parts=[(14.43206, 50.07995, 50)], height=None, budget=25000, osm=['národní muzeum'], src='A',
+         parts=[(14.43206, 50.07995, 50)], height=None, budget=14000, osm=['národní muzeum'], src='A',
          group='centrum'),   # IPR bez špice kopule (62 m), OSM neúplné
     dict(id='hlavni_nadrazi', name='Hlavní nádraží (Fantova budova)', lon=14.43530, lat=50.08300, r=60, height=None,
          budget=15000, osm=['fantova budova', 'hlavní nádraží'], src='auto', group='centrum'),
@@ -70,9 +74,9 @@ LANDMARKS = [
     dict(id='srdce_pane', name='Kostel Nejsvětějšího Srdce Páně (Jiřího z Poděbrad)', lon=14.45041, lat=50.07801,
          r=40, height=None, budget=12000, osm=['nejsvětějšího srdce páně'], src='auto', group='centrum'),
     dict(id='vitkov', name='Národní památník na Vítkově', lon=14.45008, lat=50.08854, r=60, height=None,
-         budget=12000, osm=['národní památník na vítkově'], src='auto', group='centrum'),
+         budget=5000, osm=['národní památník na vítkově'], src='A', group='centrum'),
     dict(id='zizkov_vysilac', name='Žižkovský vysílač', lon=14.45105, lat=50.08085, r=22, height=216.0, budget=10000,
-         osm=['žižkovský vysílač', 'televizní vysílač'], src='auto', group='centrum'),
+         osm=['žižkovský vysílač', 'televizní vysílač'], src='A', group='centrum'),
     dict(id='veletrzni', name='Veletržní palác', lon=14.43233, lat=50.10115, r=60, height=None, budget=15000,
          osm=['veletržní palác'], src='auto', group='centrum'),
     dict(id='international', name='Hotel International (Dejvice)', lon=14.39327, lat=50.10937, r=55, height=88.0,
@@ -83,17 +87,17 @@ LANDMARKS = [
          height=None, budget=12000, osm=['svatý cyril a metoděj'], src='auto', group='centrum'),
     # --- Vyšehrad, Nusle, Pankrác
     dict(id='vysehrad', name='Vyšehrad: bazilika sv. Petra a Pavla', lon=14.41788, lat=50.06444, r=45, height=58.0,
-         budget=15000, osm=['svatý petr a pavel'], src='auto', group='centrum'),
+         budget=14000, osm=['svatý petr a pavel'], src='B', group='centrum'),
     dict(id='nuselsky_most', name='Nuselský most', lon=14.43039, lat=50.06589, r=60,
-         parts=[(14.4302, 50.0680, 60), (14.4306, 50.0638, 60)], height=None, budget=10000,
+         parts=[(14.4302, 50.0680, 60), (14.4306, 50.0638, 60)], height=None, budget=6000,
          osm=['nuselský most'], src='A', group='pankrac', bridge=True,
          ipr_layers=['mosty']),
     dict(id='kongresove_centrum', name='Kongresové centrum Praha', lon=14.42837, lat=50.06206, r=90, height=None,
-         budget=15000, osm=['kongresové centrum'], src='auto', group='pankrac'),
-    dict(id='city_tower', name='City Tower (Pankrác)', lon=14.43617, lat=50.05035, r=40, height=109.0, budget=8000,
-         osm=['city tower'], src='auto', group='pankrac'),
+         budget=9000, osm=['kongresové centrum'], src='A', group='pankrac'),
+    dict(id='city_tower', name='City Tower (Pankrác)', lon=14.43617, lat=50.05035, r=40, height=109.0, budget=7000,
+         osm=['city tower'], src='A', group='pankrac'),
     dict(id='city_empiria', name='City Empiria (Pankrác)', lon=14.43919, lat=50.05022, r=35, height=104.0,
-         budget=8000, osm=['city empiria'], src='auto', group='pankrac'),
+         budget=12000, osm=['city empiria'], src='A', group='pankrac'),
     # --- Letiště Václava Havla (Ruzyně): Terminál 1, Terminál 2, řídicí věž (ranveje a prsty se nemodelují)
     dict(id='ruzyne', name='Letiště Václava Havla (Ruzyně): Terminál 1 a 2, řídicí věž', lon=14.26694, lat=50.10615, r=40,
          parts=[(14.26803, 50.10835, 115), (14.26611, 50.10481, 105), (14.26878, 50.11023, 80), (14.26557, 50.10873, 80),

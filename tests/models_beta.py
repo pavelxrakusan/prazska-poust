@@ -26,6 +26,7 @@ NEW2 = ['mech', 'apc']   # fáze 10: modely připravené pro úkol 3 (jednotky z
 INF = ['soldier', 'rocket', 'hero']
 # pěchota: skinned mesh + AnimationMixer (úkol 3)
 ROLES = ['sniper', 'engi', 'medic']   # fáze 10: role pěchoty připravené pro úkol 3 (jen se upečou)
+BLD = ['hq']   # budova Velitelství (assets/models/hq/velitelstvi.glb), je v UNITGLB jako ostatní modely
 AIR = ('heli', 'drone')   # letecké: rotory (spin; heli i spin2, dron spinMore = 3 další), bez věže, bez vraku
 
 
@@ -92,12 +93,14 @@ def colors_ok(pg, t, units2):
     """units2: část `team` se mezi týmy liší a část `vc` je v obou stejná (skutečné barvy); starý GLB: žádná neteamová část není bílá (1,1,1)."""
     c = pg.evaluate(COLORS_JS, [t])
     good = c['diff'] > 0 and c['same'] > 0 if units2 else c['white'] == 0 and c['diff'] > 0
+    if units2 and t == 'htank':   # tank_v2: barvy vrcholů jsou z poloviny přimíchané k barvě týmu (UNITGLB.htank.vcTeam), takže 'společné' vrcholy nejsou; bílé být nesmí
+        good = c['diff'] > 0 and c['white'] == 0
     print('  barvy %s (%s): týmové vrcholy %d, společné %d, bílé společné %d %s' % (t, 'units2' if units2 else 'starý GLB', c['diff'], c['same'], c['white'], 'OK' if good else 'SELHALO'))
     return good
 
 
 def notfound_units2(route):   # jen nové modely: použije se dřívější GLB
-    if route.request.url.endswith('.glb') and '/units2/' in route.request.url:
+    if route.request.url.endswith('.glb') and ('/units2/' in route.request.url or '/tank_v2/' in route.request.url):
         return route.fulfill(status=404, body='not found')
     return serve(route)
 
@@ -129,18 +132,24 @@ def run():
         # 1) normální načtení
         pg = new_page(ctx, serve)
         start_battle_fast(pg)
-        wait_js(pg, "Object.values(window.__unitGlb).length===%d&&Object.values(window.__unitGlb).every(v=>v==='ok')" % (len(TYPES) + len(INF) + len(NEW2) + len(ROLES)), 120)
+        wait_js(pg, "Object.values(window.__unitGlb).length===%d&&Object.values(window.__unitGlb).every(v=>v==='ok')" % (len(TYPES) + len(INF) + len(NEW2) + len(ROLES) + len(BLD)), 120)
         r = pg.evaluate("""(types)=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq');
           const a=g.spawn('tank',0,hq.x+40,hq.z+40),en=g.spawn('tank',1,hq.x+75,hq.z+50),h=g.spawn('htank',0,hq.x+60,hq.z+40);
           g.cam.x=a.x;g.cam.z=a.z+10;g.cam.dist=70;
           return {glb:!!a.mesh.userData.glb,glbEn:!!en.mesh.userData.glb,glbH:!!h.mesh.userData.glb,head:!!a.mesh.userData.head,id:a.id,idE:en.id,info:window.__ugInfo('tank'),state:window.__unitGlb,src:window.__unitGlbSrc};}""", TYPES)
         print('glTF tank:', {k: r[k] for k in ('glb', 'glbEn', 'glbH', 'head', 'state')})
         print('zdroj modelů (units2 = fáze 10, old = záloha):', r['src'])
-        ok &= all(r['src'].get(t) == 'units2' for t in TYPES + NEW2)   # nové modely, ne fallback
+        ok &= all(r['src'].get(t) == ('tank_v2' if t == 'htank' else 'units2') for t in TYPES + NEW2)   # nové modely, ne fallback (htank = vlastní model tank_v2)
         ok &= all([window_info_ok(pg, t) for t in NEW2])
         ok &= all([colors_ok(pg, t, True) for t in ('tank', 'htank', 'scout')])
         ok &= all([window_info_ok(pg, t, 6000, 9000) for t in ROLES])   # role pěchoty: tělo ~7,8 k + doplňky
         ok &= r['glb'] and r['glbEn'] and r['glbH'] and r['head'] and all(v == 'ok' for v in r['state'].values())
+        rh = pg.evaluate("()=>{const g=window.__game,o={};g.ents.filter(e=>e.type==='hq').forEach(e=>{o['t'+e.team]=!!e.mesh.userData.glb;});o.info=window.__ugInfo('hq');return o;}")
+        print('budova hq z GLB:', rh)
+        ri = pg.evaluate("()=>window.__ugInfo('htank')")
+        print('htank (tank_v2) info:', ri)
+        ok &= ri and abs(ri['dims'][2] - 12.2) < .05 and ri['tris'] > 6500   # 12,2 m s hlavní (11,43 m × 1,067), ~7,5 k trojúhelníků
+        ok &= rh['t0'] and rh['t1'] and r['src'].get('hq') == 'hq' and rh['info'] and abs(rh['info']['dims'][0] - 16.2) < .3 and abs(rh['info']['dims'][1] - 7.2) < .2 and abs(rh['info']['dims'][2] - 11.8) < .2   # 16 x 12 x 7 m
         # míření: nepřítel v dostřelu, věž se musí otočit od výchozího natočení
         pg.evaluate("""([i,j])=>{const g=window.__game,a=g.ents.find(e=>e.id===i),e=g.ents.find(x=>x.id===j);a.face=0;a.mesh.rotation.y=0;e.hp=e.maxhp=1e9;for(let k=0;k<15;k++){e.x=a.x+50;e.z=a.z+30;a.target=e;g.step(0.1,1);}}   // cíl pevně na azimutu ~1,03 rad (AI by ho jinak posouvala)""", [r['id'], r['idE']])
         hr = pg.evaluate("([i])=>{const a=window.__game.ents.find(e=>e.id===i);return Math.abs(a.mesh.userData.head.rotation.y)}", [r['id']])
@@ -250,12 +259,26 @@ def run():
         # 2b) units2 vrací 404: každé vozidlo se vrátí na dřívější GLB (src = old), věž a rotory zůstanou
         pg = new_page(ctx, notfound_units2)
         start_battle_fast(pg)
-        wait_js(pg, "Object.values(window.__unitGlb).length===%d&&Object.values(window.__unitGlb).every(v=>v!=='loading')" % (len(TYPES) + len(INF) + len(NEW2) + len(ROLES)), 120)
+        wait_js(pg, "Object.values(window.__unitGlb).length===%d&&Object.values(window.__unitGlb).every(v=>v!=='loading')" % (len(TYPES) + len(INF) + len(NEW2) + len(ROLES) + len(BLD)), 120)
         r = pg.evaluate('''()=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq');const a=g.spawn('tank',0,hq.x+30,hq.z+30),h=g.spawn('heli',0,hq.x+50,hq.z+30);g.step(0.1,5);
           return {src:window.__unitGlbSrc,st:window.__unitGlb,glb:!!a.mesh.userData.glb,head:!!a.mesh.userData.head,spin:!!h.mesh.userData.spin&&!!h.mesh.userData.spin2};}''')
         print('units2 404 -> dřívější GLB:', r)
         ok &= all([colors_ok(pg, t, False) for t in ('tank', 'htank')])   # COLOR_0 starých GLB (samé 1,1,1) se nesmí číst
         ok &= all(r['src'].get(t) == 'old' and r['st'][t] == 'ok' for t in TYPES) and r['st']['mech'] == 'fail' and r['st']['apc'] == 'fail' and r['glb'] and r['head'] and r['spin']
+        pg.close()
+
+        # 2c) vlastní model htank (tank_v2) vrací 404: zálohou je units2/htank.glb, věž zůstane
+        def notfound_v2(route):
+            if route.request.url.endswith('.glb') and '/tank_v2/' in route.request.url:
+                return route.fulfill(status=404, body='not found')
+            return serve(route)
+        pg = new_page(ctx, notfound_v2)
+        start_battle_fast(pg)
+        wait_js(pg, "Object.values(window.__unitGlb).length===%d&&Object.values(window.__unitGlb).every(v=>v!=='loading')" % (len(TYPES) + len(INF) + len(NEW2) + len(ROLES) + len(BLD)), 120)
+        r = pg.evaluate('''()=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq');const a=g.spawn('htank',0,hq.x+30,hq.z+30);g.step(0.1,5);
+          return {src:window.__unitGlbSrc.htank,st:window.__unitGlb.htank,glb:!!a.mesh.userData.glb,head:!!a.mesh.userData.head,info:window.__ugInfo('htank')};}''')
+        print('tank_v2 404 -> units2/htank:', r)
+        ok &= r['src'] == 'units2' and r['st'] == 'ok' and r['glb'] and r['head']
         pg.close()
 
         # 3) fallback: 404
@@ -272,6 +295,9 @@ def run():
           return {glb:!!a.mesh.userData.glb,head:!!a.mesh.userData.head,state:window.__unitGlb};}""")
         print('fallback 404:', r, 'varování:', [w[:90] for w in warns if 'glTF' in w])
         ok &= (not r['glb']) and r['head'] and r['state']['tank'] == 'fail' and any('glTF' in w for w in warns)
+        rh = pg.evaluate("()=>{const g=window.__game,o={};g.ents.filter(e=>e.type==='hq').forEach(e=>{o['t'+e.team]=!!e.mesh.userData.glb;o['k'+e.team]=e.mesh.children.length;});return o;}")
+        print('fallback hq (procedurální):', rh)
+        ok &= (not rh['t0']) and (not rh['t1']) and rh['k0'] > 0 and rh['k1'] > 0
         r = pg.evaluate("()=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq');const a=g.spawn('soldier',0,hq.x+30,hq.z+30);const h=g.spawn('hero',0,hq.x+34,hq.z+30);g.step(0.1,10);return {leg:!!a.mesh.userData.legL,anim:!!a.mesh.userData.anim,hleg:!!h.mesh.userData.legL,st:window.__unitGlb.soldier+'/'+window.__unitGlb.hero}}")
         print('fallback pěchoty:', r)
         ok &= r['leg'] and not r['anim'] and r['hleg'] and r['st'] == 'fail/fail'

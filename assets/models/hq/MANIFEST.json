@@ -1,0 +1,52 @@
+{
+  "generated": "2026-12-22",
+  "note": "Vlastní model autora hry (Blender 5.3, glTF I/O). Bez textur a UV, jen POSITION+NORMAL; barvy z baseColorFactor materiálů v2_* se ve hře slijí do barev vrcholů (ugPrep/ugGeo), materiál 'team' se přebarví na barvu týmu, v2_pruzor a v2_cervena (emisivní) svítí (skupina glow, GMAT). Zdrojový soubor Blenderu zůstává u autora a v repozitáři není.",
+  "files": [
+    {
+      "file": "velitelstvi.glb",
+      "unit": "hq",
+      "role": "budova Velitelství (typ hq)",
+      "author": "Pavel X. Rakušan, vlastní model",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru",
+      "created": "2026-12-22",
+      "sha256": "f7c951a2308f6f51e9713cfc5b94012163207be07ee98279c4cfd4fd2f62d9d3",
+      "size": 770032,
+      "triangles": 13934,
+      "nodes": [
+        "velitelstvi.001"
+      ],
+      "meshes": 1,
+      "primitives": 13,
+      "materials": [
+        "v2_beton_tm",
+        "v2_beton",
+        "v2_olivova",
+        "v2_olivova_tm",
+        "v2_pruzor",
+        "v2_cerna",
+        "v2_kov",
+        "v2_zluta",
+        "v2_cervena",
+        "v2_pytel",
+        "v2_bila",
+        "v2_zem",
+        "team"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "v2_pruzor",
+        "v2_cervena"
+      ],
+      "length_m": 11.8,
+      "width_m": 16.19,
+      "height_m": 7.2,
+      "front": "+z",
+      "rot_y": 0,
+      "game_rotation": "budova se při spawnu otáčí rotation.y = tým ? π : 0 (js/60-simulace.js), model se neotáčí při načtení (UNITGLB.hq.rotY = 0)",
+      "game_len_m": 11.8,
+      "game_scale": 1.0
+    }
+  ]
+}

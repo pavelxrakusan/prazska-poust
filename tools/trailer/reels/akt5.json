@@ -1,0 +1,1069 @@
+{
+ "fps": 30,
+ "ss": 1,
+ "mb": 1,
+ "music": {
+  "file": "determined_pursuit_loop.wav",
+  "start": 81,
+  "fade_in": 0.15,
+  "fade_out": 1.5
+ },
+ "beats": {
+  "start_s": 81,
+  "bar_s": 2.25,
+  "beat_s": 0.5625,
+  "hits_s": [
+   0,
+   2.25,
+   4.5,
+   6.75,
+   8.75,
+   9.0,
+   11.25,
+   13.5,
+   15.75,
+   18.0,
+   20.25,
+   22.5,
+   24.75
+  ],
+  "note": "střihy na dobách (0,5625 s), bary po 2,25 s; velký úder 8,75-9,0 s; hudba končí s koncem souboru (108 s)"
+ },
+ "_note": "Dějství V Srdce Prahy: zlatá hodina, dominanty a boj o centrum",
+ "scenes": {
+  "s_vysilac": {
+   "kind": "mission",
+   "mis": "s_vysilac"
+  },
+  "s_vitkov": {
+   "kind": "mission",
+   "mis": "s_vitkov"
+  },
+  "s_muzeum": {
+   "kind": "mission",
+   "mis": "s_muzeum"
+  },
+  "s_orloj": {
+   "kind": "mission",
+   "mis": "s_orloj"
+  },
+  "s_karluv": {
+   "kind": "mission",
+   "mis": "s_karluv"
+  },
+  "s_hrad": {
+   "kind": "mission",
+   "mis": "s_hrad"
+  }
+ },
+ "titles": [
+  {
+   "t0": 0.1,
+   "t1": 2.22,
+   "style": "act",
+   "text": "Dějství V",
+   "sub": "Srdce Prahy",
+   "fi": 0.3,
+   "fo": 0.35
+  },
+  {
+   "t0": 2.35,
+   "t1": 3.87,
+   "style": "landmark",
+   "text": "Žižkovský vysílač",
+   "sub": "Praha 3 · Žižkov",
+   "fi": 0.25,
+   "fo": 0.25
+  },
+  {
+   "t0": 7.38,
+   "t1": 8.94,
+   "style": "landmark",
+   "text": "Národní památník na Vítkově",
+   "sub": "Praha 3 · Žižkov",
+   "fi": 0.25,
+   "fo": 0.25
+  },
+  {
+   "t0": 10.78,
+   "t1": 12.31,
+   "style": "landmark",
+   "text": "Národní muzeum",
+   "sub": "Praha 1 · Nové Město",
+   "fi": 0.25,
+   "fo": 0.25
+  },
+  {
+   "t0": 14.15,
+   "t1": 15.67,
+   "style": "landmark",
+   "text": "Staroměstská radnice a Týn",
+   "sub": "Praha 1 · Staré Město",
+   "fi": 0.25,
+   "fo": 0.25
+  },
+  {
+   "t0": 17.51,
+   "t1": 19.07,
+   "style": "landmark",
+   "text": "Karlův most",
+   "sub": "Praha 1 · Malá Strana",
+   "fi": 0.25,
+   "fo": 0.25
+  },
+  {
+   "t0": 24.25,
+   "t1": 27.0,
+   "style": "end",
+   "fi": 0.4,
+   "fo": 0.2
+  }
+ ],
+ "shots": [
+  {
+   "id": "A1",
+   "title": "A1",
+   "scene": "mapa",
+   "dur": 2.2666666666666666,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.7,
+    "sand": 0.05
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      -560,
+      -11900,
+      60
+     ],
+     "l": [
+      -205,
+      -11563,
+      70
+     ],
+     "fov": 56
+    },
+    {
+     "t": 2.267,
+     "p": [
+      -380,
+      -11730,
+      88
+     ],
+     "l": [
+      -205,
+      -11563,
+      82
+     ],
+     "fov": 50
+    }
+   ],
+   "ease": "lin"
+  },
+  {
+   "id": "A2",
+   "title": "A2",
+   "scene": "mapa",
+   "dur": 1.6666666666666667,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.7,
+    "sand": 0.05
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      2987,
+      -10047,
+      25
+     ],
+     "l": [
+      3203,
+      -9968,
+      110
+     ],
+     "fov": 64.0
+    },
+    {
+     "t": 0.555,
+     "p": [
+      3035,
+      -10093,
+      30
+     ],
+     "l": [
+      3203,
+      -9968,
+      110
+     ],
+     "fov": 62.7
+    },
+    {
+     "t": 1.112,
+     "p": [
+      3090,
+      -10120,
+      35
+     ],
+     "l": [
+      3203,
+      -9968,
+      110
+     ],
+     "fov": 61.3
+    },
+    {
+     "t": 1.667,
+     "p": [
+      3145,
+      -10128,
+      40
+     ],
+     "l": [
+      3203,
+      -9968,
+      110
+     ],
+     "fov": 60.0
+    }
+   ],
+   "ease": "lin"
+  },
+  {
+   "id": "A3",
+   "title": "A3",
+   "scene": "s_vysilac",
+   "dur": 1.7,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.7,
+    "sand": 0.05
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      12,
+      -50,
+      14
+     ],
+     "l": [
+      0,
+      110,
+      38
+     ],
+     "fov": 72
+    },
+    {
+     "t": 1.7,
+     "p": [
+      8,
+      -36,
+      16
+     ],
+     "l": [
+      0,
+      110,
+      48
+     ],
+     "fov": 68
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0;const A=0.000000,CX=3133.000000,CZ=-9968.000000,fx=Math.cos(A),fz=Math.sin(A);const P=(f,r)=>{const x0=CX+fx*f-fz*r-ox,z0=CZ+fz*f+fx*r-oz;for(let k=0;k<50;k++){const a=k*2.4,q=k*1.6;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const U=[[\"tank\", 0, -34, -7], [\"tank\", 0, -40, 9], [\"soldier\", 0, -26, -3], [\"soldier\", 0, -28, 4], [\"soldier\", 0, -24, 10], [\"soldier\", 0, -30, -11], [\"rocket\", 0, -33, 0], [\"rocket\", 0, -22, -9], [\"htank\", 0, -48, 0], [\"heli\", 0, -45, -14], [\"tank\", 1, 40, -9], [\"tank\", 1, 48, 10], [\"rocket\", 1, 36, 3], [\"rocket\", 1, 44, -2], [\"soldier\", 1, 34, -14], [\"soldier\", 1, 38, 14], [\"soldier\", 1, 30, 0], [\"soldier\", 1, 42, 6], [\"mg\", 1, 52, 0]];U.forEach(u=>{const p=P(u[2],u[3]);g.spawn(u[0],u[1],p[0],p[1]);});const mine=g.ents.filter(e=>e.id>id0&&e.team===0).map(e=>e.id);const th=g.ents.filter(e=>e.id>id0&&e.team===1).map(e=>e.id);const tx=CX+fx*95.000000-ox,tz=CZ+fz*95.000000-oz;g.issueCmd({c:'am',ids:mine,x:tx,z:tz});if(1){const mx=CX-fx*40-ox,mz=CZ-fz*40-oz;g.issueCmd({c:'am',ids:th,x:mx,z:mz});}"
+    },
+    {
+     "t": 0.4,
+     "op": "js",
+     "code": "const g=window.__game;const q=g.ents.filter(e=>!e.dead&&e.team===1&&e.id>(window.__stage0||0)&&(e.type==='tank'||e.type==='htank'));const e=q[0];if(e){boom(e.x,e.z,H(e.x,e.z)+2.000000,10.000000,0xffa040);damage(e,99999,null);}"
+    },
+    {
+     "t": 1.1,
+     "op": "js",
+     "code": "const g=window.__game;const q=g.ents.filter(e=>!e.dead&&e.team===1&&e.id>(window.__stage0||0)&&(e.type==='tank'||e.type==='htank'));const e=q[1];if(e){boom(e.x,e.z,H(e.x,e.z)+2.000000,9.000000,0xffa040);damage(e,99999,null);}"
+    }
+   ],
+   "until": "window.__game.ents.some(e=>!e.dead&&!e.b&&e.team===0&&e.target)",
+   "until_max": 60,
+   "rel": "stage",
+   "hd": true,
+   "aimw": [
+    3228,
+    -9968
+   ],
+   "mb": 4
+  },
+  {
+   "id": "A4",
+   "title": "A4",
+   "scene": "s_vysilac",
+   "dur": 1.6666666666666667,
+   "cut": "flash",
+   "env": {
+    "doy": 172,
+    "tod": 0.7,
+    "sand": 0.05
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      -13,
+      18,
+      4
+     ],
+     "l": [
+      0,
+      -6,
+      4
+     ],
+     "fov": 66
+    },
+    {
+     "t": 1.667,
+     "p": [
+      -9,
+      8,
+      5
+     ],
+     "l": [
+      0,
+      -6,
+      5
+     ],
+     "fov": 62
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0;const A=0.000000,CX=3133.000000,CZ=-9968.000000,fx=Math.cos(A),fz=Math.sin(A);const P=(f,r)=>{const x0=CX+fx*f-fz*r-ox,z0=CZ+fz*f+fx*r-oz;for(let k=0;k<50;k++){const a=k*2.4,q=k*1.6;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const U=[[\"tank\", 0, -34, -7], [\"tank\", 0, -40, 9], [\"soldier\", 0, -26, -3], [\"soldier\", 0, -28, 4], [\"soldier\", 0, -24, 10], [\"soldier\", 0, -30, -11], [\"rocket\", 0, -33, 0], [\"rocket\", 0, -22, -9], [\"htank\", 0, -48, 0], [\"heli\", 0, -45, -14], [\"tank\", 1, 40, -9], [\"tank\", 1, 48, 10], [\"rocket\", 1, 36, 3], [\"rocket\", 1, 44, -2], [\"soldier\", 1, 34, -14], [\"soldier\", 1, 38, 14], [\"soldier\", 1, 30, 0], [\"soldier\", 1, 42, 6], [\"mg\", 1, 52, 0]];U.forEach(u=>{const p=P(u[2],u[3]);g.spawn(u[0],u[1],p[0],p[1]);});const mine=g.ents.filter(e=>e.id>id0&&e.team===0).map(e=>e.id);const th=g.ents.filter(e=>e.id>id0&&e.team===1).map(e=>e.id);const tx=CX+fx*95.000000-ox,tz=CZ+fz*95.000000-oz;g.issueCmd({c:'am',ids:mine,x:tx,z:tz});if(1){const mx=CX-fx*40-ox,mz=CZ-fz*40-oz;g.issueCmd({c:'am',ids:th,x:mx,z:mz});}"
+    },
+    {
+     "t": 0.15,
+     "op": "js",
+     "code": "const g=window.__game;const q=g.ents.filter(e=>!e.dead&&e.team===1&&e.id>(window.__stage0||0)&&(e.type==='tank'||e.type==='htank'));const e=q[0];if(e){boom(e.x,e.z,H(e.x,e.z)+2.000000,14.000000,0xffa040);damage(e,99999,null);}"
+    },
+    {
+     "t": 0.9,
+     "op": "js",
+     "code": "const g=window.__game;const q=g.ents.filter(e=>!e.dead&&e.team===1&&e.id>(window.__stage0||0)&&(e.type==='tank'||e.type==='htank'));const e=q[1];if(e){boom(e.x,e.z,H(e.x,e.z)+2.000000,11.000000,0xffa040);damage(e,99999,null);}"
+    }
+   ],
+   "until": "window.__game.ents.some(e=>!e.dead&&!e.b&&e.team===0&&e.target)",
+   "until_max": 60,
+   "rel": "stage",
+   "hd": true,
+   "aimw": [
+    3228,
+    -9968
+   ]
+  },
+  {
+   "id": "A5",
+   "title": "A5",
+   "scene": "mapa",
+   "dur": 1.7,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.7,
+    "sand": 0.05
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      3195,
+      -10675,
+      30
+     ],
+     "l": [
+      3250,
+      -10825,
+      30
+     ],
+     "fov": 56.0
+    },
+    {
+     "t": 0.566,
+     "p": [
+      3164,
+      -10710,
+      33
+     ],
+     "l": [
+      3250,
+      -10825,
+      30
+     ],
+     "fov": 54.7
+    },
+    {
+     "t": 1.134,
+     "p": [
+      3148,
+      -10749,
+      37
+     ],
+     "l": [
+      3250,
+      -10825,
+      30
+     ],
+     "fov": 53.3
+    },
+    {
+     "t": 1.7,
+     "p": [
+      3147,
+      -10787,
+      40
+     ],
+     "l": [
+      3250,
+      -10825,
+      30
+     ],
+     "fov": 52.0
+    }
+   ],
+   "ease": "lin"
+  },
+  {
+   "id": "A6",
+   "title": "A6",
+   "scene": "s_vitkov",
+   "dur": 1.7,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.7,
+    "sand": 0.05
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      12,
+      -50,
+      17
+     ],
+     "l": [
+      0,
+      60,
+      10
+     ],
+     "fov": 60
+    },
+    {
+     "t": 1.7,
+     "p": [
+      8,
+      -36,
+      19
+     ],
+     "l": [
+      0,
+      60,
+      14
+     ],
+     "fov": 56
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0;const A=0.000000,CX=3180.000000,CZ=-10825.000000,fx=Math.cos(A),fz=Math.sin(A);const P=(f,r)=>{const x0=CX+fx*f-fz*r-ox,z0=CZ+fz*f+fx*r-oz;for(let k=0;k<50;k++){const a=k*2.4,q=k*1.6;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const U=[[\"tank\", 0, -34, -7], [\"tank\", 0, -40, 9], [\"soldier\", 0, -26, -3], [\"soldier\", 0, -28, 4], [\"soldier\", 0, -24, 10], [\"soldier\", 0, -30, -11], [\"rocket\", 0, -33, 0], [\"rocket\", 0, -22, -9], [\"htank\", 0, -48, 0], [\"heli\", 0, -45, -14], [\"tank\", 1, 40, -9], [\"tank\", 1, 48, 10], [\"rocket\", 1, 36, 3], [\"rocket\", 1, 44, -2], [\"soldier\", 1, 34, -14], [\"soldier\", 1, 38, 14], [\"soldier\", 1, 30, 0], [\"soldier\", 1, 42, 6], [\"mg\", 1, 52, 0]];U.forEach(u=>{const p=P(u[2],u[3]);g.spawn(u[0],u[1],p[0],p[1]);});const mine=g.ents.filter(e=>e.id>id0&&e.team===0).map(e=>e.id);const th=g.ents.filter(e=>e.id>id0&&e.team===1).map(e=>e.id);const tx=CX+fx*95.000000-ox,tz=CZ+fz*95.000000-oz;g.issueCmd({c:'am',ids:mine,x:tx,z:tz});if(1){const mx=CX-fx*40-ox,mz=CZ-fz*40-oz;g.issueCmd({c:'am',ids:th,x:mx,z:mz});}"
+    },
+    {
+     "t": 0.4,
+     "op": "js",
+     "code": "const g=window.__game;const q=g.ents.filter(e=>!e.dead&&e.team===1&&e.id>(window.__stage0||0)&&(e.type==='tank'||e.type==='htank'));const e=q[0];if(e){boom(e.x,e.z,H(e.x,e.z)+2.000000,9.000000,0xffa040);damage(e,99999,null);}"
+    },
+    {
+     "t": 1.1,
+     "op": "js",
+     "code": "const g=window.__game;const q=g.ents.filter(e=>!e.dead&&e.team===1&&e.id>(window.__stage0||0)&&(e.type==='tank'||e.type==='htank'));const e=q[1];if(e){boom(e.x,e.z,H(e.x,e.z)+2.000000,9.000000,0xffa040);damage(e,99999,null);}"
+    }
+   ],
+   "until": "window.__game.ents.some(e=>!e.dead&&!e.b&&e.team===0&&e.target)",
+   "until_max": 60,
+   "rel": "stage",
+   "hd": true,
+   "aimw": [
+    3275,
+    -10825
+   ]
+  },
+  {
+   "id": "A7",
+   "title": "A7",
+   "scene": "mapa",
+   "dur": 1.6666666666666667,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.7,
+    "sand": 0.05
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      1500,
+      -10380,
+      30
+     ],
+     "l": [
+      1790,
+      -9995,
+      35
+     ],
+     "fov": 58
+    },
+    {
+     "t": 1.667,
+     "p": [
+      1630,
+      -10170,
+      45
+     ],
+     "l": [
+      1790,
+      -9995,
+      40
+     ],
+     "fov": 54
+    }
+   ],
+   "ease": "lin"
+  },
+  {
+   "id": "A8",
+   "title": "A8",
+   "scene": "s_muzeum",
+   "dur": 1.7,
+   "cut": "flash",
+   "env": {
+    "doy": 172,
+    "tod": 0.7,
+    "sand": 0.05
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      1518,
+      -10127,
+      85
+     ],
+     "l": [
+      1790,
+      -10000,
+      25
+     ],
+     "fov": 64.0
+    },
+    {
+     "t": 0.566,
+     "p": [
+      1570,
+      -10174,
+      88
+     ],
+     "l": [
+      1790,
+      -10000,
+      25
+     ],
+     "fov": 62.7
+    },
+    {
+     "t": 1.134,
+     "p": [
+      1629,
+      -10204,
+      92
+     ],
+     "l": [
+      1790,
+      -10000,
+      25
+     ],
+     "fov": 61.3
+    },
+    {
+     "t": 1.7,
+     "p": [
+      1689,
+      -10218,
+      95
+     ],
+     "l": [
+      1790,
+      -10000,
+      25
+     ],
+     "fov": 60.0
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0.1,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0;{const x=1690.000000-ox,z=-10030.000000-oz;boom(x,z,H(x,z)+8.000000,16.000000,0xff8030);}"
+    },
+    {
+     "t": 0.6,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0;{const x=1730.000000-ox,z=-10085.000000-oz;boom(x,z,H(x,z)+6.000000,12.000000,0xffa040);}"
+    },
+    {
+     "t": 0.8,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0;{let best=null,bd=1e9;const x=1640.000000-ox,z=-10090.000000-oz;bldNear(x,z,70.000000,b=>{if(b.zlm!==undefined||b.dead)return;if(b.r<7.000000||b.r>60.000000)return;const d=Math.hypot(b.x-x,b.z-z);if(d<bd){bd=d;best=b;}});if(best)destroyOSM(best);}"
+    }
+   ],
+   "mb": 4
+  },
+  {
+   "id": "A9",
+   "title": "A9",
+   "scene": "mapa",
+   "dur": 1.6666666666666667,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.7,
+    "sand": 0.05
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      1138,
+      -10878,
+      25
+     ],
+     "l": [
+      1215,
+      -10970,
+      50
+     ],
+     "fov": 58.0
+    },
+    {
+     "t": 0.555,
+     "p": [
+      1115,
+      -10920,
+      37
+     ],
+     "l": [
+      1215,
+      -10970,
+      50
+     ],
+     "fov": 56.7
+    },
+    {
+     "t": 1.112,
+     "p": [
+      1112,
+      -10964,
+      48
+     ],
+     "l": [
+      1215,
+      -10970,
+      50
+     ],
+     "fov": 55.3
+    },
+    {
+     "t": 1.667,
+     "p": [
+      1126,
+      -11002,
+      60
+     ],
+     "l": [
+      1215,
+      -10970,
+      50
+     ],
+     "fov": 54.0
+    }
+   ],
+   "ease": "lin"
+  },
+  {
+   "id": "A10",
+   "title": "A10",
+   "scene": "s_orloj",
+   "dur": 1.7,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.7,
+    "sand": 0.05
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      -13,
+      18,
+      4
+     ],
+     "l": [
+      0,
+      -6,
+      4
+     ],
+     "fov": 64
+    },
+    {
+     "t": 1.7,
+     "p": [
+      -9,
+      8,
+      5
+     ],
+     "l": [
+      0,
+      -6,
+      5
+     ],
+     "fov": 60
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0;const A=0.000000,CX=1215.000000,CZ=-10995.000000,fx=Math.cos(A),fz=Math.sin(A);const P=(f,r)=>{const x0=CX+fx*f-fz*r-ox,z0=CZ+fz*f+fx*r-oz;for(let k=0;k<50;k++){const a=k*2.4,q=k*1.6;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const U=[[\"tank\", 0, -34, -7], [\"tank\", 0, -40, 9], [\"soldier\", 0, -26, -3], [\"soldier\", 0, -28, 4], [\"soldier\", 0, -24, 10], [\"soldier\", 0, -30, -11], [\"rocket\", 0, -33, 0], [\"rocket\", 0, -22, -9], [\"htank\", 0, -48, 0], [\"heli\", 0, -45, -14], [\"tank\", 1, 40, -9], [\"tank\", 1, 48, 10], [\"rocket\", 1, 36, 3], [\"rocket\", 1, 44, -2], [\"soldier\", 1, 34, -14], [\"soldier\", 1, 38, 14], [\"soldier\", 1, 30, 0], [\"soldier\", 1, 42, 6], [\"mg\", 1, 52, 0]];U.forEach(u=>{const p=P(u[2],u[3]);g.spawn(u[0],u[1],p[0],p[1]);});const mine=g.ents.filter(e=>e.id>id0&&e.team===0).map(e=>e.id);const th=g.ents.filter(e=>e.id>id0&&e.team===1).map(e=>e.id);const tx=CX+fx*95.000000-ox,tz=CZ+fz*95.000000-oz;g.issueCmd({c:'am',ids:mine,x:tx,z:tz});if(1){const mx=CX-fx*40-ox,mz=CZ-fz*40-oz;g.issueCmd({c:'am',ids:th,x:mx,z:mz});}"
+    },
+    {
+     "t": 0.3,
+     "op": "js",
+     "code": "const g=window.__game;const q=g.ents.filter(e=>!e.dead&&e.team===1&&e.id>(window.__stage0||0)&&(e.type==='tank'||e.type==='htank'));const e=q[0];if(e){boom(e.x,e.z,H(e.x,e.z)+2.000000,10.000000,0xffa040);damage(e,99999,null);}"
+    },
+    {
+     "t": 1.0,
+     "op": "js",
+     "code": "const g=window.__game;const q=g.ents.filter(e=>!e.dead&&e.team===1&&e.id>(window.__stage0||0)&&(e.type==='tank'||e.type==='htank'));const e=q[1];if(e){boom(e.x,e.z,H(e.x,e.z)+2.000000,9.000000,0xffa040);damage(e,99999,null);}"
+    }
+   ],
+   "until": "window.__game.ents.some(e=>!e.dead&&!e.b&&e.team===0&&e.target)",
+   "until_max": 60,
+   "rel": "stage",
+   "hd": true,
+   "aimw": [
+    1310,
+    -10995
+   ],
+   "mb": 4
+  },
+  {
+   "id": "A11",
+   "title": "A11",
+   "scene": "mapa",
+   "dur": 1.7,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.7,
+    "sand": 0.05
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      60,
+      -10990,
+      14
+     ],
+     "l": [
+      560,
+      -11000,
+      22
+     ],
+     "fov": 60
+    },
+    {
+     "t": 1.7,
+     "p": [
+      300,
+      -11000,
+      16
+     ],
+     "l": [
+      620,
+      -11000,
+      26
+     ],
+     "fov": 58
+    }
+   ],
+   "ease": "lin",
+   "mb": 4
+  },
+  {
+   "id": "A12",
+   "title": "A12",
+   "scene": "s_karluv",
+   "dur": 1.6666666666666667,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.7,
+    "sand": 0.05
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      10,
+      -48,
+      50
+     ],
+     "l": [
+      0,
+      45,
+      0
+     ],
+     "fov": 64
+    },
+    {
+     "t": 1.667,
+     "p": [
+      6,
+      -32,
+      52
+     ],
+     "l": [
+      0,
+      60,
+      6
+     ],
+     "fov": 60
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0;const A=3.141593,CX=557.000000,CZ=-11013.000000,fx=Math.cos(A),fz=Math.sin(A);const P=(f,r)=>{const x0=CX+fx*f-fz*r-ox,z0=CZ+fz*f+fx*r-oz;for(let k=0;k<50;k++){const a=k*2.4,q=k*1.6;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const U=[[\"tank\", 0, -34, -7], [\"tank\", 0, -40, 9], [\"soldier\", 0, -26, -3], [\"soldier\", 0, -28, 4], [\"soldier\", 0, -24, 10], [\"soldier\", 0, -30, -11], [\"rocket\", 0, -33, 0], [\"rocket\", 0, -22, -9], [\"htank\", 0, -48, 0], [\"heli\", 0, -45, -14], [\"tank\", 1, 40, -9], [\"tank\", 1, 48, 10], [\"rocket\", 1, 36, 3], [\"rocket\", 1, 44, -2], [\"soldier\", 1, 34, -14], [\"soldier\", 1, 38, 14], [\"soldier\", 1, 30, 0], [\"soldier\", 1, 42, 6], [\"mg\", 1, 52, 0]];U.forEach(u=>{const p=P(u[2],u[3]);g.spawn(u[0],u[1],p[0],p[1]);});const mine=g.ents.filter(e=>e.id>id0&&e.team===0).map(e=>e.id);const th=g.ents.filter(e=>e.id>id0&&e.team===1).map(e=>e.id);const tx=CX+fx*95.000000-ox,tz=CZ+fz*95.000000-oz;g.issueCmd({c:'am',ids:mine,x:tx,z:tz});if(1){const mx=CX-fx*40-ox,mz=CZ-fz*40-oz;g.issueCmd({c:'am',ids:th,x:mx,z:mz});}"
+    },
+    {
+     "t": 0.4,
+     "op": "js",
+     "code": "const g=window.__game;const q=g.ents.filter(e=>!e.dead&&e.team===1&&e.id>(window.__stage0||0)&&(e.type==='tank'||e.type==='htank'));const e=q[0];if(e){boom(e.x,e.z,H(e.x,e.z)+2.000000,9.000000,0xffa040);damage(e,99999,null);}"
+    },
+    {
+     "t": 1.1,
+     "op": "js",
+     "code": "const g=window.__game;const q=g.ents.filter(e=>!e.dead&&e.team===1&&e.id>(window.__stage0||0)&&(e.type==='tank'||e.type==='htank'));const e=q[1];if(e){boom(e.x,e.z,H(e.x,e.z)+2.000000,9.000000,0xffa040);damage(e,99999,null);}"
+    }
+   ],
+   "until": "window.__game.ents.some(e=>!e.dead&&!e.b&&e.team===0&&e.target)",
+   "until_max": 60,
+   "rel": "stage",
+   "hd": true,
+   "aimw": [
+    462,
+    -11013
+   ]
+  },
+  {
+   "id": "A13",
+   "title": "A13",
+   "scene": "s_hrad",
+   "dur": 1.7,
+   "cut": "flash",
+   "env": {
+    "doy": 172,
+    "tod": 0.7,
+    "sand": 0.05
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      12,
+      -50,
+      17
+     ],
+     "l": [
+      0,
+      60,
+      22
+     ],
+     "fov": 66
+    },
+    {
+     "t": 1.7,
+     "p": [
+      8,
+      -36,
+      19
+     ],
+     "l": [
+      0,
+      60,
+      26
+     ],
+     "fov": 60
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0;const A=3.141593,CX=-155.000000,CZ=-11563.000000,fx=Math.cos(A),fz=Math.sin(A);const P=(f,r)=>{const x0=CX+fx*f-fz*r-ox,z0=CZ+fz*f+fx*r-oz;for(let k=0;k<50;k++){const a=k*2.4,q=k*1.6;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const U=[[\"tank\", 0, -34, -7], [\"tank\", 0, -40, 9], [\"soldier\", 0, -26, -3], [\"soldier\", 0, -28, 4], [\"soldier\", 0, -24, 10], [\"soldier\", 0, -30, -11], [\"rocket\", 0, -33, 0], [\"rocket\", 0, -22, -9], [\"htank\", 0, -48, 0], [\"heli\", 0, -45, -14], [\"tank\", 0, -55, -10], [\"tank\", 0, -52, 14], [\"soldier\", 0, -36, 15], [\"soldier\", 0, -34, -16], [\"tank\", 1, 40, -9], [\"tank\", 1, 48, 10], [\"rocket\", 1, 36, 3], [\"rocket\", 1, 44, -2], [\"soldier\", 1, 34, -14], [\"soldier\", 1, 38, 14], [\"soldier\", 1, 30, 0], [\"soldier\", 1, 42, 6], [\"mg\", 1, 52, 0], [\"htank\", 1, 58, -6], [\"tank\", 1, 60, 12]];U.forEach(u=>{const p=P(u[2],u[3]);g.spawn(u[0],u[1],p[0],p[1]);});const mine=g.ents.filter(e=>e.id>id0&&e.team===0).map(e=>e.id);const th=g.ents.filter(e=>e.id>id0&&e.team===1).map(e=>e.id);const tx=CX+fx*95.000000-ox,tz=CZ+fz*95.000000-oz;g.issueCmd({c:'am',ids:mine,x:tx,z:tz});if(1){const mx=CX-fx*40-ox,mz=CZ-fz*40-oz;g.issueCmd({c:'am',ids:th,x:mx,z:mz});}"
+    },
+    {
+     "t": 0.4,
+     "op": "js",
+     "code": "const g=window.__game;const q=g.ents.filter(e=>!e.dead&&e.team===1&&e.id>(window.__stage0||0)&&(e.type==='tank'||e.type==='htank'));const e=q[0];if(e){boom(e.x,e.z,H(e.x,e.z)+2.000000,10.000000,0xffa040);damage(e,99999,null);}"
+    },
+    {
+     "t": 1.0,
+     "op": "js",
+     "code": "const g=window.__game;const q=g.ents.filter(e=>!e.dead&&e.team===1&&e.id>(window.__stage0||0)&&(e.type==='tank'||e.type==='htank'));const e=q[1];if(e){boom(e.x,e.z,H(e.x,e.z)+2.000000,10.000000,0xffa040);damage(e,99999,null);}"
+    }
+   ],
+   "until": "window.__game.ents.some(e=>!e.dead&&!e.b&&e.team===0&&e.target)",
+   "until_max": 60,
+   "rel": "stage",
+   "hd": true,
+   "aimw": [
+    -250,
+    -11563
+   ]
+  },
+  {
+   "id": "A14",
+   "title": "A14",
+   "scene": "s_hrad",
+   "dur": 1.7,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.7,
+    "sand": 0.05
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      -420,
+      -11720,
+      55
+     ],
+     "l": [
+      -225,
+      -11563,
+      45
+     ],
+     "fov": 62
+    },
+    {
+     "t": 1.7,
+     "p": [
+      -350,
+      -11660,
+      68
+     ],
+     "l": [
+      -225,
+      -11563,
+      60
+     ],
+     "fov": 58
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0.1,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0;{const x=-250.000000-ox,z=-11590.000000-oz;boom(x,z,H(x,z)+8.000000,12.000000,0xff8030);}"
+    },
+    {
+     "t": 0.7,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0;{const x=-205.000000-ox,z=-11600.000000-oz;boom(x,z,H(x,z)+6.000000,15.000000,0xffa040);}"
+    },
+    {
+     "t": 0.9,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0;{let best=null,bd=1e9;const x=-300.000000-ox,z=-11620.000000-oz;bldNear(x,z,70.000000,b=>{if(b.zlm!==undefined||b.dead)return;if(b.r<7.000000||b.r>60.000000)return;const d=Math.hypot(b.x-x,b.z-z);if(d<bd){bd=d;best=b;}});if(best)destroyOSM(best);}"
+    }
+   ]
+  },
+  {
+   "id": "A15",
+   "title": "A15",
+   "scene": "mapa",
+   "dur": 2.8,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.7,
+    "sand": 0.05
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      420,
+      -11180,
+      110
+     ],
+     "l": [
+      -225,
+      -11563,
+      60
+     ],
+     "fov": 54
+    },
+    {
+     "t": 2.8,
+     "p": [
+      230,
+      -11400,
+      175
+     ],
+     "l": [
+      -225,
+      -11563,
+      85
+     ],
+     "fov": 50
+    }
+   ],
+   "ease": "lin"
+  }
+ ]
+}

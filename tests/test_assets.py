@@ -300,6 +300,102 @@ if os.path.isdir(UD):
     if 'tevy.dev' not in lic2 or 'assets/models/units2' not in lic2:
         errs.append('LICENSES.md neobsahuje tevy.dev / assets/models/units2')
     print('assets/models/units2: %d souborů, %.0f kB' % (len(ulisted), utotal / 1024))
+# ---- assets/models/hq (vlastní model budovy Velitelství; volitelné, dokud složka neexistuje) ----
+HD = os.path.join(MD, 'hq')
+if os.path.isdir(HD):
+    import struct
+    hm = json.load(open(os.path.join(HD, 'MANIFEST.json'), encoding='utf-8'))
+    hlisted = {f['file'] for f in hm['files']}
+    hpresent = {f for f in os.listdir(HD) if f.endswith('.glb')}
+    for x in sorted(hlisted - hpresent):
+        errs.append('hq: model chybí: ' + x)
+    for x in sorted(hpresent - hlisted):
+        errs.append('hq: model navíc: ' + x)
+    htotal = 0
+    for f in hm['files']:
+        p = os.path.join(HD, f['file'])
+        if not os.path.exists(p):
+            continue
+        b = open(p, 'rb').read()
+        htotal += len(b)
+        n = 'hq/' + f['file']
+        if b[:4] != b'glTF':
+            errs.append('není GLB: ' + n)
+            continue
+        if hashlib.sha256(b).hexdigest() != f['sha256']:
+            errs.append('sha256 nesedí: ' + n)
+        if len(b) != f['size']:
+            errs.append('velikost nesedí: ' + n)
+        if len(b) > 1536 * 1024:
+            errs.append('model nad 1,5 MB: ' + n)
+        if 'Rakušan' not in f.get('author', '') or 'vlastní' not in f.get('license', ''):
+            errs.append('hq: chybí autor nebo licence vlastního modelu: ' + n)
+        jl = struct.unpack('<I', b[12:16])[0]
+        js = json.loads(b[20:20 + jl].decode('utf-8'))
+        if js.get('images') or js.get('textures'):
+            errs.append('hq: model má textury: ' + n)
+        mats = [m.get('name') for m in js.get('materials', [])]
+        if 'team' not in mats or sorted(mats) != sorted(f.get('materials', [])):
+            errs.append('hq: materiály nesedí s MANIFESTem: ' + n)
+        for g in f.get('glow_materials', []) + f.get('team_materials', []):
+            if g not in mats:
+                errs.append('hq: neznámý materiál %s: %s' % (g, n))
+    if htotal > 1536 * 1024:
+        errs.append('hq celkem nad 1,5 MB: %d' % htotal)
+    if 'assets/models/hq' not in lic2 or 'Pavel X. Rakušan' not in lic2:
+        errs.append('LICENSES.md neobsahuje assets/models/hq')
+    print('assets/models/hq: %d souborů, %.0f kB' % (len(hlisted), htotal / 1024))
+# ---- assets/models/tank_v2 (vlastní model těžkého tanku; volitelné, dokud složka neexistuje) ----
+TD = os.path.join(MD, 'tank_v2')
+if os.path.isdir(TD):
+    import struct
+    tm = json.load(open(os.path.join(TD, 'MANIFEST.json'), encoding='utf-8'))
+    tlisted = {f['file'] for f in tm['files']}
+    tpresent = {f for f in os.listdir(TD) if f.endswith('.glb')}
+    for x in sorted(tlisted - tpresent):
+        errs.append('tank_v2: model chybí: ' + x)
+    for x in sorted(tpresent - tlisted):
+        errs.append('tank_v2: model navíc: ' + x)
+    ttotal = 0
+    for f in tm['files']:
+        p = os.path.join(TD, f['file'])
+        if not os.path.exists(p):
+            continue
+        b = open(p, 'rb').read()
+        ttotal += len(b)
+        n = 'tank_v2/' + f['file']
+        if b[:4] != b'glTF':
+            errs.append('není GLB: ' + n)
+            continue
+        if hashlib.sha256(b).hexdigest() != f['sha256']:
+            errs.append('sha256 nesedí: ' + n)
+        if len(b) != f['size']:
+            errs.append('velikost nesedí: ' + n)
+        if len(b) > 1024 * 1024:
+            errs.append('model nad 1 MB: ' + n)
+        if 'Rakušan' not in f.get('author', '') or 'vlastní' not in f.get('license', ''):
+            errs.append('tank_v2: chybí autor nebo licence vlastního modelu: ' + n)
+        jl = struct.unpack('<I', b[12:16])[0]
+        js = json.loads(b[20:20 + jl].decode('utf-8'))
+        if js.get('images') or js.get('textures'):
+            errs.append('tank_v2: model má textury: ' + n)
+        if set(js.get('extensionsRequired', [])) - {'KHR_mesh_quantization'}:
+            errs.append('tank_v2: nepovolené rozšíření %s: %s' % (js.get('extensionsRequired'), n))
+        if {m.get('name') for m in js.get('materials', [])} != {'team', 'vc'}:
+            errs.append('tank_v2: materiály mimo team/vc: ' + n)
+        names = [x.get('name') for x in js.get('nodes', [])]
+        if sorted(names) != ['body', 'head']:
+            errs.append('tank_v2: uzly mimo kontrakt %s: %s' % (names, n))
+        if not all('COLOR_0' in pr['attributes'] and 'TEXCOORD_0' not in pr['attributes'] for m in js.get('meshes', []) for pr in m['primitives']):
+            errs.append('tank_v2: chybí COLOR_0 nebo zbylé UV: ' + n)
+        ex = (js.get('scenes') or [{}])[0].get('extras') or {}
+        if ex.get('front') != '+z' or abs(ex.get('length_m', 0) - f.get('length_m', -1)) > 0.01:
+            errs.append('tank_v2: extras scény nesedí s MANIFESTem: ' + n)
+        if not (3000 <= f.get('triangles', 0) <= 12000):
+            errs.append('tank_v2: trojúhelníky mimo 3000-12000: ' + n)
+    if 'assets/models/tank_v2' not in lic2 or 'Pavel X. Rakušan' not in lic2:
+        errs.append('LICENSES.md neobsahuje assets/models/tank_v2')
+    print('assets/models/tank_v2: %d souborů, %.0f kB' % (len(tlisted), ttotal / 1024))
 # ---- assets/map (výšky budov IPR + ortofoto ČÚZK, CC BY 4.0; volitelné, dokud složka neexistuje) ----
 MPD = os.path.join(ROOT, 'assets', 'map')
 if os.path.isdir(MPD):

@@ -1,0 +1,45 @@
+{
+  "generated": "2026-12-22",
+  "note": "Vlastní model autora hry (Blender + vlastní export). Formát jako units2: uzly body a head (pivot věže = translation uzlu head), materiály team (odstín k přebarvení týmem) a vc (skutečné barvy), COLOR_0 v sRGB, předek +z, metry, KHR_mesh_quantization. Zdrojový soubor Blenderu zůstává u autora a v repozitáři není.",
+  "files": [
+    {
+      "file": "tank_v2.glb",
+      "unit": "htank",
+      "role": "těžký tank (vlastní model)",
+      "author": "Pavel X. Rakušan, vlastní model",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru",
+      "created": "2026-12-22",
+      "sha256": "46d5fb7aca4a4dfee0615e1086a4f5ed2407ab7d11c46d5b2d216048cad2b2f7",
+      "size": 456276,
+      "triangles": 7531,
+      "length_m": 11.43,
+      "width_m": 6.67,
+      "height_m": 4.57,
+      "front": "+z",
+      "nodes": [
+        "body",
+        "head"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "head": [
+          0,
+          2.0,
+          -0.95
+        ]
+      },
+      "materials": [
+        "team",
+        "vc"
+      ],
+      "game_len_m": 12.2,
+      "game_scale": 1.067,
+      "muzzle": "ústí hlavně v modelu (0, 3,1, 7,27) m; ve hře (délka 12,2 m, spawn ×1,22) 7,4 m od středu a 4,0 m nad zemí (flash v js/10-render.js)",
+      "fallback": "units2/htank.glb, pak htank.glb, pak procedurální tank"
+    }
+  ]
+}

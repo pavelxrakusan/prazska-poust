@@ -110,37 +110,117 @@ function dustPuff(x,y,z,s){
 function fireLick(x,y,z,s){
   FIR.add(x+rnd(s),y,z+rnd(s),rnd(s*.6),2.2+Math.random()*3,rnd(s*.6),.5+Math.random()*.45,s*1.4,s*.4,.9,2.4,1.35,.45,.55,.08,.02,-5,1.1);
 }
-function boom(x,z,y,size,col){
-  var gy=H(x,z)+(y||1),s=Math.max(1.5,size),i,a,sp;
+// ---------- létající trosky (jeden InstancedMesh, balistika, jen vizuál: žádný přístup ze simulace) ----------
+var DEBN=LOWQ?24:(Q==='mid'?90:180),DEB=null,DEBA=[],DEBD=new THREE.Object3D(),DEBPAL=[[0x2b2825,0x3a3632,0x5a3d2a,0x1c1a18,0x6b6760],[0xb9b09c,0x8f8a7e,0x7a756b,0xa8452f,0xc9bea4]].map(function(p){return p.map(function(h){return new THREE.Color(h);});}),FXQ=[];
+(function(){
+  var g=new THREE.BoxGeometry(1,1,1);g.userData.shared=true;
+  DEB=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial({color:0xffffff}),DEBN);
+  DEB.setColorAt(0,DEBPAL[0][0]);DEB.instanceMatrix.setUsage(THREE.DynamicDrawUsage);DEB.instanceColor.setUsage(THREE.DynamicDrawUsage);
+  DEB.frustumCulled=false;DEB.count=0;DEB.castShadow=false;scene.add(DEB);
+})();
+function debrisAdd(x,y,z,vx,vy,vz,sz,kind,trail){
+  if(DEBA.length>=DEBN)return;
+  var pl=DEBPAL[kind||0];
+  DEBA.push({x:x,y:y,z:z,vx:vx,vy:vy,vz:vz,rx:Math.random()*6,ry:Math.random()*6,rz:Math.random()*6,wx:rnd(14),wy:rnd(14),wz:rnd(14),
+    sx:sz*(.6+Math.random()*.8),sy:sz*(.4+Math.random()*.7),sz:sz*(.6+Math.random()*.8),c:pl[(Math.random()*pl.length)|0],t:0,life:1.5+Math.random()*.7,tr:trail||0,tk:Math.random()*.05,rest:false,gy:0});
+}
+function debrisBurst(x,y,z,s,kind){
+  var n=s>=4?2+((s*1.3)|0):0;if(LOWQ)n=Math.min(n,3);else n=Math.min(n,24);
+  var v=Math.min(1.6,.65+s*.06),sz=Math.min(.7,(.12+s*.02));
+  for(var i=0;i<n;i++){
+    var a=Math.random()*6.283,sp=(4+Math.random()*10)*v;
+    debrisAdd(x+rnd(s*.4),y,z+rnd(s*.4),Math.cos(a)*sp,(7+Math.random()*13)*v,Math.sin(a)*sp,sz*(.5+Math.random()),kind,Math.random()<.35?(Math.random()<.5?1:2):0);
+  }
+}
+function debrisUpdate(dt){
+  var n=DEBA.length,i,d,c=0;
+  if(!n&&!DEB.count)return;
+  for(i=n-1;i>=0;i--){
+    d=DEBA[i];d.t+=dt;
+    if(d.t>=d.life){DEBA[i]=DEBA[DEBA.length-1];DEBA.pop();continue;}
+    if(!d.rest){
+      d.vy-=24*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;d.rx+=d.wx*dt;d.ry+=d.wy*dt;d.rz+=d.wz*dt;
+      var gy=H(d.x,d.z)+d.sy*.4;
+      if(d.y<gy&&d.vy<0){
+        if(d.vy<-5&&!d.bnc){d.bnc=1;d.y=gy;d.vy*=-.28;d.vx*=.45;d.vz*=.45;d.wx*=.4;d.wy*=.4;d.wz*=.4;dustPuff(d.x,gy,d.z,.35+d.sx);}
+        else{d.y=gy;d.rest=true;d.life=Math.min(d.life,d.t+.5);dustPuff(d.x,gy,d.z,.3);}
+      }
+      d.tk-=dt;
+      if(d.tr&&d.tk<=0){d.tk=.05;var f=1-d.t/d.life;
+        if(d.tr===1)SMK.add(d.x,d.y,d.z,rnd(.6),.5,rnd(.6),.9,.35+d.sx*.6,1.6+d.sx*1.5,.35*f,.12,.11,.10,.26,.25,.24,-.4,.8);
+        else FIR.add(d.x,d.y,d.z,rnd(.4),.3,rnd(.4),.28,.55+d.sx,.12,.9,3.0,1.4,.35,.7,.1,.02,0,.5);}
+    }
+    var k=Math.min(1,(d.life-d.t)*4);
+    DEBD.position.set(d.x,d.y,d.z);DEBD.rotation.set(d.rx,d.ry,d.rz);DEBD.scale.set(d.sx*k,d.sy*k,d.sz*k);DEBD.updateMatrix();
+    DEB.setMatrixAt(c,DEBD.matrix);DEB.setColorAt(c,d.c);c++;
+  }
+  DEB.count=c;DEB.instanceMatrix.needsUpdate=true;if(DEB.instanceColor)DEB.instanceColor.needsUpdate=true;
+}
+function fxLater(dt,f){FXQ.push({t:dt,f:f});}
+function fxQUpdate(dt){for(var i=FXQ.length-1;i>=0;i--){var q=FXQ[i];if((q.t-=dt)<=0){FXQ.splice(i,1);q.f();}}}
+function fxReset(){FXQ.length=0;DEBA.length=0;if(DEB)DEB.count=0;}
+// valivý mrak prachu po zemi (zřícení budov, velké výbuchy)
+function dustRing(x,z,r,sz,n,warm){
+  var gy=H(x,z)+1;if(LOWQ)n=n>>1;
+  for(var i=0;i<n;i++){var a=Math.random()*6.283,sp=r*(.5+Math.random()*.7),rr=r*.35*Math.random();
+    SMK.add(x+Math.cos(a)*rr,gy+Math.random()*1.5,z+Math.sin(a)*rr,Math.cos(a)*sp,.4+Math.random()*1.4,Math.sin(a)*sp,3+Math.random()*2.8,sz*.7,sz*(2.2+Math.random()*1.2),.5,
+      warm?.80:.74,warm?.69:.70,warm?.55:.64,.58,.55,.49,-.15,.7);}
+}
+function boom(x,z,y,size,col,kind){
+  var gy=H(x,z)+(y||1),s=Math.max(1.5,size),i,a,sp,lo=LOWQ,bld=kind===1;
   auBoom(x,z,s,col===SANDC);
   if(col===SANDC){ // červ – písečný gejzír
     for(i=0;i<26;i++){a=Math.random()*6.28;sp=s*(.4+Math.random()*1.1);SMK.add(x+rnd(s*.6),gy-1,z+rnd(s*.6),Math.cos(a)*sp*.55,sp*(.5+Math.random()*.9),Math.sin(a)*sp*.55,1.8+Math.random()*1.8,s*.5,s*1.6,.6,.84,.70,.50,.72,.60,.44,6,.5);}
     return;
   }
   var c=hexRGB(col||0xffb347);
-  FIR.add(x,gy,z,0,0,0,.2,s*2.6,s*4.2,.85,3.0,2.5,1.7,1.4,.8,.35,0,0);
-  var nF=Math.min(16,2+(s*.85|0));
+  // záblesk a horké jádro (HDR bílo-žlutá, rychle chladne do oranžové a rudé)
+  FIR.add(x,gy,z,0,0,0,.12,s*1.1,s*2.3,.75,2.6,2.2,1.5,1.5,.8,.25,0,0);
+  var nCore=lo?2:Math.min(bld?3:6,2+(s*.35|0));
+  for(i=0;i<nCore;i++){a=Math.random()*6.28;sp=s*(.1+Math.random()*.45);
+    FIR.add(x+rnd(s*.3),gy+Math.random()*s*.2,z+rnd(s*.3),Math.cos(a)*sp*.5,sp*(.15+Math.random()*.6),Math.sin(a)*sp*.5,.5+Math.random()*.4+s*.02,s*(1.1+Math.random()*.4),s*(2.2+Math.random()*.8),.65,2.4,1.3,.35,.8,.16,.02,-2.2,1.7);}
+  var nF=Math.min(16,2+(s*.8|0));
   for(i=0;i<nF;i++){a=Math.random()*6.28;sp=s*(.3+Math.random()*1.3);
-    FIR.add(x+rnd(s*.4),gy+Math.random()*s*.3,z+rnd(s*.4),Math.cos(a)*sp*.45,(.3+Math.random()*1.0)*sp*.55,Math.sin(a)*sp*.45,.45+Math.random()*.55,s*(.8+Math.random()*.5),s*(1.5+Math.random()*1.1),.95,c[0]*2.6,c[1]*1.9,c[2]*.9,.5,.1,.02,-1.5,1.2);}
-  var nS=Math.min(12,2+(s*.6|0));
+    FIR.add(x+rnd(s*.4),gy+Math.random()*s*.3,z+rnd(s*.4),Math.cos(a)*sp*.45,(.3+Math.random()*1.0)*sp*.55,Math.sin(a)*sp*.45,.45+Math.random()*.6,s*(.7+Math.random()*.4),s*(1.2+Math.random()*.8),.75,c[0]*2.0,c[1]*1.0,c[2]*.3,.55,.08,.012,-1.8,1.2);}
+  // tmavý kouř (po ohni): rychle vyletí a stoupá
+  var nS=Math.min(14,2+(s*.7|0));
   for(i=0;i<nS;i++){a=Math.random()*6.28;sp=s*(.1+Math.random()*.4);
-    SMK.add(x+rnd(s*.6),gy+Math.random()*s*.4,z+rnd(s*.6),Math.cos(a)*sp,2+Math.random()*s*.45,Math.sin(a)*sp,2.0+Math.random()*2.2,s*.9,s*3.4,.55,.13,.12,.10,.34,.32,.30,-1.4,.7);}
-  var nSp=Math.min(14,2+(s*1.3|0));
-  for(i=0;i<nSp;i++){a=Math.random()*6.28;sp=9+Math.random()*16;
-    FIR.add(x,gy,z,Math.cos(a)*sp*.7,sp*(.6+Math.random()*.7),Math.sin(a)*sp*.7,.5+Math.random()*.6,.45,.12,1,3.0,2.0,.9,1.0,.2,.02,20,.2);}
-  var nD=Math.min(8,2+(s*.5|0));
-  for(i=0;i<nD;i++){a=Math.random()*6.28;sp=s*(.6+Math.random()*.9);
-    SMK.add(x,H(x,z)+.8,z,Math.cos(a)*sp,.5+Math.random(),Math.sin(a)*sp,1.3+Math.random()*.9,s*.7,s*2.8,.4,.78,.66,.5,.7,.6,.46,0,1.8);}
-  if(s>=3){var nCh=Math.min(10,(s*1.2)|0);for(i=0;i<nCh;i++){a=Math.random()*6.28;sp=7+Math.random()*13;SMK.add(x,gy+1,z,Math.cos(a)*sp,sp*(.7+Math.random()*.8),Math.sin(a)*sp,1.1+Math.random()*.8,.55,.4,.98,.10,.09,.08,.14,.12,.10,22,.15);}}
+    SMK.add(x+rnd(s*.6),gy+Math.random()*s*.4,z+rnd(s*.6),Math.cos(a)*sp,2+Math.random()*s*.5,Math.sin(a)*sp,2.4+Math.random()*2.4,s*.9,s*3.6,.6,.10,.09,.075,.30,.28,.26,-1.2,.7);}
+  // hřib: sloup a hlava (velké výbuchy), delší život
+  if(s>=4){
+    var nSt=Math.min(lo?4:16,(s*1.2)|0),ns=Math.min(1.7,.6+s*.06);
+    for(i=0;i<nSt;i++){SMK.add(x+rnd(s*.3),gy+Math.random()*s*.5,z+rnd(s*.3),rnd(s*.25),(7+Math.random()*6)*ns,rnd(s*.25),5+Math.random()*3.5,s*.7,s*2.6,.7,.16,.12,.09,.27,.26,.25,-.5,.55);}
+    var nCap=Math.min(lo?4:10,(s*.7)|0);
+    for(i=0;i<nCap;i++){a=Math.random()*6.28;sp=s*(.35+Math.random()*.4);
+      SMK.add(x,gy+s*.8,z,Math.cos(a)*sp,(11+Math.random()*5)*ns,Math.sin(a)*sp,5+Math.random()*3,s*.9,s*3.4,.65,.14,.12,.10,.32,.30,.28,.9,1.15);}
+  }
+  var nSp=Math.min(lo?6:20,3+(s*1.5|0));
+  for(i=0;i<nSp;i++){a=Math.random()*6.28;sp=10+Math.random()*20;
+    FIR.add(x,gy,z,Math.cos(a)*sp*.7,sp*(.6+Math.random()*.8),Math.sin(a)*sp*.7,.7+Math.random()*.8,.4,.1,1,3.4,2.0,.7,1.1,.18,.02,22,.15);}
+  // prachový prstenec po zemi
+  var nD=Math.min(lo?4:18,3+(s*.8|0));
+  for(i=0;i<nD;i++){a=Math.random()*6.28;sp=s*(1.0+Math.random()*.9);
+    SMK.add(x,H(x,z)+.8,z,Math.cos(a)*sp,.4+Math.random()*.8,Math.sin(a)*sp,1.5+Math.random()*1.2,s*.6,s*2.6,.42,bld?.76:.78,bld?.72:.66,bld?.64:.5,.7,.62,.5,0,1.5);}
+  // létající trosky
+  debrisBurst(x,gy,z,s,bld?1:0);
+  if(lo&&s>=3){for(i=0;i<Math.min(4,(s*.5)|0);i++){a=Math.random()*6.28;sp=7+Math.random()*13;SMK.add(x,gy+1,z,Math.cos(a)*sp,sp*(.7+Math.random()*.8),Math.sin(a)*sp,1.1+Math.random()*.8,.55,.4,.98,.10,.09,.08,.14,.12,.10,22,.15);}}
   if(s>=2.2)addDecal(x,z,s*(.9+Math.random()*.5)+1.5);
-  if(visNow(x,z)||cam.dist<2000){flashLight(x,gy+3,z,0xff8a3a,Math.min(6,1.5+s*.5),s*9+12,.45);if(s>=2.4)shockwave(x,z,s);if(s>=6&&Math.hypot(x-cam.x,z-cam.z)<cam.dist*1.2)shake=Math.max(shake,Math.min(.1,s/90));}
+  if(visNow(x,z)||cam.dist<2000){flashLight(x,gy+3,z,0xff8a3a,Math.min(3.5,1+s*.3),s*6+10,.5);if(s>=2.4)shockwave(x,z,s);if(s>=6&&Math.hypot(x-cam.x,z-cam.z)<cam.dist*1.2)shake=Math.max(shake,Math.min(.1,s/90));}
 }
 function flash(u,t){
   if(u.team!==ME&&!visNow(u.x,u.z))return;
-  var a=Math.atan2(t.x-u.x,t.z-u.z),L=u.b?(u.type==='mg'?3.4:3):(u.type==='tank'?6.8:(u.def.veh?2.6:.95)),y=u.b?(u.type==='mg'?3.4:5.3):(u.type==='tank'?2.35:(u.def.veh?2.4:1.3));
-  var px=u.x+Math.sin(a)*L,py=eH(u)+y,pz=u.z+Math.cos(a)*L,s0=u.def.veh||u.b?1.7:.65;
-  FIR.add(px,py,pz,Math.sin(a)*4,0,Math.cos(a)*4,.09,s0,s0*1.6,1,3.2,2.6,1.2,1.4,.7,.2,0,0);
-  if(u.def.veh||u.b){SMK.add(px,py,pz,Math.sin(a)*2+rnd(1),.8,Math.cos(a)*2+rnd(1),.9,.5,2.2,.22,.8,.78,.74,.7,.7,.7,-.5,1.2);flashLight(px,py+.5,pz,0xffb060,2.4,24,.1);}
+  var a=Math.atan2(t.x-u.x,t.z-u.z),L=u.b?(u.type==='mg'?3.4:3):(u.type==='tank'?6.8:(u.type==='htank'?7.4:(u.def.veh?2.6:.95))),y=u.b?(u.type==='mg'?3.4:5.3):(u.type==='tank'?2.35:(u.type==='htank'?4:(u.def.veh?2.4:1.3)));   // htank: ústí hlavně modelu tank_v2 (7,4 m od středu, 4 m nad zemí)
+  var mzl=muzzleOf(u);if(mzl){a=mzl[3];L=Math.hypot(mzl[0]-u.x,mzl[2]-u.z);y=mzl[1]-eH(u);}   // tank z GLB: záblesk z ústí hlavně podle natočení věže (muzzleOf v 60-simulace)
+  var px=mzl?mzl[0]:u.x+Math.sin(a)*L,py=eH(u)+y,pz=mzl?mzl[2]:u.z+Math.cos(a)*L,sa=Math.sin(a),ca=Math.cos(a);
+  var heavy=u.type==='htank'||u.type==='arty',tk=heavy||u.type==='tank',rk=u.type==='rocket',s0=(u.def.veh||u.b?1.7:.65)*(heavy?1.7:(tk?1.35:(rk?2:1)));
+  FIR.add(px,py,pz,sa*4,0,ca*4,.11,s0*1.2,s0*2.0,1,4.0,3.2,1.5,1.8,.9,.2,0,0);
+  if(tk||rk){   // kužel hlavňového plamene vpřed
+    for(var i=0;i<3;i++)FIR.add(px+sa*i*.5,py,pz+ca*i*.5,sa*(14+i*7)+rnd(1.5),rnd(1.2),ca*(14+i*7)+rnd(1.5),.1+i*.03,s0*(.5-i*.06),s0*(.9+i*.2),.95,3.6,2.4,.9,1.4,.5,.1,0,2);
+    if(rk){SMK.add(px-sa*1.6,py,pz-ca*1.6,-sa*8+rnd(2),.6,-ca*8+rnd(2),.9,.8,3.6,.4,.82,.78,.72,.7,.7,.7,0,1.8);FIR.add(px-sa*1.2,py,pz-ca*1.2,-sa*9,0,-ca*9,.1,s0*.6,s0*1.0,.8,3.2,1.8,.6,1.2,.4,.08,0,2);}
+  }
+  if(u.def.veh||u.b||rk){SMK.add(px,py,pz,sa*2+rnd(1),.8,ca*2+rnd(1),tk?1.3:.9,.5,tk?3.2:2.2,tk?.32:.22,.8,.78,.74,.7,.7,.7,-.5,1.2);
+    if(tk){dustPuff(px,eH(u)+.3,pz,1.1+(heavy?.5:0));dustPuff(u.x+sa*L*.6,eH(u)+.3,u.z+ca*L*.6,.9);}
+    flashLight(px,py+.5,pz,0xffb060,tk?5.5:(rk?3.6:2.6),tk?46:26,tk?.18:.11);}
 }
 
 // ---------- otisky výbuchů na zemi (instancované kruhy) ----------

@@ -23,3 +23,7 @@ _stress_base*.html
 # starý terén a úroveň L2 (runtime 32-svet čte jen L0, L1 a L3).
 data/terrain_old/
 data/terrain/L2/
+
+# zdroje modelů z Blenderu (.blend a záloha .blend1) se necommitují, repozitář je veřejný
+*.blend
+*.blend1

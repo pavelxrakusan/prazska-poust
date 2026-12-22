@@ -368,7 +368,10 @@ def indexed(tri, col, crease_deg=35.0):
     _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
     pos = P[first].astype(np.float32)
     nn = nrm[first].astype(np.float32)
-    cc = np.concatenate([C[first], np.full((len(first), 1), 255)], axis=1).astype(np.uint8)
+    if C.shape[1] == 4:      # col (N,4): čtvrtý kanál = alfa (lesk, viz landmarks_look)
+        cc = C[first].astype(np.uint8)
+    else:
+        cc = np.concatenate([C[first], np.full((len(first), 1), 255)], axis=1).astype(np.uint8)
     return pos, nn, cc, inv.reshape(-1).astype(np.uint32)
 
 

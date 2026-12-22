@@ -33,9 +33,10 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 from pipeline.common import crs  # noqa: E402
 from pipeline.build import landmarks_list as LL  # noqa: E402
 from pipeline.build import landmarks_geom as G  # noqa: E402
+from pipeline.build import landmarks_look as LK  # noqa: E402
 import numpy as np  # noqa: E402
 
-OUT = os.path.join(crs.ROOT, 'data', 'landmarks')
+OUT = os.environ.get('LM_OUT') or os.path.join(crs.ROOT, 'data', 'landmarks')   # LM_OUT = ladění mimo data/
 PREVIEW = os.path.join(crs.ROOT, '.cache', 'beta2', 'landmarks_preview')
 BLD_DIR = os.path.join(crs.ROOT, 'data', 'buildings')
 LOD1_RATIO = 0.2
@@ -121,6 +122,22 @@ def orient_feature(tri):
     return tri[~bottom]
 
 
+def excluded_zone(d):
+    """Půdorys zóny, kterou má zdroj A vynechat (klíč exclude_zone), nebo None."""
+    return zone_polygon(d['exclude_zone']) if d.get('exclude_zone') else None
+
+
+def zone_polygon(zid):
+    """Půdorys (světové x, z) zóny z data/strategy/landmarks_zones.json podle id zóny."""
+    with open(os.path.join(crs.ROOT, 'data', 'strategy', 'landmarks_zones.json'), encoding='utf8') as f:
+        j = json.load(f)
+    for L in j['landmarks']:
+        for z in L.get('zones', []):
+            if z['id'] == zid:
+                return np.array(z['polygon'], float).reshape(-1, 2)
+    raise KeyError(zid)
+
+
 def source_a(d):
     """Trojúhelníky (N,3,3) a id prvků budov z IPR pro dominantu. Budova patří k dominantě, když ≥ 50 % jejích
     vrcholů leží ve výřezu, nebo když referenční bod leží v jejím půdorysném obdélníku a není výrazně větší než výřez."""
@@ -132,8 +149,13 @@ def source_a(d):
     for layer in d.get('ipr_layers') or (['budovy', 'mosty'] if d.get('bridge') else ['budovy']):
         feats.update(LI.features_for(d['id'], layer))
     tris, ids, tri_fid, ground = [], [], [], []
+    ex = excluded_zone(d)
     for fid, (t, _res) in feats.items():
         xz = t[:, [0, 2]]
+        if ex is not None:     # budova (např. katedrála), která je jako samostatná dominanta: půdorys ≥ 50 % v zóně
+            cen = t.reshape(-1, 3, 3).mean(1)[:, [0, 2]]
+            if G.pip(cen, ex).mean() >= 0.5:
+                continue
         frac = in_circles(xz, circ).mean()
         lo, hi = xz.min(0), xz.max(0)
         has_ref = lo[0] <= x0 <= hi[0] and lo[1] <= z0 <= hi[1] and max(hi - lo) < 4 * rmax + 40
@@ -290,10 +312,17 @@ def build_one(d, terr, src):
     t0 = len(tri)
     tri0, col0, fid0 = G.simplify_groups(tri, col, fid, d['budget'] / len(tri))
     tri1, col1 = G.lod_blocks(tri0, col0, fid0, LOD1_RATIO)
+    occ = tri0                                    # zakrývající síť pro AO (geometrie se zjemněním nemění)
+    ref = lm_xy(d)
+    if d['id'] in LK.RULES:                       # dominanty s pravidly vzhledu: zjemnění sítě pro zastínění ve vrcholech
+        tri0, col0 = LK.subdivide(tri0, col0, d['budget'])
+        m = metrics(d, tri0, terr)                # výška nad terénem se bere z vrcholů výsledné sítě (jako test z GLB)
+    col0, spec0 = LK.style(d, tri0, col0, ref)
+    col1, spec1 = LK.style(d, tri1, col1, ref)
     gm = s.get('ground')
     tri_mask = s['tri'] if gm is None else s['tri'][gm]
     return dict(src=src, tri_full=tri, tri_mask=tri_mask, col_full=col, tri0=tri0, col0=col0, tri1=tri1, col1=col1, ids=s['ids'],
-                raw_tris=t0, **m)
+                raw_tris=t0, occ=occ, spec0=spec0, spec1=spec1, **m)
 
 
 def choose(d, terr):
@@ -315,15 +344,25 @@ def choose(d, terr):
     return a or b
 
 
-def export(d, r):
+def export(d, r, terr):
     """Zapíše GLB, vrátí záznam manifestu."""
     x0, z0 = lm_xy(d)
     ox, oz = round(x0, 1), round(z0, 1)
     oy = round(r['base_model'], 2)
     org = np.array([ox, oy, oz])
     meshes = []
-    for name, t, c in (('lod0', r['tri0'], r['col0']), ('lod1', r['tri1'], r['col1'])):
-        pos, nrm, cc, idx = G.indexed(t - org, c)
+    H_ = max(float(r['occ'][:, :, 1].max() - r['occ'][:, :, 1].min()), 1.0)
+    for name, t, c, sp, nd in (('lod0', r['tri0'], r['col0'], r['spec0'], 64), ('lod1', r['tri1'], r['col1'], r['spec1'], 24)):
+        alpha = (255 - np.round(np.clip(sp, 0, 1) * 255)).astype(np.uint8)
+        pos, nrm, cc, idx = G.indexed(t - org, np.concatenate([c.astype(np.uint8), alpha[:, None]], 1))
+        t1 = time.time()
+        pw = pos.astype(np.float64) + org
+        gy = terr.sample(pw[:, 0], pw[:, 2])
+        gy = np.where(np.isfinite(gy), gy, pw[:, 1] - 10.0)     # bez terénu bez zašpinění
+        cc, _ao = LK.shade_vertices(d, pw, nrm.astype(np.float64), cc, r['occ'],
+                                    float(r['occ'][:, :, 1].min()), H_, ground_y=gy, ndirs=nd)
+        print('    %s %s: %d vrcholů, zastínění %.0f s, průměr %.2f' % (d['id'], name, len(pos), time.time() - t1, _ao.mean()),
+              flush=True)
         meshes.append((name, pos, nrm, cc, idx))
     os.makedirs(OUT, exist_ok=True)
     fn = '%s.glb' % d['id']
@@ -353,7 +392,15 @@ def export(d, r):
 
 
 def preview(d, r, path=None, title=None):
-    img = G.render(r['tri0'], r['col0'], title=title or '%s  [%s]  %d tri, %.1f m' % (
+    tri, col = r['tri0'], r['col0']
+    gp = os.path.join(OUT, '%s.glb' % d['id'])
+    if path is None and os.path.exists(gp):       # náhled z hotového GLB: vidět barvy ve vrcholech (zastínění, šum)
+        nodes, _gl = G.read_glb(gp)
+        pos, idx, vc = nodes['lod0']
+        f = idx.reshape(-1, 3).astype(np.int64)
+        tri = pos.astype(np.float64)[f]
+        col = vc[f][:, :, :3].astype(np.float64).mean(1)
+    img = G.render(tri, col, title=title or '%s  [%s]  %d tri, %.1f m' % (
         d['name'][:60], r['src'], len(r['tri0']), r['height']))
     os.makedirs(PREVIEW, exist_ok=True)
     img.save(path or os.path.join(PREVIEW, '%s.png' % d['id']))
@@ -437,7 +484,7 @@ def main():
         if r is None:
             print('%-18s CHYBÍ model' % d['id'], flush=True)
             continue
-        e = export(d, r)
+        e = export(d, r, terr)
         entries.append(e)
         if do_prev:
             preview(d, r)
@@ -446,6 +493,11 @@ def main():
             d.get('height'), e['dist_ref'], len(e['replaces_ruian']), e['bytes'] / 1024), flush=True)
     if compare:
         return
+    seen = set()
+    for e in sorted(entries, key=lambda e: [d['id'] for d in LL.LANDMARKS].index(e['id'])):    # budova RÚIAN jen u jedné dominanty
+        e['replaces_ruian'] = [k for k in e['replaces_ruian'] if k not in seen]
+        e['replaces_cover'] = {str(k): e['replaces_cover'][str(k)] for k in e['replaces_ruian']}
+        seen.update(e['replaces_ruian'])
     man = write_manifest(entries)
     if do_prev:
         overview([e['id'] for e in man['landmarks']])

@@ -1,7 +1,7 @@
 {
  "format": "GLB (glTF 2.0), bez textur; uzly lod0 a lod1; POSITION f32, NORMAL f32, COLOR_0 u8 RGBA, indexy u16/u32",
  "version": 1,
- "built": "2026-12-17",
+ "built": "2026-12-22",
  "crs": {
   "epsg": 5514,
   "E0": -744000.0,
@@ -28,19 +28,205 @@
  },
  "runtime": "Načíst GLB (GLTFLoader), uzel lod0 blízko, lod1 daleko; MeshStandardMaterial s vertexColors. Posun na origin. Budovy z replaces_ruian (kód RÚIAN = pole kod v PBD1) generátor nekreslí.",
  "totals": {
-  "count": 32,
-  "bytes": 2687908,
-  "tris_lod0": 42128,
-  "tris_lod1": 13478,
+  "count": 33,
+  "bytes": 5699404,
+  "tris_lod0": 159486,
+  "tris_lod1": 18869,
   "by_src": {
-   "A": 29,
-   "B": 3
+   "A": 27,
+   "B": 6
   }
  },
  "landmarks": [
   {
+   "id": "hrad_katedrala",
+   "name": "Katedrála sv. Víta, Václava a Vojtěcha (Pražský hrad)",
+   "group": "centrum",
+   "file": "hrad_katedrala.glb",
+   "src": "B",
+   "source": "OpenStreetMap, Simple 3D Buildings (building, building:part, height, roof:*)",
+   "license": "ODbL 1.0",
+   "license_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+   "attribution": "© přispěvatelé OpenStreetMap, ODbL 1.0; geometrie odvozena z tagů",
+   "ref_lonlat": [
+    14.40045,
+    50.09085
+   ],
+   "origin": [
+    -233.0,
+    256.94,
+    -11563.2
+   ],
+   "tileL1": [
+    -1,
+    -10
+   ],
+   "bbox_local": [
+    [
+     -54.05,
+     0.0,
+     -31.17
+    ],
+    [
+     69.86,
+     99.17,
+     35.54
+    ]
+   ],
+   "foot_dmr": 257.2,
+   "base_model": 256.94,
+   "top": 356.11,
+   "height": 98.3,
+   "height_expected": 96.5,
+   "dist_ref": 0.0,
+   "tris": {
+    "source": 17332,
+    "lod0": 28580,
+    "lod1": 3653
+   },
+   "budget": 36000,
+   "replaces_ruian": [
+    42376173,
+    48923311
+   ],
+   "replaces_cover": {
+    "42376173": 0.943,
+    "48923311": 0.999
+   },
+   "source_ids": [
+    "w/243800050",
+    "w/279535799",
+    "w/279535800",
+    "w/279536188",
+    "w/462765675",
+    "w/462765676",
+    "w/462765677",
+    "w/462765678",
+    "w/462765679",
+    "w/462765680",
+    "w/462765681",
+    "w/532171881",
+    "w/532171883",
+    "w/532171884",
+    "w/532171885",
+    "w/532171886",
+    "w/532171887",
+    "w/532171888",
+    "w/532171889",
+    "w/532171890",
+    "w/532171891",
+    "w/532171893",
+    "w/532171894",
+    "w/532171895",
+    "w/532171896",
+    "w/532171899",
+    "w/532171901",
+    "w/532171902",
+    "w/532171903",
+    "w/532171904",
+    "w/532171906",
+    "w/532171907",
+    "w/532171909",
+    "w/565398669",
+    "w/565398673",
+    "w/762259522",
+    "w/762259523",
+    "w/762259524",
+    "w/762259525",
+    "w/762259526",
+    "w/762259527",
+    "w/762259528",
+    "w/762259529",
+    "w/762259530",
+    "w/762259531",
+    "w/762259532",
+    "w/762259533",
+    "w/762259534",
+    "w/762259535",
+    "w/895259329",
+    "w/895259330",
+    "w/895259331",
+    "w/895259332",
+    "w/896479228",
+    "w/901093470",
+    "w/901093471",
+    "w/901093472",
+    "w/901093473",
+    "w/901093474",
+    "w/901093475",
+    "w/901093476",
+    "w/901093477",
+    "w/901093478",
+    "w/901093479",
+    "w/901093480",
+    "w/901093481",
+    "w/901132773",
+    "w/901132774",
+    "w/901132775",
+    "w/901132776",
+    "w/901132777",
+    "w/901132778",
+    "w/901132779",
+    "w/901132780",
+    "w/901132781",
+    "w/901132782",
+    "w/901132783",
+    "w/901132784",
+    "w/901132785",
+    "w/901132786",
+    "w/901132787",
+    "w/901132788",
+    "w/901132789",
+    "w/901132790",
+    "w/901132791",
+    "w/901132792",
+    "w/901132793",
+    "w/901132795",
+    "w/901132796",
+    "w/901132797",
+    "w/901132801",
+    "w/901132802",
+    "w/901132806",
+    "w/901132807",
+    "w/901132808",
+    "w/901132810",
+    "w/901132811",
+    "w/901132812",
+    "w/901132813",
+    "w/901132814",
+    "w/901132815",
+    "w/901132816",
+    "w/901132817",
+    "w/901132818",
+    "w/901132819",
+    "w/901132820",
+    "w/901132821",
+    "w/901132822",
+    "w/901132823",
+    "w/901132824",
+    "w/901132825",
+    "w/901132826",
+    "w/901132827",
+    "w/901132828",
+    "w/901132829",
+    "w/901190401",
+    "w/901190402",
+    "w/901190403",
+    "w/901190404",
+    "w/901190405",
+    "w/901190406",
+    "w/901190407",
+    "w/901190408",
+    "w/901190409",
+    "w/1531918595",
+    "w/1568419065"
+   ],
+   "bytes": 976956,
+   "sha256": "6f66e0fb333d3b4fd4940acc3fe49e280ee4d0a6273ec6d1a10b6a1e9af1aa10"
+  },
+  {
    "id": "hrad",
-   "name": "Pražský hrad (katedrála sv. Víta, Starý královský palác, bazilika sv. Jiří, Zlatá ulička)",
+   "name": "Pražský hrad (Starý královský palác, bazilika sv. Jiří, Zlatá ulička a další budovy areálu)",
    "group": "centrum",
    "file": "hrad.glb",
    "src": "A",
@@ -69,22 +255,22 @@
     ],
     [
      361.85,
-     143.5,
+     90.16,
      142.43
     ]
    ],
-   "foot_dmr": 242.17,
+   "foot_dmr": 241.58,
    "base_model": 203.28,
-   "top": 346.78,
-   "height": 88.98,
-   "height_expected": 96.5,
-   "dist_ref": 0.0,
+   "top": 293.44,
+   "height": 38.52,
+   "height_expected": null,
+   "dist_ref": 29.11,
    "tris": {
-    "source": 7563,
-    "lod0": 7563,
-    "lod1": 2572
+    "source": 6124,
+    "lod0": 9785,
+    "lod1": 2285
    },
-   "budget": 60000,
+   "budget": 14000,
    "replaces_ruian": [
     21662746,
     21666644,
@@ -122,7 +308,6 @@
     40352889,
     40352919,
     40356027,
-    42376173,
     42376181,
     46662936,
     46663991,
@@ -135,7 +320,6 @@
     46669124,
     46669132,
     46669141,
-    48923311,
     48923338,
     50499882,
     54141451,
@@ -180,7 +364,6 @@
     "40352889": 0.956,
     "40352919": 0.982,
     "40356027": 1.0,
-    "42376173": 0.959,
     "42376181": 1.0,
     "46662936": 1.0,
     "46663991": 0.919,
@@ -193,7 +376,6 @@
     "46669124": 1.0,
     "46669132": 0.958,
     "46669141": 1.0,
-    "48923311": 0.997,
     "48923338": 1.0,
     "50499882": 1.0,
     "54141451": 0.703,
@@ -238,7 +420,6 @@
     "70087",
     "70151",
     "70184",
-    "70215",
     "70918",
     "71185",
     "71271",
@@ -259,8 +440,8 @@
     "69624",
     "69654"
    ],
-   "bytes": 539968,
-   "sha256": "a3c35c2794c854e0e8605d9e831543d7b60dbf66f860d62367d0b206c9b31ab8"
+   "bytes": 533200,
+   "sha256": "af8ae503c8d2bd0499d59f1ece7852dd6355a208d265508d2d5b80fe7da1ba96"
   },
   {
    "id": "strahov",
@@ -329,7 +510,7 @@
     "78238"
    ],
    "bytes": 91044,
-   "sha256": "e02a215d66e73ed89af2f5dfa131793f456699ad71e3cf62b7df4f29e26eea4b"
+   "sha256": "a87f1b42a9a6ac520fae209ce6b80068bfe7f644fe74e59d6100814f774073da"
   },
   {
    "id": "loreta",
@@ -394,7 +575,7 @@
     "72077"
    ],
    "bytes": 52728,
-   "sha256": "eec86719147e7de2795f6e644d00f10c4840785622b506b11189f918775ec3d9"
+   "sha256": "f4f7a40fee4cc29ed3c771487c478853b9a59fc1685ca62a6fce9e2ce411436e"
   },
   {
    "id": "mikulas_ms",
@@ -456,7 +637,7 @@
     "76469"
    ],
    "bytes": 42672,
-   "sha256": "d703e956e3d8122f5118574f57d9cb386c6a871d67171755e11580d060bf8a52"
+   "sha256": "dab21cd77354e120db884186405b5b75b6e4e1bcaa3c3767c43066ef9c4eaa7f"
   },
   {
    "id": "petrin",
@@ -520,7 +701,7 @@
     "w/467431211"
    ],
    "bytes": 38112,
-   "sha256": "32e4890b5ed0c26df2deff0ef84bcfc3eadc4749f4a800bb8a4ee71b4e7803db"
+   "sha256": "40cf8b773f66057f2235ec5c7f68db6854e67a9eab1083ad505e456d988f5190"
   },
   {
    "id": "karluv_most",
@@ -560,15 +741,15 @@
    "foot_dmr": 185.15,
    "base_model": 177.94,
    "top": 235.65,
-   "height": 44.09,
+   "height": 44.06,
    "height_expected": null,
    "dist_ref": 2.36,
    "tris": {
     "source": 3743,
-    "lod0": 3743,
+    "lod0": 13436,
     "lod1": 1810
    },
-   "budget": 20000,
+   "budget": 18000,
    "replaces_ruian": [
     21661812,
     21661821,
@@ -609,26 +790,26 @@
     "most:1000480",
     "most:1000484"
    ],
-   "bytes": 254704,
-   "sha256": "a3bd6f4e76ad429436078cd09ae9d2cd8a36b098f9070fcf411d9f3ced8d5014"
+   "bytes": 474564,
+   "sha256": "844d986309e9a309859b5ba58637997ce24c86af8dbf1abd045ac735afde721b"
   },
   {
    "id": "tyn",
    "name": "Týnský chrám",
    "group": "centrum",
    "file": "tyn.glb",
-   "src": "A",
-   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
-   "license": "CC BY 4.0",
-   "license_url": "https://creativecommons.org/licenses/by/4.0/",
-   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "src": "B",
+   "source": "OpenStreetMap, Simple 3D Buildings (building, building:part, height, roof:*)",
+   "license": "ODbL 1.0",
+   "license_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+   "attribution": "© přispěvatelé OpenStreetMap, ODbL 1.0; geometrie odvozena z tagů",
    "ref_lonlat": [
     14.42255,
     50.08765
    ],
    "origin": [
     1285.1,
-    190.2,
+    191.8,
     -10994.8
    ],
    "tileL1": [
@@ -637,56 +818,84 @@
    ],
    "bbox_local": [
     [
-     -45.26,
-     0.0,
-     -46.74
+     -45.54,
+     -0.0,
+     -46.89
     ],
     [
-     42.67,
-     75.63,
-     34.14
+     42.15,
+     80.6,
+     34.31
     ]
    ],
-   "foot_dmr": 192.22,
-   "base_model": 190.2,
-   "top": 265.83,
-   "height": 72.6,
+   "foot_dmr": 192.03,
+   "base_model": 191.8,
+   "top": 272.4,
+   "height": 79.18,
    "height_expected": 80.0,
    "dist_ref": 0.0,
    "tris": {
-    "source": 1251,
-    "lod0": 1251,
-    "lod1": 379
+    "source": 11448,
+    "lod0": 20247,
+    "lod1": 2283
    },
-   "budget": 15000,
+   "budget": 24000,
    "replaces_ruian": [
     21646716,
     21646724,
     21646732,
     21646741,
+    21646759,
     21646988,
     46662022
    ],
    "replaces_cover": {
-    "21646716": 0.999,
+    "21646716": 0.998,
     "21646724": 1.0,
-    "21646732": 0.998,
-    "21646741": 0.905,
-    "21646988": 0.85,
-    "46662022": 0.977
+    "21646732": 0.999,
+    "21646741": 0.998,
+    "21646759": 0.642,
+    "21646988": 0.997,
+    "46662022": 0.51
    },
    "source_ids": [
-    "79573",
-    "79878",
-    "79966",
-    "80000",
-    "80254",
-    "80301",
-    "80361",
-    "80382"
+    "w/30825027",
+    "w/30825029",
+    "w/30825030",
+    "w/30825032",
+    "r/127988",
+    "w/455314030",
+    "w/455314031",
+    "w/455314032",
+    "w/462196624",
+    "w/492321205",
+    "w/492321213",
+    "w/492321216",
+    "w/492321218",
+    "w/492486635",
+    "w/492486636",
+    "w/492486637",
+    "w/492486638",
+    "w/492486639",
+    "w/492486640",
+    "w/492486641",
+    "w/492486642",
+    "w/492486643",
+    "w/492486644",
+    "w/492486646",
+    "w/492486647",
+    "w/492486648",
+    "w/492486649",
+    "w/492486650",
+    "w/492486651",
+    "r/12802743",
+    "w/950050198",
+    "w/950050199",
+    "w/951078829",
+    "w/1236328369"
    ],
-   "bytes": 89284,
-   "sha256": "7b3808e9abe29aed062d6f27e9438a7bf4358248f3dda9ac7dccf731187ef8cc"
+   "bytes": 584300,
+   "sha256": "6c976b1be74171422b921b1f722c0940e591ed46af1c3bbe8225e6ad713365e5"
   },
   {
    "id": "radnice",
@@ -731,10 +940,10 @@
    "dist_ref": 0.0,
    "tris": {
     "source": 672,
-    "lod0": 672,
+    "lod0": 7058,
     "lod1": 274
    },
-   "budget": 15000,
+   "budget": 10000,
    "replaces_ruian": [
     21642028
    ],
@@ -744,8 +953,8 @@
    "source_ids": [
     "80697"
    ],
-   "bytes": 52268,
-   "sha256": "3157ca5dad8822c18c64864a60088f6373a35007b90b43742f25c908e6eb03ac"
+   "bytes": 205088,
+   "sha256": "6a9a5675859b4e5c34cbaf27505fedb55d13614ad4d26c2beba519b47bb9616d"
   },
   {
    "id": "mikulas_so",
@@ -808,7 +1017,7 @@
     "79239"
    ],
    "bytes": 54916,
-   "sha256": "fa4e321f93fab7d706663204df1e289d1a3c143a6b8b78eee7712d1bf8e05901"
+   "sha256": "29abcf669ac44eaeb4a564fa733d0abc3c6458159c0f679bf82490adb09f8103"
   },
   {
    "id": "obecni_dum",
@@ -869,7 +1078,7 @@
     "80330"
    ],
    "bytes": 150732,
-   "sha256": "b70c7a4f7b3293f39dd223085a688a2508830f4d08f72e55dfb89f38738ee1a9"
+   "sha256": "2860211b81311c591ed7279b7ca0f7a6f45e510ef4c2c76ab0645f6c02df0fe0"
   },
   {
    "id": "rudolfinum",
@@ -928,7 +1137,7 @@
     "74123"
    ],
    "bytes": 33524,
-   "sha256": "dfbbd8f434963a8328d21e607c7ed0f0bdf5e73cfc17011cabe73504d3adc5f4"
+   "sha256": "2a96c1cd9c90b6853c66213bdc1c881651d1f12d5736104ed34be77589534a65"
   },
   {
    "id": "narodni_divadlo",
@@ -987,7 +1196,7 @@
     "89947"
    ],
    "bytes": 33536,
-   "sha256": "298abb78d7f28dfb4464232942d6f2b1b02433fd32bba47206b8c7847f44fa16"
+   "sha256": "5fa1eda48a07158b15a75fc6323e621c473959d3d8bf4dbdd623e5a205618128"
   },
   {
    "id": "tancici_dum",
@@ -1046,7 +1255,7 @@
     "100345"
    ],
    "bytes": 27964,
-   "sha256": "674a8a3657a42c6ff37c3b908b6f55d322820286f06f466111ef6810eadbcdfa"
+   "sha256": "e5af8e043401975a0c9f55140fb0bb8b5bab0ba4bcb045593be5b524806b6b85"
   },
   {
    "id": "emauzy",
@@ -1115,7 +1324,7 @@
     "107569"
    ],
    "bytes": 113288,
-   "sha256": "7c6723121a8b9019ea511d176e127c4028adb816cb7db727781810aa7c091097"
+   "sha256": "f75ab783f7f93da00a01ccfa6a8c650dabe1ad48f9cac609ee5a150b4bc9e934"
   },
   {
    "id": "narodni_muzeum",
@@ -1160,10 +1369,10 @@
    "dist_ref": 0.0,
    "tris": {
     "source": 1733,
-    "lod0": 1733,
+    "lod0": 9177,
     "lod1": 347
    },
-   "budget": 25000,
+   "budget": 14000,
    "replaces_ruian": [
     21660301,
     21668671,
@@ -1178,8 +1387,8 @@
     "94153",
     "95801"
    ],
-   "bytes": 102528,
-   "sha256": "7706cc427f495e830448cfbc34cd3f5bb161829163d1163c2d8a49a837da35ac"
+   "bytes": 278688,
+   "sha256": "13c8b3f1a3e0708b27482d853abede5add8b8f68c6c1d0ec1107acafe34297e9"
   },
   {
    "id": "hlavni_nadrazi",
@@ -1243,7 +1452,7 @@
     "89138"
    ],
    "bytes": 273372,
-   "sha256": "08420d2a75f3010d7b1c465be634f2fd4055c5d22c624f447f964d472dc6389d"
+   "sha256": "d9a51f7be3fd89d352c6875070e5387e9520861425da2d3c88e11d7a75f4ceee"
   },
   {
    "id": "ludmila",
@@ -1302,7 +1511,7 @@
     "104243"
    ],
    "bytes": 23280,
-   "sha256": "43a7a1b2913a85978ad9c2476b053a3cb4bb19804f48abed956d5fa595d498b2"
+   "sha256": "df4cfca102719d707e7435dfc86c15b315d1214385e7f344dedbd0daaf701d1f"
   },
   {
    "id": "srdce_pane",
@@ -1361,7 +1570,7 @@
     "101498"
    ],
    "bytes": 33552,
-   "sha256": "8faa94bf5e44a387c2594665bbf5836251e59169f6ec7f55e81fe2a57d5aa628"
+   "sha256": "5701b00867c1794b597c4d3639765b4ec370cf16721748e3ff4c7cb8f7705ec1"
   },
   {
    "id": "vitkov",
@@ -1401,15 +1610,15 @@
    "foot_dmr": 261.51,
    "base_model": 260.75,
    "top": 293.43,
-   "height": 29.47,
+   "height": 29.42,
    "height_expected": null,
    "dist_ref": 0.0,
    "tris": {
     "source": 332,
-    "lod0": 332,
+    "lod0": 4882,
     "lod1": 133
    },
-   "budget": 12000,
+   "budget": 5000,
    "replaces_ruian": [
     21709769
    ],
@@ -1419,8 +1628,8 @@
    "source_ids": [
     "82507"
    ],
-   "bytes": 25660,
-   "sha256": "a044c77661bdbede141fad5271b324a799c6869aefae78d4435e58b035e4ba72"
+   "bytes": 135184,
+   "sha256": "58d3df07bf1f50b0e7ed8d9588cbfefd5bfe8ce63f9a6755e53a23b2800aa6d5"
   },
   {
    "id": "zizkov_vysilac",
@@ -1465,7 +1674,7 @@
    "dist_ref": 6.91,
    "tris": {
     "source": 1184,
-    "lod0": 1184,
+    "lod0": 6108,
     "lod1": 526
    },
    "budget": 10000,
@@ -1478,8 +1687,8 @@
    "source_ids": [
     "95923"
    ],
-   "bytes": 76228,
-   "sha256": "a38cede047ab319bcfaeb9fd1266ff747059f4cf58fb630c5075a470451b421a"
+   "bytes": 191128,
+   "sha256": "3f3f96e879d6d524e4170670ccbae5890185fdc18e884a4e75ca377d305ed7c6"
   },
   {
    "id": "veletrzni",
@@ -1538,7 +1747,7 @@
     "53346"
    ],
    "bytes": 50880,
-   "sha256": "16c3c55af442c0d4bed252cb88b78628f4cf024c8acfad2eadad4f18c5681f3a"
+   "sha256": "d1c5cd27dbc8961a5eb746fe8bf7d25ec476feec2bd3e15836910aa78e1bba62"
   },
   {
    "id": "international",
@@ -1604,7 +1813,7 @@
     "w/457871920"
    ],
    "bytes": 45240,
-   "sha256": "6990367f8432030d39e3834504bb520fec862541fbe6b44bcef51046f0224bb1"
+   "sha256": "f6099e5bc2a65dbc8956594ecf307a7a426c5b5acf164703085250205cbc9813"
   },
   {
    "id": "smichov_vaclav",
@@ -1663,7 +1872,7 @@
     "102634"
    ],
    "bytes": 11648,
-   "sha256": "2a58204b550049552034aaaf1b0eccffbb47f443a774351eedd6a4ecbb41c938"
+   "sha256": "8c356e751424104e2b977591d149b8e3335349a22ad877ec5b7fb151f3bd92b8"
   },
   {
    "id": "karlin_cyril",
@@ -1722,25 +1931,25 @@
     "77328"
    ],
    "bytes": 31756,
-   "sha256": "1aada91a37b72b3db0b2b67243695a28f6a2cfd0bed31e4b5832ef492ef4af5e"
+   "sha256": "c8ca50d4595deb6c39cddc9bcee13fedc9fa88ace200551173f1e4511de89de3"
   },
   {
    "id": "vysehrad",
    "name": "Vyšehrad: bazilika sv. Petra a Pavla",
    "group": "centrum",
    "file": "vysehrad.glb",
-   "src": "A",
-   "source": "IPR Praha, Budovy 3D / Mosty 3D (I3S SceneServer Budovy_3D_WSL1/WSL2, stav 2020)",
-   "license": "CC BY 4.0",
-   "license_url": "https://creativecommons.org/licenses/by/4.0/",
-   "attribution": "data base © IPR Praha, CC BY 4.0; upraveno (výřez, zjednodušení, barvy)",
+   "src": "B",
+   "source": "OpenStreetMap, Simple 3D Buildings (building, building:part, height, roof:*)",
+   "license": "ODbL 1.0",
+   "license_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+   "attribution": "© přispěvatelé OpenStreetMap, ODbL 1.0; geometrie odvozena z tagů",
    "ref_lonlat": [
     14.41788,
     50.06444
    ],
    "origin": [
     602.0,
-    227.0,
+    227.02,
     -8483.1
    ],
    "tileL1": [
@@ -1749,39 +1958,44 @@
    ],
    "bbox_local": [
     [
-     -29.5,
+     -28.37,
      -0.0,
-     -16.1
+     -14.73
     ],
     [
-     25.64,
-     57.08,
-     19.99
+     25.68,
+     60.04,
+     19.46
     ]
    ],
-   "foot_dmr": 227.23,
-   "base_model": 227.0,
-   "top": 284.08,
-   "height": 56.75,
+   "foot_dmr": 227.34,
+   "base_model": 227.02,
+   "top": 287.06,
+   "height": 59.71,
    "height_expected": 58.0,
    "dist_ref": 0.0,
    "tris": {
-    "source": 211,
-    "lod0": 211,
-    "lod1": 58
+    "source": 1193,
+    "lod0": 12445,
+    "lod1": 179
    },
-   "budget": 15000,
+   "budget": 14000,
    "replaces_ruian": [
     40355187
    ],
    "replaces_cover": {
-    "40355187": 0.981
+    "40355187": 0.95
    },
    "source_ids": [
-    "121789"
+    "w/454748868",
+    "w/454748869",
+    "w/454748870",
+    "w/460016967",
+    "w/511065344",
+    "w/511065345"
    ],
-   "bytes": 16844,
-   "sha256": "c2a5adc6881b05df9208ff5abe8a2abf57890cd38e37beb64cfbbdd8d488fef7"
+   "bytes": 287160,
+   "sha256": "116afd4e82970d40d6cddb2d2a3da8e8f7f20ee75b9afe070d277a0e87518d09"
   },
   {
    "id": "nuselsky_most",
@@ -1821,22 +2035,22 @@
    "foot_dmr": 194.57,
    "base_model": 194.38,
    "top": 239.94,
-   "height": 13.21,
+   "height": 14.25,
    "height_expected": null,
    "dist_ref": 0.0,
    "tris": {
     "source": 215,
-    "lod0": 215,
+    "lod0": 5177,
     "lod1": 41
    },
-   "budget": 10000,
+   "budget": 6000,
    "replaces_ruian": [],
    "replaces_cover": {},
    "source_ids": [
     "most:1000390"
    ],
-   "bytes": 14556,
-   "sha256": "97b24cd6e141532b5906cafa004a7a7c76a1f054df367dca50216fcaf1ffd44c"
+   "bytes": 125380,
+   "sha256": "a1170c817446d645fda1af27506cbc964ac6f2f77cffcfb686757d7c5b29dff5"
   },
   {
    "id": "kongresove_centrum",
@@ -1876,15 +2090,15 @@
    "foot_dmr": 241.5,
    "base_model": 241.25,
    "top": 281.24,
-   "height": 39.7,
+   "height": 39.71,
    "height_expected": null,
    "dist_ref": 0.0,
    "tris": {
     "source": 674,
-    "lod0": 674,
+    "lod0": 5709,
     "lod1": 374
    },
-   "budget": 15000,
+   "budget": 9000,
    "replaces_ruian": [
     21788481
    ],
@@ -1894,8 +2108,8 @@
    "source_ids": [
     "126713"
    ],
-   "bytes": 53548,
-   "sha256": "00eb99cc5f9a1b753ec225c24876213d8ccc06a2caed3eb3565c18249a54f338"
+   "bytes": 167656,
+   "sha256": "4be5f50a37d82810349671abbcc8ced8567bcf5cbd70cc078c5111448a72d1e3"
   },
   {
    "id": "city_tower",
@@ -1935,15 +2149,15 @@
    "foot_dmr": 266.23,
    "base_model": 266.56,
    "top": 383.17,
-   "height": 115.18,
+   "height": 115.12,
    "height_expected": 109.0,
    "dist_ref": 0.0,
    "tris": {
     "source": 186,
-    "lod0": 186,
+    "lod0": 4647,
     "lod1": 38
    },
-   "budget": 8000,
+   "budget": 7000,
    "replaces_ruian": [
     24891762,
     26862140
@@ -1955,8 +2169,8 @@
    "source_ids": [
     "147107"
    ],
-   "bytes": 14144,
-   "sha256": "85993a5c0c5a783b6c937719395880e1d87975ad9189485f9f9e90223bb38511"
+   "bytes": 116560,
+   "sha256": "9dc53f26dbb94a8776a1ddf6eaf2cf154fd43a772d4d49b3975e6929d4dd855f"
   },
   {
    "id": "city_empiria",
@@ -1996,15 +2210,15 @@
    "foot_dmr": 256.88,
    "base_model": 264.41,
    "top": 371.15,
-   "height": 103.21,
+   "height": 103.28,
    "height_expected": 104.0,
    "dist_ref": 0.0,
    "tris": {
     "source": 2216,
-    "lod0": 2216,
+    "lod0": 10087,
     "lod1": 1476
    },
-   "budget": 8000,
+   "budget": 12000,
    "replaces_ruian": [
     25458167,
     27068099,
@@ -2018,8 +2232,8 @@
    "source_ids": [
     "148427"
    ],
-   "bytes": 144488,
-   "sha256": "19db425d290d8b42d21756c0e01a4e7ac1547ce866b1c6c6988993786f792602"
+   "bytes": 319852,
+   "sha256": "1f6025ed58a94b54c9d8d65dde604151fc284d85a21517e71380f1e29622244e"
   },
   {
    "id": "ruzyne",
@@ -2095,7 +2309,7 @@
     "w/1432587342"
    ],
    "bytes": 180236,
-   "sha256": "f5d770e6d8581fe134f7e81f91e8c64c62d7642038b2a76fa68c0045f2cf02d2"
+   "sha256": "c06de044eb48125afd4b4de25f7c034f663bc7dd60143e170f543aa63839795c"
   },
   {
    "id": "modrany_kostel",
@@ -2158,7 +2372,7 @@
     "202968"
    ],
    "bytes": 11328,
-   "sha256": "03fbff01c928eefc536ae5d06c312ef1601afef9fa4d3f7c5391dbb227398532"
+   "sha256": "b2779559daef37970917c648be5d22f443d2a48d0120e2ec769769b27115cec5"
   },
   {
    "id": "tocna_hangar",
@@ -2217,7 +2431,7 @@
     "229441"
    ],
    "bytes": 3880,
-   "sha256": "e63a14f14e97908fbbef5be5368abcc391d5d29de4f17aeb56a1603baae12420"
+   "sha256": "f3c336b54b81a6dacd81aa1e9f965ddff20e0c113c61a02ee25e0e01426701f7"
   }
  ]
 }

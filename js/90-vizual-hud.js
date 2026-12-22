@@ -97,7 +97,7 @@ function marker(x,z,col){
 }
 // ---------- světla výstřelů a výbuchů ----------
 var LITES=[];
-(function(){if(LOWQ)return;for(var i=0;i<4;i++){var l=new THREE.PointLight(0xffb060,0,30,0);l.userData.t=0;l.userData.d=1;l.userData.i0=0;scene.add(l);LITES.push(l);}})();
+(function(){if(LOWQ)return;for(var i=0;i<(Q==="high"?6:4);i++){var l=new THREE.PointLight(0xffb060,0,30,0);l.userData.t=0;l.userData.d=1;l.userData.i0=0;scene.add(l);LITES.push(l);}})();
 function flashLight(x,y,z,col,inten,dist,dur){
   if(!LITES.length)return;inten*=LIGHT_K.pt;var best=LITES[0];
   for(var i=1;i<LITES.length;i++)if(LITES[i].intensity<best.intensity)best=LITES[i];
@@ -267,9 +267,10 @@ function wrecksUpdate(dt){
     var w=WRECKS[i];w.t+=dt;if(w.t>w.life){scene.remove(w.m);WRECKS.splice(i,1);continue;}
     w.k=(w.k||0)-dt;
     if(w.k<=0&&visNow(w.x,w.z)){
-      w.k=.14+Math.random()*.1;var f=1-w.t/w.life,gy=H(w.x,w.z)+2;
-      SMK.add(w.x+rnd(2),gy,w.z+rnd(2),rnd(1.2),3+Math.random()*2,rnd(1.2),2.6,1.2,5.5,.34*f+.08,.10,.09,.08,.30,.28,.26,-.6,.6);
-      if(w.t<24&&Math.random()<.7)FIR.add(w.x+rnd(2),gy-.5,w.z+rnd(2),rnd(.5),2+Math.random()*3,rnd(.5),.5,1.4,.4,.8,2.2,1.2,.4,.5,.08,.02,-4,1);
+      w.k=(LOWQ?.3:.16)+Math.random()*.1;var f=1-w.t/w.life,gy=H(w.x,w.z)+1.6,nSm=LOWQ?1:2;
+      for(var q=0;q<nSm;q++)SMK.add(w.x+rnd(1.8),gy,w.z+rnd(1.8),rnd(1.6)+.5,6+Math.random()*4,rnd(1.6),4.5+Math.random()*1.8,2.2,8+Math.random()*3.5,.38*f+.16,.075,.07,.065,.27,.26,.25,-.9,.45);   // vysoký tmavý sloup, v dolní části oranžově prosvícený
+      if(w.t<38&&Math.random()<.85*(1-w.t/38)+.1)FIR.add(w.x+rnd(2),gy-.8,w.z+rnd(2),rnd(.5),2.5+Math.random()*3.5,rnd(.5),.6+Math.random()*.3,2.6,.5,.85,2.8,1.4,.4,.6,.09,.02,-4,1);
+      if(!LOWQ&&Math.random()<.6*f+.1)FIR.add(w.x+rnd(2.4),gy-.5,w.z+rnd(2.4),rnd(3),2.5+Math.random()*4,rnd(3),1.1+Math.random()*.8,.22,.07,1,3.2,1.2,.25,.6,.08,.01,2,.5);   // žhnoucí uhlíky
     }
   }
 }

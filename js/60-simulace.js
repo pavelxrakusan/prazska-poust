@@ -43,9 +43,18 @@ function addFx(o,dur,fn){scene.add(o);fx.push({o:o,t:0,dur:dur,fn:fn});}
 var beamMat=[new THREE.LineBasicMaterial({color:0xa6dcff}),new THREE.LineBasicMaterial({color:0xffa07a}),new THREE.LineBasicMaterial({color:0xffffff})];
 // stopy kulometů a děl: místo Line s vlastní geometrií na každý výstřel (draw call + nahrání bufferu) jeden LineSegments na tým s dynamickým bufferem (beamsFrame)
 var BEAMQ=[],BEAML=[null,null,null];
+// Vizuální počátek výstřelu tanku: ústí hlavně GLB modelu podle aktuálního natočení těla a věže ([x,y,z] ve světě), jinak null (procedurální model, jiný typ, budova).
+// Čte jen mesh a model, nic nezapisuje: simulace (dráha, zásah, stateHash) se nemění, počátek se používá jen pro čáru výstřelu a záblesk (flash v 10-render).
+function muzzleOf(u){
+  var m=u.mesh,T=UGT[u.type];if(!m||!T||!T.muz||!m.userData.glb||(u.type!=='tank'&&u.type!=='htank'))return null;
+  var hd=m.userData.head;if(!hd)return null;
+  var pv=T.piv,mz=T.muz,dx=mz[0]-pv[0],dz=mz[2]-pv[2],hy=hd.rotation.y,c=Math.cos(hy),s=Math.sin(hy),lx=pv[0]+c*dx+s*dz,lz=pv[2]-s*dx+c*dz,ly=mz[1],sc=m.scale.x,ry=m.rotation.y,cr=Math.cos(ry),sr=Math.sin(ry);
+  return [u.x+sc*(cr*lx+sr*lz),eH(u)+sc*ly,u.z+sc*(-sr*lx+cr*lz),ry+hy];   // 4. prvek: azimut hlavně (směr osy z natočené věže)
+}
 function beam(a,b,y1,y2){
   if(a.team!==ME&&!visNow(a.x,a.z)&&!visNow(b.x,b.z))return;
-  BEAMQ.push({tm:a.team>=0&&a.team<3?a.team:2,t:0,p:[a.x,eH(a)+y1,a.z,b.x,eH(b)+y2,b.z]});
+  var mz=muzzleOf(a);
+  BEAMQ.push({tm:a.team>=0&&a.team<3?a.team:2,t:0,p:[mz?mz[0]:a.x,mz?mz[1]:eH(a)+y1,mz?mz[2]:a.z,b.x,eH(b)+y2,b.z]});
 }
 function beamsAge(dt){for(var i=BEAMQ.length-1;i>=0;i--){if((BEAMQ[i].t+=dt)>=.12)BEAMQ.splice(i,1);}}
 function beamsFrame(){
@@ -72,7 +81,7 @@ function fxEnd(o){
   else if(mt.dispose&&beamMat.indexOf(mt)<0)mt.dispose();
 }
 function updateFx(dt){
-  FIR.update(dt);SMK.update(dt);litesUpdate(dt);beamsAge(dt);
+  FIR.update(dt);SMK.update(dt);debrisUpdate(dt);fxQUpdate(dt);litesUpdate(dt);beamsAge(dt);
   for(var i=fx.length-1;i>=0;i--){
     var f=fx[i];f.t+=dt;var p=f.t/f.dur;
     if(p>=1){fxEnd(f.o);fx.splice(i,1);}
@@ -172,7 +181,7 @@ function kill(e){
   if(e.b)markDyn(e,-1);
   if(e.cargo&&e.cargo.length)apcUnload(e,.4);   // zničený transportér: posádka vyskáče raněná
   var i=selection.indexOf(e);if(i>=0){selection.splice(i,1);refreshPanel();}
-  if(e.b){for(var k=0;k<7;k++)boom(e.x+(Math.random()-.5)*e.r*1.4,e.z+(Math.random()-.5)*e.r*1.4,3+Math.random()*8,e.r*.6,0xff7a2a);}
+  if(e.b){for(var k=0;k<7;k++)boom(e.x+(Math.random()-.5)*e.r*1.4,e.z+(Math.random()-.5)*e.r*1.4,3+Math.random()*8,e.r*.6,0xff7a2a,1);}
   else boom(e.x,e.z,1.5,e.def.veh?7:2.5,0xffa040);
   if(!e.b&&(e.team===ME||visNow(e.x,e.z)))makeWreck(e);
   if(e.hero)heroDied(e);

@@ -22,9 +22,12 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 from pipeline.common import crs  # noqa: E402
 from pipeline.build import landmarks_list as LL  # noqa: E402
 from pipeline.build import landmarks_geom as G  # noqa: E402
+from pipeline.build import landmarks_look as LK  # noqa: E402
 import numpy as np  # noqa: E402
 
-DIR = os.path.join(crs.ROOT, 'data', 'landmarks')
+DIR = os.environ.get('LM_OUT') or os.path.join(crs.ROOT, 'data', 'landmarks')   # LM_OUT = ladění mimo data/
+MAX_FILE = 1.5 * 1024 * 1024
+MAX_TOTAL_BUDGET = 6.2 * 1024 * 1024
 MAX_TOTAL = 15 * 1024 * 1024
 FAIL = []
 
@@ -57,9 +60,11 @@ def test_manifest(man):
         b = open(p, 'rb').read()
         tot += len(b)
         check(len(b) == e['bytes'], '%s: velikost %d != %d' % (e['id'], len(b), e['bytes']))
+        check(len(b) <= MAX_FILE, '%s: soubor %.2f MB > 1,5 MB' % (e['id'], len(b) / 1e6))
         check(hashlib.sha256(b).hexdigest() == e['sha256'], '%s: sha256 nesedí' % e['id'])
     check(tot == man['totals']['bytes'], 'součet velikostí %d != totals %d' % (tot, man['totals']['bytes']))
     check(tot <= MAX_TOTAL, 'celkem %.1f MB > 15 MB' % (tot / 1e6))
+    check(tot <= MAX_TOTAL_BUDGET, 'celkem %.2f MB > 6,2 MB (rozpočet dominant)' % (tot / 1e6))
     print('  %d dominant, %.2f MB' % (len(ids), tot / 1e6))
 
 
@@ -81,6 +86,13 @@ def test_glb(man):
         check(len(f0) <= d['budget'], '%s: LOD0 %d > rozpočet %d' % (e['id'], len(f0), d['budget']))
         check(np.isfinite(pos0).all() and np.isfinite(pos1).all(), '%s: NaN v pozicích' % e['id'])
         check(col0.shape[1] == 4 and col0[:, :3].std() >= 0, '%s: barvy' % e['id'])
+        if e['id'] in LK.RULES:     # pravidla vzhledu: zapečené zastínění a šum (barvy ve vrcholech se liší) a lesk v alfě
+            lum = col0[:, :3].astype(float).mean(1)
+            check(lum.std() > 6 and lum.min() < 0.75 * lum.max(), '%s: barvy bez zastínění (std %.1f)' % (e['id'], lum.std()))
+            check(e['tris']['lod0'] > e['tris']['source'] or e['src'] == 'B', '%s: síť není zjemněná' % e['id'])
+        if e['id'] in ('city_tower', 'city_empiria', 'narodni_muzeum'):
+            check((col0[:, 3] < 255).any(), '%s: chybí lesk (alfa COLOR_0) skla a mědi' % e['id'])
+        check(e['id'] in LK.RULES or (col0[:, 3] == 255).all(), '%s: alfa COLOR_0 bez pravidla má být 255' % e['id'])
         check(f0.max() < len(pos0) and f1.max() < len(pos1), '%s: index mimo rozsah' % e['id'])
         ex = gl['asset'].get('extras', {})
         check(ex.get('license') == e['license'] and ex.get('origin') == e['origin'], '%s: extras v GLB' % e['id'])
@@ -112,7 +124,7 @@ def test_glb(man):
         print('  %-18s %s lod0 %5d lod1 %5d výška %6.1f m%s od bodu %4.1f m' % (
             e['id'], e['src'], len(f0), len(f1), hgt, (' (čekáno %.1f)' % d['height']) if d.get('height') else '',
             dist))
-    for lid, h in (('hrad', 96.5), ('zizkov_vysilac', 216.0), ('petrin', 63.5)):
+    for lid, h in (('hrad_katedrala', 96.5), ('zizkov_vysilac', 216.0), ('petrin', 63.5)):
         check(LL.by_id(lid).get('height') == h, '%s: povinná kontrola výšky %.1f m chybí v seznamu' % (lid, h))
 
 

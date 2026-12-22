@@ -717,7 +717,7 @@ function newGame(){
   FACT=[menuFac,menuFac==='pra'?'poust':'pra','syn'];if(MISSEL){mission=0;NEN=MISSEL.nen===2?2:1;}else if(CAMPI>=0&&CAMPD[CAMPI]){mission=CAMPD[CAMPI].mode;NEN=CAMPD[CAMPI].nen;}else{mission=+$('mis').value||0;NEN=(mission===0&&+($('nen')||{value:1}).value===2)?2:1;}DEAD=[false,false,false];missionT=0;airHold=0;wormK=mission===3?.45:1;GRP={};weatherReset();time=0;if(typeof g6Reset==='function')g6Reset();
   ents.forEach(function(e){scene.remove(e.mesh);ugFree(e.mesh);if(e.b)markDyn(e,-1);});
   fields.forEach(disposeField);
-  fx.forEach(function(f){fxEnd(f.o);});BEAMQ.length=0;FIR.clear();SMK.clear();clearDecals();wrecksClear();corpsesClear();
+  fx.forEach(function(f){fxEnd(f.o);});BEAMQ.length=0;FIR.clear();SMK.clear();fxReset();clearDecals();wrecksClear();corpsesClear();
   shots.forEach(function(s){scene.remove(s.m);});shots=[];
   ents=[];fields=[];fx=[];selection=[];pathQReset();sgReset();cancelPlace();
   worm.on=false;worm.warn=0;worm.grp.visible=false;worm.ring.visible=false;

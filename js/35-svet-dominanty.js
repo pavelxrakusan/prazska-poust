@@ -3,7 +3,7 @@
 // v okolí bitvy (W2) a v bitvě (36-mapa2 přes W2LM.forWindow).
 // Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
 // Data: data/landmarks/manifest.json + {id}.glb (pipeline/build/landmarks.py, popis v data/landmarks/README.md). GLB je jednoduchý (uzly lod0/lod1,
-// POSITION f32, NORMAL f32, COLOR_0 u8 sRGB, indexy u16/u32, bez textur a komprese), čte ho vlastní malý parser (lmGlb) bez GLTFLoaderu.
+// POSITION f32, NORMAL f32, COLOR_0 u8 sRGB (RGB = barva se zapečeným zastíněním, A = lesk), indexy u16/u32, bez textur a komprese), čte ho vlastní malý parser (lmGlb) bez GLTFLoaderu.
 // Souřadnice: vrchol GLB je lokální k origin z manifestu (svět W2 = origin + vrchol, výšky absolutní m n. m.).
 // Načtení: manifest a pak všech 31 GLB najednou (~2,5 MB), každý s limitem LMTO ms; teprve potom je W2LM.settled() a workery vrstev dostanou
 // kódy RÚIAN budov, které nahrazují JEN úspěšně načtené modely (W2.vcfg, op 'cfg'). Vrstva budov (33) i bitva (36, forWindow) na to čekají,
@@ -43,14 +43,16 @@ function lmGlb(buf){   // GLB → {lod0:{pos,nrm,col (lineární RGB f32),idx,nv
     for(k=0;k<pos.length;k++)if(!isFinite(pos[k]))throw new Error('neplatná poloha');
     var col=new Float32Array(nv*3);   // sRGB bajty → lineární, jen tady (materiály je berou jako lineární)
     for(var i=0;i<nv;i++){col[3*i]=LIN[c[cs*i]];col[3*i+1]=LIN[c[cs*i+1]];col[3*i+2]=LIN[c[cs*i+2]];}
-    out[n.name]={pos:pos,nrm:nrm,col:col,idx:idx,nv:nv,nt:idx.length/3};
+    var sp=null;   // alfa COLOR_0 = 255 − lesk·255 (pipeline landmarks_look.py: sklo, patina mědi); stará data (alfa 255) = matné
+    if(cs===4){var any=0;sp=new Float32Array(nv);for(i=0;i<nv;i++){var q=(255-c[4*i+3])/255;sp[i]=q;if(q>.01)any=1;}if(!any)sp=null;}
+    out[n.name]={pos:pos,nrm:nrm,col:col,sp:sp,idx:idx,nv:nv,nt:idx.length/3};
   });
   if(!out.lod0)throw new Error('GLB bez uzlu lod0');
   if(!out.lod1)out.lod1=out.lod0;
   return out;
 }
 // doladění barev podle skutečnosti (paleta pipeline je u některých staveb tmavá): světlé části (fasády, ne tmavé břidlicové střechy) zesvětlit, lineárně
-var LMTONE={tyn:1.7,radnice:1.35};
+var LMTONE={};   // paleta pipeline je od 2026-12 věrnější (landmarks_look.py), zesvětlování Týnu a radnice už netřeba
 function lmTone(id,g){
   var f=LMTONE[id];if(!f)return;
   ['lod0','lod1'].forEach(function(l,j){if(j&&g.lod1===g.lod0)return;var c=g[l].col;
@@ -62,7 +64,7 @@ var W2LM=(function(){
   var NEAR=1500,RBMS=500;
   var ATT={A:'data base © IPR Praha, CC BY 4.0',B:'© přispěvatelé OpenStreetMap, ODbL'};
   var api={off:OFF,man:null,list:[],skip:[],err:null,stats:{loaded:0,fail:0,v0:0,v1:0,tris:0,calls:0}};
-  var manP=null,done=OFF,dirty=false,lastRb=-1e9,ANC=new THREE.Vector3(),M=[null,null],MAT=[null,null],SHM=[null,null],UV=[null,null],SEL=null,attrKey=-1;
+  var manP=null,done=OFF,dirty=false,lastRb=-1e9,ANC=new THREE.Vector3(),M=[null,null],MAT=[null,null],SHM=[null,null],UV=[null,null],SPU=null,SEL=null,attrKey=-1;
   var _b=new THREE.Box3(),_ray=new THREE.Raycaster(),_ndc=new THREE.Vector2();
   function num3(a){return Array.isArray(a)&&a.length===3&&a.every(function(v){return typeof v==='number'&&isFinite(v);});}
   // ---------- manifest a GLB ----------
@@ -115,24 +117,29 @@ var W2LM=(function(){
   // ---------- materiály W2 (osvětlení a mlha jako budovy 33, barvy už lineární) ----------
   function mats(){
     if(MAT[0])return;
-    var U=W2.uniforms(),n=Math.max(1,api.list.length);
-    var VS=['uniform float uVis[LMN];attribute vec3 aLc;attribute float aId;','varying vec3 vW;varying vec3 vN;varying vec3 vC;varying float vDepth;',
-      'void main(){vW=vec3(0.0);vN=vec3(0.0,1.0,0.0);vC=vec3(0.0);vDepth=0.0;',
+    var U=W2.uniforms(),n=Math.max(1,api.list.length);SPU={value:1};
+    var VS=['uniform float uVis[LMN];attribute vec3 aLc;attribute float aId;attribute float aSp;','varying vec3 vW;varying vec3 vN;varying vec3 vC;varying float vDepth;varying float vSp;',
+      'void main(){vW=vec3(0.0);vN=vec3(0.0,1.0,0.0);vC=vec3(0.0);vDepth=0.0;vSp=aSp;',
       ' if(uVis[int(aId+0.5)]<0.5){gl_Position=vec4(2.0,2.0,2.0,1.0);return;}',   // model v jiné LOD nebo v bitvě (kreslí ho bitva): mimo ořez
       ' vec4 wp=modelMatrix*vec4(position,1.0);vW=wp.xyz;vN=normal;vC=aLc;',
       ' vec4 mv=modelViewMatrix*vec4(position,1.0);vDepth=-mv.z;gl_Position=projectionMatrix*mv;}'].join('\n');
-    var FS=['uniform vec3 uSunD;uniform vec3 uSunC;uniform vec3 uHemiS;uniform vec3 uHemiG;uniform vec3 uFogC;uniform vec2 uFog;',W2SH_GLSL,
-      'varying vec3 vW;varying vec3 vN;varying vec3 vC;varying float vDepth;',
+    var FS=['uniform vec3 uSunD;uniform vec3 uSunC;uniform vec3 uHemiS;uniform vec3 uHemiG;uniform vec3 uFogC;uniform vec2 uFog;uniform float uSpec;',W2SH_GLSL,
+      'varying vec3 vW;varying vec3 vN;varying vec3 vC;varying float vDepth;varying float vSp;',
       'void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 col=vC;if(abs(n.y)<0.5)col*=0.84;',   // jako stěny budov LOD 1 (33)
-      ' float nl=max(dot(n,uSunD),0.0);vec3 irr=uSunC*nl*w2Sh(vW,n,nl)+mix(uHemiG,uHemiS,0.5*n.y+0.5);',
-      ' vec3 c=col*irr*0.3183099;c=w2FogH(c,uFogC,vW.y,vDepth);c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));',
+      ' float nl=max(dot(n,uSunD),0.0);float sh=w2Sh(vW,n,nl);vec3 irr=uSunC*nl*sh+mix(uHemiG,uHemiS,0.5*n.y+0.5);',
+      ' vec3 c=col*irr*0.3183099;',
+      ' float sp=vSp*uSpec;',   // lesk (sklo, patina mědi): odlesk slunce a odraz oblohy při pohledu pod malým úhlem; na LOWQ vypnuto (uSpec 0)
+      ' if(sp>0.01){vec3 V=normalize(cameraPosition-vW);vec3 Hh=normalize(uSunD+V);float shin=mix(12.0,110.0,smoothstep(0.3,0.8,sp));',
+      '  float fr=pow(1.0-clamp(dot(n,V),0.0,1.0),4.0);',
+      '  c+=uSunC*(sp*nl*sh*pow(max(dot(n,Hh),0.0),shin)*(shin+8.0)*0.01)+uHemiS*0.3183099*sp*(0.22+0.6*fr);}',
+      ' c=w2FogH(c,uFogC,vW.y,vDepth);c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));',
       ' gl_FragColor=vec4(c,1.0);',
       '#include <tonemapping_fragment>',
       '#include <colorspace_fragment>',
       '}'].join('\n');
     for(var l=0;l<2;l++){
       UV[l]={value:new Float32Array(n)};
-      MAT[l]=new THREE.ShaderMaterial({uniforms:{uVis:UV[l],uSunD:U.uSunD,uSunC:U.uSunC,uHemiS:U.uHemiS,uHemiG:U.uHemiG,uFogC:U.uFogC,uFog:U.uFog,uFogHK:U.uFogHK,uShT:U.uShT,uShM:U.uShM,uShP:U.uShP},
+      MAT[l]=new THREE.ShaderMaterial({uniforms:{uVis:UV[l],uSunD:U.uSunD,uSunC:U.uSunC,uHemiS:U.uHemiS,uHemiG:U.uHemiG,uFogC:U.uFogC,uFog:U.uFog,uFogHK:U.uFogHK,uShT:U.uShT,uShM:U.uShM,uShP:U.uShP,uSpec:SPU},
         vertexShader:VS,fragmentShader:FS,defines:{LMN:n},side:THREE.DoubleSide});
       SHM[l]=new THREE.ShaderMaterial({uniforms:{uVis:UV[l]},defines:{LMN:n},side:THREE.DoubleSide,
         vertexShader:'uniform float uVis[LMN];attribute float aId;void main(){if(uVis[int(aId+0.5)]<0.5){gl_Position=vec4(2.0,2.0,2.0,1.0);return;}gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
@@ -144,13 +151,13 @@ var W2LM=(function(){
   function geo(lod){
     var ls=api.list.filter(function(L){return L.st===2;}),nv=0,ni=0;
     ls.forEach(function(L){var g=L.g[lod];nv+=g.nv;ni+=g.idx.length;});
-    var P=new Float32Array(nv*3),Nn=new Float32Array(nv*3),C=new Float32Array(nv*3),A=new Float32Array(nv),I=new Uint32Array(ni),v0=0,i0=0;
+    var P=new Float32Array(nv*3),Nn=new Float32Array(nv*3),C=new Float32Array(nv*3),A=new Float32Array(nv),S=new Float32Array(nv),I=new Uint32Array(ni),v0=0,i0=0;
     ls.forEach(function(L){var g=L.g[lod],dx=L.o[0]-ANC.x,dy=L.o[1],dz=L.o[2]-ANC.z,k;
       for(k=0;k<g.nv;k++){P[3*(v0+k)]=g.pos[3*k]+dx;P[3*(v0+k)+1]=g.pos[3*k+1]+dy;P[3*(v0+k)+2]=g.pos[3*k+2]+dz;A[v0+k]=L.i;}
-      Nn.set(g.nrm,3*v0);C.set(g.col,3*v0);for(k=0;k<g.idx.length;k++)I[i0+k]=g.idx[k]+v0;v0+=g.nv;i0+=g.idx.length;});
+      Nn.set(g.nrm,3*v0);C.set(g.col,3*v0);if(g.sp)S.set(g.sp,v0);for(k=0;k<g.idx.length;k++)I[i0+k]=g.idx[k]+v0;v0+=g.nv;i0+=g.idx.length;});
     var gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.BufferAttribute(P,3));
     gg.setAttribute('normal',new THREE.BufferAttribute(Nn,3));gg.setAttribute('aLc',new THREE.BufferAttribute(C,3).onUpload(dropCpu));
-    gg.setAttribute('aId',new THREE.BufferAttribute(A,1));gg.setIndex(new THREE.BufferAttribute(I,1));
+    gg.setAttribute('aId',new THREE.BufferAttribute(A,1));gg.setAttribute('aSp',new THREE.BufferAttribute(S,1));gg.setIndex(new THREE.BufferAttribute(I,1));
     gg.computeBoundingSphere();gg.computeBoundingBox();return gg;
   }
   function rebuild(){
@@ -166,6 +173,7 @@ var W2LM=(function(){
     if(!MAT[0])mats();   // až po W2.init (uniformy světla a stínů)
     if(dirty&&performance.now()-lastRb>=RBMS)rebuild();
     if(!M[0])return;
+    SPU.value=(typeof LOWQ!=='undefined'&&LOWQ)?0:1;
     var p=W2.camPos(),win=W2.batWin(),fr=W2.frustum,n0=0,n1=0,t=0,sA=0,sB=0,i,L;
     for(i=0;i<api.list.length;i++){L=api.list[i];
       var v0=0,v1=0;

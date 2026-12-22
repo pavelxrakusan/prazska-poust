@@ -4,21 +4,36 @@
 
 Vstup: docs/marketing/trailer/frames/{9x16,16x9}/f_%04d.jpg (900 snímků, 30 fps) po compose.py, hudba music/determined_pursuit_loop.wav.
 Výstup: docs/marketing/trailer/out/trailer_{9x16,4x5,16x9}.mp4, poster_{16x9,9x16}.jpg, og.jpg.
+
+Reel:   .venv/bin/python tools/trailer/encode.py --shots tools/trailer/reels/<jmeno>.json [--only 9x16] [--draft] [--sfx]
+Vstup frames/<jmeno>_<aspect>/f_%04d.jpg (délka podle záběrů), výstup out/<jmeno>_<aspect>.mp4 (30 fps nativně, bez interpolace), hudba z klíče "music":
+{"file": "determined_pursuit_loop.wav" (v music/ nebo cesta od kořene), "start": 12, "dur": délka videa, "fade_in": 0.3, "fade_out": 1.5, "gain_db": 0}.
+Volitelně "sfx": [["boom_l1.ogg", 2.4, 0.38], ...] (soubor z assets/sounds, čas v reelu, hlasitost; zapne se s --sfx nebo vždy, když je klíč v reelu).
+--draft = rychlé kódování (veryfast, crf 26) pro kontrolu střihu.
 """
 import os, sys, re, json, subprocess
-import imageio_ffmpeg
+import shutil
+try:
+    import imageio_ffmpeg
+except ImportError:      # bez balíčku: ffmpeg z PATH (např. Homebrew)
+    imageio_ffmpeg = None
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import reelcfg
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 T = os.path.join(ROOT, 'docs', 'marketing', 'trailer')
 OUT = os.path.join(T, 'out')
-FF = imageio_ffmpeg.get_ffmpeg_exe()
+FF = imageio_ffmpeg.get_ffmpeg_exe() if imageio_ffmpeg else shutil.which('ffmpeg')
 MUSIC = os.path.join(T, 'music', 'determined_pursuit_loop.wav')
 SND = os.path.join(ROOT, 'assets', 'sounds')
 os.makedirs(OUT, exist_ok=True)
-only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else ['9x16', '4x5', '16x9', 'posters']
-SFX = '--sfx' in sys.argv
-DUR = 30.0
+CFG, NAME = reelcfg.load()
+only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else (['9x16', '4x5', '16x9', 'posters'] if NAME is None else ['9x16'])
+SFX = '--sfx' in sys.argv or bool(NAME and CFG.get('sfx'))
+DRAFT = '--draft' in sys.argv
+DUR = 30.0 if NAME is None else reelcfg.total_frames(CFG) / 30.0
+MUS = CFG.get('music', {}) if NAME else {}
 
 
 def run(args, capture=False):
@@ -31,12 +46,18 @@ def run(args, capture=False):
 
 def audio():
     """Hudba 12–42 s, náběh 0,3 s, doznění 2 s, (volitelně tiché SFX), loudnorm na -14 LUFS ve dvou průchodech, AAC 192k 48 kHz."""
-    a = os.path.join(OUT, '_audio.m4a')
-    ins = ['-ss', '12', '-t', str(DUR), '-i', MUSIC]
-    fc = '[0:a]aresample=48000,afade=t=in:st=0:d=0.3,afade=t=out:st=%g:d=2[m]' % (DUR - 2)
+    a = os.path.join(OUT, '_audio.m4a' if NAME is None else '_audio_%s.m4a' % NAME)
+    mf = MUS.get('file')
+    mpath = MUSIC if not mf else (mf if os.path.isabs(mf) else (os.path.join(T, 'music', mf) if os.path.exists(os.path.join(T, 'music', mf)) else os.path.join(ROOT, mf)))
+    fi, fo = float(MUS.get('fade_in', 0.3)), float(MUS.get('fade_out', 2 if NAME is None else 1.5))
+    ins = ['-ss', str(MUS.get('start', 12)), '-t', str(MUS.get('dur', DUR)), '-i', mpath]
+    fc = '[0:a]aresample=48000,afade=t=in:st=0:d=%g,afade=t=out:st=%g:d=%g' % (fi, DUR - fo, fo)
+    if MUS.get('gain_db'):
+        fc += ',volume=%gdB' % MUS['gain_db']
+    fc += '[m]'
     last = 'm'
     if SFX:   # (soubor, čas v traileru s, hlasitost)
-        sfx = json.load(open(os.path.join(HERE, 'sfx.json'))) if os.path.exists(os.path.join(HERE, 'sfx.json')) else []
+        sfx = CFG.get('sfx', []) if NAME else (json.load(open(os.path.join(HERE, 'sfx.json'))) if os.path.exists(os.path.join(HERE, 'sfx.json')) else [])
         for k, (f, t, v) in enumerate(sfx):
             ins += ['-i', os.path.join(SND, f)]
             fc += ';[%d:a]aresample=48000,adelay=%d|%d,volume=%g[s%d]' % (k + 1, int(t * 1000), int(t * 1000), v, k)
@@ -53,10 +74,11 @@ def audio():
 
 
 def video(name, src_aspect, crop, a):
-    fr = os.path.join(T, 'frames', src_aspect, 'f_%04d.jpg')
+    fr = os.path.join(reelcfg.frames_dir(NAME, src_aspect), 'f_%04d.jpg')
     vf = ('crop=%s,' % crop if crop else '') + 'scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p'
-    o = os.path.join(OUT, 'trailer_%s.mp4' % name)
-    run(['-framerate', '30', '-i', fr, '-i', a, '-vf', vf, '-c:v', 'libx264', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'slow',
+    o = os.path.join(OUT, ('trailer_%s.mp4' % name) if NAME is None else '%s_%s.mp4' % (NAME, name))
+    run(['-framerate', '30', '-i', fr, '-i', a, '-vf', vf, '-c:v', 'libx264', '-profile:v', 'high', '-pix_fmt', 'yuv420p',
+         '-crf', '26' if DRAFT else '18', '-preset', 'veryfast' if DRAFT else 'slow',
          '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-r', '30',
          '-c:a', 'copy', '-t', str(DUR), '-movflags', '+faststart', o])
     print(o, round(os.path.getsize(o) / 1e6, 1), 'MB')
@@ -71,7 +93,8 @@ def posters():
 
 
 if __name__ == '__main__':
-    a = os.path.join(OUT, '_audio.m4a') if ('--reuse-audio' in sys.argv and os.path.exists(os.path.join(OUT, '_audio.m4a'))) else audio()
+    a = os.path.join(OUT, '_audio.m4a' if NAME is None else '_audio_%s.m4a' % NAME)
+    a = a if ('--reuse-audio' in sys.argv and os.path.exists(a)) else audio()
     if '9x16' in only:
         video('9x16', '9x16', None, a)
     if '4x5' in only:

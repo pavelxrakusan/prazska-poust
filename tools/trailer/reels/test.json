@@ -1,0 +1,195 @@
+{
+ "fps": 30,
+ "ss": 2,
+ "mb": 1,
+ "music": {
+  "file": "determined_pursuit_loop.wav",
+  "start": 12,
+  "fade_in": 0.3,
+  "fade_out": 1.0
+ },
+ "titles": [
+  {
+   "t0": 0.1,
+   "t1": 1.5,
+   "style": "act",
+   "text": "Dějství I",
+   "sub": "Ztracené město"
+  },
+  {
+   "t0": 1.7,
+   "t1": 3.1,
+   "style": "landmark",
+   "text": "Staroměstské náměstí",
+   "sub": "Praha 1"
+  },
+  {
+   "t0": 3.2,
+   "t1": 4.5,
+   "style": "end"
+  }
+ ],
+ "shots": [
+  {
+   "id": "T1",
+   "title": "svítání nad Prahou",
+   "scene": "mapa",
+   "dur": 1.6,
+   "env": {
+    "doy": 172,
+    "tod": 0.235,
+    "sand": 0.0
+   },
+   "cam": [
+    {
+     "t": 0,
+     "p": [
+      1150,
+      -10650,
+      400
+     ],
+     "l": [
+      -233,
+      -11563,
+      90
+     ],
+     "fov": 42
+    },
+    {
+     "t": 1.6,
+     "p": [
+      900,
+      -10850,
+      320
+     ],
+     "l": [
+      -233,
+      -11563,
+      110
+     ],
+     "fov": 40
+    }
+   ],
+   "dof": {
+    "focus_m": "target",
+    "aperture": 0.006,
+    "maxblur": 0.008
+   }
+  },
+  {
+   "id": "T2",
+   "title": "bitva se rozmazáním pohybu",
+   "scene": "staromak",
+   "dur": 1.5,
+   "warm": 0,
+   "rel": "tank",
+   "env": {
+    "doy": 200,
+    "tod": 0.62,
+    "sand": 0.15
+   },
+   "actions": [
+    {
+     "t": 0,
+     "op": "amove",
+     "team": 0,
+     "leg": [
+      -126,
+      -11069
+     ]
+    },
+    {
+     "t": 0,
+     "op": "js",
+     "code": "const g=window.__game;const tk=g.ents.filter(e=>!e.dead&&e.team===0&&e.type==='tank')[0];const ax=misLX(-126,-11069),az=misLZ(-126,-11069),d=Math.hypot(ax-tk.x,az-tk.z),fx=(ax-tk.x)/d,fz=(az-tk.z)/d;const P=(f,r)=>{for(let k=0;k<40;k++){const a=k*2.4,q=k*.5;const ff=f+Math.cos(a)*q,rr=r+Math.sin(a)*q;const x=tk.x+fx*ff-fz*rr,z=tk.z+fz*ff+fx*rr;if(g.walkable(x,z))return [x,z];}return [tk.x+fx*f-fz*r,tk.z+fz*f+fx*r];};const id0=Math.max(...g.ents.map(e=>e.id));[['tank',0,-12,15],['tank',0,-22,15],['soldier',0,6,13],['soldier',0,3,17],['soldier',0,0,14],['soldier',0,-4,16],['rocket',0,-8,14],['tank',1,46,12],['soldier',1,50,10],['soldier',1,52,16],['mg',1,49,14],['rocket',1,55,12],['soldier',1,57,16],['soldier',1,60,11],['tank',1,66,14]].forEach(u=>{const p=P(u[2],u[3]);g.spawn(u[0],u[1],p[0],p[1]);});const ids=g.ents.filter(e=>e.id>id0&&e.team===0).map(e=>e.id);g.issueCmd({c:'am',ids:ids,x:ax,z:az});"
+    },
+    {
+     "t": 0.5,
+     "op": "js",
+     "code": "const g=window.__game;const tk=g.ents.filter(e=>!e.dead&&e.team===0&&e.type==='tank')[0];const ax=misLX(-126,-11069),az=misLZ(-126,-11069),d=Math.hypot(ax-tk.x,az-tk.z),fx=(ax-tk.x)/d,fz=(az-tk.z)/d;for(const q of [[44, 12, 14], [50, 16, 10]]){const x=tk.x+fx*q[0]-fz*q[1],z=tk.z+fz*q[0]+fx*q[1];boom(x,z,H(x,z)+3,q[2],0xffa040);}"
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "p": [
+      0,
+      -58,
+      38
+     ],
+     "l": [
+      0,
+      26,
+      2
+     ],
+     "fov": 58
+    },
+    {
+     "t": 1.5,
+     "p": [
+      8,
+      -52,
+      37
+     ],
+     "l": [
+      0,
+      28,
+      2
+     ],
+     "fov": 58
+    }
+   ],
+   "hd": true,
+   "aim": [
+    -126,
+    -11069
+   ],
+   "until": "window.__game.ents.some(e=>!e.dead&&!e.b&&e.team===0&&e.target)",
+   "until_max": 120,
+   "mb": 4,
+   "cut": "hard"
+  },
+  {
+   "id": "T3",
+   "title": "široký závěr",
+   "scene": "mapa",
+   "dur": 1.4,
+   "cut": "flash",
+   "env": {
+    "doy": 172,
+    "tod": 0.78,
+    "sand": 0.25
+   },
+   "cam": [
+    {
+     "t": 0,
+     "p": [
+      -2600,
+      -9000,
+      900
+     ],
+     "l": [
+      700,
+      -10900,
+      150
+     ],
+     "fov": 42
+    },
+    {
+     "t": 1.4,
+     "p": [
+      -2450,
+      -9150,
+      850
+     ],
+     "l": [
+      700,
+      -10900,
+      150
+     ],
+     "fov": 42
+    }
+   ]
+  }
+ ]
+}

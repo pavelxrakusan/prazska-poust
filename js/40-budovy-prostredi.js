@@ -396,7 +396,9 @@ function destroyOSM(b){
   i=DMGB.indexOf(b);if(i>=0)DMGB.splice(i,1);
   collapsing.push({b:b,t:0,pf:0});
   var vis=!LOADING&&visNow(b.x,b.z);if(vis)auCollapse(b.x,b.z,b.r);
-  if(vis){for(var k=0;k<Math.min(8,2+b.r/3);k++)boom(b.x+(Math.random()-.5)*b.r,b.z+(Math.random()-.5)*b.r,b.h*.5*Math.random()+2,Math.min(14,b.r*.6+3),0xff8a3a);shake=Math.max(shake,Math.min(.25,b.r/80));}
+  if(vis){var nb=Math.min(8,2+b.r/3);for(var k=0;k<nb;k++)(function(k){var f=function(){boom(b.x+(Math.random()-.5)*b.r,b.z+(Math.random()-.5)*b.r,b.h*.5*Math.random()+2,Math.min(14,b.r*.6+3)*(k<2?1:.6),0xff8a3a,1);};if(k<2)f();else fxLater(.2+(k-2)*.28+Math.random()*.2,f);})(k);shake=Math.max(shake,Math.min(.25,b.r/80));
+    dustRing(b.x,b.z,Math.min(22,b.r*.9+5),Math.min(9,b.r*.35+3),Math.min(34,10+b.r|0),false);   // valivý mrak prachu do stran
+    var nD=LOWQ?3:Math.min(26,6+(b.r|0));for(var q=0;q<nD;q++){var aa=Math.random()*6.283,sp=3+Math.random()*9;debrisAdd(b.x+Math.cos(aa)*b.r*.4,b.base+b.h*(.3+Math.random()*.6),b.z+Math.sin(aa)*b.r*.4,Math.cos(aa)*sp,2+Math.random()*7,Math.sin(aa)*sp,.3+Math.random()*.7,1,Math.random()<.3?1:0);}}
   // navigace: trosky jsou průchozí, ale pomalé
   var bb=bbox(b.p),i0=Math.floor((bb[0]+HALF)/CS)-1,i1=Math.floor((bb[2]+HALF)/CS)+1,j0=Math.floor((bb[1]+HALF)/CS)-1,j1=Math.floor((bb[3]+HALF)/CS)+1;
   for(var j=j0;j<=j1;j++)for(var ii=i0;ii<=i1;ii++){if(ii<1||j<1||ii>=NC-1||j>=NC-1)continue;var kk=j*NC+ii;if(NAVF[kk]&2){var cx=ii*CS-HALF+CS/2,cz=j*CS-HALF+CS/2;if(pip(cx,cz,b.p)||!NAV[kk]){NAVF[kk]=(NAVF[kk]&~2)|8;if(!(NAVF[kk]&1))NAV[kk]=6;}}}
@@ -425,7 +427,7 @@ function updateCollapse(dt){
     for(var v=b.v0;v<b.v1;v++){var y0=BPOS0[v*3+1],x0=BPOS0[v*3],z0=BPOS0[v*3+2];var hh=y0-b.base;pa[v*3+1]=c.t>=1?b.base-6:b.base+hh*k;pa[v*3]=x0+(c.t<1?hh*tilt*(x0-b.x>0?1:-1)*.1:0);pa[v*3+2]=z0;}
     markRange(bDirty.pos,b.v0*3,b.v1*3);
     c.pf-=dt;if(c.pf<=0&&visNow(b.x,b.z)){c.pf=.12;puff(b.x+(Math.random()-.5)*b.r*1.4,b.base+2+Math.random()*b.h*k,b.z+(Math.random()-.5)*b.r*1.4,0xc9b896,Math.min(6,b.r*.25+1.5),2.4,6);}
-    if(c.t>=1){collapsing.splice(i,1);makeRubble(b);if(visNow(b.x,b.z))addDecal(b.x,b.z,b.r*1.2+4);for(var q=0;q<6;q++)if(visNow(b.x,b.z))puff(b.x+(Math.random()-.5)*b.r,b.base+2,b.z+(Math.random()-.5)*b.r,0xb8a888,Math.min(8,b.r*.35+2),3.5,8);}
+    if(c.t>=1){collapsing.splice(i,1);makeRubble(b);if(visNow(b.x,b.z)){addDecal(b.x,b.z,b.r*1.2+4);dustRing(b.x,b.z,Math.min(26,b.r+6),Math.min(10,b.r*.4+3),Math.min(26,8+b.r|0),true);}for(var q=0;q<6;q++)if(visNow(b.x,b.z))puff(b.x+(Math.random()-.5)*b.r,b.base+2,b.z+(Math.random()-.5)*b.r,0xb8a888,Math.min(8,b.r*.35+2),3.5,8);}
   }
 }
 function flushBuildings(){
