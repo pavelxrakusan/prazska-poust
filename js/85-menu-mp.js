@@ -628,10 +628,11 @@ function simTick(dt){
   if(++fogTk>=6)fogSim();   // viditelnost pro simulaci každých 6 ticků (0,2 s herního času)
 }
 // vizuální točení (rotory vrtulníků, radar) a mixer pěchoty po snímku, ne v ticku (30 Hz by rotor při 28 rad/s ukazoval zpětný chod); při pauze stojí
+function spinRun(sp,sdt){for(var i=0;i<sp.length;i++)sp[i].o.rotation[sp[i].ax]+=sdt*sp[i].k;}
 function spinFrame(sdt){
   for(var i=0;i<ents.length;i++){var e=ents[i];if(e.dead)continue;var ud=e.mesh.userData;
-    if(e.b){if(e.prog>=1&&ud.spin)ud.spin.rotation.y+=sdt*1.2;continue;}
-    if(e.def.air){if(ud.spin)ud.spin.rotation.y+=sdt*28;if(ud.spin2)ud.spin2.rotation.x+=sdt*40;if(ud.spinMore)for(var sm=0;sm<ud.spinMore.length;sm++)ud.spinMore[sm].rotation.y+=sdt*(sm?-28:28);}
+    if(e.b){if(e.prog>=1){if(ud.spins)spinRun(ud.spins,sdt);else if(ud.spin)ud.spin.rotation.y+=sdt*1.2;}continue;}   // ud.spins = armada (osa a rychlost z UNITGLB.spinDef), jinak starý model
+    if(e.def.air){if(ud.spins)spinRun(ud.spins,sdt);else{if(ud.spin)ud.spin.rotation.y+=sdt*28;if(ud.spin2)ud.spin2.rotation.x+=sdt*40;if(ud.spinMore)for(var sm=0;sm<ud.spinMore.length;sm++)ud.spinMore[sm].rotation.y+=sdt*(sm?-28:28);}}
     else if(ud.anim)ugMixFrame(e,ud.anim,sdt);
   }
 }

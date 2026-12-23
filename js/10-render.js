@@ -210,6 +210,7 @@ function boom(x,z,y,size,col,kind){
 function flash(u,t){
   if(u.team!==ME&&!visNow(u.x,u.z))return;
   var a=Math.atan2(t.x-u.x,t.z-u.z),L=u.b?(u.type==='mg'?3.4:3):(u.type==='tank'?6.8:(u.type==='htank'?7.4:(u.def.veh?2.6:.95))),y=u.b?(u.type==='mg'?3.4:5.3):(u.type==='tank'?2.35:(u.type==='htank'?4:(u.def.veh?2.4:1.3)));   // htank: ústí hlavně modelu tank_v2 (7,4 m od středu, 4 m nad zemí)
+  if(u.mesh&&u.mesh.userData.glb)u.mesh.userData.mzi=(u.mesh.userData.mzi|0)+1;   // dvouhlavňová věž (mg): ústí se střídají (jen vizuál)
   var mzl=muzzleOf(u);if(mzl){a=mzl[3];L=Math.hypot(mzl[0]-u.x,mzl[2]-u.z);y=mzl[1]-eH(u);}   // tank z GLB: záblesk z ústí hlavně podle natočení věže (muzzleOf v 60-simulace)
   var px=mzl?mzl[0]:u.x+Math.sin(a)*L,py=eH(u)+y,pz=mzl?mzl[2]:u.z+Math.cos(a)*L,sa=Math.sin(a),ca=Math.cos(a);
   var heavy=u.type==='htank'||u.type==='arty',tk=heavy||u.type==='tank',rk=u.type==='rocket',s0=(u.def.veh||u.b?1.7:.65)*(heavy?1.7:(tk?1.35:(rk?2:1)));

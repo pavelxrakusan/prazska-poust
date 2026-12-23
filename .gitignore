@@ -27,3 +27,6 @@ data/terrain/L2/
 # zdroje modelů z Blenderu (.blend a záloha .blend1) se necommitují, repozitář je veřejný
 *.blend
 *.blend1
+
+# pracovní návrhy a referenční náhledy vozidel (hra je nepoužívá)
+assets/models/vozidla_v3/

@@ -75,6 +75,13 @@ Vyrobil `tools/fetch_units2.mjs` dne 2026-12-03 z katalogu **tevy.dev** (https:/
 - URL: žádná, model vznikl pro tento repozitář (zdroj v Blenderu zůstává u autora, v repozitáři není).
 - Úpravy: vlastní export do glTF (uzly `body` a `head`, materiály `team` a `vc`, barvy ve vrcholech), hra ho jen zmenší na délku 12,2 m. Sha256 a rozměry v `assets/models/tank_v2/MANIFEST.json`. Dříve používaný `assets/models/units2/htank.glb` zůstává jako záloha.
 
+## Armáda v3 (`assets/models/armada/`)
+
+- Soubory: 29 modelů `.glb` (vozidla tank, apc, arty, aav, scout, raider, mech, harv; letectvo heli, hcarrier, strike, recon, drone; budovy hq, barracks, refinery, factory, radar, repair, mg, rturret, aa, heliport, airbase, power, dorm, pump, depot, silo) a 6 modelů pěchoty `inf_<typ>.glb` (soldier, rocket, medic, engi, sniper, hero) na kostře `soldier.glb`, manifest `MANIFEST_inf.json`, export `tools/blender/armada/export_inf.py`.
+- Autor: Pavel X. Rakušan, vlastní modely vytvořené v Blenderu pro tuto hru. Licence: © 2026 Pavel X. Rakušan, vlastní dílo pro hru (žádný cizí asset).
+- URL: žádná, modely vznikly pro tento repozitář (zdroj `armada.blend` a `knihovna.blend` zůstává u autora, v repozitáři není, `.gitignore` vylučuje `*.blend`). Zdrojové skripty jsou v `tools/blender/armada/`.
+- Úpravy: export `tools/blender/armada/export_glb.py` (sloučení do uzlů `body`/`head`/`spin*`/`usti*`, zjednodušení na herní rozpočet, barvy do `COLOR_0`, materiály `team`/`vc`/`glow`, kvantizace). Sha256, trojúhelníky, rozměry, pivoty a ústí v `assets/models/armada/MANIFEST.json`.
+
 ## Věrnější mapa: výšky budov a ortofoto (`assets/map/`)
 
 Obě sady jsou **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/), uvedení zdroje je povinné (ve hře v menu u zdrojů dat). Soubory jsou záměrně oddělené od `map.json` (OSM, ODbL), aby se licence nemíchaly. Zdroj, sha256, úpravy a datum stažení jsou v `assets/map/MANIFEST.json`, postup `tools/fetch_heights.py` a `tools/fetch_ortho.py`.

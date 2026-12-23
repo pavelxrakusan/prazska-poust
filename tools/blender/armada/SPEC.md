@@ -121,3 +121,10 @@ Půdorys: největší rozměr ≤ 1,6 × r ze hry. Budova stojí na základové 
 | pump | Čerpací stanice vody | 13 | — | 10000 | čerpadlo, nádrž, potrubí, modrá kapka (`optika`) |
 | depot | Palivový sklad | 16 | — | 12000 | ležaté nádrže, výdejní stojan, výstražné pruhy (`zluta`/`cerna`) |
 | silo | Raketové silo | 25 | head (víko) | 18000 | podzemní silo s posuvnými víky, raketa, výstražné prvky |
+
+## Export do hry (v13.4)
+
+- `export_glb.py [typ…|--all] [--manifest]`: vozidla, letectvo a budovy do `assets/models/armada/<typ>.glb`. Díly se slučují po uzlech (`body`, `head`, `spin*`, `usti*` jako sourozenci v kořeni, translace = pivot), barvy a okluze se pečou do COLOR_0, skryté plochy se mažou a díly se decimují na rozpočet. Zapisuje `MANIFEST.json`.
+- `export_inf.py --all`: pěchota do `inf_<typ>.glb` na kostře `soldier.glb` (62 kostí, rootBone Chest), jen 6 herních klipů. Zapisuje `MANIFEST_inf.json`.
+- `check_glb.py --all`: kontrola GLB (uzly, materiály, rozpočty) a náhledy do `.cache/armada/`.
+- Rozpočty: vozidla a letectvo ≤ 6000 tris (dron 4000), věže ≤ 4000, ostatní budovy ≤ 9000, hq ≤ 12000, pěchota ≤ 8200; soubor ≤ 400 kB, složka ≤ 10 MB.

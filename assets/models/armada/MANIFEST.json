@@ -1,0 +1,1817 @@
+{
+  "generated": "2026-12-23",
+  "note": "Armáda v3: vlastní modely autora hry (Blender, skripty tools/blender/armada, export tools/blender/armada/export_glb.py). Formát jako tank_v2: uzly na kořeni scény s translation = pivot (světová poloha uzlu), materiály team (COLOR_0 = světlý šedý odstín, hra ho vynásobí týmovou barvou), glow (optika a světla, COLOR_0 = barva světla, emissiveFactor = průměrná barva) a vc (skutečné barvy), COLOR_0 v sRGB, předek +z, metry, KHR_mesh_quantization (NORMAL int8). Barvy jsou NEztlumené stejně jako u tank_v2.glb: hra má stejně jako u htank použít vcK 0,6 a vcTeam 0,5 (jedno místo pro ladění, js/50). Zdrojový .blend zůstává u autora.",
+  "recommended_game_cfg": {
+    "vcK": 0.6,
+    "vcTeam": 0.5
+  },
+  "files": [
+    {
+      "file": "tank.glb",
+      "unit": "tank",
+      "sha256": "181b2e202b6fa74a899b6609c6afd9a21edce3f0bbc550094faa307e309c0f9c",
+      "size": 248548,
+      "triangles": 5855,
+      "source_triangles": 14096,
+      "length_m": 9.71,
+      "width_m": 4.95,
+      "height_m": 3.32,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body",
+        "head",
+        "usti"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "head": [
+          0.0,
+          1.5,
+          -0.35
+        ],
+        "usti": [
+          0.0,
+          2.6,
+          5.85
+        ]
+      },
+      "muzzles": {
+        "usti": [
+          0.0,
+          2.6,
+          5.85
+        ]
+      },
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.114,
+        0.552,
+        0.687
+      ],
+      "bbox_min": [
+        -2.475,
+        0.0,
+        -3.85
+      ],
+      "bbox_max": [
+        2.475,
+        3.322,
+        5.858
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "apc.glb",
+      "unit": "apc",
+      "sha256": "0ca652314bdcd3c43e74b873a5d1883fdba92066bf2e27e4902552ff67f36b8c",
+      "size": 256376,
+      "triangles": 5857,
+      "source_triangles": 14594,
+      "length_m": 7.84,
+      "width_m": 4.65,
+      "height_m": 3.47,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body",
+        "head",
+        "usti"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "head": [
+          0.0,
+          2.2,
+          1.15
+        ],
+        "usti": [
+          0.0,
+          3.1,
+          3.45
+        ]
+      },
+      "muzzles": {
+        "usti": [
+          0.0,
+          3.1,
+          3.45
+        ]
+      },
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.114,
+        0.552,
+        0.687
+      ],
+      "bbox_min": [
+        -2.325,
+        0.0,
+        -3.89
+      ],
+      "bbox_max": [
+        2.325,
+        3.47,
+        3.955
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "arty.glb",
+      "unit": "arty",
+      "sha256": "0777af40333a6c43b3d58e094ccdde22887524ff9de4b1e0717a5af33dd14dc2",
+      "size": 241916,
+      "triangles": 5868,
+      "source_triangles": 12912,
+      "length_m": 8.25,
+      "width_m": 4.65,
+      "height_m": 3.92,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body",
+        "head",
+        "usti"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "head": [
+          0.0,
+          1.45,
+          -0.9
+        ],
+        "usti": [
+          0.0,
+          3.4875,
+          1.0032
+        ]
+      },
+      "muzzles": {
+        "usti": [
+          0.0,
+          3.4875,
+          1.0032
+        ]
+      },
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.114,
+        0.552,
+        0.687
+      ],
+      "bbox_min": [
+        -2.325,
+        0.0,
+        -4.3
+      ],
+      "bbox_max": [
+        2.325,
+        3.92,
+        3.95
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "aav.glb",
+      "unit": "aav",
+      "sha256": "4f65f680d7543d1af69cea18678daca046ac5faa1d0476b57fffc735bd2d82f6",
+      "size": 235616,
+      "triangles": 5870,
+      "source_triangles": 12954,
+      "length_m": 8.05,
+      "width_m": 4.65,
+      "height_m": 3.87,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body",
+        "head"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "head": [
+          0.0,
+          1.55,
+          -0.5
+        ]
+      },
+      "muzzles": {},
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.114,
+        0.552,
+        0.687
+      ],
+      "bbox_min": [
+        -2.325,
+        0.0,
+        -4.1
+      ],
+      "bbox_max": [
+        2.325,
+        3.869,
+        3.95
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "scout.glb",
+      "unit": "scout",
+      "sha256": "440a4a64d31636a9126f5e70e0c214186f7b73fb6dd092d6be239fee6c3d092e",
+      "size": 242852,
+      "triangles": 5878,
+      "source_triangles": 8760,
+      "length_m": 5.9,
+      "width_m": 3.01,
+      "height_m": 3.54,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body",
+        "head",
+        "usti"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "head": [
+          0.0,
+          1.82,
+          -0.55
+        ],
+        "usti": [
+          0.0,
+          2.3195,
+          1.2725
+        ]
+      },
+      "muzzles": {
+        "usti": [
+          0.0,
+          2.3195,
+          1.2725
+        ]
+      },
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.114,
+        0.552,
+        0.687
+      ],
+      "bbox_min": [
+        -1.505,
+        0.0,
+        -2.96
+      ],
+      "bbox_max": [
+        1.505,
+        3.54,
+        2.94
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "raider.glb",
+      "unit": "raider",
+      "sha256": "bb843b3e72f81e25e550b0f48783fcbd28bd52073a971c7c4ab191c69f17e531",
+      "size": 229820,
+      "triangles": 5554,
+      "source_triangles": 7160,
+      "length_m": 5.78,
+      "width_m": 3.02,
+      "height_m": 3.5,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body",
+        "head",
+        "usti"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "head": [
+          0.0,
+          1.78,
+          -1.65
+        ],
+        "usti": [
+          0.0,
+          2.639,
+          -0.1759
+        ]
+      },
+      "muzzles": {
+        "usti": [
+          0.0,
+          2.639,
+          -0.1759
+        ]
+      },
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.114,
+        0.552,
+        0.687
+      ],
+      "bbox_min": [
+        -1.51,
+        0.0,
+        -2.82
+      ],
+      "bbox_max": [
+        1.51,
+        3.5,
+        2.965
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "mech.glb",
+      "unit": "mech",
+      "sha256": "04e5a1f97095e0813d2dd79ade8deb0f4551d28289b308810fe5e2818487d188",
+      "size": 252180,
+      "triangles": 5948,
+      "source_triangles": 11900,
+      "length_m": 8.06,
+      "width_m": 3.37,
+      "height_m": 4.1,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body",
+        "head"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "head": [
+          0.0,
+          1.45,
+          -2.35
+        ]
+      },
+      "muzzles": {},
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.114,
+        0.552,
+        0.687
+      ],
+      "bbox_min": [
+        -1.685,
+        0.0,
+        -4.0
+      ],
+      "bbox_max": [
+        1.685,
+        4.104,
+        4.06
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "harv.glb",
+      "unit": "harv",
+      "sha256": "5592b50dd2c8d617b6c8aff4106bd2ef96119a325fa7d5c91d4a60d141867847",
+      "size": 248868,
+      "triangles": 5968,
+      "source_triangles": 11972,
+      "length_m": 9.08,
+      "width_m": 3.82,
+      "height_m": 5.78,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ]
+      },
+      "muzzles": {},
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.114,
+        0.552,
+        0.687
+      ],
+      "bbox_min": [
+        -1.91,
+        0.0,
+        -4.45
+      ],
+      "bbox_max": [
+        1.91,
+        5.78,
+        4.63
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "heli.glb",
+      "unit": "heli",
+      "sha256": "109d9461cbf27da02540c7d924eeb3524fe3dd53a0c00e60d8b9161e84f2c15f",
+      "size": 224200,
+      "triangles": 5868,
+      "source_triangles": 8794,
+      "length_m": 14.97,
+      "width_m": 13.06,
+      "height_m": 4.55,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body",
+        "spin",
+        "spin2",
+        "head",
+        "usti"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "spin": [
+          -4.4,
+          2.73,
+          -0.9
+        ],
+        "spin2": [
+          4.4,
+          2.73,
+          -0.9
+        ],
+        "head": [
+          0.0,
+          0.85,
+          4.7
+        ],
+        "usti": [
+          0.0,
+          0.52,
+          7.42
+        ]
+      },
+      "muzzles": {
+        "usti": [
+          0.0,
+          0.52,
+          7.42
+        ]
+      },
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.114,
+        0.552,
+        0.687
+      ],
+      "bbox_min": [
+        -6.53,
+        0.0,
+        -7.55
+      ],
+      "bbox_max": [
+        6.53,
+        4.55,
+        7.42
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "hcarrier.glb",
+      "unit": "hcarrier",
+      "sha256": "619b1725dabc0902b6d0190edc2a6208d312a6f80b8d0127fbb67bb88ffe006a",
+      "size": 251264,
+      "triangles": 5842,
+      "source_triangles": 13878,
+      "length_m": 18.16,
+      "width_m": 17.33,
+      "height_m": 5.75,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body",
+        "spin",
+        "spin2",
+        "spinM1",
+        "spinM2"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "spin": [
+          -6.3,
+          4.08,
+          5.3
+        ],
+        "spin2": [
+          6.3,
+          4.08,
+          5.3
+        ],
+        "spinM1": [
+          -6.3,
+          4.08,
+          -5.3
+        ],
+        "spinM2": [
+          6.3,
+          4.08,
+          -5.3
+        ]
+      },
+      "muzzles": {},
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.114,
+        0.552,
+        0.687
+      ],
+      "bbox_min": [
+        -8.664,
+        0.0,
+        -8.86
+      ],
+      "bbox_max": [
+        8.664,
+        5.75,
+        9.3
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "strike.glb",
+      "unit": "strike",
+      "sha256": "8b805581075028696692cb66fac5112c79f12f9acf89076a0eca83639761a97b",
+      "size": 224348,
+      "triangles": 5865,
+      "source_triangles": 9236,
+      "length_m": 14.55,
+      "width_m": 12.95,
+      "height_m": 4.45,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body",
+        "spin",
+        "spin2",
+        "usti"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "spin": [
+          -4.72,
+          2.35,
+          -1.6
+        ],
+        "spin2": [
+          4.72,
+          2.35,
+          -1.6
+        ],
+        "usti": [
+          0.0,
+          1.0999,
+          7.5266
+        ]
+      },
+      "muzzles": {
+        "usti": [
+          0.0,
+          1.0999,
+          7.5266
+        ]
+      },
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.114,
+        0.552,
+        0.687
+      ],
+      "bbox_min": [
+        -6.477,
+        0.0,
+        -7.04
+      ],
+      "bbox_max": [
+        6.477,
+        4.45,
+        7.506
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "recon.glb",
+      "unit": "recon",
+      "sha256": "6faa9a5a385d28331bb5e99bbdc42f6e649b853ae47675dc6ba038e91e3e0d9a",
+      "size": 216592,
+      "triangles": 5880,
+      "source_triangles": 6656,
+      "length_m": 10.98,
+      "width_m": 13.44,
+      "height_m": 4.4,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body",
+        "spin"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "spin": [
+          0.0,
+          2.3,
+          -4.6
+        ]
+      },
+      "muzzles": {},
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.114,
+        0.552,
+        0.687
+      ],
+      "bbox_min": [
+        -6.72,
+        0.0,
+        -5.35
+      ],
+      "bbox_max": [
+        6.72,
+        4.4,
+        5.63
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "drone.glb",
+      "unit": "drone",
+      "sha256": "c77c08648761472345a43b51dd043f019df26fce91d7d2632effa0a98986f57c",
+      "size": 148512,
+      "triangles": 3915,
+      "source_triangles": 4676,
+      "length_m": 6.0,
+      "width_m": 6.0,
+      "height_m": 2.5,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body",
+        "spin",
+        "spinM1",
+        "spinM2",
+        "spinM3"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "spin": [
+          -1.95,
+          1.75,
+          1.95
+        ],
+        "spinM1": [
+          1.95,
+          1.75,
+          1.95
+        ],
+        "spinM2": [
+          -1.95,
+          1.75,
+          -1.95
+        ],
+        "spinM3": [
+          1.95,
+          1.75,
+          -1.95
+        ]
+      },
+      "muzzles": {},
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.114,
+        0.552,
+        0.687
+      ],
+      "bbox_min": [
+        -3.0,
+        0.0,
+        -3.0
+      ],
+      "bbox_max": [
+        3.0,
+        2.5,
+        3.0
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "mg.glb",
+      "unit": "mg",
+      "sha256": "36ab13529a1af7aebb4a2abf632bc5972222c0df80dcac25dd38fb5da8e976c2",
+      "size": 122848,
+      "triangles": 3169,
+      "source_triangles": 3668,
+      "length_m": 6.42,
+      "width_m": 6.4,
+      "height_m": 4.84,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body",
+        "head",
+        "usti",
+        "usti2"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "head": [
+          0.0,
+          1.62,
+          -0.0
+        ],
+        "usti": [
+          -0.55,
+          2.25,
+          3.2
+        ],
+        "usti2": [
+          0.55,
+          2.25,
+          3.2
+        ]
+      },
+      "muzzles": {
+        "usti": [
+          -0.55,
+          2.25,
+          3.2
+        ],
+        "usti2": [
+          0.55,
+          2.25,
+          3.2
+        ]
+      },
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.114,
+        0.552,
+        0.687
+      ],
+      "bbox_min": [
+        -3.2,
+        0.0,
+        -3.2
+      ],
+      "bbox_max": [
+        3.2,
+        4.836,
+        3.225
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "rturret.glb",
+      "unit": "rturret",
+      "sha256": "fddf8370328ff2b70799b49b80e0e8c0e6bca6518dac09909691493482c965e1",
+      "size": 161904,
+      "triangles": 3908,
+      "source_triangles": 5282,
+      "length_m": 6.4,
+      "width_m": 6.4,
+      "height_m": 4.69,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body",
+        "head",
+        "usti"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "head": [
+          0.0,
+          1.62,
+          -0.0
+        ],
+        "usti": [
+          0.0,
+          3.17,
+          1.7
+        ]
+      },
+      "muzzles": {
+        "usti": [
+          0.0,
+          3.17,
+          1.7
+        ]
+      },
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.227,
+        0.374,
+        0.462
+      ],
+      "bbox_min": [
+        -3.2,
+        0.0,
+        -3.2
+      ],
+      "bbox_max": [
+        3.2,
+        4.69,
+        3.2
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "aa.glb",
+      "unit": "aa",
+      "sha256": "a07bceda4e85090df6ebbbee27f4cb5ebaa360015eb84532599f86573be79513",
+      "size": 158888,
+      "triangles": 3911,
+      "source_triangles": 5092,
+      "length_m": 6.4,
+      "width_m": 6.4,
+      "height_m": 4.99,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body",
+        "head",
+        "usti"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "head": [
+          0.0,
+          1.42,
+          -0.0
+        ],
+        "usti": [
+          0.0,
+          4.12,
+          1.0
+        ]
+      },
+      "muzzles": {
+        "usti": [
+          0.0,
+          4.12,
+          1.0
+        ]
+      },
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.227,
+        0.374,
+        0.462
+      ],
+      "bbox_min": [
+        -3.2,
+        0.0,
+        -3.2
+      ],
+      "bbox_max": [
+        3.2,
+        4.992,
+        3.2
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "barracks.glb",
+      "unit": "barracks",
+      "sha256": "aa394940e16b45ec8b6298b4baf4de7e3c3d6e7aac776126ab28ce9315ddf71f",
+      "size": 157616,
+      "triangles": 4293,
+      "source_triangles": 4876,
+      "length_m": 18.98,
+      "width_m": 18.98,
+      "height_m": 10.0,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ]
+      },
+      "muzzles": {},
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.114,
+        0.552,
+        0.687
+      ],
+      "bbox_min": [
+        -9.49,
+        0.0,
+        -9.49
+      ],
+      "bbox_max": [
+        9.49,
+        10.0,
+        9.49
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "refinery.glb",
+      "unit": "refinery",
+      "sha256": "0ca5143388e3af730c182c733b0e6dfc44364ef00bbaaeb3cb4a828d77f7edc3",
+      "size": 226828,
+      "triangles": 5919,
+      "source_triangles": 6568,
+      "length_m": 21.98,
+      "width_m": 21.98,
+      "height_m": 11.5,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ]
+      },
+      "muzzles": {},
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.114,
+        0.552,
+        0.687
+      ],
+      "bbox_min": [
+        -10.99,
+        0.0,
+        -10.99
+      ],
+      "bbox_max": [
+        10.99,
+        11.5,
+        10.99
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "factory.glb",
+      "unit": "factory",
+      "sha256": "1fb500d4bf48b18451f78bd7812cffca7353fd5bcade8716b7694543141f6f01",
+      "size": 273276,
+      "triangles": 7446,
+      "source_triangles": 8360,
+      "length_m": 24.15,
+      "width_m": 24.98,
+      "height_m": 11.9,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ]
+      },
+      "muzzles": {},
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.114,
+        0.552,
+        0.687
+      ],
+      "bbox_min": [
+        -12.49,
+        0.0,
+        -12.1
+      ],
+      "bbox_max": [
+        12.49,
+        11.9,
+        12.05
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "radar.glb",
+      "unit": "radar",
+      "sha256": "9db95af8501f2d03096f66872d8623d6645b3b04625dba885c466e82dff7a384",
+      "size": 225724,
+      "triangles": 6243,
+      "source_triangles": 6844,
+      "length_m": 11.0,
+      "width_m": 11.0,
+      "height_m": 9.64,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body",
+        "spin"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "spin": [
+          0.0,
+          3.35,
+          -0.3
+        ]
+      },
+      "muzzles": {},
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.114,
+        0.552,
+        0.687
+      ],
+      "bbox_min": [
+        -5.5,
+        0.0,
+        -5.5
+      ],
+      "bbox_max": [
+        5.5,
+        9.636,
+        5.5
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "repair.glb",
+      "unit": "repair",
+      "sha256": "f608320351962d1fd4d8543c1d26ea4e592b95068c45ecb5844425cd90a3f4f2",
+      "size": 284524,
+      "triangles": 7144,
+      "source_triangles": 8012,
+      "length_m": 16.0,
+      "width_m": 16.0,
+      "height_m": 6.7,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ]
+      },
+      "muzzles": {},
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.114,
+        0.552,
+        0.687
+      ],
+      "bbox_min": [
+        -8.0,
+        0.0,
+        -8.0
+      ],
+      "bbox_max": [
+        8.0,
+        6.7,
+        8.0
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "heliport.glb",
+      "unit": "heliport",
+      "sha256": "51bc54d02759e1a7ff0a9b712cdf1aecd5688b7f2f4c372538d59e3bcf3dd270",
+      "size": 227716,
+      "triangles": 5789,
+      "source_triangles": 6916,
+      "length_m": 22.0,
+      "width_m": 22.0,
+      "height_m": 10.38,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ]
+      },
+      "muzzles": {},
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.114,
+        0.552,
+        0.687
+      ],
+      "bbox_min": [
+        -11.0,
+        0.0,
+        -11.0
+      ],
+      "bbox_max": [
+        11.0,
+        10.385,
+        11.0
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "airbase.glb",
+      "unit": "airbase",
+      "sha256": "b920184c7d34b4fe11436891fe6b85d25aef36acdf976d58116c45065c45b4a5",
+      "size": 323052,
+      "triangles": 8941,
+      "source_triangles": 10066,
+      "length_m": 27.35,
+      "width_m": 27.0,
+      "height_m": 10.9,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ]
+      },
+      "muzzles": {},
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.283,
+        0.286,
+        0.35
+      ],
+      "bbox_min": [
+        -13.5,
+        0.0,
+        -13.55
+      ],
+      "bbox_max": [
+        13.5,
+        10.895,
+        13.8
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "power.glb",
+      "unit": "power",
+      "sha256": "08c150d6c856040ed8ac48c08063a79def0e42d5bf9f05b75b1e5ffadd00e1e1",
+      "size": 198088,
+      "triangles": 5383,
+      "source_triangles": 5936,
+      "length_m": 17.98,
+      "width_m": 17.98,
+      "height_m": 7.98,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body",
+        "spin"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "spin": [
+          -6.6,
+          4.4,
+          -0.3
+        ]
+      },
+      "muzzles": {},
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.114,
+        0.552,
+        0.687
+      ],
+      "bbox_min": [
+        -8.99,
+        0.0,
+        -8.99
+      ],
+      "bbox_max": [
+        8.99,
+        7.98,
+        8.99
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "dorm.glb",
+      "unit": "dorm",
+      "sha256": "fe8c0f47ea12f32eec8152ccf25c8baf7857e87e75d7ab04e15ab956092c370e",
+      "size": 113580,
+      "triangles": 3007,
+      "source_triangles": 3484,
+      "length_m": 13.98,
+      "width_m": 13.98,
+      "height_m": 8.38,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ]
+      },
+      "muzzles": {},
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.114,
+        0.552,
+        0.687
+      ],
+      "bbox_min": [
+        -6.99,
+        0.0,
+        -6.99
+      ],
+      "bbox_max": [
+        6.99,
+        8.38,
+        6.99
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "pump.glb",
+      "unit": "pump",
+      "sha256": "495b2c0569248ff7aeb23a3ae1dffecd8c6df302b8e4a55258b0b47d66e50693",
+      "size": 139984,
+      "triangles": 3595,
+      "source_triangles": 3852,
+      "length_m": 13.13,
+      "width_m": 12.98,
+      "height_m": 9.45,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ]
+      },
+      "muzzles": {},
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.114,
+        0.552,
+        0.687
+      ],
+      "bbox_min": [
+        -6.49,
+        0.0,
+        -6.6
+      ],
+      "bbox_max": [
+        6.49,
+        9.45,
+        6.531
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "depot.glb",
+      "unit": "depot",
+      "sha256": "9fc3fa5b7b1b221c3566a444c67b08aa93f5ec35941b74983c0e0a0f9638934c",
+      "size": 174892,
+      "triangles": 4794,
+      "source_triangles": 5328,
+      "length_m": 15.98,
+      "width_m": 16.03,
+      "height_m": 5.88,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ]
+      },
+      "muzzles": {},
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.114,
+        0.552,
+        0.687
+      ],
+      "bbox_min": [
+        -7.99,
+        0.0,
+        -7.99
+      ],
+      "bbox_max": [
+        8.036,
+        5.88,
+        7.99
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "silo.glb",
+      "unit": "silo",
+      "sha256": "2cdfc9dea805007fb766ed65a14578250a739715375a0596cc1e1b2791d5c383",
+      "size": 295448,
+      "triangles": 7842,
+      "source_triangles": 8676,
+      "length_m": 25.0,
+      "width_m": 25.0,
+      "height_m": 8.5,
+      "front": "+z",
+      "quantized": false,
+      "nodes": [
+        "body",
+        "head"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "head": [
+          0.0,
+          1.7,
+          -0.0
+        ]
+      },
+      "muzzles": {},
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.114,
+        0.552,
+        0.687
+      ],
+      "bbox_min": [
+        -12.5,
+        0.0,
+        -12.5
+      ],
+      "bbox_max": [
+        12.5,
+        8.5,
+        12.5
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    },
+    {
+      "file": "hq.glb",
+      "unit": "hq",
+      "sha256": "d116bf61c3877010f4ab2dd718098919af96b6b12ad92e8432eef6230377bf5d",
+      "size": 369260,
+      "triangles": 11716,
+      "source_triangles": 14466,
+      "length_m": 19.98,
+      "width_m": 25.98,
+      "height_m": 11.95,
+      "front": "+z",
+      "quantized": true,
+      "nodes": [
+        "body",
+        "spin"
+      ],
+      "pivots": {
+        "body": [
+          0,
+          0,
+          0
+        ],
+        "spin": [
+          -7.6,
+          10.45,
+          -3.3
+        ]
+      },
+      "muzzles": {},
+      "materials": [
+        "team",
+        "vc",
+        "glow"
+      ],
+      "team_materials": [
+        "team"
+      ],
+      "glow_materials": [
+        "glow"
+      ],
+      "glow_color_linear": [
+        0.114,
+        0.552,
+        0.687
+      ],
+      "bbox_min": [
+        -12.99,
+        0.0,
+        -9.99
+      ],
+      "bbox_max": [
+        12.99,
+        11.95,
+        9.99
+      ],
+      "author": "Pavel X. Rakušan, vlastní model (Blender, skripty tools/blender/armada)",
+      "license": "© 2026 Pavel X. Rakušan, vlastní dílo pro hru"
+    }
+  ]
+}

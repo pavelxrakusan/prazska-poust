@@ -25,9 +25,16 @@ TYPES = ['tank', 'htank', 'scout', 'raider', 'harv', 'arty', 'aav', 'heli', 'dro
 NEW2 = ['mech', 'apc']   # fáze 10: modely připravené pro úkol 3 (jednotky zatím nejsou), jen se načtou
 INF = ['soldier', 'rocket', 'hero']
 # pěchota: skinned mesh + AnimationMixer (úkol 3)
+INFH = {'soldier': 1.84, 'rocket': 1.84, 'medic': 1.84, 'engi': 1.825, 'sniper': 1.849, 'hero': 2.061}   # výšky podle MANIFEST_inf.json (game_h_m)
 ROLES = ['sniper', 'engi', 'medic']   # fáze 10: role pěchoty připravené pro úkol 3 (jen se upečou)
-BLD = ['hq']   # budova Velitelství (assets/models/hq/velitelstvi.glb), je v UNITGLB jako ostatní modely
-AIR = ('heli', 'drone')   # letecké: rotory (spin; heli i spin2, dron spinMore = 3 další), bez věže, bez vraku
+AIR2 = ['hcarrier', 'strike', 'recon']   # Armáda v3: pokročilé letectvo (dřív procedurální)
+BLDX = ['barracks', 'refinery', 'factory', 'radar', 'repair', 'mg', 'rturret', 'aa', 'heliport', 'airbase', 'power', 'dorm', 'pump', 'depot', 'silo']   # Armáda v3: budovy
+BLD = ['hq'] + BLDX + AIR2   # hq má zálohu assets/models/hq/velitelstvi.glb; ostatní nové typy (budovy, letectvo) jen armada → fallback = procedurální
+AIR = ('heli', 'drone') + tuple(AIR2)   # letecké: rotory podle spinDef, bez vraku
+# očekávané uzly armada GLB: věž head a rotory spin* (počet spin celkem), podle MANIFEST.json
+HEADS = {'tank', 'htank', 'scout', 'raider', 'arty', 'aav', 'mech', 'apc', 'heli'}
+NSPIN = {'heli': 2, 'drone': 4, 'hcarrier': 4, 'strike': 2, 'recon': 1}
+TRIS_MAX = {'drone': 4000, 'mg': 4000, 'rturret': 4000, 'aa': 4000, 'hq': 12000}   # rozpočty (ostatní vozidla/letectvo 6000, budovy 9000)
 
 
 def on_console(m):
@@ -93,14 +100,14 @@ def colors_ok(pg, t, units2):
     """units2: část `team` se mezi týmy liší a část `vc` je v obou stejná (skutečné barvy); starý GLB: žádná neteamová část není bílá (1,1,1)."""
     c = pg.evaluate(COLORS_JS, [t])
     good = c['diff'] > 0 and c['same'] > 0 if units2 else c['white'] == 0 and c['diff'] > 0
-    if units2 and t == 'htank':   # tank_v2: barvy vrcholů jsou z poloviny přimíchané k barvě týmu (UNITGLB.htank.vcTeam), takže 'společné' vrcholy nejsou; bílé být nesmí
+    if units2 and (t == 'htank' or units2 == 'armada'):   # tank_v2: barvy vrcholů jsou z poloviny přimíchané k barvě týmu (UNITGLB.htank.vcTeam), takže 'společné' vrcholy nejsou; bílé být nesmí
         good = c['diff'] > 0 and c['white'] == 0
     print('  barvy %s (%s): týmové vrcholy %d, společné %d, bílé společné %d %s' % (t, 'units2' if units2 else 'starý GLB', c['diff'], c['same'], c['white'], 'OK' if good else 'SELHALO'))
     return good
 
 
-def notfound_units2(route):   # jen nové modely: použije se dřívější GLB
-    if route.request.url.endswith('.glb') and ('/units2/' in route.request.url or '/tank_v2/' in route.request.url):
+def notfound_units2(route):   # armada, units2 a tank_v2 chybí: použije se dřívější GLB
+    if route.request.url.endswith('.glb') and ('/units2/' in route.request.url or '/tank_v2/' in route.request.url or '/armada/' in route.request.url):
         return route.fulfill(status=404, body='not found')
     return serve(route)
 
@@ -138,18 +145,26 @@ def run():
           g.cam.x=a.x;g.cam.z=a.z+10;g.cam.dist=70;
           return {glb:!!a.mesh.userData.glb,glbEn:!!en.mesh.userData.glb,glbH:!!h.mesh.userData.glb,head:!!a.mesh.userData.head,id:a.id,idE:en.id,info:window.__ugInfo('tank'),state:window.__unitGlb,src:window.__unitGlbSrc};}""", TYPES)
         print('glTF tank:', {k: r[k] for k in ('glb', 'glbEn', 'glbH', 'head', 'state')})
-        print('zdroj modelů (units2 = fáze 10, old = záloha):', r['src'])
-        ok &= all(r['src'].get(t) == ('tank_v2' if t == 'htank' else 'units2') for t in TYPES + NEW2)   # nové modely, ne fallback (htank = vlastní model tank_v2)
-        ok &= all([window_info_ok(pg, t) for t in NEW2])
-        ok &= all([colors_ok(pg, t, True) for t in ('tank', 'htank', 'scout')])
-        ok &= all([window_info_ok(pg, t, 6000, 9000) for t in ROLES])   # role pěchoty: tělo ~7,8 k + doplňky
+        print('zdroj modelů (armada = v3, units2 = fáze 10, old = záloha):', r['src'])
+        ok &= all(r['src'].get(t) == ('tank_v2' if t == 'htank' else 'armada') for t in TYPES + NEW2 + AIR2 + BLDX + ['hq'])   # Armáda v3, ne fallback (htank = vlastní model tank_v2)
+        ok &= all([window_info_ok(pg, t, 1000, 6000) for t in NEW2 + AIR2])
+        ok &= all([window_info_ok(pg, t, 2000, TRIS_MAX.get(t, 9000)) for t in BLDX + ['hq']])
+        ok &= all([colors_ok(pg, t, 'armada') for t in ('tank', 'scout', 'heli', 'barracks')]) and colors_ok(pg, 'htank', True)
+        ok &= all([window_info_ok(pg, t, 6000, 8200) for t in ROLES + INF])   # pěchota Armády v3: ~7,6 k trojúhelníků (zbraň a výstroj v modelu)
+        ok &= all(r['src'].get(t) == 'armada' for t in INF + ROLES)
+        ib = pg.evaluate("""(HH)=>{const o={};Object.keys(HH).forEach(t=>{const m=window.__ugModel(t,0),i=window.__ugInfo(t);let sk=null;m.traverse(c=>{if(c.isSkinnedMesh)sk=c;});
+          o[t]={h:i.dims[1],bones:sk?sk.skeleton.bones.length:0,root:!!sk&&sk.skeleton.bones.some(b=>b.name==='Chest'),clips:Object.keys(m.userData.anim.clips).sort().join()};});return o;}""", INFH)
+        for t, d in ib.items():
+            good = abs(d['h'] - INFH[t]) < .03 and d['bones'] == 62 and d['root'] and d['clips'] == 'Death,Idle_Gun,Idle_Gun_Shoot,Run,Run_Shoot,Walk'
+            print('  pěchota %-7s výška %.3f kostí %d klipy %s %s' % (t, d['h'], d['bones'], d['clips'], 'OK' if good else 'SELHALO'))
+            ok &= good
         ok &= r['glb'] and r['glbEn'] and r['glbH'] and r['head'] and all(v == 'ok' for v in r['state'].values())
         rh = pg.evaluate("()=>{const g=window.__game,o={};g.ents.filter(e=>e.type==='hq').forEach(e=>{o['t'+e.team]=!!e.mesh.userData.glb;});o.info=window.__ugInfo('hq');return o;}")
         print('budova hq z GLB:', rh)
         ri = pg.evaluate("()=>window.__ugInfo('htank')")
         print('htank (tank_v2) info:', ri)
         ok &= ri and abs(ri['dims'][2] - 12.2) < .05 and ri['tris'] > 6500   # 12,2 m s hlavní (11,43 m × 1,067), ~7,5 k trojúhelníků
-        ok &= rh['t0'] and rh['t1'] and r['src'].get('hq') == 'hq' and rh['info'] and abs(rh['info']['dims'][0] - 16.2) < .3 and abs(rh['info']['dims'][1] - 7.2) < .2 and abs(rh['info']['dims'][2] - 11.8) < .2   # 16 x 12 x 7 m
+        ok &= rh['t0'] and rh['t1'] and r['src'].get('hq') == 'armada' and rh['info'] and abs(rh['info']['dims'][0] - 25.98) < .3 and abs(rh['info']['dims'][1] - 11.95) < .3 and abs(rh['info']['dims'][2] - 19.98) < .3   # armada hq 26 x 20 x 12 m (půdorys do 1,6 x DEF.r = 30 m)
         # míření: nepřítel v dostřelu, věž se musí otočit od výchozího natočení
         pg.evaluate("""([i,j])=>{const g=window.__game,a=g.ents.find(e=>e.id===i),e=g.ents.find(x=>x.id===j);a.face=0;a.mesh.rotation.y=0;e.hp=e.maxhp=1e9;for(let k=0;k<15;k++){e.x=a.x+50;e.z=a.z+30;a.target=e;g.step(0.1,1);}}   // cíl pevně na azimutu ~1,03 rad (AI by ho jinak posouvala)""", [r['id'], r['idE']])
         hr = pg.evaluate("([i])=>{const a=window.__game.ents.find(e=>e.id===i);return Math.abs(a.mesh.userData.head.rotation.y)}", [r['id']])
@@ -161,27 +176,41 @@ def run():
         per = pg.evaluate("""(types)=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq');
           const per={};types.forEach((t,i)=>{const u0=g.spawn(t,0,hq.x+20+i*9,hq.z+90),u1=g.spawn(t,1,hq.x+20+i*9,hq.z+105);
             const ms=[];u0.mesh.traverse(o=>{if(o.isMesh)ms.push(o)});
-            per[t]={glb:!!u0.mesh.userData.glb&&!!u1.mesh.userData.glb,head:!!u0.mesh.userData.head,blink:!!u0.mesh.userData.blink,spin:!!u0.mesh.userData.spin,spin2:!!u0.mesh.userData.spin2,more:(u0.mesh.userData.spinMore||[]).length,indexed:ms.every(o=>!!o.geometry.index),
+            per[t]={glb:!!u0.mesh.userData.glb&&!!u1.mesh.userData.glb,head:!!u0.mesh.userData.head,blink:!!u0.mesh.userData.blink,spin:!!u0.mesh.userData.spin,spin2:!!u0.mesh.userData.spin2,more:(u0.mesh.userData.spinMore||[]).length,nspin:(u0.mesh.userData.spins||[]).length,indexed:ms.every(o=>!!o.geometry.index),
               team:(function(){let s0=0,s1=0;u0.mesh.traverse(o=>{if(o.isMesh&&o.geometry.attributes.color)s0+=o.geometry.attributes.color.array.reduce((x,y)=>x+y,0)});u1.mesh.traverse(o=>{if(o.isMesh&&o.geometry.attributes.color)s1+=o.geometry.attributes.color.array.reduce((x,y)=>x+y,0)});return Math.abs(s0-s1)>1e-3;})(),
               tris:window.__ugInfo(t).tris,wreck:null,id:u0.id,id1:u1.id};});
-          return per;}""", TYPES)
+          return per;}""", TYPES + NEW2 + AIR2)
         r['per'] = per
         for t, d in r['per'].items():
-            exp_head = t != 'harv' and t not in AIR
-            good = d['glb'] and d['indexed'] and d['team'] and d['head'] == exp_head and d['blink'] == False and (d['tris'] <= 8000 or t == 'htank')
-            if t in AIR:   # rotory: heli spin + spin2, dron spin + 3 další; ostatní typy žádný spin
-                good = good and d['spin'] and d['spin2'] == (t == 'heli') and d['more'] == (3 if t == 'drone' else 0)
+            good = d['glb'] and d['indexed'] and d['team'] and d['head'] == (t in HEADS) and d['blink'] == False and (d['tris'] <= TRIS_MAX.get(t, 6000) or t == 'htank')
+            if t in AIR:   # rotory podle spinDef: počet uzlů spin* z MANIFEST (NSPIN)
+                good = good and d['spin'] and d['nspin'] == NSPIN[t]
             else:
                 good = good and not d['spin']
             print('  %-7s glb=%s indexed=%s tým=%s head=%s blink=%s spin=%s/%s/%d tris=%d %s' % (t, d['glb'], d['indexed'], d['team'], d['head'], d['blink'], d['spin'], d['spin2'], d['more'], d['tris'], 'OK' if good else 'SELHALO'))
             ok &= good
         # rotory se točí: po několika krocích simulace se úhel změní (spin heli, spin2 heli, všechny 4 rotory dronu)
         sp = pg.evaluate("""([ids])=>{const g=window.__game,res={};ids.forEach(([t,i])=>{const a=g.ents.find(e=>e.id===i),u=a.mesh.userData;
-            const rs=[u.spin].concat(u.spin2?[u.spin2]:[],u.spinMore||[]),b=rs.map(o=>o.rotation.x+o.rotation.y);res[t]={b:b,rs:rs};});
+            const rs=u.spins,b=rs.map(s=>s.o.rotation[s.ax]);res[t]={b:b,rs:rs,ax:rs.map(s=>s.ax),others:rs.map(s=>['x','y','z'].filter(k=>k!==s.ax).reduce((m,k)=>m+Math.abs(s.o.rotation[k]),0))};});
           g.step(0.1,10);
-          Object.keys(res).forEach(t=>{res[t]=res[t].rs.map((o,k)=>Math.abs(o.rotation.x+o.rotation.y-res[t].b[k])>.5);});return res;}""", [[[t, r['per'][t]['id']] for t in AIR]])
+          Object.keys(res).forEach(t=>{const q=res[t];res[t]={rot:q.rs.map((s,k)=>Math.abs(s.o.rotation[s.ax]-q.b[k])>.5),ax:q.ax,only:q.rs.every((s,k)=>['x','y','z'].filter(c=>c!==s.ax).reduce((m,c)=>m+Math.abs(s.o.rotation[c]),0)===q.others[k])};});return res;}""", [[[t, r['per'][t]['id']] for t in AIR]])
         print('rotory se točí:', sp)
-        ok &= all(all(v) and len(v) > 0 for v in sp.values())
+        ok &= all(all(v['rot']) and len(v['rot']) > 0 and v['only'] for v in sp.values())   # točí se jen kolem své osy
+        ok &= sp['recon']['ax'] == ['z'] and set(sp['heli']['ax'] + sp['hcarrier']['ax'] + sp['strike']['ax'] + sp['drone']['ax']) == {'y'}   # recon: vrtule ve směru letu, ostatní svislé osy
+        # budovy se spin (hq, radar, power) se vizuálně točí; ústí zbraní z uzlů usti: tank, mg (střídání), strike (bez věže)
+        mz = pg.evaluate("""()=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq'),o={};
+          const b=g.spawn('radar',0,hq.x+200,hq.z+200),pw=g.spawn('power',0,hq.x+240,hq.z+200),m=g.spawn('mg',0,hq.x+280,hq.z+200),t=g.spawn('tank',0,hq.x+320,hq.z+200),st=g.spawn('strike',0,hq.x+360,hq.z+200);
+          const h=g.ents.find(e=>e.team===0&&e.type==='hq');
+          const r0=[h,b,pw].map(e=>e.mesh.userData.spins[0].o.rotation.y);spinFrame(0.5);o.spin=[h,b,pw].map((e,i)=>e.mesh.userData.spins[0].o.rotation.y-r0[i]);
+          const tgt=g.spawn('harv',1,hq.x+280,hq.z+260);tgt.hp=tgt.maxhp=1e9;
+          const w=[];for(let k=0;k<4;k++){m.mesh.userData.mzi=k;w.push(muzzleOf(m));}o.mg=w.map(a=>a&&a.map(v=>+v.toFixed(2)));
+          const mt=muzzleOf(t),ms=muzzleOf(st);o.tank=mt&&[Math.hypot(mt[0]-t.x,mt[2]-t.z),mt[1]-eH(t)];o.strike=ms&&[Math.hypot(ms[0]-st.x,ms[2]-st.z),ms[1]-eH(st)];
+          t.mesh.rotation.y=0;t.mesh.userData.head.rotation.y=Math.PI/2;const mr=muzzleOf(t);o.tankRot=mr&&[mr[0]-t.x,mr[2]-t.z];
+          return o;}""")
+        print('budovy spin a ústí:', mz)
+        ok &= all(v > .1 for v in mz['spin'])
+        ok &= mz['mg'][0] and mz['mg'][0] != mz['mg'][1] and mz['mg'][0] == mz['mg'][2] and abs(mz['mg'][0][0] - mz['mg'][1][0]) > .5   # mg: dvě ústí se střídají
+        ok &= mz['tank'] and mz['tank'][0] > 4 and mz['tank'][1] > 1.5 and mz['strike'] and mz['strike'][0] > 4 and mz['tankRot'] and abs(mz['tankRot'][0]) > abs(mz['tankRot'][1])   # tank: ústí vpředu a nahoře; věž natočená o 90 stupňů přenese ústí do strany
         # vraky: každé vozidlo zničit (makeWreck volá buildModel + traverse), bez chyby
         wr = pg.evaluate("""([ids])=>{const g=window.__game;const res=[];ids.forEach(i=>{const a=g.ents.find(e=>e.id===i);if(!a){res.push(false);return;}g.damage(a,1e6,null);});g.step(0.1,5);
           ids.forEach(i=>{const a=g.ents.find(e=>e.id===i);res.push(!a||a.dead)});return res;}""", [[r['id']] + [d['id'] for d in r['per'].values()] + [d['id1'] for d in r['per'].values()]])
@@ -265,6 +294,24 @@ def run():
         print('units2 404 -> dřívější GLB:', r)
         ok &= all([colors_ok(pg, t, False) for t in ('tank', 'htank')])   # COLOR_0 starých GLB (samé 1,1,1) se nesmí číst
         ok &= all(r['src'].get(t) == 'old' and r['st'][t] == 'ok' for t in TYPES) and r['st']['mech'] == 'fail' and r['st']['apc'] == 'fail' and r['glb'] and r['head'] and r['spin']
+        ok &= all(r['src'].get(t) == 'old' and r['st'][t] == 'ok' for t in INF + ROLES)   # pěchota bez armada: dnešní soldier.glb s doplňky z primitiv
+        ok &= r['src'].get('hq') == 'hq' and all(r['st'][t] == 'fail' for t in BLDX + AIR2)   # budovy a letectvo bez armada: hq zálohou (starý GLB), ostatní procedurální
+        pg.close()
+
+        # 2b2) jen armada vrací 404: vozidla se vrátí na units2, hq na starý GLB, nové budovy a letectvo na procedurální modely
+        def notfound_armada(route):
+            if route.request.url.endswith('.glb') and '/armada/' in route.request.url:
+                return route.fulfill(status=404, body='not found')
+            return serve(route)
+        pg = new_page(ctx, notfound_armada)
+        start_battle_fast(pg)
+        wait_js(pg, "Object.values(window.__unitGlb).length===%d&&Object.values(window.__unitGlb).every(v=>v!=='loading')" % (len(TYPES) + len(INF) + len(NEW2) + len(ROLES) + len(BLD)), 120)
+        r = pg.evaluate("""()=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq');const a=g.spawn('tank',0,hq.x+30,hq.z+30),b=g.spawn('barracks',0,hq.x+60,hq.z+30),s=g.spawn('strike',0,hq.x+90,hq.z+30);g.step(0.1,5);
+          return {src:window.__unitGlbSrc,st:window.__unitGlb,tank:!!a.mesh.userData.glb,bar:!!b.mesh.userData.glb,str:!!s.mesh.userData.glb};}""")
+        print('armada 404 -> units2 / starý hq / procedurální:', {k: r[k] for k in ('tank', 'bar', 'str')})
+        print('  src:', r['src'], 'st:', r['st'])
+        ok &= all(r['src'].get(t) == ('tank_v2' if t == 'htank' else 'units2') for t in TYPES + NEW2) and r['src'].get('hq') == 'hq' and r['tank'] and not r['bar'] and not r['str']
+        ok &= all(r['st'][t] == 'fail' for t in BLDX + AIR2) and all(r['src'].get(t) == 'old' and r['st'][t] == 'ok' for t in INF + ROLES)
         pg.close()
 
         # 2c) vlastní model htank (tank_v2) vrací 404: zálohou je units2/htank.glb, věž zůstane

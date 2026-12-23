@@ -13,7 +13,8 @@ import smoke
 from smoke import BASE, ROOT, TEST, OUT, serve, wait_js, click
 from playwright.sync_api import sync_playwright
 
-VEH = ['tank', 'htank', 'harv', 'scout', 'raider', 'arty', 'aav', 'heli', 'drone', 'mech', 'apc']
+VEH = ['tank', 'htank', 'harv', 'scout', 'raider', 'arty', 'aav', 'heli', 'drone', 'mech', 'apc', 'hcarrier', 'strike', 'recon']
+BLD = ['hq', 'barracks', 'refinery', 'factory', 'radar', 'repair', 'mg', 'rturret', 'aa', 'heliport', 'airbase', 'power', 'dorm', 'pump', 'depot', 'silo']   # Armáda v3: budovy (jedna sada snímků jako vozidla)
 INF = ['soldier', 'rocket', 'sniper', 'engi', 'medic', 'hero']
 errs = []
 
@@ -42,12 +43,12 @@ def run():
         pg.evaluate("""()=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq'),sc=window.__dbg.scene;window.__shotBase={x:hq.x+300,z:hq.z+300};
           const gr=new __THREE.Mesh(new __THREE.PlaneGeometry(400,400),new __THREE.MeshStandardMaterial({color:0x9a8a6a,roughness:1}));gr.rotation.x=-Math.PI/2;gr.position.set(window.__shotBase.x,g.H(window.__shotBase.x,window.__shotBase.z)-.02,window.__shotBase.z);gr.receiveShadow=true;sc.add(gr);window.__shotGround=gr;
           window.__shotHide=()=>sc.children.forEach(c=>{if(!c.isLight&&c!==gr&&!(window.__shotObjs||[]).includes(c)&&!c.isCamera)c.visible=false;});window.__shotHide();}""")
-        for t in ([] if '--battle' in sys.argv else VEH):
-            r = pg.evaluate("""([t])=>{const g=window.__game,B=window.__shotBase,sc=window.__dbg.scene,out=[];
-              [0,1].forEach(team=>{const m=window.__ugModel(t,team);if(!m)return;const x=B.x+(team?4:-4),z=B.z,y=g.H(B.x,B.z)+(t==='heli'?3:t==='drone'?5:0);
-                m.position.set(x,y,z);m.rotation.y=2.4;sc.add(m);out.push(m);});
+        for t in ([] if '--battle' in sys.argv else VEH + BLD + INF):
+            r = pg.evaluate("""([t,inf])=>{const g=window.__game,B=window.__shotBase,sc=window.__dbg.scene,out=[];
+              [0,1].forEach(team=>{const m=window.__ugModel(t,team);if(!m)return;const bd=!!DEF[t].b,off=bd?DEF[t].r*.95+2:(inf?1.1:4),x=B.x+(team?off:-off),z=B.z,y=g.H(B.x,B.z)+(['heli','hcarrier','strike','recon'].includes(t)?3:t==='drone'?5:0);
+                m.position.set(x,y,z);m.rotation.y=bd?(team?Math.PI:0):2.4;sc.add(m);out.push(m);});
               window.__shotObjs=(window.__shotObjs||[]).concat(out);
-              g.cam.x=B.x;g.cam.z=B.z;g.cam.dist=t==='drone'?14:(t==='scout'||t==='raider'?22:30);g.step(0.01,1);return out.length;}""", [t])
+              g.cam.x=B.x;g.cam.z=B.z;g.cam.dist=inf?5.5:DEF[t].b?Math.max(40,DEF[t].r*4.2):(t==='drone'?14:(t==='scout'||t==='raider'?22:(['hcarrier','strike','recon'].includes(t)?40:30)));g.step(0.01,1);return out.length;}""", [t, t in INF])
             pg.evaluate("()=>window.__shotHide()"); pg.wait_for_timeout(700)
             pg.screenshot(path=os.path.join(OUT, 'units_%s.png' % t))
             pg.evaluate("()=>{const sc=window.__dbg.scene;(window.__shotObjs||[]).forEach(o=>sc.remove(o));window.__shotObjs=[];}")

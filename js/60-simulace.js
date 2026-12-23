@@ -45,10 +45,12 @@ var beamMat=[new THREE.LineBasicMaterial({color:0xa6dcff}),new THREE.LineBasicMa
 var BEAMQ=[],BEAML=[null,null,null];
 // Vizuální počátek výstřelu tanku: ústí hlavně GLB modelu podle aktuálního natočení těla a věže ([x,y,z] ve světě), jinak null (procedurální model, jiný typ, budova).
 // Čte jen mesh a model, nic nezapisuje: simulace (dráha, zásah, stateHash) se nemění, počátek se používá jen pro čáru výstřelu a záblesk (flash v 10-render).
+// Armáda v3: model s uzly usti/usti2 (T.muzs) dává ústí přesně (střídá se podle ud.mzi, to posouvá flash v 10-render); bez věže (letoun) míří ústí podle trupu. Starý GLB tanku: odhad z vrcholů věže (T.muz).
 function muzzleOf(u){
-  var m=u.mesh,T=UGT[u.type];if(!m||!T||!T.muz||!m.userData.glb||(u.type!=='tank'&&u.type!=='htank'))return null;
-  var hd=m.userData.head;if(!hd)return null;
-  var pv=T.piv,mz=T.muz,dx=mz[0]-pv[0],dz=mz[2]-pv[2],hy=hd.rotation.y,c=Math.cos(hy),s=Math.sin(hy),lx=pv[0]+c*dx+s*dz,lz=pv[2]-s*dx+c*dz,ly=mz[1],sc=m.scale.x,ry=m.rotation.y,cr=Math.cos(ry),sr=Math.sin(ry);
+  var m=u.mesh,T=UGT[u.type];if(!m||!T||!m.userData.glb)return null;
+  var ms=T.muzs,mz=ms?ms[(m.userData.mzi|0)%ms.length]:((T.muz&&(u.type==='tank'||u.type==='htank'))?T.muz:null);if(!mz)return null;
+  var hd=m.userData.head;if(!hd&&!ms)return null;
+  var pv=T.piv,dx=mz[0]-pv[0],dz=mz[2]-pv[2],hy=hd?hd.rotation.y:0,c=Math.cos(hy),s=Math.sin(hy),lx=pv[0]+c*dx+s*dz,lz=pv[2]-s*dx+c*dz,ly=mz[1],sc=m.scale.x,ry=m.rotation.y,cr=Math.cos(ry),sr=Math.sin(ry);
   return [u.x+sc*(cr*lx+sr*lz),eH(u)+sc*ly,u.z+sc*(-sr*lx+cr*lz),ry+hy];   // 4. prvek: azimut hlavně (směr osy z natočené věže)
 }
 function beam(a,b,y1,y2){

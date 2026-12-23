@@ -396,6 +396,107 @@ if os.path.isdir(TD):
     if 'assets/models/tank_v2' not in lic2 or 'Pavel X. Rakušan' not in lic2:
         errs.append('LICENSES.md neobsahuje assets/models/tank_v2')
     print('assets/models/tank_v2: %d souborů, %.0f kB' % (len(tlisted), ttotal / 1024))
+# ---- assets/models/armada (Armáda v3: vlastní modely vozidel, letectva a budov; volitelné, dokud složka neexistuje) ----
+AD = os.path.join(MD, 'armada')
+if os.path.isdir(AD):
+    import struct
+    am = json.load(open(os.path.join(AD, 'MANIFEST.json'), encoding='utf-8'))
+    alisted = {f['file'] for f in am['files']}
+    imf = json.load(open(os.path.join(AD, 'MANIFEST_inf.json'), encoding='utf-8'))   # pěchota (skinned) má vlastní manifest
+    ilisted = {f['file'] for f in imf['files']}
+    apresent = {f for f in os.listdir(AD) if f.endswith('.glb')}
+    for x in sorted((alisted | ilisted) - apresent):
+        errs.append('armada: model chybí: ' + x)
+    for x in sorted(apresent - alisted - ilisted):
+        errs.append('armada: model navíc: ' + x)
+    INFT = {'soldier', 'rocket', 'medic', 'engi', 'sniper', 'hero'}
+    itotal = 0
+    if {f['unit'] for f in imf['files']} != INFT or len(ilisted) != 6:
+        errs.append('armada inf: čekám 6 typů pěchoty %s' % sorted(INFT))
+    for f in imf['files']:
+        p = os.path.join(AD, f['file'])
+        if not os.path.exists(p):
+            continue
+        b = open(p, 'rb').read()
+        itotal += len(b)
+        n = 'armada/' + f['file']
+        if b[:4] != b'glTF':
+            errs.append('není GLB: ' + n)
+            continue
+        if hashlib.sha256(b).hexdigest() != f['sha256']:
+            errs.append('sha256 nesedí: ' + n)
+        if len(b) != f['size']:
+            errs.append('velikost nesedí: ' + n)
+        if len(b) > 400 * 1024:
+            errs.append('armada inf: model nad 400 kB: ' + n)
+        if not (5000 <= f.get('triangles', 0) <= 8200):
+            errs.append('armada inf: trojúhelníky %s mimo 5000-8200: %s' % (f.get('triangles'), n))
+        if 'Rakušan' not in f.get('author', '') or not f.get('license'):
+            errs.append('armada inf: chybí autor nebo licence: ' + n)
+        if f.get('rootBone') != 'Chest' or len(f.get('bones', [])) != 62 or not f.get('skinned') or f.get('front') != '+z':
+            errs.append('armada inf: kostra/rootBone/přední strana nesedí: ' + n)
+        jl = struct.unpack('<I', b[12:16])[0]
+        js = json.loads(b[20:20 + jl].decode('utf-8'))
+        if js.get('images') or js.get('textures'):
+            errs.append('armada inf: model má textury: ' + n)
+        mats = {m.get('name') for m in js.get('materials', [])}
+        if not {'team', 'vc', 'glow'} <= mats or not mats <= {'team', 'vc', 'glow', 'uni1', 'uni2'} or (('uni1' in mats) != (f['unit'] == 'hero')):
+            errs.append('armada inf: materiály %s: %s' % (sorted(mats), n))
+        if sorted(a['name'].replace('CharacterArmature|', '') for a in js.get('animations', [])) != sorted(['Death', 'Idle_Gun', 'Idle_Gun_Shoot', 'Run', 'Run_Shoot', 'Walk']):
+            errs.append('armada inf: klipy nesedí: ' + n)
+        if not all('COLOR_0' in pr['attributes'] and 'JOINTS_0' in pr['attributes'] for m in js.get('meshes', []) for pr in m['primitives']):
+            errs.append('armada inf: chybí COLOR_0 nebo JOINTS_0: ' + n)
+        if len((js.get('skins') or [{}])[0].get('joints', [])) != 62:
+            errs.append('armada inf: počet kostí != 62: ' + n)
+    atotal0 = itotal
+    atotal = 0
+    BLDS = {'hq', 'barracks', 'refinery', 'factory', 'radar', 'repair', 'mg', 'rturret', 'aa', 'heliport', 'airbase', 'power', 'dorm', 'pump', 'depot', 'silo'}
+    for f in am['files']:
+        p = os.path.join(AD, f['file'])
+        if not os.path.exists(p):
+            continue
+        b = open(p, 'rb').read()
+        atotal += len(b)
+        n = 'armada/' + f['file']
+        t = f.get('unit') or f['file'][:-4]
+        if b[:4] != b'glTF':
+            errs.append('není GLB: ' + n)
+            continue
+        if hashlib.sha256(b).hexdigest() != f['sha256']:
+            errs.append('sha256 nesedí: ' + n)
+        if len(b) != f['size']:
+            errs.append('velikost nesedí: ' + n)
+        if len(b) > 400 * 1024:
+            errs.append('armada: model nad 400 kB: ' + n)
+        if 'Rakušan' not in f.get('author', '') or 'vlastní' not in f.get('license', ''):
+            errs.append('armada: chybí autor nebo licence vlastního modelu: ' + n)
+        jl = struct.unpack('<I', b[12:16])[0]
+        js = json.loads(b[20:20 + jl].decode('utf-8'))
+        if js.get('images') or js.get('textures'):
+            errs.append('armada: model má textury: ' + n)
+        if set(js.get('extensionsRequired', [])) - {'KHR_mesh_quantization'}:
+            errs.append('armada: nepovolené rozšíření %s: %s' % (js.get('extensionsRequired'), n))
+        if not {m.get('name') for m in js.get('materials', [])} <= {'team', 'vc', 'glow'} or 'team' not in {m.get('name') for m in js.get('materials', [])}:
+            errs.append('armada: materiály mimo team/vc/glow: ' + n)
+        names = [x.get('name') for x in js.get('nodes', [])]
+        if sorted(names) != sorted(f.get('nodes', [])) or 'body' not in names:
+            errs.append('armada: uzly nesedí s MANIFESTem %s: %s' % (names, n))
+        if not all('COLOR_0' in pr['attributes'] and 'TEXCOORD_0' not in pr['attributes'] for m in js.get('meshes', []) for pr in m['primitives']):
+            errs.append('armada: chybí COLOR_0 nebo zbylé UV: ' + n)
+        ex = (js.get('scenes') or [{}])[0].get('extras') or {}
+        if ex.get('front') != '+z' or abs(ex.get('length_m', 0) - f.get('length_m', -1)) > 0.01:
+            errs.append('armada: extras scény nesedí s MANIFESTem: ' + n)
+        lim = 12000 if t == 'hq' else (9000 if t in BLDS and t not in ('mg', 'rturret', 'aa') else (4000 if t in ('drone', 'mg', 'rturret', 'aa') else 6000))
+        if not (500 <= f.get('triangles', 0) <= lim):
+            errs.append('armada: trojúhelníky %s mimo 500-%d: %s' % (f.get('triangles'), lim, n))
+    atotal += atotal0
+    if atotal > 10 * 1024 * 1024:
+        errs.append('armada celkem nad 10 MB: %d' % atotal)
+    if 'assets/models/armada' not in lic2 or 'Pavel X. Rakušan' not in lic2:
+        errs.append('LICENSES.md neobsahuje assets/models/armada')
+    if len(alisted) != 29:
+        errs.append('armada: čekám 29 modelů, v MANIFESTu %d' % len(alisted))
+    print('assets/models/armada: %d souborů (+%d pěchota), %.0f kB' % (len(alisted), len(ilisted), atotal / 1024))
 # ---- assets/map (výšky budov IPR + ortofoto ČÚZK, CC BY 4.0; volitelné, dokud složka neexistuje) ----
 MPD = os.path.join(ROOT, 'assets', 'map')
 if os.path.isdir(MPD):
