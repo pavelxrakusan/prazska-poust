@@ -162,6 +162,7 @@ function m2RoofProps(B){
   function pOk(p,x,z,r){return pip(x,z,p)&&pip(x+r,z,p)&&pip(x-r,z,p)&&pip(x,z+r,p)&&pip(x,z-r,p);}
   for(i=0;i<B.n;i++){
     var ty=B.typ[i];if(ty!==0&&ty!==1&&ty!==2&&ty!==4)continue;
+    if(B.syn&&B.syn[i])continue;   // syntetická sedlová/valbová střecha z workeru – bez technických prvků
     if(MAP2.lmSet&&MAP2.lmSet.has(R.kod[i]))continue;   // budova nahrazená modelem dominanty (nekreslí se)
     var fl=R.roof[i]===0,F=150+R.foot[i]*.1,top=F+R.eave[i]*.1,area=R.area[i];
     if(ty!==0&&!fl)continue;if(ty===0&&(fl||R.ridge[i]<=R.eave[i]+5))continue;

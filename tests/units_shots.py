@@ -60,6 +60,9 @@ def run():
         if '--battle' not in sys.argv:
             pg.evaluate("()=>window.__shotHide()"); pg.wait_for_timeout(900)
             pg.screenshot(path=os.path.join(OUT, 'units_inf.png'))
+            pg.evaluate("()=>{window.WXTODF=.02}"); pg.wait_for_timeout(1800)   # A4: noc, pěchota svítí jen na glow částech
+            pg.screenshot(path=os.path.join(OUT, 'units_inf_night.png'))
+            pg.evaluate("()=>{window.WXTODF=null}")
         pg.close()
         # přehled bitvy: normální hra, kamera nad základnou
         pg = ctx.new_page()
@@ -78,6 +81,14 @@ def run():
           ts.forEach((t,i)=>[0,1].forEach(tm=>{try{g.spawn(t,tm,mx+(i-5)*9,mz+tm*14)}catch(e){}}));g.cam.x=mx;g.cam.z=mz+7;g.cam.dist=70;g.time=300;g.paused=true;g.step(0.1,3);}""")
         pg.wait_for_timeout(1500)
         pg.screenshot(path=os.path.join(OUT, 'units_battle.png'))
+        # A4: pohled z RTS výšky ~250 m, týmy vedle sebe (den, noc), potom vybraná skupina s kruhy výběru (HUD a překryv zapnuté)
+        pg.evaluate("""()=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq'),hq1=g.ents.find(e=>e.team===1&&e.type==='hq');
+          const mx=(hq.x+hq1.x)/2,mz=(hq.z+hq1.z)/2;window.__rtsOwn=[];const ts=['tank','htank','scout','raider','arty','aav','heli','soldier','rocket','soldier'];
+          ts.forEach((t,i)=>[0,1,2].forEach(tm=>{try{const e=g.spawn(t,tm,mx+(i-5)*14,mz-30+tm*30);if(tm===0)window.__rtsOwn.push(e)}catch(e){}}));g.cam.x=mx;g.cam.z=mz;g.cam.dist=250;g.step(0.1,3);}""")
+        pg.wait_for_timeout(1500); pg.screenshot(path=os.path.join(OUT, 'units_rts.png'))
+        pg.evaluate("()=>{window.WXTODF=.02}"); pg.wait_for_timeout(1800); pg.screenshot(path=os.path.join(OUT, 'units_rts_night.png'))
+        pg.evaluate("()=>{window.WXTODF=null;const cv=document.querySelector('canvas');[...document.body.children].forEach(el=>{el.style.display=''});window.__game.setSel(window.__rtsOwn.filter(e=>!e.dead));window.__game.cam.dist=120}")
+        pg.wait_for_timeout(1800); pg.screenshot(path=os.path.join(OUT, 'units_rts_sel.png'))
         b.close()
     print('chyby v konzoli:', errs[:5]); ok &= not errs
     print('VÝSLEDEK:', 'OK' if ok else 'SELHALO')

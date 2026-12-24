@@ -34,36 +34,163 @@ scene.background=new THREE.Color(SKY);
 scene.fog=new THREE.Fog(SKY,2000,6000);
 var camera=new THREE.PerspectiveCamera(48,1,1,14000);
 var hemi=new THREE.HemisphereLight(0xdfe8f2,0x8a6b46,0.52*LIGHT_K.hemi);scene.add(hemi);
-var sun=new THREE.DirectionalLight(0xffd7a0,1.05*LIGHT_K.sun);
-sun.castShadow=true;
-// velikost stínové mapy podle kvality: nízká 1024 (stíny jsou tam stejně vypnuté), střední 2048, vysoká 4096 (když to GPU dovolí)
-function shadowMapSize(){return Q==='low'?1024:(Q==='high'&&renderer.capabilities.maxTextureSize>=4096?4096:2048);}
-var SHM=shadowMapSize();sun.shadow.mapSize.set(SHM,SHM);sun.shadow.bias=-0.0003;sun.shadow.normalBias=1.4;   // bias a normalBias se každý snímek přepočítají podle velikosti texelu (viz updateCamera)
-scene.add(sun);scene.add(sun.target);
+// ---------- slunce a stíny ----------
+// high: SunLight z addonů (2 kaskády v jedné atlasové mapě, plynulý přechod, přichycení na mřížku texelů), stínová mapa 2048 na kaskádu;
+// mid/low: jedna DirectionalLight jako dřív (mid 2048, přichycení v updateCamera). Kind určuje Q při startu a při změně kvality za běhu (sunSync v updateCamera).
+// Normal bias a depth bias se pro kaskády počítají z velikosti texelu každé kaskády (cascade.w): záplata getSunShadow níže, jinak by sdílený bias tlačil buď akné, nebo peter-panning.
+var SUN_NB=1.2,SUN_DB=2.0;   // násobky velikosti texelu (m): posun podél normály a ke slunci
+(function(){
+  var ch=THREE.ShaderChunk.shadowmap_pars_fragment,o1='sunLightShadow.shadowBias,',o2='sunShadowMatrix[ cascadeOffset + i ] * shadowWorldPosition';
+  if(typeof ch!=='string'||ch.indexOf(o1)<0||ch.indexOf(o2)<0){console.error('shadowmap_pars_fragment: getSunShadow se nepodařilo upravit (kaskády poběží bez per-kaskádového biasu)');return;}
+  var M='sunShadowMatrix[ cascadeOffset + i ]';
+  ch=ch.replace(o1,'- cascade.w * '+SUN_DB.toFixed(2)+' * length( vec3( '+M+'[ 0 ][ 2 ], '+M+'[ 1 ][ 2 ], '+M+'[ 2 ][ 2 ] ) ),');
+  ch=ch.replace(o2,M+' * vec4( shadowWorldPosition.xyz + vSunShadowWorldNormal * ( cascade.w * '+SUN_NB.toFixed(2)+' ), 1.0 )');
+  THREE.ShaderChunk.shadowmap_pars_fragment=ch;
+})();
+var CsmShadow=(typeof SunLight==='function')?class extends SunLightShadow{
+  updateMatrices(light,vc){
+    super.updateMatrices(light,vc);
+    if(vc===undefined)return;
+    for(var i=0;i<this._cascadeData.length;i++){var c=this._cameras[i],v=this._viewports[i];this._cascadeData[i].w=(c.right-c.left)/(this.mapSize.x*v.z);}   // velikost texelu kaskády (m)
+  }
+}:null;
+// velikost stínové mapy podle kvality: nízká 1024 (stíny jsou tam stejně vypnuté), střední 2048, vysoká 4096 (když to GPU dovolí); u kaskád (SunLight) je to velikost na kaskádu
+function csmOn(){return Q==='high'&&!!CsmShadow&&renderer.capabilities.maxTextureSize>=4096;}
+function shadowMapSize(){return Q==='low'?1024:(csmOn()?2048:2048);}
+var sun=null,SHM=2048,SUNK='';
+function sunBuild(){
+  var old=sun,kind=csmOn()?'csm':'dir',n;
+  if(kind==='csm'){
+    n=new SunLight(0xffd7a0,1.05*LIGHT_K.sun);n.shadow=new CsmShadow();n.shadow.normalBias=0;n.shadow.bias=0;n.shadow.radius=1.6;
+    n.position.copy(SUNDIR_0);n.shadow.camera.near=1;n.shadow.camera.far=900;n.shadow.camera.layers.enable(3);   // vrstva 3 = proxy stromů jen pro stíny
+  }else{
+    n=new THREE.DirectionalLight(0xffd7a0,1.05*LIGHT_K.sun);n.shadow.bias=-0.0003;n.shadow.normalBias=1.4;   // bias a normalBias se každý snímek přepočítají podle velikosti texelu (viz updateCamera)
+    n.shadow.radius=Q==='mid'?1.5:1;
+  }
+  SHM=shadowMapSize();n.shadow.mapSize.set(SHM,SHM);n.castShadow=true;
+  if(kind==='dir'&&typeof CSMT!=='undefined')csmTreesOff();
+  if(old){n.color.copy(old.color);n.intensity=old.intensity;scene.remove(old);if(old.target)scene.remove(old.target);old.shadow.dispose();}
+  scene.add(n);if(kind==='dir')scene.add(n.target);
+  sun=n;SUNK=kind;
+}
+var SUNDIR_0=new THREE.Vector3(-0.62,0.50,0.46).normalize();
+// Primitivní stromy (TREES z 40-budovy-prostredi, 3 InstancedMesh po tisících instancí přes celou mapu) by se v obou kaskádách kreslily celé (~2 M trojúhelníků navíc).
+// V kaskádovém režimu proto vrhají stín jejich proxy (vrstva 3, jen ve stínovém průchodu): pro každou kaskádu jen instance v jejím záběru (světelný rozsah + hloubka pohledu).
+// Originální TREES mají v tu chvíli castShadow=false; v režimu jedné mapy (mid) se vrací zpět.
+var CSMT=[],CSM_PAD=50,CSMS={x:1e9,y:0,z:0,sx:0,sy:0,sz:0,f:0,n:-1,qk:0,fr:0};
+function csmProxyMake(src,c){
+  var im=new THREE.InstancedMesh(src.geometry,src.material,Math.max(1,src.instanceMatrix.count));im.count=0;im.frustumCulled=false;im.castShadow=true;im.receiveShadow=false;
+  im.layers.set(3);im.matrixAutoUpdate=false;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.userData.casc=c;im.userData.n=0;
+  im.onBeforeShadow=function(r,o,cam,sc){o.count=(sc===sun.shadow._cameras[o.userData.casc])?o.userData.n:0;};
+  scene.add(im);return im;
+}
+function csmProxyFree(P){P.im.forEach(function(m){scene.remove(m);m.dispose();});}
+function csmTreesOff(){   // zpět na jednu mapu: originální stromy zase vrhají stín samy
+  CSMS.x=1e9;
+  for(var k=0;k<CSMT.length;k++){var P=CSMT[k];if(!P)continue;csmProxyFree(P);if(P.src.userData.csm){P.src.castShadow=true;P.src.userData.csm=0;}CSMT[k]=null;}
+}
+function csmTreesSync(){
+  if(typeof TREES==='undefined')return;
+  // proxy mají rezervu CSM_PAD (50 m): přepočet jen při posunu kamery > 12 m, změně slunce, změně počtu stromů nebo nejvýš po 8 snímcích (zničený/skrytý strom)
+  var cp=camera.position,sd=sun.position,cq=camera.quaternion,qk=cq.x*1.1+cq.y*2.3+cq.z*3.7+cq.w*5.9,fr=sun.shadow.camera.far,tn=0,q;
+  for(q=0;q<TREES.length;q++)if(TREES[q])tn+=TREES[q].count+1;
+  var dx=cp.x-CSMS.x,dy=cp.y-CSMS.y,dz=cp.z-CSMS.z;
+  if(++CSMS.f<8&&tn===CSMS.n&&dx*dx+dy*dy+dz*dz<144&&Math.abs(sd.x-CSMS.sx)+Math.abs(sd.y-CSMS.sy)+Math.abs(sd.z-CSMS.sz)<0.002&&Math.abs(qk-CSMS.qk)<0.004&&fr===CSMS.fr&&CSMT.length)return;
+  CSMS.f=0;CSMS.n=tn;CSMS.x=cp.x;CSMS.y=cp.y;CSMS.z=cp.z;CSMS.sx=sd.x;CSMS.sy=sd.y;CSMS.sz=sd.z;CSMS.qk=qk;CSMS.fr=fr;
+  var sh=sun.shadow,cams=sh._cameras,cd=sh._cascadeData,vm=camera.matrixWorldInverse.elements,k,c,j;
+  camera.updateMatrixWorld();sun.updateMatrixWorld();sh.updateMatrices(sun,camera);   // kamery kaskád pro tento snímek (renderer je spočítá znovu stejně)
+  for(k=0;k<TREES.length;k++){
+    var T=TREES[k],P=CSMT[k];
+    if(!T){if(P){csmProxyFree(P);CSMT[k]=null;}continue;}
+    if(P&&P.src!==T){csmProxyFree(P);P=CSMT[k]=null;}
+    if(!P){P=CSMT[k]={src:T,im:[csmProxyMake(T,0),csmProxyMake(T,1)]};}
+    T.castShadow=false;T.userData.csm=1;
+    var e=T.instanceMatrix.array,N=Math.min(T.count,P.im[0].instanceMatrix.count);
+    for(c=0;c<2;c++){
+      var cm=cams[c].matrixWorldInverse.elements,rad=cams[c].right+CSM_PAD,d0=cd[c].x-CSM_PAD,d1=cd[c].y+CSM_PAD,o=P.im[c],a=o.instanceMatrix.array,n=0;
+      for(j=0;j<N;j++){
+        var b=j*16,px=e[b+12],py=e[b+13],pz=e[b+14];
+        if(e[b]===0&&e[b+5]===0)continue;   // skrytý strom (nulové měřítko: nahrazen modelem nebo zničen)
+        var x=cm[0]*px+cm[4]*py+cm[8]*pz+cm[12];if(x>rad||x<-rad)continue;
+        var y=cm[1]*px+cm[5]*py+cm[9]*pz+cm[13];if(y>rad||y<-rad)continue;
+        var vd=-(vm[2]*px+vm[6]*py+vm[10]*pz+vm[14]);if(vd<d0||vd>d1)continue;
+        var w=n*16;for(var m=0;m<16;m++)a[w+m]=e[b+m];n++;
+      }
+      o.userData.n=n;o.instanceMatrix.clearUpdateRanges();o.instanceMatrix.addUpdateRange(0,Math.max(1,n*16));o.instanceMatrix.needsUpdate=true;
+    }
+  }
+}
+sunBuild();
 var SUNDIR=new THREE.Vector3(-0.62,0.50,0.46).normalize();
 // ================= atmosféra: nebe, částice, otisky, prach, postprocessing =================
 var SKYH=new THREE.Color(SKY),SKYZ=new THREE.Color(0x6c8fb3);
+// Mraky: fbm v rovině ve výšce 2400 m (promítnuté podle směru pohledu), posun uCl.xy = stejný vítr jako stíny mraků (ATMOU.uCloud, 75-pocasi-ai atmoFrame), uCl.z = pokrytí (0 = vypnuto, low), uCl.w = krytí.
+// Barvy (uClC osvětlená strana, uClD stín) a pokrytí skládá fxFrame ze slunce, dne a noci a počasí (jen čte). Sdílené s Mapou Prahy (SKY2) a PMREM prostředím (tam uCl.z = 0).
+var SKYU={uSun:{value:SUNDIR},uHor:{value:SKYH},uZen:{value:SKYZ},uCl:{value:new THREE.Vector4(0,0,0,.9)},uClC:{value:new THREE.Color(1,1,1)},uClD:{value:new THREE.Color(.5,.55,.65)},uCamP:{value:new THREE.Vector3()}};
 var skyDome=new THREE.Mesh(new THREE.SphereGeometry(12500,24,16),new THREE.ShaderMaterial({
   side:THREE.BackSide,depthWrite:false,fog:false,
-  uniforms:{uSun:{value:SUNDIR},uHor:{value:SKYH},uZen:{value:SKYZ}},
+  uniforms:SKYU,
   vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*p;gl_Position.z=gl_Position.w*0.99995;}',
-  fragmentShader:'uniform vec3 uSun,uHor,uZen;varying vec3 vD;void main(){vec3 d=normalize(vD);float h=clamp(d.y,0.0,1.0);vec3 c=mix(uHor,uZen,pow(h,0.38));float s=max(dot(d,normalize(uSun)),0.0);c+=vec3(1.0,0.70,0.40)*(pow(s,5.0)*0.30+pow(s,60.0)*0.9+pow(s,900.0)*6.0);gl_FragColor=vec4(c,1.0);\n#include <colorspace_fragment>\n}'
+  fragmentShader:['#define SKYOCT '+(Q==='high'?5:3),'uniform vec3 uSun,uHor,uZen,uClC,uClD,uCamP;uniform vec4 uCl;varying vec3 vD;',
+    'float sh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}',
+    'float sn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(sh(i),sh(i+vec2(1.0,0.0)),f.x),mix(sh(i+vec2(0.0,1.0)),sh(i+vec2(1.0,1.0)),f.x),f.y);}',
+    'float sfbm(vec2 p,int o){float a=.5,s=0.0;for(int i=0;i<SKYOCT;i++){if(i>=o)break;s+=a*sn(p);p=p*2.03+vec2(17.1,9.2);a*=.5;}return s;}',
+    'void main(){vec3 d=normalize(vD);float h=clamp(d.y,0.0,1.0);vec3 c=mix(uHor,uZen,pow(h,0.38));float s=max(dot(d,normalize(uSun)),0.0);',
+    ' float cd=0.0;vec3 cc=vec3(0.0);',
+    ' if(uCl.z>0.0&&d.y>0.012){',
+    '  vec2 p=(uCamP.xz+d.xz*(2400.0/d.y)-uCl.xy)/3200.0;',
+    '  float n=sfbm(p,SKYOCT)*1.08;float th=0.66-uCl.z*0.52;float dn=smoothstep(th,th+0.2,n);',
+    '  if(dn>0.003){vec2 sd=normalize(uSun.xz+vec2(1e-4))*0.06;float n2=sfbm(p+sd,3)*1.08;float lit=clamp(0.62+(n-n2)*5.0-dn*0.28,0.0,1.0);',
+    '   cc=mix(uClD,uClC,lit);cc+=uClC*pow(s,7.0)*(1.0-dn)*0.9;}',
+    '  cd=dn*smoothstep(0.012,0.2,d.y)*uCl.w;}',
+    ' c=mix(c,cc,cd);',
+    ' c+=vec3(1.0,0.70,0.40)*(pow(s,5.0)*0.30+pow(s,60.0)*0.9+pow(s,900.0)*6.0)*(1.0-0.55*cd);gl_FragColor=vec4(c,1.0);\n#include <colorspace_fragment>\n}'].join('\n')
 }));
 skyDome.frustumCulled=false;skyDome.renderOrder=-10;scene.add(skyDome);
 
 // ---------- částice (bodové sprity, dvě fronty: kouř = normální míchání, oheň = aditivní/HDR) ----------
 var PSCALE={value:700};
+// Měkké částice (jen high): kouř, oheň a ohnivé koule se prolínají podle hloubky scény (kopie hloubky hlavního průchodu, viz softSync).
+var SOFTDUM=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);SOFTDUM.needsUpdate=true;
+var SOFTU={tSD:{value:SOFTDUM},uSoft:{value:0},uSRes:{value:new THREE.Vector2(1,1)},uSNF:{value:new THREE.Vector2(1,14000)}},SOFT={prev:null,f:-1};
+var SOFT_PARS='uniform highp sampler2D tSD;uniform float uSoft;uniform vec2 uSRes,uSNF;float softK(float vz,float rad){if(uSoft<0.5)return 1.0;float d=texture2D(tSD,gl_FragCoord.xy/uSRes).r;float sz=uSNF.x*uSNF.y/(uSNF.y-d*(uSNF.y-uSNF.x));return smoothstep(-rad*0.35,rad*0.9,sz-vz);}';
+// Průchod kreslí do cíle s hloubkou, ze kterého se při kreslení číst nedá, a hloubka předchozího snímku je po dalších průchodech composeru přepsaná (ověřeno: samé nuly).
+// Proto softSync v onBeforeRender prvního průhledného efektu (po všech neprůhledných objektech) zkopíruje hloubku právě kresleného cíle blitem do vlastního cíle SDRT
+// (u MSAA je to zároveň resolve, formát DEPTH24_STENCIL8 sedí) a vrátí vazbu framebufferu. Jen high; SDRT se vytváří v softPrep (fxFrame), mimo vykreslování.
+var SDRT=null;
+function softFree(){if(SDRT){SDRT.dispose();SDRT.depthTexture.dispose();SDRT=null;}SOFTU.tSD.value=SOFTDUM;SOFTU.uSoft.value=0;}
+function softPrep(){
+  var t=composer&&composer.renderTarget1;
+  if(Q!=='high'||!postOn||!t||!t.depthTexture){softFree();return;}
+  if(SDRT&&(SDRT.width!==t.width||SDRT.height!==t.height)){SDRT.dispose();SDRT.depthTexture.dispose();SDRT=null;}
+  if(!SDRT){
+    SDRT=new THREE.WebGLRenderTarget(t.width,t.height,{depthTexture:new THREE.DepthTexture(t.width,t.height),depthBuffer:true});
+    var old=renderer.getRenderTarget();renderer.setRenderTarget(SDRT);renderer.setRenderTarget(old);   // jen přiděluje framebuffer
+  }
+}
+function softSync(r){
+  var f=r.info.render.frame;if(SOFT.f===f)return;SOFT.f=f;
+  var t=r.getRenderTarget(),U=SOFTU;U.uSoft.value=0;
+  if(Q!=='high'||!SDRT||!composer||!t||(t!==composer.renderTarget1&&t!==composer.renderTarget2)||t.width!==SDRT.width||t.height!==SDRT.height||!t.depthTexture)return;
+  var gl=r.getContext(),pr=r.properties.get(t),pd=r.properties.get(SDRT),src=pr.__webglMultisampledFramebuffer||pr.__webglFramebuffer,dst=pd.__webglFramebuffer;
+  if(!src||!dst||!gl.blitFramebuffer)return;
+  var st=r.state;
+  st.bindFramebuffer(gl.READ_FRAMEBUFFER,src);st.bindFramebuffer(gl.DRAW_FRAMEBUFFER,dst);
+  gl.blitFramebuffer(0,0,t.width,t.height,0,0,t.width,t.height,gl.DEPTH_BUFFER_BIT,gl.NEAREST);
+  st.bindFramebuffer(gl.FRAMEBUFFER,src);
+  U.tSD.value=SDRT.depthTexture;U.uSoft.value=1;U.uSRes.value.set(t.width,t.height);U.uSNF.value.set(camera.near,camera.far);
+}
 function mkPool(max,additive){
   var pos=new Float32Array(max*3),col=new Float32Array(max*4),siz=new Float32Array(max),sed=new Float32Array(max),st=new Float32Array(max*16);
   var g=new THREE.BufferGeometry(),aP=new THREE.BufferAttribute(pos,3),aC=new THREE.BufferAttribute(col,4),aS=new THREE.BufferAttribute(siz,1),aD=new THREE.BufferAttribute(sed,1);
   [aP,aC,aS,aD].forEach(function(a){a.setUsage(THREE.DynamicDrawUsage);});
   g.setAttribute('position',aP);g.setAttribute('pcol',aC);g.setAttribute('psize',aS);g.setAttribute('pseed',aD);g.setDrawRange(0,0);
   var m=new THREE.ShaderMaterial({
-    uniforms:{uScale:PSCALE},transparent:true,depthWrite:false,blending:additive?THREE.AdditiveBlending:THREE.NormalBlending,
-    vertexShader:'attribute vec4 pcol;attribute float psize;attribute float pseed;varying vec4 vC;varying float vS;uniform float uScale;void main(){vC=pcol;vS=pseed;vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(psize*uScale/max(-mv.z,1.0),0.0,360.0);}',
-    fragmentShader:'varying vec4 vC;varying float vS;void main(){vec2 p=gl_PointCoord*2.0-1.0;float r=dot(p,p);if(r>1.0)discard;float c=cos(vS*6.283),s=sin(vS*6.283);vec2 q=mat2(c,-s,s,c)*p;float n=0.55+0.30*sin(q.x*3.1+vS*17.0)*sin(q.y*2.7+vS*9.0)+0.18*sin(q.x*7.3+q.y*5.1+vS*31.0);float d=1.0-sqrt(r);float al=smoothstep(0.0,0.55,d*(0.6+0.8*n));vec3 pc=vC.rgb;pc=mix(pow(pc,vec3(2.2)),pc,step(vec3(1.0),pc));gl_FragColor=vec4(pc,vC.a*al);\n#include <colorspace_fragment>\n}'
+    uniforms:{uScale:PSCALE,tSD:SOFTU.tSD,uSoft:SOFTU.uSoft,uSRes:SOFTU.uSRes,uSNF:SOFTU.uSNF},transparent:true,depthWrite:false,blending:additive?THREE.AdditiveBlending:THREE.NormalBlending,
+    vertexShader:'attribute vec4 pcol;attribute float psize;attribute float pseed;varying vec4 vC;varying float vS;varying vec2 vZR;uniform float uScale;void main(){vC=pcol;vS=pseed;vec4 mv=modelViewMatrix*vec4(position,1.0);vZR=vec2(-mv.z,psize*0.5);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(psize*uScale/max(-mv.z,1.0),0.0,360.0);}',
+    fragmentShader:SOFT_PARS+'varying vec4 vC;varying float vS;varying vec2 vZR;void main(){vec2 p=gl_PointCoord*2.0-1.0;float r=dot(p,p);if(r>1.0)discard;float c=cos(vS*6.283),s=sin(vS*6.283);vec2 q=mat2(c,-s,s,c)*p;float n=0.55+0.30*sin(q.x*3.1+vS*17.0)*sin(q.y*2.7+vS*9.0)+0.18*sin(q.x*7.3+q.y*5.1+vS*31.0);float d=1.0-sqrt(r);float al=smoothstep(0.0,0.55,d*(0.6+0.8*n));vec3 pc=vC.rgb;pc=mix(pow(pc,vec3(2.2)),pc,step(vec3(1.0),pc));gl_FragColor=vec4(pc,vC.a*al*softK(vZR.x,vZR.y));\n#include <colorspace_fragment>\n}'
   });
-  var pts=new THREE.Points(g,m);pts.frustumCulled=false;pts.renderOrder=additive?4:3;scene.add(pts);
+  var pts=new THREE.Points(g,m);pts.frustumCulled=false;pts.renderOrder=additive?4:3;pts.onBeforeRender=softSync;scene.add(pts);
   var P={n:0,max:max};
   P.add=function(x,y,z,vx,vy,vz,life,s0,s1,a0,r0,g0,b0,r1,g1,b1,grav,drag){
     if(P.n>=max)return;
@@ -109,7 +236,60 @@ function dustPuff(x,y,z,s){
 }
 function fireLick(x,y,z,s){
   FIR.add(x+rnd(s),y,z+rnd(s),rnd(s*.6),2.2+Math.random()*3,rnd(s*.6),.5+Math.random()*.45,s*1.4,s*.4,.9,2.4,1.35,.45,.55,.08,.02,-5,1.1);
+  if(LOWQ)return;
+  // hořící vozidla a budovy (volá je update při HP < 30 %): žhavé jiskry, tmavý stoupající kouř a tepelné chvění
+  if(Math.random()<.35)FIR.add(x+rnd(s),y+s*.5,z+rnd(s),rnd(2.5),3+Math.random()*5,rnd(2.5),.8+Math.random()*.7,.22,.08,1,3.4,1.8,.5,1,.2,.02,-6,.2);
+  if(Math.random()<.6)SMK.add(x+rnd(s),y+s*.8,z+rnd(s),rnd(1.2)+WINDX*.6,3.2+Math.random()*2.4,rnd(1.2)+WINDZ*.6,3.4+Math.random()*2,s*1.6+1,s*5+3,.7,.09,.085,.08,.26,.25,.24,-.3,.5);
+  heatAdd(x,y+s,z,s*2.6+2,.4,.35);
 }
+var WINDX=.8,WINDZ=.35;   // směr větru pro kouř (fxFrame ho přebírá z ATW)
+// ---------- ohnivé koule a rázové vlny (jeden instancovaný billboard, jen mid a high) ----------
+// Jeden draw call pro všechny: kind 0 = ohnivá koule (billboard, animovaný šum, ochlazování žluto-bílá → oranžová → rudá → tma), kind 2 = rázová vlna po zemi (kroužek).
+// Čas FBU.uT běží v debrisUpdate (dt z updateFx), takže se efekt posouvá i v testech po krocích. Bez aktivních instancí instanceCount = 0 (žádný draw call, program se přeloží při prvním snímku).
+var FBN=LOWQ?0:(Q==='mid'?14:30),FB=null,FBI=0,FBEND=0,FBU={uT:{value:0}};
+(function(){
+  if(!FBN)return;
+  var base=new THREE.PlaneGeometry(1,1),g=new THREE.InstancedBufferGeometry();g.index=base.index;g.setAttribute('position',base.attributes.position);
+  var aP=new THREE.InstancedBufferAttribute(new Float32Array(FBN*4),4),aT=new THREE.InstancedBufferAttribute(new Float32Array(FBN*4).fill(-1e6),4);
+  aP.setUsage(THREE.DynamicDrawUsage);aT.setUsage(THREE.DynamicDrawUsage);g.setAttribute('iPos',aP);g.setAttribute('iT',aT);g.instanceCount=0;
+  var m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
+    uniforms:{uT:FBU.uT,tSD:SOFTU.tSD,uSoft:SOFTU.uSoft,uSRes:SOFTU.uSRes,uSNF:SOFTU.uSNF},
+    vertexShader:'attribute vec4 iPos;attribute vec4 iT;uniform float uT;varying vec2 vU;varying vec4 vP;varying vec2 vZR;void main(){float age=uT-iT.x;float a=age/iT.y;vU=position.xy*2.0;vP=vec4(a,iT.z,iT.w,iPos.w);float R=iPos.w;vec3 w;float rr=R;'
+      +'if(iT.w>1.5){w=iPos.xyz+vec3(position.x,0.0,position.y)*2.0*R*1.05;}'
+      +'else{float sc=mix(0.4,1.0,1.0-pow(1.0-clamp(a,0.0,1.0),3.0));vec3 rt=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);rr=R*sc;w=iPos.xyz+vec3(0.0,1.0,0.0)*R*a*0.55+(rt*position.x+up*position.y)*2.0*R*sc*1.15;}'
+      +'vZR=vec2(-(viewMatrix*vec4(iPos.xyz,1.0)).z,rr);gl_Position=(age>=0.0&&a<1.0)?projectionMatrix*viewMatrix*vec4(w,1.0):vec4(2.0,2.0,2.0,1.0);}',
+    fragmentShader:SOFT_PARS+['uniform float uT;varying vec2 vU;varying vec4 vP;varying vec2 vZR;',
+      'float fh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}',
+      'float fn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(fh(i),fh(i+vec2(1.0,0.0)),f.x),mix(fh(i+vec2(0.0,1.0)),fh(i+vec2(1.0,1.0)),f.x),f.y);}',
+      'void main(){float a=vP.x,sd=vP.y;',
+      ' if(vP.z>1.5){float r0=length(vU);float rr=(1.0-pow(1.0-a,2.4))*0.95;float dd=r0-rr;float w=0.05+0.08*a;',
+      '  float fr=exp(-pow(dd/w,2.0))*step(dd,0.02);float tl=smoothstep(-0.30,0.0,dd)*(1.0-smoothstep(-0.02,0.01,dd))*0.35;',
+      '  float ang=atan(vU.y,vU.x);float br=0.7+0.3*sin(ang*11.0+sd*40.0)*sin(ang*5.0-sd*13.0);float al=(fr*1.5+tl*1.3)*br*pow(1.0-a,1.4)*(1.0-smoothstep(0.85,1.0,r0));',
+      '  gl_FragColor=vec4(vec3(1.9,1.45,0.95)*al,al);\n#include <colorspace_fragment>\n return;}',
+      ' vec2 p=vU*1.15;float r=length(p);vec2 q=p*1.8+vec2(sd*31.0,sd*17.0);q+=vec2(sin(q.y*1.7+uT*1.3),cos(q.x*1.9-uT*1.1))*0.35;',
+      ' float n=fn(q-vec2(0.0,uT*1.6))*0.55+fn(q*2.1+vec2(5.2,uT*0.7))*0.3+fn(q*4.3-vec2(uT*1.1,3.1))*0.15;',
+      ' float body=1.0-smoothstep(0.22,0.95,r+(n-0.5)*1.15);',
+      ' float T=(1.0-a*1.15)*(1.02-r*0.85)+(n-0.5)*0.75;',
+      ' vec3 c=mix(vec3(0.22,0.035,0.01),vec3(2.4,0.8,0.18),smoothstep(0.12,0.55,T));c=mix(c,vec3(3.0,2.0,0.8),smoothstep(0.5,0.95,T));c=mix(c,vec3(3.8,3.2,2.2),smoothstep(0.95,1.4,T));',
+      ' float al=body*smoothstep(0.03,0.28,T)*min(1.0,a*16.0)*(1.0-a*a*0.5)*0.9*softK(vZR.x,vZR.y);',
+      ' gl_FragColor=vec4(c*al,al);\n#include <colorspace_fragment>\n}'].join('\n')});
+  FB=new THREE.Mesh(g,m);FB.frustumCulled=false;FB.renderOrder=4;scene.add(FB);
+})();
+function fbAdd(x,y,z,R,delay,life,kind){
+  if(!FB)return;var i=FBI++%FBN,g=FB.geometry,P=g.attributes.iPos,T=g.attributes.iT;
+  P.setXYZW(i,x,y,z,R);T.setXYZW(i,FBU.uT.value+delay,life,Math.random(),kind);P.needsUpdate=T.needsUpdate=true;
+  g.instanceCount=FBN;FBEND=Math.max(FBEND,FBU.uT.value+delay+life);
+}
+function fbReset(){if(!FB)return;FB.geometry.attributes.iT.array.fill(-1e6);FB.geometry.attributes.iT.needsUpdate=true;FB.geometry.instanceCount=0;FBEND=0;FBI=0;}
+// tepelné chvění (jen high, ve GRADE): zdroje {x,y,z,r,k,t,d}; fxFrame promítne až 4 nejsilnější na obrazovku
+var HEAT=[],HEATU=[new THREE.Vector4(),new THREE.Vector4(),new THREE.Vector4(),new THREE.Vector4()],HEATN={value:0},_hv=new THREE.Vector3();
+function heatAdd(x,y,z,r,k,d){
+  if(Q!=='high')return;
+  for(var i=0;i<HEAT.length;i++){var h=HEAT[i];if(Math.abs(h.x-x)<6&&Math.abs(h.z-z)<6){h.y=y;h.r=Math.max(h.r,r);h.k=Math.max(h.k,k);h.t=0;h.d=Math.max(h.d,d);return;}}
+  if(HEAT.length>=10)HEAT.shift();
+  HEAT.push({x:x,y:y,z:z,r:r,k:k,t:0,d:d});
+}
+function heatUpdate(dt){for(var i=HEAT.length-1;i>=0;i--){HEAT[i].t+=dt;if(HEAT[i].t>=HEAT[i].d)HEAT.splice(i,1);}}
 // ---------- létající trosky (jeden InstancedMesh, balistika, jen vizuál: žádný přístup ze simulace) ----------
 var DEBN=LOWQ?24:(Q==='mid'?90:180),DEB=null,DEBA=[],DEBD=new THREE.Object3D(),DEBPAL=[[0x2b2825,0x3a3632,0x5a3d2a,0x1c1a18,0x6b6760],[0xb9b09c,0x8f8a7e,0x7a756b,0xa8452f,0xc9bea4]].map(function(p){return p.map(function(h){return new THREE.Color(h);});}),FXQ=[];
 (function(){
@@ -134,6 +314,7 @@ function debrisBurst(x,y,z,s,kind){
 }
 function debrisUpdate(dt){
   var n=DEBA.length,i,d,c=0;
+  FBU.uT.value+=dt;heatUpdate(dt);if(FB&&FB.geometry.instanceCount&&FBU.uT.value>FBEND)FB.geometry.instanceCount=0;
   if(!n&&!DEB.count)return;
   for(i=n-1;i>=0;i--){
     d=DEBA[i];d.t+=dt;
@@ -158,7 +339,7 @@ function debrisUpdate(dt){
 }
 function fxLater(dt,f){FXQ.push({t:dt,f:f});}
 function fxQUpdate(dt){for(var i=FXQ.length-1;i>=0;i--){var q=FXQ[i];if((q.t-=dt)<=0){FXQ.splice(i,1);q.f();}}}
-function fxReset(){FXQ.length=0;DEBA.length=0;if(DEB)DEB.count=0;}
+function fxReset(){HEAT.length=0;fbReset();FXQ.length=0;DEBA.length=0;if(DEB)DEB.count=0;}
 // valivý mrak prachu po zemi (zřícení budov, velké výbuchy)
 function dustRing(x,z,r,sz,n,warm){
   var gy=H(x,z)+1;if(LOWQ)n=n>>1;
@@ -176,6 +357,13 @@ function boom(x,z,y,size,col,kind){
   var c=hexRGB(col||0xffb347);
   // záblesk a horké jádro (HDR bílo-žlutá, rychle chladne do oranžové a rudé)
   FIR.add(x,gy,z,0,0,0,.12,s*1.1,s*2.3,.75,2.6,2.2,1.5,1.5,.8,.25,0,0);
+  if(FB&&s>=2.2){   // ohnivá koule: budovy a vozidla (větší s) výraznější, pěchota jen malý záblesk
+    var R0=s*(bld?1.05:1.3),L0=Math.min(1.7,.55+s*.07);
+    fbAdd(x,gy+s*.2,z,R0,0,L0,0);
+    if(s>=4){fbAdd(x+rnd(s*.5),gy+s*.55,z+rnd(s*.5),R0*.65,.06,L0*.9,0);fbAdd(x+rnd(s*.6),gy+s*.9,z+rnd(s*.6),R0*.5,.14,L0*.8,0);}
+    if(s>=8)fbAdd(x+rnd(s*.4),gy+s*1.3,z+rnd(s*.4),R0*.45,.26,L0*.8,0);
+  }
+  if(!lo)heatAdd(x,gy+s*.5,z,s*2.2+3,Math.min(1,.35+s*.08),1.1+s*.12);
   var nCore=lo?2:Math.min(bld?3:6,2+(s*.35|0));
   for(i=0;i<nCore;i++){a=Math.random()*6.28;sp=s*(.1+Math.random()*.45);
     FIR.add(x+rnd(s*.3),gy+Math.random()*s*.2,z+rnd(s*.3),Math.cos(a)*sp*.5,sp*(.15+Math.random()*.6),Math.sin(a)*sp*.5,.5+Math.random()*.4+s*.02,s*(1.1+Math.random()*.4),s*(2.2+Math.random()*.8),.65,2.4,1.3,.35,.8,.16,.02,-2.2,1.7);}
@@ -194,7 +382,7 @@ function boom(x,z,y,size,col,kind){
     for(i=0;i<nCap;i++){a=Math.random()*6.28;sp=s*(.35+Math.random()*.4);
       SMK.add(x,gy+s*.8,z,Math.cos(a)*sp,(11+Math.random()*5)*ns,Math.sin(a)*sp,5+Math.random()*3,s*.9,s*3.4,.65,.14,.12,.10,.32,.30,.28,.9,1.15);}
   }
-  var nSp=Math.min(lo?6:20,3+(s*1.5|0));
+  var nSp=Math.min(lo?6:(FB?34:20),3+(s*(FB?2.2:1.5)|0));
   for(i=0;i<nSp;i++){a=Math.random()*6.28;sp=10+Math.random()*20;
     FIR.add(x,gy,z,Math.cos(a)*sp*.7,sp*(.6+Math.random()*.8),Math.sin(a)*sp*.7,.7+Math.random()*.8,.4,.1,1,3.4,2.0,.7,1.1,.18,.02,22,.15);}
   // prachový prstenec po zemi
@@ -205,7 +393,7 @@ function boom(x,z,y,size,col,kind){
   debrisBurst(x,gy,z,s,bld?1:0);
   if(lo&&s>=3){for(i=0;i<Math.min(4,(s*.5)|0);i++){a=Math.random()*6.28;sp=7+Math.random()*13;SMK.add(x,gy+1,z,Math.cos(a)*sp,sp*(.7+Math.random()*.8),Math.sin(a)*sp,1.1+Math.random()*.8,.55,.4,.98,.10,.09,.08,.14,.12,.10,22,.15);}}
   if(s>=2.2)addDecal(x,z,s*(.9+Math.random()*.5)+1.5);
-  if(visNow(x,z)||cam.dist<2000){flashLight(x,gy+3,z,0xff8a3a,Math.min(3.5,1+s*.3),s*6+10,.5);if(s>=2.4)shockwave(x,z,s);if(s>=6&&Math.hypot(x-cam.x,z-cam.z)<cam.dist*1.2)shake=Math.max(shake,Math.min(.1,s/90));}
+  if(visNow(x,z)||cam.dist<2000){flashLight(x,gy+3,z,0xff8a3a,Math.min(3.5,1+s*.3),s*6+10,.5);if(s>=4)flashLight(x,gy+s*.8,z,0xffe0a8,Math.min(6,2+s*.35),s*9+16,.14);if(s>=2.4)shockwave(x,z,s);if(s>=6&&Math.hypot(x-cam.x,z-cam.z)<cam.dist*1.2)shake=Math.max(shake,Math.min(.1,s/90));}
 }
 function flash(u,t){
   if(u.team!==ME&&!visNow(u.x,u.z))return;
@@ -262,6 +450,41 @@ function fxFrame(){
   skyDome.position.copy(camera.position);
   var u=motes.material.uniforms,bx=cl(cam.dist*1.1,120,900);
   u.uC.value.set(cam.x,H(cam.x,cam.z),cam.z);u.uBox.value.set(bx,bx*.28,bx);u.uT.value=anim;
+  if(typeof ATW!=='undefined'){WINDX=ATW.x*3;WINDZ=ATW.z*3;}
+  skyClouds();heatFrame();softPrep();
+}
+// mraky na obloze: posun ze stejného ATMOU.uCloud jako stíny mraků (atmoFrame), pokrytí z počasí; barvy ze slunce, dne a noci. Low: vypnuto (uCl.z = 0)
+var _skC=new THREE.Color(),_skW=new THREE.Color(1,.97,.92);
+function skyClouds(){
+  var c=SKYU.uCl.value;
+  if(LOWQ||typeof ATMOU==='undefined'||typeof WX==='undefined'){c.z=0;return;}
+  var night=NIGHTU.value,day=1-night,ov=Math.max(WX.r,Math.min(1,WX.k*.8)),dry=WX.dr,uc=ATMOU.uCloud.value;
+  SKYU.uCamP.value.copy(camera.position);
+  c.x=uc.x;c.y=uc.y;
+  c.z=Math.max(0,.34+.5*ov+.35*WX.k-.3*dry);c.w=.9+.08*ov;
+  SKYU.uClC.value.copy(sun.color).lerp(_skW,.55).multiplyScalar(.95).lerp(_skC.copy(SKYH).multiplyScalar(1.15).addScalar(.015),night*.8);
+  SKYU.uClC.value.multiplyScalar(.2+.8*Math.max(day,.0));
+  SKYU.uClD.value.copy(SKYZ).lerp(SKYH,.35).multiplyScalar(.85-.3*ov);
+  if(ov>.05){SKYU.uClC.value.multiplyScalar(1-.3*ov);}
+}
+function heatFrame(){
+  var n=0,i,h,sc=renderer.domElement.height;
+  if(gradePass){
+    var asp=renderer.domElement.width/Math.max(1,sc),tn=2*Math.tan(camera.fov*Math.PI/360);
+    if(Q==='high'&&postOn&&HEAT.length){
+      HEAT.sort(function(a,b){return b.k*(1-b.t/b.d)-a.k*(1-a.t/a.d);});
+      for(i=0;i<HEAT.length&&n<4;i++){
+        h=HEAT[i];_hv.set(h.x,h.y+h.r*.35,h.z).project(camera);
+        var dist=Math.max(1,camera.position.distanceTo(_hv.set(h.x,h.y,h.z)));_hv.set(h.x,h.y+h.r*.35,h.z).project(camera);
+        if(_hv.z>1||Math.abs(_hv.x)>1.4||Math.abs(_hv.y)>1.4)continue;
+        var rad=h.r/(dist*tn),k=h.k*(1-h.t/h.d)*Math.min(1,cam.dist<30?cam.dist/30:1)*Math.min(1,1.6-rad*2);
+        if(rad<.004||k<=.01)continue;
+        HEATU[n].set(_hv.x*.5+.5,_hv.y*.5+.5,Math.min(.45,rad),Math.max(0,Math.min(1,k)));n++;
+      }
+    }
+    gradePass.uniforms.uAsp.value=asp;
+  }
+  HEATN.value=n;
 }
 
 // ---------- postprocessing: bloom + filmové ladění ----------
@@ -271,14 +494,16 @@ var composer=null,postOn=!LOWQ,gradePass=null,bloomPass=null;
 var GRD={sat:.72,gam:.9,exp:1,con:.26,lift:0,warm:0,satd:.3,cool:.1,chr:.2,hue:0},GRN={sat:1.2,gam:1.1,exp:1,con:.2,lift:0,warm:.18,satd:0,cool:1,chr:0,hue:0};   // satd = přidaná sytost ve stínech a středních tónech (střechy, koruny), cool = chladný nádech stínů, hue = otočení odstínu v YIQ (rad, záporné = k žluté), chr = sytost jen u už sytých barev (koruny, střechy; terén zůstává)
 var GRK=Object.keys(GRD),GRU=GRK.map(function(k){return 'u'+k.charAt(0).toUpperCase()+k.slice(1);});
 var SUN_POST=4.9; // v postu je slunce silnější než v přímém režimu (LIGHT_K.sun), aby den seděl na r128 s postem
-var GRADE={uniforms:{tDiffuse:{value:null},uExp:{value:1.0},uSat:{value:1.34},uGam:{value:1},uCon:{value:.2},uLift:{value:0},uWarm:{value:.18},uSatd:{value:0},uChr:{value:0},uHue:{value:0},uCool:{value:1},uVig:{value:1.2},uT:{value:0},uHaze:{value:0},uRay:{value:0},uSun:{value:new THREE.Vector2(.5,1.2)},uTilt:{value:0},uRes:{value:new THREE.Vector2(1,1)}},
+var GRADE={uniforms:{tDiffuse:{value:null},uExp:{value:1.0},uSat:{value:1.34},uGam:{value:1},uCon:{value:.2},uLift:{value:0},uWarm:{value:.18},uSatd:{value:0},uChr:{value:0},uHue:{value:0},uCool:{value:1},uVig:{value:1.2},uT:{value:0},uHaze:{value:0},uRay:{value:0},uSun:{value:new THREE.Vector2(.5,1.2)},uTilt:{value:0},uRes:{value:new THREE.Vector2(1,1)},uHeat:{value:HEATU},uHeatN:HEATN,uAsp:{value:1.6}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-  fragmentShader:['uniform sampler2D tDiffuse;uniform float uExp,uSat,uGam,uCon,uLift,uWarm,uSatd,uChr,uHue,uCool,uVig,uT,uHaze,uRay,uTilt;uniform vec2 uSun,uRes;varying vec2 vUv;',
+  fragmentShader:['uniform sampler2D tDiffuse;uniform float uExp,uSat,uGam,uCon,uLift,uWarm,uSatd,uChr,uHue,uCool,uVig,uT,uHaze,uRay,uTilt;uniform vec2 uSun,uRes;uniform vec4 uHeat[4];uniform float uHeatN,uAsp;varying vec2 vUv;',
     'vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}',
     'float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}',
     'void main(){vec2 uv=vUv;',
     ' float hz=uHaze*smoothstep(0.35,1.0,vUv.y);',
     ' uv+=vec2(sin(vUv.y*150.0+uT*6.0)+0.6*sin(vUv.y*61.0-uT*3.7+vUv.x*25.0),cos(vUv.x*95.0+uT*4.6))*0.0009*hz;',
+    ' if(uHeatN>0.5){for(int i=0;i<4;i++){if(float(i)>=uHeatN)break;vec4 h=uHeat[i];vec2 dd=(vUv-h.xy)*vec2(uAsp,1.0)/h.z;float f=h.w*(1.0-smoothstep(0.15,1.0,length(dd*vec2(1.0,0.55))));',
+    '  uv+=vec2(sin(vUv.y*260.0+uT*12.566+h.x*50.0),0.5*cos(vUv.y*170.0-uT*9.425+vUv.x*40.0))*0.0042*f;}}',
     ' vec3 c=texture2D(tDiffuse,uv).rgb;',
     ' if(uTilt>0.01){float b=uTilt*pow(clamp(abs(vUv.y-0.5)*2.0-0.35,0.0,1.0),2.0)*2.2;if(b>0.02){vec2 px=b/uRes;vec3 s=c;',
     '  s+=texture2D(tDiffuse,uv+vec2(px.x,0.0)).rgb;s+=texture2D(tDiffuse,uv-vec2(px.x,0.0)).rgb;s+=texture2D(tDiffuse,uv+vec2(0.0,px.y)).rgb;s+=texture2D(tDiffuse,uv-vec2(0.0,px.y)).rgb;',
@@ -299,21 +524,57 @@ function initEnv(){
     UMAT.envMap=pm.fromScene(es).texture;UMAT.needsUpdate=true;pm.dispose();
   }catch(err){if(window.console)console.warn('env off',err);}
 }
-function disposePost(){if(!composer)return;composer.passes.forEach(function(p){if(p.dispose)p.dispose();});composer.dispose();composer=null;gradePass=null;bloomPass=null;}   // EffectComposer.dispose() pasy neuvolní (bloom má vlastní RT)
+// ---------- ambientní okluze (GTAO) a SMAA ----------
+// GTAO nerenderuje scénu podruhé: hloubku bere z depthTexture hlavního průchodu (u MSAA ji zdroj přeloží blitem) a normály dopočítá z hloubky (NORMAL_VECTOR_TYPE 0),
+// takže nepřidává žádné draw cally ani trojúhelníky, jen celoobrazovkové průchody (AO, denoise, složení). Vlastní složení (AO * barva v jednom průchodu) nahrazuje kopii + blend z addonu.
+// Hloubka přepíná mezi dvěma buffery composeru (střídání swapů), proto se v render() bere vždy z readBuffer.
+var AOCOMP={uniforms:{tDiffuse:{value:null},tAO:{value:null},tDepth:{value:null},uInt:{value:1},uFade:{value:new THREE.Vector2(500,1500)},uNF:{value:new THREE.Vector2(1,14000)}},
+  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+  fragmentShader:'uniform sampler2D tDiffuse,tAO;uniform highp sampler2D tDepth;uniform float uInt;uniform vec2 uFade,uNF;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);float d=texture2D(tDepth,vUv).r;float ao=1.0;if(d<1.0){float z=uNF.x*uNF.y/((uNF.y-uNF.x)*d-uNF.y);float f=1.0-smoothstep(uFade.x,uFade.y,-z);ao=mix(1.0,texture2D(tAO,vUv).r,uInt*f);}gl_FragColor=vec4(c.rgb*ao,c.a);}'};
+function mkAOPass(w,h,half){
+  var aoDum=new THREE.DepthTexture(1,1),ao=new GTAOPass(scene,camera,w,h,{depthTexture:aoDum},{samples:half?8:16,radius:3,thickness:6,scale:1.6,distanceExponent:1.2,distanceFallOff:1},{lumaPhi:10,depthPhi:2,normalPhi:3,radius:half?4:7,samples:half?8:12,rings:2});
+  if(half){var s0=ao.setSize;ao.setSize=function(bw,bh){s0.call(this,Math.max(2,bw>>1),Math.max(2,bh>>1));};}   // střední: AO v polovičním rozlišení (hloubka se čte přes uv, na rozlišení nezáleží)
+  var cm=new THREE.ShaderMaterial({uniforms:THREE.UniformsUtils.clone(AOCOMP.uniforms),vertexShader:AOCOMP.vertexShader,fragmentShader:AOCOMP.fragmentShader,depthTest:false,depthWrite:false});
+  ao.compMaterial=cm;ao.aoInt=1;
+  ao.render=function(renderer,writeBuffer,readBuffer){
+    var dt=readBuffer.depthTexture,gm=this.gtaoMaterial,pm=this.pdMaterial,cd=cam.dist,cu=cm.uniforms;
+    if(!dt)return;
+    gm.uniforms.tDepth.value=dt;pm.uniforms.tDepth.value=dt;cu.tDepth.value=dt;
+    var rad=cl(cd*.012+1.2,1.5,40);   // poloměr AO roste se vzdáleností kamery (od ~30 m po ~4000 m), jinak by byl daleko pod pixelem a šuměl
+    gm.uniforms.radius.value=rad;gm.uniforms.thickness.value=Math.max(2,rad*2.5);
+    gm.uniforms.cameraNear.value=camera.near;gm.uniforms.cameraFar.value=camera.far;
+    gm.uniforms.cameraProjectionMatrix.value.copy(camera.projectionMatrix);gm.uniforms.cameraProjectionMatrixInverse.value.copy(camera.projectionMatrixInverse);gm.uniforms.cameraWorldMatrix.value.copy(camera.matrixWorld);
+    this._renderPass(renderer,gm,this.gtaoRenderTarget,0xffffff,1.0);
+    pm.uniforms.cameraProjectionMatrixInverse.value.copy(camera.projectionMatrixInverse);
+    this._renderPass(renderer,pm,this.pdRenderTarget,0xffffff,1.0);
+    cu.tDiffuse.value=readBuffer.texture;cu.tAO.value=this.pdRenderTarget.texture;
+    cu.uInt.value=this.aoInt*(1-.35*cl(typeof NIGHTU!=='undefined'?NIGHTU.value:0,0,1));   // v noci jen slabě (okolní světlo je tak jako tak slabé)
+    cu.uFade.value.set(cd*.9+200,cd*2+700);   // AO mizí dřív než mlha, ať se daleko nemění v šum
+    cu.uNF.value.set(camera.near,camera.far);
+    this._renderPass(renderer,cm,this.renderToScreen?null:writeBuffer);
+  };
+  var d0=ao.dispose;ao.dispose=function(){d0.call(this);this.gtaoMaterial.dispose();this.blendMaterial.dispose();cm.dispose();aoDum.dispose();};
+  return ao;
+}
+var aoPass=null,smaaPass=null;
+function disposePost(){softFree();if(!composer)return;composer.passes.forEach(function(p){if(p.dispose)p.dispose();});composer.dispose();composer=null;gradePass=null;bloomPass=null;aoPass=null;smaaPass=null;}   // EffectComposer.dispose() pasy neuvolní (bloom má vlastní RT); dispose RT uvolní i jeho depthTexture
 function initPost(){
   if(composer)return false;
   var rt=null;
   try{
     var pr=renderer.getPixelRatio(),w=innerWidth,h=innerHeight;
-    rt=new THREE.WebGLRenderTarget(Math.floor(w*pr),Math.floor(h*pr),{type:THREE.HalfFloatType,samples:Q==='high'?4:0});   // střední: bez MSAA
+    // depthTexture v cíli hlavního průchodu = zdroj hloubky pro GTAO bez druhého vykreslení scény
+    rt=new THREE.WebGLRenderTarget(Math.floor(w*pr),Math.floor(h*pr),{type:THREE.HalfFloatType,samples:Q==='high'?4:0,depthTexture:LOWQ?undefined:new THREE.DepthTexture(Math.floor(w*pr),Math.floor(h*pr))});   // střední: bez MSAA (hranu vyhladí SMAA)
     composer=new EffectComposer(renderer,rt);composer.setPixelRatio(pr);composer.setSize(w,h);
-    composer.addPass(new RenderPass(scene,camera));
+    composer.addPass(new RenderPass(scene,camera));   // musí zůstat composer.passes[0] (W2 mu v 32-svet přepíná scénu)
+    if(!LOWQ){aoPass=mkAOPass(Math.floor(w*pr),Math.floor(h*pr),Q!=='high');composer.addPass(aoPass);aoPass.setSize(Math.floor(w*pr),Math.floor(h*pr));}   // nízká: beze změny (AO ani SMAA)
     bloomPass=new UnrealBloomPass(new THREE.Vector2(w,h),.78,.7,.9);
     if(Q!=='high'){var bsz=bloomPass.setSize;bloomPass.setSize=function(bw,bh){bsz.call(this,Math.max(2,bw>>1),Math.max(2,bh>>1));};bloomPass.setSize(w*pr,h*pr);}   // střední: bloom v polovičním rozlišení (čtvrtina obrazovky)
     composer.addPass(bloomPass);
     gradePass=new ShaderPass(GRADE);composer.addPass(gradePass);
+    if(!LOWQ){smaaPass=new SMAAPass();composer.addPass(smaaPass);smaaPass.setSize(Math.floor(w*pr),Math.floor(h*pr));}   // SMAA až po gradingu (hrany v zobrazovacích hodnotách); na vysoké navíc k MSAA (vyhladí stíny, alfa listy, shader)
     return true;
-  }catch(err){if(composer)disposePost();else if(rt)rt.dispose();composer=null;gradePass=null;bloomPass=null;postOn=false;if(window.console)console.warn('postprocessing off',err);return false;}
+  }catch(err){if(composer)disposePost();else if(rt)rt.dispose();composer=null;gradePass=null;bloomPass=null;aoPass=null;smaaPass=null;postOn=false;if(window.console)console.warn('postprocessing off',err);return false;}
 }
 function renderFrame(){
   uiFrame();   // instance jednotek z poloh proxy (po interpolaci a mlze)

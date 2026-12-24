@@ -58,9 +58,12 @@ var W2V=(function(){
     ' c=w2FogH(c,uFogC,vW.y,vDepth);c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));',
     ' gl_FragColor=vec4(c,'+(opaque?'1.0':'a')+');',
     '#include <tonemapping_fragment>','#include <colorspace_fragment>','}'].join('\n');}
-  var WVS=['uniform vec2 uBias;varying vec3 vW;varying float vDepth;',
+  var WVS0=['uniform vec2 uBias;varying vec3 vW;varying float vDepth;',
     'void main(){vec4 wp=modelMatrix*vec4(position,1.0);vW=wp.xyz;vec4 mv=modelViewMatrix*vec4(position,1.0);mv.xyz*=1.0-uBias.x;vDepth=-mv.z;gl_Position=projectionMatrix*mv;}'].join('\n');
-  var WFS=[LIGHT,W2SH_GLSL,W2CUT_GLSL,'varying vec3 vW;varying float vDepth;',
+  // vlastní tok: normála vodního vrcholu nese v xz směr toku (tangenta břehu, viz vector-worker), jezera ji mají nulovou
+  var WVS=['uniform vec2 uBias;varying vec3 vW;varying float vDepth;varying vec3 vFl;',
+    'void main(){vec4 wp=modelMatrix*vec4(position,1.0);vW=wp.xyz;vFl=normal;vec4 mv=modelViewMatrix*vec4(position,1.0);mv.xyz*=1.0-uBias.x;vDepth=-mv.z;gl_Position=projectionMatrix*mv;}'].join('\n');
+  var WFS0=[LIGHT,W2SH_GLSL,W2CUT_GLSL,'varying vec3 vW;varying float vDepth;',
     'void main(){W2CUT(vW.xz)',
     ' float mpp=length(fwidth(vW.xz));float wk=1.0-smoothstep(0.2,1.2,mpp);float t=uTime;',
     ' vec3 d1=texture2D(detTex,vW.xz/41.0+vec2(t*0.011,t*0.006)).rgb,d2=texture2D(detTex,vW.xz/14.0-vec2(t*0.016,-t*0.010)).rgb;',
@@ -71,6 +74,57 @@ var W2V=(function(){
     ' vec3 c=mix(deep,uSkyC*(0.75+0.25*sh),fr*0.85);',
     ' vec3 hv=normalize(uSunD+V);c+=uSunC*pow(max(dot(n,hv),0.0),160.0)*0.18*sh;',   // odlesk slunce
     ' c=w2FogH(c,uFogC,vW.y,vDepth);c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));gl_FragColor=vec4(c,0.95);',
+    '#include <tonemapping_fragment>','#include <colorspace_fragment>','}'].join('\n');
+  // Voda v2 (mid/high): plynoucí normály ve směru toku, odraz oblohy (barvy z mlhy a nebe) a slunce, hloubka a pěna u břehu z rastru ploch (třída 40),
+  // v noci teplé pruhy světel města (jen high). Břeh: pokrytí vodou kolem fragmentu z rastru OSM (uLuO/uLuD), jen zblízka (mpp < 1,8).
+  var WFS=[LIGHT,W2LU_GLSL,W2SH_GLSL,W2CUT_GLSL,'uniform float uNk;varying vec3 vW;varying float vDepth;varying vec3 vFl;',
+    'float wMask(vec2 xz){',   // 1 = voda v rastru ploch, 0 = souš; mimo rastr bráno jako voda (bez pěny)
+    ' vec2 ou=(xz-uLuB.xy)/uLuB.zw;if(uLuK.x<0.5||ou.x<0.0||ou.y<0.0||ou.x>1.0||ou.y>1.0)return 1.0;',
+    ' vec4 t=textureLod(uLuO,ou,0.0);vec2 tc=(xz-uLuB.xy)/1280.0;ivec2 ti=clamp(ivec2(floor(tc)),ivec2(0),ivec2(uLuK.zw)-1);vec2 ind=texelFetch(uLuI,ti,0).rg*255.0;',
+    ' if(ind.r>0.5)t=textureLod(uLuD,vec3(fract(tc),ind.r-1.0),0.0);',
+    ' float m=(t.b-t.r)/(t.r+t.g+t.b+0.0001);return smoothstep(0.1,0.24,m)*step(0.4,t.a);}',
+    'void main(){W2CUT(vW.xz)',
+    ' float mpp=length(fwidth(vW.xz));float wk=1.0-smoothstep(0.2,1.2,mpp),wk2=1.0-smoothstep(0.06,0.5,mpp);float t=uTime;',
+    ' float fln=length(vFl.xz);vec2 dir=fln>0.03?vFl.xz/fln:vec2(0.0,-1.0);float fs=smoothstep(0.12,0.5,fln);',   // fs: tok jen v řekách, jezera jen líně driftují
+    ' vec2 vel=mix(vec2(-0.45,-0.25),dir*1.25,fs);vec2 pp=vW.xz;float al=dot(pp,dir),ac=dot(pp,vec2(-dir.y,dir.x));',
+    ' vec2 ps=mix(pp,dir*(al/1.9)+vec2(-dir.y,dir.x)*ac,fs);vec2 vs=vec2(dot(vel,dir)/1.9,dot(vel,vec2(-dir.y,dir.x)));vec2 vl=mix(vel,dir*vs.x+vec2(-dir.y,dir.x)*vs.y,fs);',
+    ' vec3 d1=texture2D(detTex,(ps-vl*t)/41.0).rgb,d2=texture2D(detTex,(ps-vl*t*1.7)/14.0+vec2(0.37,0.11)).rgb;',
+    ' float ax=(d1.r+d2.g-1.0)*0.26*wk,az=(d1.g+d2.r-1.0)*0.26*wk;',
+    '#ifdef W2_WHI',
+    ' vec3 d3=texture2D(detTex,(ps-vl*t*2.6)/5.3+vec2(0.61,0.23)).rgb;ax+=(d3.r-0.5)*0.14*wk2;az+=(d3.g-0.5)*0.14*wk2;',   // jemná zvlnění
+    '#endif',
+    ' vec3 n=normalize(vec3(ax,1.0,az));',
+    ' vec3 V=normalize(cameraPosition-vW);vec3 R=reflect(-V,n);R.y=abs(R.y);float fr=0.025+0.975*pow(1.0-max(dot(V,n),0.0),5.0);',
+    ' float nl=max(dot(n,uSunD),0.0),sh=w2Sh(vW,vec3(0.0,1.0,0.0),nl);',
+    // břeh a hloubka
+    ' float dp=1.0,foam=0.0;',
+    '#ifdef W2_WMID',
+    ' if(mpp<1.8){float fk=1.0-smoothstep(0.9,1.8,mpp);',
+    '  float c1=(wMask(vW.xz+vec2(3.0,0.0))+wMask(vW.xz-vec2(3.0,0.0))+wMask(vW.xz+vec2(0.0,3.0))+wMask(vW.xz-vec2(0.0,3.0)))*0.25;',
+    '#ifdef W2_WHI',
+    '  float c2=(wMask(vW.xz+vec2(8.0,5.0))+wMask(vW.xz-vec2(8.0,5.0))+wMask(vW.xz+vec2(-5.0,8.0))+wMask(vW.xz-vec2(-5.0,8.0)))*0.25;',
+    '  float c3=(wMask(vW.xz+vec2(1.3,1.3))+wMask(vW.xz-vec2(1.3,1.3))+wMask(vW.xz+vec2(1.3,-1.3))+wMask(vW.xz-vec2(1.3,-1.3)))*0.25;',
+    '  dp=mix(1.0,0.35+0.65*c2,fk);foam=fk*clamp((1.0-c1)*1.15+(1.0-c3)*0.7+(1.0-c2)*0.2,0.0,1.0);',
+    '#else',
+    '  dp=mix(1.0,0.4+0.6*c1,fk);foam=fk*clamp((1.0-c1)*1.5,0.0,1.0);',
+    '#endif',
+    ' }',
+    '#endif',
+    ' float fnz=smoothstep(0.38,0.72,d2.b*0.55+d1.r*0.5+(d1.g-0.5)*0.35);foam=clamp(foam*(0.35+1.1*fnz)-0.12,0.0,1.0)*(0.55+0.45*fs);',
+    // barvy: odraz oblohy z mlhy (obzor) a nebe (zenit), hloubkové zbarvení
+    ' vec3 zen=mix(uSkyC,uSkyC+(uSkyC-uFogC)*1.3,0.5);float re=clamp(R.y,0.0,1.0);',
+    ' vec3 sky=mix(uFogC,zen,smoothstep(0.02,0.55,re))*(0.72+0.28*sh);sky+=uSunC*pow(max(dot(R,uSunD),0.0),14.0)*0.01;',
+    ' float L=uHemiS.g+uSunC.g*0.25;vec3 deep=mix(vec3(0.034,0.056,0.05),vec3(0.085,0.1,0.07),(1.0-dp)*0.9)*L*(0.85+0.3*d1.b);',
+    ' vec3 c=mix(deep,sky,clamp(fr*0.9+0.02,0.0,1.0));',
+    ' float sg=pow(max(dot(R,uSunD),0.0),240.0)*(0.5+1.4*smoothstep(0.55,0.85,d2.b+d1.g*0.35));c+=uSunC*(sg*0.32+pow(max(dot(R,uSunD),0.0),40.0)*0.012)*sh;',   // odlesk slunce: ostrý s jiskrami a široký lesk
+    '#ifdef W2_WHI',
+    ' if(uNk>0.02){vec2 cs=vec2(15.0);vec2 cid=floor(vW.xz/cs);vec2 hh=fract(sin(vec2(dot(cid,vec2(127.1,311.7)),dot(cid,vec2(269.5,183.3))))*43758.5453);',
+    '  if(hh.x>0.3){vec2 lp=(cid+0.25+0.5*hh)*cs;vec2 vd=normalize(V.xz+vec2(0.0001));vec2 dd=vW.xz-lp;float along=dot(dd,vd),across=dot(dd,vec2(-vd.y,vd.x))+(d2.r-0.5)*2.4*wk;',
+    '   float sk=exp(-across*across/(0.25+0.25*hh.y))*smoothstep(-1.0,1.5,along)*(1.0-smoothstep(4.0,14.0+8.0*hh.y,along))*(0.5+0.5*fnz)*mix(0.35,1.0,smoothstep(0.1,0.5,1.0-V.y));',
+    '   c+=mix(vec3(1.0,0.62,0.28),vec3(0.75,0.85,1.0),step(0.82,hh.y))*sk*uNk*0.32*wk*(0.05+0.95*clamp((1.0-dp)*2.2,0.0,1.0));}}',   // lampy a okna města: teplé, občas studené pruhy ve směru pohledu
+    '#endif',
+    ' vec3 fc=vec3(0.86,0.88,0.87)*(uSunC*max(uSunD.y,0.0)*sh+mix(uHemiG,uHemiS,0.8))*0.3183;c=mix(c,fc,foam*0.85);',
+    ' c=w2FogH(c,uFogC,vW.y,vDepth);c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));gl_FragColor=vec4(c,mix(0.95,0.78,(1.0-dp)*0.8*(1.0-foam))+foam*0.05);',
     '#include <tonemapping_fragment>','#include <colorspace_fragment>','}'].join('\n');
   var TVS=['attribute vec4 aP;attribute vec4 aQ;attribute float aK;','varying vec3 vW;varying vec3 vN;varying vec3 vC;varying float vDepth;varying float vK;varying float vY;',
     'void main(){',
@@ -89,12 +143,13 @@ var W2V=(function(){
     ' vec3 c=col*irr*0.3183099;c=w2FogH(c,uFogC,vW.y,vDepth);c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));gl_FragColor=vec4(c,1.0);',
     '#include <tonemapping_fragment>','#include <colorspace_fragment>','}'].join('\n');
   var M={};
-  function uni(extra){var U=W2.uniforms(),u={};['uSunD','uSunC','uHemiS','uHemiG','uFogC','uFog','uFogHK','uSkyC','detTex','uTime','uShT','uShM','uShP','uCut'].forEach(function(k){u[k]=U[k];});for(var k in extra)u[k]=extra[k];return u;}
+  function uni(extra){var U=W2.uniforms(),u={};['uSunD','uSunC','uHemiS','uHemiG','uFogC','uFog','uFogHK','uCloud','uSkyC','detTex','uTime','uShT','uShM','uShP','uCut','uLuO','uLuU','uLuI','uLuD','uLuB','uLuK'].forEach(function(k){u[k]=U[k];});for(var k in extra)u[k]=extra[k];return u;}
   function mats(){
     if(M.road)return;
     M.road=new THREE.ShaderMaterial({uniforms:uni({uBias:{value:new THREE.Vector2(.0024,.0003)}}),vertexShader:RVS,fragmentShader:rfs(false),transparent:true,depthWrite:false});
     M.bridge=new THREE.ShaderMaterial({uniforms:uni({uBias:{value:new THREE.Vector2(.00012,.0002)}}),vertexShader:RVS,fragmentShader:rfs(true)});
-    M.water=new THREE.ShaderMaterial({uniforms:uni({uBias:{value:new THREE.Vector2(.0022,0)}}),vertexShader:WVS,fragmentShader:WFS,transparent:true,depthWrite:false});
+    var wdef={};if(Q==='high')wdef.W2_WHI='';if(Q!=='low')wdef.W2_WMID='';
+    M.water=new THREE.ShaderMaterial({uniforms:uni({uBias:{value:new THREE.Vector2(.0022,0)},uNk:typeof NIGHTU!=='undefined'?NIGHTU:{value:0}}),vertexShader:Q==='low'?WVS0:WVS,fragmentShader:Q==='low'?WFS0:WFS,defines:wdef,transparent:true,depthWrite:false});
     M.tree=new THREE.ShaderMaterial({uniforms:uni({}),vertexShader:TVS,fragmentShader:TFS});
     M.treeS=new THREE.ShaderMaterial({uniforms:uni({}),vertexShader:TVS,fragmentShader:TFS,defines:{W2_SIMPLE:''}});
     M.treeSh=new THREE.ShaderMaterial({vertexShader:TVS,fragmentShader:'void main(){gl_FragColor=vec4(1.0);}'});

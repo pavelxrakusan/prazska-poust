@@ -2,19 +2,6 @@
 
 Každý asset: název, autor, licence, URL, úpravy.
 
-## Poly Haven (textury terénu)
-
-- Autor: Poly Haven a přispěvatelé, licence **CC0 1.0** (bez nutnosti uvádět autora), https://polyhaven.com/license
-- Použití: `assets/textures/` (mapy diffuse a normal GL, 1K zmenšeno na 512 px, JPG/WebP), stahuje `tools/fetch_textures.py`.
-- Úpravy: pouze zmenšení (Lanczos) a překódování; zdroje, sha256 a velikosti v `assets/textures/MANIFEST.json`.
-- Sady:
-  - `sand_01`: https://polyhaven.com/a/sand_01
-  - `grass_ground`: https://polyhaven.com/a/grass_ground
-  - `dry_mud_field_001`: https://polyhaven.com/a/dry_mud_field_001
-  - `asphalt_02`: https://polyhaven.com/a/asphalt_02
-  - `concrete_floor_worn_001`: https://polyhaven.com/a/concrete_floor_worn_001
-  - `gravelly_sand`: https://polyhaven.com/a/gravelly_sand
-
 ## 3D modely jednotek (`assets/models/`)
 
 Stáhl `tools/fetch_models.py` dne 2026-12-01 z poly.pizza (GLB, beze změn). Zdroj, autor, licence, sha256, počty trojúhelníků a jména uzlů a materiálů každého souboru jsou v `assets/models/MANIFEST.json`.
@@ -94,3 +81,35 @@ Obě sady jsou **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/), uve
 - Autor: Omnibus-Type (Archivo), licence **SIL Open Font License 1.1** (text v `assets/fonts/OFL.txt`), zdroj https://github.com/google/fonts/tree/main/ofl/archivo. Použití a vložení do webu je dovolené, písmo se nesmí samostatně prodávat.
 - Použití: `assets/fonts/archivo-var.woff2` (variabilní osy šířky 62–125 a váhy 100–900), načítá `beta2/css/ui.css`. Stahuje a podmnožuje `tools/fetch_fonts.py`.
 - Úpravy: podmnožení na latinku a latin-ext (čeština), bez hintingu, převod TTF na woff2. Zdroj, sha256 a velikost jsou v `assets/fonts/MANIFEST.json`. Nahrazuje dřívější písmo Orbitron a Exo 2 (OFL), které bylo vložené jako base64.
+
+## Textury fasád a střech (`assets/textures/facades/`)
+
+- Autoři: Poly Haven a přispěvatelé (https://polyhaven.com/license) a ambientCG (https://docs.ambientcg.com/license/), obojí **CC0 1.0** (bez nutnosti uvádět autora).
+- Použití: fasády a střechy budov (shader `sampler2DArray`), mapy Color/diffuse a normal GL, 1K zmenšeno na 512 px, JPEG; stahuje `tools/fetch_facades.py`.
+- Úpravy: pouze zmenšení (Lanczos) a překódování; zdroje, sha256 a velikosti v `assets/textures/facades/MANIFEST.json`.
+- Sady:
+  - `concrete_slab_wall` (Poly Haven): https://polyhaven.com/a/concrete_slab_wall
+  - `Concrete034` (ambientCG): https://ambientcg.com/a/Concrete034
+  - `plastered_wall_02` (Poly Haven): https://polyhaven.com/a/plastered_wall_02
+  - `grey_plaster_03` (Poly Haven): https://polyhaven.com/a/grey_plaster_03
+  - `red_brick_03` (Poly Haven): https://polyhaven.com/a/red_brick_03
+  - `concrete_wall_007` (Poly Haven): https://polyhaven.com/a/concrete_wall_007
+  - `Facade024A` (ambientCG): https://ambientcg.com/a/Facade024A
+  - `clay_roof_tiles_02` (Poly Haven): https://polyhaven.com/a/clay_roof_tiles_02
+  - `bitumen` (Poly Haven): https://polyhaven.com/a/bitumen
+  - `box_profile_metal_sheet` (Poly Haven): https://polyhaven.com/a/box_profile_metal_sheet
+
+## Poly Haven (textury terénu)
+
+- Autor: Poly Haven a přispěvatelé, licence **CC0 1.0** (bez nutnosti uvádět autora), https://polyhaven.com/license
+- Použití: `assets/textures/` (mapy diffuse a normal GL, 1K zmenšeno na 512 px, JPG/WebP), stahuje `tools/fetch_textures.py`.
+- Úpravy: pouze zmenšení (Lanczos) a překódování; zdroje, sha256 a velikosti v `assets/textures/MANIFEST.json`.
+- Sady:
+  - `sand_01`: https://polyhaven.com/a/sand_01
+  - `grass_ground`: https://polyhaven.com/a/grass_ground
+  - `dry_mud_field_001`: https://polyhaven.com/a/dry_mud_field_001
+  - `asphalt_02`: https://polyhaven.com/a/asphalt_02
+  - `concrete_floor_worn_001`: https://polyhaven.com/a/concrete_floor_worn_001
+  - `gravelly_sand`: https://polyhaven.com/a/gravelly_sand
+  - `rock_face_03`: https://polyhaven.com/a/rock_face_03
+  - `gravel_stones`: https://polyhaven.com/a/gravel_stones

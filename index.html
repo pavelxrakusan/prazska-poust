@@ -175,12 +175,16 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
+import {SMAAPass} from 'three/addons/postprocessing/SMAAPass.js';
+import {SunLight} from 'three/addons/lights/SunLight.js';
+import {SunLightShadow} from 'three/addons/lights/SunLightShadow.js';
 window.__ppBoot=1;if(!window.__noGL2){var ng=document.getElementById('nogl2');if(ng)ng.remove();}   // pozdní zpráva pojistky 30 s zmizí, hra se spustí; zpráva o chybějícím WebGL2/importmap (__noGL2) zůstává
 if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.body&&(document.body.innerHTML='')}}
 // Zavaděč jádra hry. Kód je v js/*.js (klasické skripty ve sdíleném globálním rozsahu, každý 'use strict'). Soubory se stáhnou souběžně
 // a spustí v pevném pořadí PPJS všechny v jedné úloze (jako dřív jeden modul): žádný časovač ani síťová odpověď nepředběhne pozdější soubor.
 // Každý soubor končí window.__ppLoaded.push(jméno); když se některý nespustí celý, načítání skončí a ukáže se hláška __ppLoadFail.
-window.PPLIB={THREE,mergeGeometries,EffectComposer,RenderPass,ShaderPass,UnrealBloomPass};
+window.PPLIB={THREE,mergeGeometries,EffectComposer,RenderPass,ShaderPass,UnrealBloomPass,GTAOPass,SMAAPass,SunLight,SunLightShadow};
 const PPJS=window.PPJS;   // seznam souborů jádra je v předčasném skriptu výše (const PPJS=window.PPJS=[…])
 window.__ppLoaded=[];
 if(!window.__noGL2){

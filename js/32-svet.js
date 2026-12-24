@@ -35,8 +35,8 @@ var W2LU_GLSL=['uniform sampler2D uLuO;uniform sampler2D uLuU;uniform sampler2D 
 // Okolí mimo výřez se od hrany plynule ztmaví a odbarví („neprozkoumané“): w2OutK = 0 u hrany, 1 od W2OUTW m; w2O čte w2FogH. Vypnuté výřezem uCut.x>=uCut.z (Mapa Prahy).
 var W2OUTW='200.0';
 var W2CUT_GLSL='uniform vec4 uCut;\nfloat w2OutK(vec2 p){if(uCut.x>=uCut.z)return 0.0;float d=max(max(uCut.x-p.x,p.x-uCut.z),max(uCut.y-p.y,p.y-uCut.w));float t=1.0-clamp((d+50.0)/'+W2OUTW+',0.0,1.0);return 1.0-t*t*t;}\n#define W2CUT(p) {if(p.x>uCut.x&&p.x<uCut.z&&p.y>uCut.y&&p.y<uCut.w)discard; w2O=w2OutK(p);}';
-var W2SH_GLSL=['uniform sampler2D uShT;uniform mat4 uShM;uniform vec4 uShP;',
-  'float w2Sh(vec3 wp,vec3 n,float nl){',
+var W2SH_GLSL=[ATMO_CLOUD_GLSL,'uniform sampler2D uShT;uniform mat4 uShM;uniform vec4 uShP;',
+  'float w2Sh0(vec3 wp,vec3 n,float nl){',
   ' if(uShP.x<0.5||nl<=0.0)return 1.0;',
   ' vec4 c=uShM*vec4(wp+n*uShP.y*1.3,1.0);vec3 s=c.xyz/c.w*0.5+0.5;',
   ' if(s.x<0.0||s.y<0.0||s.x>1.0||s.y>1.0||s.z>1.0)return 1.0;',
@@ -44,6 +44,7 @@ var W2SH_GLSL=['uniform sampler2D uShT;uniform mat4 uShM;uniform vec4 uShP;',
   ' float a=step(z,texture2D(uShT,b).r),bb=step(z,texture2D(uShT,b+vec2(e,0.0)).r),cc=step(z,texture2D(uShT,b+vec2(0.0,e)).r),dd=step(z,texture2D(uShT,b+vec2(e)).r);',
   ' float sh=mix(mix(a,bb,f.x),mix(cc,dd,f.x),f.y);vec2 q=abs(s.xy-0.5)*2.0;',
   ' return 0.2+0.8*mix(sh,1.0,smoothstep(0.8,1.0,max(q.x,q.y)));}',
+  'float w2Sh(vec3 wp,vec3 n,float nl){return w2Sh0(wp,n,nl)*atCloud(wp.xz);}',   // stíny mraků (B4, 30-teren): jen přímé slunce, všude kde se w2Sh používá
   // výšková mlha (7b): uFogHK.x = hladina v m n. m., .y = hustota 0–1 (0 = vypnuto). Pod hladinou plná, nad ní plynule mizí; s vzdáleností houstne.
   // Volají ji terén, budovy, silnice, voda i dominanty (33–35): c=w2FogH(c,uFogC,vW.y,vDepth); uniform uFogHK je v W2.uniforms().
   'uniform vec2 uFogHK;float w2O=0.0;',
@@ -199,14 +200,18 @@ var W2=(function(){
     ' vec4 mv=modelViewMatrix*vec4(aGrid.x*uInfo.x,y,aGrid.y*uInfo.x,1.0);',   // poloha relativně k dlaždici, modelView v dvojité přesnosti z CPU: bez chvění
     ' vDepth=-mv.z;gl_Position=projectionMatrix*mv;}'].join('\n');
   var FS=['uniform vec2 uOrg;',W2CUT_GLSL,'uniform sampler2D uNt;uniform float uMask;uniform vec3 uSunD;uniform vec3 uSunC;uniform vec3 uHemiS;uniform vec3 uHemiG;uniform vec3 uFogC;uniform vec2 uFog;uniform vec3 uRiv;uniform float uRivL[64];uniform vec3 uSkyC;uniform sampler2D uTz;uniform vec4 uTzB;uniform vec4 uTzK;',
-    'uniform sampler2D detTex;uniform highp sampler2DArray tDiff;uniform vec3 tMean[6];uniform float uTexOn;uniform float uRivK;',
+    'uniform sampler2D detTex;uniform highp sampler2DArray tDiff;uniform vec3 tMean[8];uniform float uTexOn;uniform float uRivK;',
     W2LU_GLSL,W2SH_GLSL,
     'varying vec3 vW;varying vec2 vUv;varying vec2 vL;varying float vOk;varying float vDepth;',
     'const vec3 LW=vec3(0.2126,0.7152,0.0722);',
     '#ifdef W2_TEX',
     'float lumR(int L,vec2 uv,vec2 gx,vec2 gy){vec3 c=pow(textureGrad(tDiff,vec3(uv,float(L)),gx,gy).rgb,vec3(2.2));return clamp(1.0+(dot(c,LW)/dot(tMean[L],LW)-1.0)*1.15,0.3,1.9);}',
     'const mat2 TR0=mat2(0.8678,0.4969,-0.4969,0.8678);const mat2 TR1=mat2(0.6216,-0.7833,0.7833,0.6216);',   // natočení UV proti viditelné mřížce dlaždic (jako terrainDetail)
-    'float lay(vec2 uv,vec2 gx,vec2 gy,float ws){float r=ws<0.97?lumR(0,uv,gx,gy)*(1.0-ws):0.0;if(ws>0.03)r+=lumR(1,uv*0.7,gx*0.7,gy*0.7)*ws;return r;}',
+    // svítivost povrchu: základ (0), štěrk na svahu (1, váha ws) a skála (6, váha wr) – stejné váhy jako terrainDetail (30-teren)
+    'float lay(vec2 uv,vec2 gx,vec2 gy,float ws,float wr){float w0=(1.0-ws)*(1.0-wr),w1=ws*(1.0-wr),r=0.0,sw=0.0;',
+    ' if(w0>0.03){r+=lumR(0,uv,gx,gy)*w0;sw+=w0;}if(w1>0.03){r+=lumR(1,uv*0.7,gx*0.7,gy*0.7)*w1;sw+=w1;}if(wr>0.03){r+=lumR(6,uv*0.8,gx*0.8,gy*0.8)*wr;sw+=wr;}',
+    ' return r/max(sw,0.05);}',
+    '#ifdef W2_HI','uniform highp sampler2DArray tNor;vec3 nrT(int L,vec2 uv,vec2 gx,vec2 gy){return textureGrad(tNor,vec3(uv,float(L)),gx,gy).xyz*2.0-1.0;}','#endif',
     '#endif',
     'void main(){',
     ' if(vOk<0.999)discard;W2CUT(vW.xz)',
@@ -219,22 +224,42 @@ var W2=(function(){
     ' vec3 col=mix(sand*vec3(0.95,0.94,0.88),sand*vec3(0.98,1.06,0.95),smoothstep(185.0,420.0,h));',   // níž tepleji a tmavěji, výš světleji
     ' col*=1.0+(dk.r-0.5)*0.42+((dl.b-0.5)*0.32+(dm.g-0.5)*0.2*(1.0-smoothstep(1.5,5.0,mpp)))*fnear;',
     ' float mud=smoothstep(0.56,0.78,dk.g+(dl.r-0.5)*0.35*fnear);col=mix(col,col*vec3(0.86,0.79,0.70),mud*0.5);',   // velké skvrny hlíny a polí
-    ' float rk=smoothstep(0.06,0.28,sl);col=mix(col,col*vec3(0.6121,0.5156,0.4281),rk*0.5);',   // svahy: štěrk a skála
+    ' float rk=smoothstep(0.06,0.28,sl);',
+    // skála (strmé svahy, ~22–38°) a suť (~14–30°) podle sklonu s šumem a výškou: stejné prahy jako terrainDetail, odstín se míchá k průměru textury a svítivost zůstává
+    ' float wr=smoothstep(0.075,0.21,sl+(dm.g-0.5)*0.05+(dl.r-0.5)*0.04+smoothstep(240.0,380.0,h)*0.012);float wsc=smoothstep(0.03,0.134,sl)*0.9*(1.0-wr);float wsr=min(wr+wsc,1.0);',
+    '#ifdef W2_TEX',
+    ' if(wsr>0.001){vec3 rcm=(tMean[6]*wr+tMean[7]*wsc)/(wr+wsc);col=mix(col,vec3(dot(col,LW))*mix(vec3(1.0),rcm/dot(rcm,LW),0.5),wsr*0.85*uTexOn);}',
+    ' col=mix(col,col*vec3(0.6121,0.5156,0.4281),rk*0.5*(1.0-0.8*wsr));',
+    '#else',
+    ' col=mix(col,col*vec3(0.6121,0.5156,0.4281),rk*0.5);',
+    '#endif',   // svahy: štěrk a skála
     '#ifdef W2_TEX',
     ' vec3 P=vW*0.25;vec3 dPx=dFdx(P),dPy=dFdy(P);',
     ' float fd=(1.0-smoothstep(0.35,1.1,mpp))*uTexOn;',   // textura jen tam, kde má perioda (4 m) dost pixelů: jinak zrní a dělá pravidelnou mřížku
 
+    ' vec3 bmp=vec3(0.0);',
     ' if(fd>0.001){vec3 tw=pow(abs(n0),vec3(4.0));tw/=tw.x+tw.y+tw.z;float acc=0.0;',   // triplanárně: svahy bez natažení
-    '  if(tw.y>0.02){float a1=lay(TR0*P.xz,TR0*dPx.xz,TR0*dPy.xz,rk);',
+    '  if(tw.y>0.02){float a1=lay(TR0*P.xz,TR0*dPx.xz,TR0*dPy.xz,rk,wr);',
     '#ifdef W2_HI',
-    '   a1=mix(a1,lay(TR1*P.xz*0.17+vec2(0.37,0.11),TR1*dPx.xz*0.17,TR1*dPy.xz*0.17,rk),clamp(0.35+(texture2D(detTex,vW.xz/97.0+vec2(0.13)).g-0.5)*1.2+smoothstep(0.12,0.4,mpp),0.0,1.0));',   // druhé měřítko (~23 m) šumem a vzdáleností
+    '   a1=mix(a1,lay(TR1*P.xz*0.17+vec2(0.37,0.11),TR1*dPx.xz*0.17,TR1*dPy.xz*0.17,rk,wr),clamp(0.35+(texture2D(detTex,vW.xz/97.0+vec2(0.13)).g-0.5)*1.2+smoothstep(0.12,0.4,mpp),0.0,1.0));',   // druhé měřítko (~23 m) šumem a vzdáleností
     '#endif',
     '   acc+=tw.y*a1;}',
-    '  if(tw.x>0.02)acc+=tw.x*lay(P.zy,dPx.zy,dPy.zy,rk);',
-    '  if(tw.z>0.02)acc+=tw.z*lay(P.xy,dPx.xy,dPy.xy,rk);',
-    '  col*=mix(1.0,acc,fd);}',
+    '  if(tw.x>0.02)acc+=tw.x*lay(P.zy,dPx.zy,dPy.zy,rk,wr);',
+    '  if(tw.z>0.02)acc+=tw.z*lay(P.xy,dPx.xy,dPy.xy,rk,wr);',
+    '  col*=mix(1.0,acc,fd);',
+    '#ifdef W2_HI',
+    // detailní normály zblízka: rovina = písek shora, skála triplanárně (jen kde je skála); odchylka se přičte k normále osvětlení
+    '  if(wr<0.97&&tw.y>0.02){vec3 a=nrT(0,TR0*P.xz,TR0*dPx.xz,TR0*dPy.xz);vec2 t=vec2(a.x,-a.y)*TR0;bmp+=(1.0-wr)*tw.y*0.9*vec3(t.x,0.0,t.y);}',
+    '  if(wr>0.03){vec3 b=vec3(0.0);',
+    '   if(tw.y>0.02){vec3 a=nrT(6,TR0*P.xz,TR0*dPx.xz,TR0*dPy.xz);vec2 t=vec2(a.x,-a.y)*TR0;b+=tw.y*vec3(t.x,0.0,t.y);}',
+    '   if(tw.x>0.02){vec3 a=nrT(6,P.zy,dPx.zy,dPy.zy);b+=tw.x*vec3(0.0,-a.y,a.x);}',
+    '   if(tw.z>0.02){vec3 a=nrT(6,P.xy,dPx.xy,dPy.xy);b+=tw.z*vec3(a.x,-a.y,0.0);}',
+    '   bmp+=wr*b;}',
+    '  n=normalize(n+bmp*fd);',
     '#endif',
-    ' {vec4 ub;vec4 lt=w2Lu(vW.xz+uOrg,mpp,ub);float lv=clamp(dot(col,LW)/dot(sand,LW),0.55,1.6);col=col*(1.0-lt.a)+lt.rgb*lv;col=col*(1.0-ub.a)+ub.rgb*lv;}',   // plochy z OSM (les, park, pole…) a v dálce střechy budov (rastr přehledu)
+    ' }',
+    '#endif',
+    ' {vec4 ub;vec4 lt=w2Lu(vW.xz+uOrg,mpp,ub);\n#ifdef W2_TEX\nlt.a*=1.0-0.55*wr*uTexOn;\n#endif\nfloat lv=clamp(dot(col,LW)/dot(sand,LW),0.55,1.6);col=col*(1.0-lt.a)+lt.rgb*lv;col=col*(1.0-ub.a)+ub.rgb*lv;}',   // plochy z OSM (les, park, pole…) a v dálce střechy budov (rastr přehledu)
     ' float wv=0.0;if(uRiv.z*uRivK>0.5){float fi=clamp((vW.z+uOrg.y-uRiv.x)/uRiv.y,0.0,62.999);int ri=int(fi);float lv=max(uRivL[ri],uRivL[ri+1]);wv=(1.0-smoothstep(lv+0.3,lv+1.4,h))*(1.0-smoothstep(0.03,0.12,sl));float sb=(1.0-smoothstep(lv+1.4,lv+1.6+1.6*dk.g+1.0*dl.r,h))*(1.0-wv)*(1.0-smoothstep(0.05,0.22,sl));col=mix(col,vec3(0.42,0.385,0.30)*(0.85+0.3*dm.g),sb*0.78);}',   // pruh obnaženého náplavu (štěrk) nad hladinou, šířka šumem   // Vltava zatím jen podle výšky: hladina z profilu (W2 ji měří z L0), pod ní voda
     ' vec3 vd=normalize(cameraPosition-vW);float fr=0.04+0.96*pow(1.0-max(vd.y,0.0),5.0);',
     ' float nl=max(dot(n,uSunD),0.0);vec3 irr=uSunC*nl*w2Sh(vW,n0,nl)+mix(uHemiG,uHemiS,0.5*n.y+0.5);',
@@ -249,9 +274,9 @@ var W2=(function(){
     if(!DET)DET=makeDetailTex();
     SHU={uSunD:{value:new THREE.Vector3()},uSunC:{value:new THREE.Vector3()},uHemiS:{value:new THREE.Vector3()},uHemiG:{value:new THREE.Vector3()},
       uFogC:{value:new THREE.Vector3()},uFog:{value:new THREE.Vector2(1e5,2e5)},uRiv:{value:new THREE.Vector3(-25600,640,0)},uRivL:{value:new Float32Array(64)},uSkyC:{value:new THREE.Vector3()},
-      detTex:{value:DET},tDiff:TERU.tDiff,tMean:TERU.tMean,uTexOn:TERU.uTexOn,uRivK:{value:1},uTime:{value:0},
+      detTex:{value:DET},tDiff:TERU.tDiff,tNor:TERU.tNor,tMean:TERU.tMean,uTexOn:TERU.uTexOn,uRivK:{value:1},uTime:{value:0},
       uLuO:{value:null},uLuU:{value:null},uLuI:{value:null},uLuD:{value:null},uLuB:{value:new THREE.Vector4(0,0,1,1)},uLuK:{value:new THREE.Vector4(0,0,0,0)},
-      uFogHK:{value:new THREE.Vector2(0,0)},uTz:{value:null},uTzB:{value:new THREE.Vector4(0,0,1,1)},uTzK:{value:new THREE.Vector4(0,.5,0,0)},
+      uFogHK:{value:new THREE.Vector2(0,0)},uCloud:ATMOU.uCloud,uTz:{value:null},uTzB:{value:new THREE.Vector4(0,0,1,1)},uTzK:{value:new THREE.Vector4(0,.5,0,0)},
       uShT:{value:null},uShM:{value:new THREE.Matrix4()},uShP:{value:new THREE.Vector4(0,0,1,0)},
       uCut:{value:new THREE.Vector4(1e9,1e9,-1e9,-1e9)},uOrg:{value:new THREE.Vector2(0,0)}};
     luBlank();TZ0=new THREE.DataTexture(new Uint8Array(4),1,1,THREE.RGBAFormat,THREE.UnsignedByteType);TZ0.needsUpdate=true;SHU.uTz.value=TZ0;
@@ -504,7 +529,8 @@ var W2=(function(){
     var p=cam.pitch,fk=1+1.4*cl((p-.6)/.9,0,1),fn=(cam.dist*2.2+1500)*fk,ff=(cam.dist*5+9000)*fk;
     var nr=Math.max(1,Math.round(cam.dist*.01)),fr=Math.min(400000,Math.max(20000,ff*1.15));
     if(camera.near!==nr||camera.far!==fr){camera.near=nr;camera.far=fr;camera.updateProjectionMatrix();}
-    var U=SHU;U.uFog.value.set(fn,ff);U.uFogHK.value.set(WXFOG.h,WXFOG.k);_c.copy(scene.fog.color);U.uFogC.value.set(_c.r,_c.g,_c.b);
+    atmoFrame(dt,1-NIGHTU.value,0);   // oblaka a mlha údolí (B4); Mapa Prahy nemá vlastní den a noc
+    var U=SHU;U.uFog.value.set(fn,ff);U.uFogHK.value.copy(atmoHK());_c.copy(scene.fog.color);U.uFogC.value.set(_c.r,_c.g,_c.b);
     U.uSunD.value.copy(SUNDIR);U.uSunC.value.set(sun.color.r,sun.color.g,sun.color.b).multiplyScalar(sun.intensity);
     U.uHemiS.value.set(hemi.color.r,hemi.color.g,hemi.color.b).multiplyScalar(hemi.intensity);U.uHemiG.value.set(hemi.groundColor.r,hemi.groundColor.g,hemi.groundColor.b).multiplyScalar(hemi.intensity);
     U.uSkyC.value.set(SKYH.r+(SKYZ.r-SKYH.r)*.4,SKYH.g+(SKYZ.g-SKYH.g)*.4,SKYH.b+(SKYZ.b-SKYH.b)*.4);
@@ -606,7 +632,7 @@ var W2=(function(){
   api.battleFrame=function(){
     if(!BAT.on||api.on||!api.ready)return;
     FR++;var U=SHU,f=scene.fog;
-    U.uFog.value.set(f.near,f.far);U.uFogHK.value.set(WXFOG.h,WXFOG.k);_fc.copy(f.color);U.uFogC.value.set(_fc.r,_fc.g,_fc.b);
+    U.uFog.value.set(f.near,f.far);U.uFogHK.value.copy(atmoHK());_fc.copy(f.color);U.uFogC.value.set(_fc.r,_fc.g,_fc.b);
     U.uSunD.value.copy(SUNDIR);U.uSunC.value.set(sun.color.r,sun.color.g,sun.color.b).multiplyScalar(sun.intensity);
     U.uHemiS.value.set(hemi.color.r,hemi.color.g,hemi.color.b).multiplyScalar(hemi.intensity);U.uHemiG.value.set(hemi.groundColor.r,hemi.groundColor.g,hemi.groundColor.b).multiplyScalar(hemi.intensity);
     U.uSkyC.value.set(SKYH.r+(SKYZ.r-SKYH.r)*.4,SKYH.g+(SKYZ.g-SKYH.g)*.4,SKYH.b+(SKYZ.b-SKYH.b)*.4);U.uTime.value=performance.now()/1000;

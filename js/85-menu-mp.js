@@ -214,7 +214,7 @@ function qAutoFrame(rdt){
   QAUTO=false;var s=QF.d.slice().sort(function(a,b){return a-b;});
   if(s[15]>25){
     Q='mid';renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,QPR.mid));
-    SHM=shadowMapSize();sun.shadow.mapSize.set(SHM,SHM);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
+    sunBuild();   // jiný druh slunce (kaskády -> jedna mapa) hned, nové stínové mapy vznikají znovu
     if(composer){disposePost();initPost();setPost(postOn);}
     resize();msg('Pomalé snímky: grafika snížena na střední',4000);
   }

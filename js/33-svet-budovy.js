@@ -10,6 +10,7 @@
 // Výběr: klik → paprsek proti hranolům budov (stěny + střecha v půlce mezi okapem a hřebenem) v kreslených dlaždicích, nejbližší zásah; panel #w2info.
 var W2B=(function(){
   var BASE='data/buildings/',MAN=null,LAYER=null,MATF=null,MATS=null,SHMAT=null,SEL=null,loading=null;
+  var FACNOR=Q==='high';
   var QD={low:{full:0,simple:2600,sh:0},mid:{full:1100,simple:4200,sh:1500},high:{full:1700,simple:7000,sh:2600,bat:2000}}[Q]||{full:1100,simple:4200,sh:1500};QD.bat=QD.bat||(Q==='low'?1000:1600);
   var api={};
   function lev(d){return QD.full&&d<QD.full?2:(d<QD.simple?1:0);}
@@ -21,27 +22,31 @@ var W2B=(function(){
     '#ifdef W2_FAC','vF=aF;','#endif',
     'vec4 mv=modelViewMatrix*vec4(position,1.0);vDepth=-mv.z;gl_Position=projectionMatrix*mv;}'].join('\n');
   function fs(){return ['uniform vec3 uSunD;uniform vec3 uSunC;uniform vec3 uHemiS;uniform vec3 uHemiG;uniform vec3 uFogC;uniform vec2 uFog;',W2SH_GLSL,W2CUT_GLSL,
-    '#ifdef W2_FAC',FACADE_GLSL,'varying vec4 vF;','#endif',
+    '#ifdef W2_FAC',FACADE_GLSL,FACTEX_GLSL,'uniform float uNight;varying vec4 vF;','#endif',
     'varying vec3 vW;varying vec3 vN;varying vec4 vC;varying float vDepth;',
     'void main(){W2CUT(vW.xz)',
-    ' vec3 base=pow(vC.rgb,vec3(2.2));int code=int(vC.a*255.0+0.5);int fc=code/64;float sd=float(code-fc*64)/64.0;',
-    ' vec3 n=normalize(vN);vec3 col=base;',
+    ' vec3 base=pow(vC.rgb,vec3(2.2));int code=int(vC.a*255.0+0.5);int fc=code>>5;int s5=code&31;float sd=float(s5&3)/4.0;',   // třída 3 b (1-4 stěna, 5-7 střecha) | varianta budovy 3 b | varianta stěny 2 b
+    ' vec3 n=normalize(vN);vec3 col=base;vec3 emi=vec3(0.0);',
     '#ifdef W2_FAC',
-    ' float vab=vW.y-vF.w;if(fc>0){float lt=0.0;col=fFacade(base,vF.xy,vF.z-vW.y,vab,fc,sd,lt);}',
+    // textura fasády/střechy (světové metry, B1), okna procedurálně, noční okna podle bytu a patra (seed budovy z výšky paty)
+    ' float vab=vW.y-vF.w;vec3 tC,tN;float tG;fTex(base,vW,n,fc,s5,tC,tN,tG);',
+    ' if(fc>=5){col=tC;n=tN;}else if(fc>0){if(tG>0.5){col=tC;}else{float lt=0.0;col=fFacade(tC,vF.xy,vF.z-vW.y,vab,fc,sd,lt);emi=fNight(floor(vF.xy),fract(floor(vF.w*10.0+0.5)*0.0618),fc)*lt*uNight*0.9;}n=tN;}',
     ' col*=mix(0.5,1.0,smoothstep(0.0,3.5,vab));',
     '#else',
     ' if(abs(n.y)<0.5)col*=0.84;',   // průměr fasády (okna) jako u plné LOD, ať přechod LOD neproblikne jasem
     '#endif',
     ' float nl=max(dot(n,uSunD),0.0);vec3 irr=uSunC*nl*w2Sh(vW,n,nl)+mix(uHemiG,uHemiS,0.5*n.y+0.5);',
-    ' vec3 c=col*irr*0.3183099;c=w2FogH(c,uFogC,vW.y,vDepth);c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));',
+    ' vec3 c=col*irr*0.3183099+emi;c=w2FogH(c,uFogC,vW.y,vDepth);c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));',
     ' gl_FragColor=vec4(c,1.0);',
     '#include <tonemapping_fragment>',
     '#include <colorspace_fragment>',
     '}'].join('\n');}
   function mats(){
     if(MATF)return;
-    var U=W2.uniforms(),u={uSunD:U.uSunD,uSunC:U.uSunC,uHemiS:U.uHemiS,uHemiG:U.uHemiG,uFogC:U.uFogC,uFog:U.uFog,uFogHK:U.uFogHK,uShT:U.uShT,uShM:U.uShM,uShP:U.uShP,uCut:U.uCut};
-    MATF=new THREE.ShaderMaterial({uniforms:u,vertexShader:VS,fragmentShader:fs(),defines:{W2_FAC:''}});
+    var U=W2.uniforms(),u={uSunD:U.uSunD,uSunC:U.uSunC,uHemiS:U.uHemiS,uHemiG:U.uHemiG,uFogC:U.uFogC,uFog:U.uFog,uFogHK:U.uFogHK,uCloud:U.uCloud,uShT:U.uShT,uShM:U.uShM,uShP:U.uShP,uCut:U.uCut};
+    if(!LOWQ){facUniforms(u);afterModels(function(){facLoad();});}   // textury fasád a střech (40-budovy-prostredi), sdílené s bitvou; low bez nich
+    MATF=new THREE.ShaderMaterial({uniforms:u,vertexShader:VS,fragmentShader:fs(),defines:FACNOR?{W2_FAC:'',FAC_NOR:''}:{W2_FAC:''}});
+    if(!LOWQ)MATF.onBeforeRender=function(){litKNow();};
     MATS=new THREE.ShaderMaterial({uniforms:u,vertexShader:VS,fragmentShader:fs()});
     SHMAT=new THREE.ShaderMaterial({vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'void main(){gl_FragColor=vec4(1.0);}',side:THREE.DoubleSide});
     api.shMat=SHMAT;

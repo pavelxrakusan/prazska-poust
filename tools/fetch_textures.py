@@ -12,7 +12,8 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'assets', 'textures')
 CACHE = os.path.join(ROOT, '.cache', 'textures')
-SETS = ['sand_01', 'grass_ground', 'dry_mud_field_001', 'asphalt_02', 'concrete_floor_worn_001', 'gravelly_sand']
+SETS = ['sand_01', 'grass_ground', 'dry_mud_field_001', 'asphalt_02', 'concrete_floor_worn_001', 'gravelly_sand',
+        'rock_face_03', 'gravel_stones']   # poslední dvě: skála a suť pro strmé svahy (vrstvy 6 a 7)
 SIZE = 512
 MAX_TOTAL = 4 * 1024 * 1024
 MAX_FILE = 2 * 1024 * 1024

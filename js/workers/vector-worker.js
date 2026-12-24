@@ -263,11 +263,13 @@ function wallCol(R, i, fc, hs) {
   const k = 0.93 + 0.12 * ((hs >>> 8) & 255) / 255;
   return mixc([c[0] * k, c[1] * k, c[2] * k], SAND, 0.08 + 0.12 * ((hs >>> 16) & 255) / 255).map(v => Math.min(255, Math.round(v)));
 }
+let ROOFCU = false;   // poslední střecha z roofCol je měděná (bez textury střechy)
 function roofCol(R, i, fc, sloped, hs) {
   const rok = R.rok[i], vy = R.vyuziti[i];
   let c;
+  ROOFCU = false;
   if (sloped) {
-    if ((vy === 5 || vy === 9 || vy === 15) && rok && rok < 1919 && (hs & 15) === 0) c = hex3(RP.copper);
+    if ((vy === 5 || vy === 9 || vy === 15) && rok && rok < 1919 && (hs & 15) === 0) { c = hex3(RP.copper); ROOFCU = true; }
     else if (fc === 3) c = hex3(RP.ind[hs % RP.ind.length]);
     else if ((rok && rok < 1949) || (!rok && R.podlazi[i] >= 3)) c = hex3(RP.tile[hs % RP.tile.length]);
     else c = hex3(RP.house[hs % RP.house.length]);
@@ -288,6 +290,32 @@ function convexish(r) {   // poměr plochy k obálce (konvexní obal) >= 0,97
   const h = lo.slice(0, -1).concat(up.slice(0, -1)); let ha = 0; for (let k = 0; k < h.length; k++) { const a = h[k], b = h[(k + 1) % h.length]; ha += a[0] * b[1] - b[0] * a[1]; }
   return Math.abs(ringArea(r)) >= 0.97 * Math.abs(ha / 2);
 }
+// střecha pro rodinné a menší bytové domy bez údajů o střeše (RÚIAN typ 0 = plochá/neuvedeno): u jednoduchého půdorysu (4-6 vrcholů, do 400 m², okap do 12 m,
+// obdélník ≥ 85 % plochy OBB, kratší strana ≥ 4,5 m) sedlová (75 %) nebo valbová (25 %) podle hashe budovy, sklon ~32°, hřeben po delší straně.
+// Jinak null = zůstane plochá s atikou. Jen z dat budovy (žádná náhoda).
+let SYNTH = true;   // syntetické střechy domů jen mimo low (q z zprávy; low beze změny geometrie)
+function synthRoof(R, i, F, E, rings) {
+  if (!SYNTH || rings.length !== 1) return null;
+  const r = rings[0], n = r.length / 2, ar = Math.abs(ringArea(r)), pod = R.podlazi[i];
+  if (n < 4 || n > 6 || E - F > 12 || E - F < 2.2 || ar > 400 || ar < 20 || pod > 3 || bclass(R, i) !== 2) return null;
+  let best = null;
+  for (let k = 0; k < n; k++) {
+    const k2 = (k + 1) % n, dx = r[2 * k2] - r[2 * k], dz = r[2 * k2 + 1] - r[2 * k + 1], L = Math.hypot(dx, dz); if (L < 0.3) continue;
+    const ux = dx / L, uz = dz / L; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+    for (let j = 0; j < n; j++) { const u = r[2 * j] * ux + r[2 * j + 1] * uz, v = -r[2 * j] * uz + r[2 * j + 1] * ux; if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; }
+    const a = (u1 - u0) * (v1 - v0); if (!best || a < best.a) best = { a, ux, uz, u0, u1, v0, v1 };
+  }
+  if (!best || ar < 0.85 * best.a) return null;
+  let eu = best.u1 - best.u0, ev = best.v1 - best.v0, ax = best.ux, az = best.uz;
+  const cu = (best.u0 + best.u1) / 2, cv = (best.v0 + best.v1) / 2, cx = cu * best.ux - cv * best.uz, cz = cu * best.uz + cv * best.ux;
+  if (ev > eu) { const t = ax; ax = -az; az = t; const te = eu; eu = ev; ev = te; }   // osa A = delší strana (hřeben)
+  if (ev < 4.5) return null;
+  const bx = -az, bz = ax, hv = ev / 2, tn = 0.62, Rr = E + Math.min(4.2, tn * hv), t = (Rr - E) / hv;
+  const pl = (ux, uz, s, c0) => ({ k0: Rr - s * (ux * cx + uz * cz + c0), kx: s * ux, kz: s * uz });
+  const P = [pl(bx, bz, -t, 0), pl(bx, bz, t, 0)];
+  if ((hh(R.kod[i], 55, 9) & 3) === 0) { const rl = Math.max(0.5, eu - ev); P.push(pl(ax, az, -t, rl / 2), pl(ax, az, t, -rl / 2)); }
+  return { planes: P, sloped: true, ax, az, bx, bz, syn: true };
+}
 function roofPlanes(R, i, F, E, Rr, cx, cz, rings) {
   const type = R.roof[i], th = R.azim[i] / 256 * 2 * Math.PI, ax = Math.cos(th), az = Math.sin(th), bx = -az, bz = ax;
   const rb = R.rect_b[i] * 0.1, rl = R.ridge_len[i] * 0.1, off = R.ridge_off[i] * 0.1;
@@ -305,6 +333,7 @@ function roofPlanes(R, i, F, E, Rr, cx, cz, rings) {
     }
     return { planes: [{ k0: E + 0.4 * (Rr - E), kx: 0, kz: 0 }], sloped: true, ax, az, bx, bz };
   }
+  if (type === 0) { const sr = synthRoof(R, i, F, E, rings); if (sr) return sr; }
   if (type === 0 || type === 5 || Rr - E < 0.3 || (type === 1 && Rr - E > 4.5)) return { planes: [{ k0: E, kx: 0, kz: 0 }], sloped: false, ax, az, bx, bz };
   if (type === 1) {
     const tS = Math.min(3, Math.tan(R.slope[i] * Math.PI / 180));
@@ -318,14 +347,18 @@ function roofPlanes(R, i, F, E, Rr, cx, cz, rings) {
 function minH(P, x, z) { let m = 1e9; for (const p of P) { const v = p.k0 + p.kx * x + p.kz * z; if (v < m) m = v; } return m; }
 
 // jedna budova do geometrie g; full = fasády, atika, technika
+let LASTSYN = false;   // poslední bldGeom použila syntetickou (sedlovou/valbovou) střechu bez údajů v datech
 function bldGeom(g, full, rings, R, i, F, E, Rr, tile) {
   const cx = R.cx[i] * 0.1, cz = R.cz[i] * 0.1;
   const rp = roofPlanes(R, i, F, E, Rr, cx, cz, rings);
   let P = rp.planes;
   // sanita: střecha nad patou na všech vrcholech, jinak plochá v okapu
   for (const r of rings) for (let k = 0; k < r.length; k += 2) if (minH(P, r[k], r[k + 1]) < F + 1.2) { P = [{ k0: E, kx: 0, kz: 0 }]; rp.sloped = false; break; }
+  LASTSYN = !!rp.syn && rp.sloped;
   const hs = hh(R.kod[i], 77, 13), fc = bclass(R, i), flat = P.length === 1 && !P[0].kx && !P[0].kz;
-  const wc = wallCol(R, i, fc, hs), rc = roofCol(R, i, fc, rp.sloped, hs >>> 3);
+  const wc = wallCol(R, i, fc, hs), rc = roofCol(R, i, fc, rp.sloped, hs >>> 3), bv = hh(R.kod[i], 91, 17) & 7;
+  // materiál střechy (jen plná LOD): 5 taška, 6 lepenka, 7 plech; textura ve shaderu podle třídy ≥ 5 (měděné bez textury)
+  const rma = !full || ROOFCU ? 0 : (((rp.sloped ? (fc === 3 ? 7 : 5) : (fc === 3 && (hs & 1) ? 7 : 6)) << 5) | (bv << 2));
   const atika = !full || !flat || rp.sloped ? 0 : E - F > 4.5 && fc !== 3 ? (fc === 1 ? 0.9 : 0.7) : (fc === 3 ? 0.4 : 0);
   const pod = R.podlazi[i], nfl = pod > 0 ? pod : Math.max(1, Math.round((E - F) / FHD[fc])), fhe = Math.max(2.2, (E - F) / nfl);
   const wsp = WSP[fc], base = F - 1.2;
@@ -341,7 +374,7 @@ function bldGeom(g, full, rings, R, i, F, E, Rr, tile) {
         if (d0 * d1 < 0) ts.push(d0 / (d0 - d1));
       }
       ts.sort((a, b) => a - b);
-      const ncell = Math.max(1, Math.round(L / wsp)), sd = (hs + k * 7 + ri * 131) & 63, ma = full ? (fc << 6) | sd : 0;
+      const ncell = Math.max(1, Math.round(L / wsp)), sd = (hs + k * 7 + ri * 131) & 3, ma = full ? (fc << 5) | (bv << 2) | sd : 0;   // ma: třída 3 b | varianta budovy 3 b | varianta stěny 2 b
       let pa = -1, pb = -1;
       for (let q = 0; q < ts.length; q++) {
         const t = ts[q]; if (q > 0 && t - ts[q - 1] < 1e-4) continue;
@@ -373,9 +406,9 @@ function bldGeom(g, full, rings, R, i, F, E, Rr, tile) {
       }
       if (!parts.length) continue;
       triangulate(parts[0], parts.slice(1), (ax, az, bx, bz, qx, qz) => {
-        const a = g.v(ax, p.k0 + p.kx * ax + p.kz * az, az, nx, ny, nz, rc, 0, 0, 0, 0, -1e4);
-        const b = g.v(bx, p.k0 + p.kx * bx + p.kz * bz, bz, nx, ny, nz, rc, 0, 0, 0, 0, -1e4);
-        const c = g.v(qx, p.k0 + p.kx * qx + p.kz * qz, qz, nx, ny, nz, rc, 0, 0, 0, 0, -1e4);
+        const a = g.v(ax, p.k0 + p.kx * ax + p.kz * az, az, nx, ny, nz, rc, rma, 0, 0, 0, -1e4);
+        const b = g.v(bx, p.k0 + p.kx * bx + p.kz * bz, bz, nx, ny, nz, rc, rma, 0, 0, 0, -1e4);
+        const c = g.v(qx, p.k0 + p.kx * qx + p.kz * qz, qz, nx, ny, nz, rc, rma, 0, 0, 0, -1e4);
         g.t(a, b, c);
       });
     }
@@ -434,6 +467,7 @@ function roofProps(g, rings, R, i, P, rp, fc, flat, E, hs) {
 // kódy RÚIAN budov nahrazených modely dominant (35-svet-dominanty): op 'cfg' jednou po vytvoření workeru; geometrie se nestaví, rastr střech zůstává
 let SKIP = new Set();
 async function opBld(m) {
+  SYNTH = m.q !== 'low';
   const buf = await (await fetch(m.url)).arrayBuffer();
   const t = await G.PPBuildingsDecode.decodeTile(buf);
   const R = t.rec, n = t.n, ox = t.tx * T, oz = t.tz * T, tr = [];
@@ -628,8 +662,20 @@ async function opOsm(m) {
     const level = z => { const fb = (z - zmin) / BZ - 0.5, i0 = Math.max(0, Math.min(nb - 1, Math.floor(fb))), i1 = Math.min(nb - 1, i0 + 1), tt = Math.max(0, Math.min(1, fb - i0)); return lv[i0] + (lv[i1] - lv[i0]) * tt + 0.25; };
     const r0 = dedupe(rings[0]); if (r0.length < 6) return;
     const holes = rings.slice(1).map(dedupe).filter(r => r.length >= 6);
+    // směr toku (řeky a kanály): tangenta břehu u každého vrcholu, orientovaná k severu (-z); shader ji čte z xz normály (viz 34-svet-vrstvy)
+    const flow = new Map();
+    if (c === 1 || c === 4) for (const r of [r0].concat(holes)) {
+      const m = r.length / 2;
+      for (let k = 0; k < m; k++) {
+        const pr = (k + m - 1) % m, nx = (k + 1) % m; let tx = r[2 * nx] - r[2 * pr], tz = r[2 * nx + 1] - r[2 * pr + 1]; const ln = Math.hypot(tx, tz);
+        if (ln < 1e-6) continue; tx /= ln; tz /= ln; if (0.25 * tx - tz < 0) { tx = -tx; tz = -tz; }
+        flow.set(r[2 * k] + ',' + r[2 * k + 1], [tx * 0.8, tz * 0.8]);
+      }
+    }
+    const fv = (x, z) => flow.get(x + ',' + z) || [0, 0];
     triangulate(r0, holes, (ax, az, bx, bz, qx, qz) => {
-      const a = gw.v(ax, level(az), az, 0, 1, 0), b = gw.v(bx, level(bz), bz, 0, 1, 0), d = gw.v(qx, level(qz), qz, 0, 1, 0); gw.t(a, b, d);
+      const fa = fv(ax, az), fb = fv(bx, bz), fq = fv(qx, qz);
+      const a = gw.v(ax, level(az), az, fa[0], 1, fa[1]), b = gw.v(bx, level(bz), bz, fb[0], 1, fb[1]), d = gw.v(qx, level(qz), qz, fq[0], 1, fq[1]); gw.t(a, b, d);
     });
   });
   res.water = gw.out(tr);
@@ -799,6 +845,7 @@ async function fetchDec(url, dec) {
   return dec(await r.arrayBuffer());
 }
 async function opBattle(m) {
+  SYNTH = m.q !== 'low';
   const cx = m.cx, cz = m.cz, HW = m.half, X0 = cx - HW, Z0 = cz - HW, X1 = cx + HW, Z1 = cz + HW, tr = [];
   const r1 = v => Math.round(v * 10) / 10;
   // --- výšky: mřížka 2 m přímo ze vzorků L3
@@ -821,7 +868,7 @@ async function opBattle(m) {
   // --- budovy RÚIAN: záznamy, půdorysy a geometrie (indexovaná, rozsahy vrcholů a trojúhelníků po budovách)
   const full = m.q !== 'low', g = new Geo(true), bskip = new Set(m.skip || []);   // dominanty ve výřezu: záznam zůstává (simulace), geometrii kreslí model
   const rec = {}; for (const k of PICK) rec[k] = [];
-  const tel = [], cxs = [], czs = [], rOff = [0], rLen = [], xy = [], vr = [], trr = [];
+  const tel = [], cxs = [], czs = [], rOff = [0], rLen = [], xy = [], vr = [], trr = [], synA = [];
   const blds = await Promise.all(m.bld.map(t => fetchDec(t.url, b => G.PPBuildingsDecode.decodeTile(b)).catch(() => null)));
   for (const t of blds) {
     if (!t) continue;
@@ -836,7 +883,9 @@ async function opBattle(m) {
       for (const q of rs) { const r = new Array(q.count * 2); for (let k = 0; k < q.count; k++) { r[2 * k] = t.verts[2 * (q.start + k)] - ox; r[2 * k + 1] = t.verts[2 * (q.start + k) + 1] - oz; } rings.push(r); }
       const F = 150 + R.foot[i] * 0.1, E = F + R.eave[i] * 0.1, Rr = F + R.ridge[i] * 0.1;
       const v0 = g.nv, t0 = g.i.n / 3;
+      LASTSYN = false;
       if (!bskip.has(R.kod[i])) bldGeom(g, full, rings, R, i, F, E, Rr, t);
+      synA.push(LASTSYN ? 1 : 0);
       const pa = g.p.a; for (let v = v0; v < g.nv; v++) { pa[3 * v] += dx; pa[3 * v + 2] += dz; }
       vr.push(v0, g.nv); trr.push(t0, g.i.n / 3);
       for (const k of PICK) rec[k].push(R[k][i]);
@@ -849,16 +898,18 @@ async function opBattle(m) {
   // atributy pro materiál bitvy (40-budovy): barva lineárně, uv = buňky oken, aFac = (výška římsy − y, třída fasády, semínko), aBase = výška nad patou
   const nv = go.nv, col = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), fac = new Float32Array(nv * 3), base = new Float32Array(nv);
   for (let v = 0; v < nv; v++) {
-    const ma = go.col[4 * v + 3], fc = ma >> 6, y = go.pos[3 * v + 1];
+    const ma = go.col[4 * v + 3], fc = ma >> 5, y = go.pos[3 * v + 1], fF = go.fac[4 * v + 3];
     col[3 * v] = lin(go.col[4 * v]); col[3 * v + 1] = lin(go.col[4 * v + 1]); col[3 * v + 2] = lin(go.col[4 * v + 2]);
     if (fc > 0) { uv[2 * v] = go.fac[4 * v]; uv[2 * v + 1] = go.fac[4 * v + 1]; } else { uv[2 * v] = 0.04; uv[2 * v + 1] = 0.04; }
-    fac[3 * v] = fc > 0 ? go.fac[4 * v + 2] - y : 0; fac[3 * v + 1] = fc; fac[3 * v + 2] = (ma & 63) / 64;
+    fac[3 * v] = fc > 0 ? go.fac[4 * v + 2] - y : 0;
+    fac[3 * v + 1] = fc > 0 && fc < 5 ? fc + 8 * (Math.imul(Math.round(fF * 10), 2654435761) >>> 19) : fc;   // třída + 8 × hash budovy (13 b, noční okna)
+    fac[3 * v + 2] = (ma & 31) / 32;
     const ab = y - go.fac[4 * v + 3]; base[v] = ab > 9 ? 9 : ab < -3 ? -3 : ab;
   }
   const B = { n: tel.length, tel, cx: new Float64Array(cxs), cz: new Float64Array(czs), rOff: new Uint32Array(rOff), rLen: new Uint32Array(rLen), xy: new Float64Array(xy),
-    vr: new Uint32Array(vr), tr: new Uint32Array(trr), rec: {}, pos: go.pos, nrm: go.nrm, idx: go.idx, col, uv, fac, base, nv };
+    vr: new Uint32Array(vr), tr: new Uint32Array(trr), syn: new Uint8Array(synA), rec: {}, pos: go.pos, nrm: go.nrm, idx: go.idx, col, uv, fac, base, nv };
   for (const k of PICK) { B.rec[k] = Float64Array.from(rec[k]); tr.push(B.rec[k].buffer); }
-  tr.push(B.cx.buffer, B.cz.buffer, B.rOff.buffer, B.rLen.buffer, B.xy.buffer, B.vr.buffer, B.tr.buffer, col.buffer, uv.buffer, fac.buffer, base.buffer);
+  tr.push(B.cx.buffer, B.cz.buffer, B.rOff.buffer, B.rLen.buffer, B.xy.buffer, B.vr.buffer, B.tr.buffer, col.buffer, uv.buffer, fac.buffer, base.buffer, B.syn.buffer);
   // --- OSM: silnice, tratě, potoky, plochy, voda, popisky (prvky přes hranu dlaždice jsou v každé dlaždici zvlášť)
   const osm = await Promise.all(m.osm.map(t => fetchDec(t.url, b => G.PPVectorDecode.decodeTile(b)).catch(() => null)));
   const roads = [], rails = [], wways = [], areas = [], water = [], poi = [];

@@ -63,6 +63,80 @@ var FACADE_GLSL=[
 ' col=mix(col,wall*avg,far);lit=wm*(1.0-0.6*far);',
 ' return col;}'
 ].join('\n')+'\n';
+// ---------- textury fasád a střech (B1): assets/textures/facades, 10 vrstev v jednom poli (sampler2DArray) ----------
+// 0 panel (beton s dilatačními spárami) 1 hladký beton 2 světlá omítka 3 omítka (okrová po tintu) 4 cihla 5 průmyslový beton 6 sklo/kancelář 7 taška 8 lepenka 9 plech.
+// Textura dodává jen drobný vzor: poměr svítivosti k vlastnímu průměru (tFacM, jako terén), barvu dává budova (cihla, sklo a střechy si část vlastní barvy nechají, FTK).
+// UV jsou světové metry (nezávisí na uv budovy): stěna = (podél stěny, výška), střecha = (podél okapu, po spádu). Bez textur (404) a na low zůstává dnešní vzhled (uFacOn = 0).
+var FACSETS=['concrete_slab_wall','Concrete034','plastered_wall_02','grey_plaster_03','red_brick_03','concrete_wall_007','Facade024A','clay_roof_tiles_02','bitumen','box_profile_metal_sheet'];
+var FACDUM=null,FACDUM2=null;
+function facDummy(){var t=new THREE.DataArrayTexture(new Uint8Array(4*10).fill(255),1,1,10);t.needsUpdate=true;return t;}
+var LITK={value:0};   // podíl rozsvícených oken (90-vizual-hud: litKNow podle denní doby)
+var FACU={tFacD:{value:null},tFacN:{value:null},tFacM:{value:FACSETS.map(function(){return new THREE.Vector3(1,1,1);})},uFacOn:{value:0},uLitK:LITK,uNight:null};
+var FACLOAD=false;
+function facLoad(){
+  if(FACLOAD||LOWQ)return;FACLOAD=true;
+  var t0=performance.now(),N=512,nor=(Q==='high');
+  function img(u){return new Promise(function(ok,no){var im=new Image();im.fetchPriority='low';im.onload=function(){ok(im);};im.onerror=function(){no(new Error(u));};im.src=u;});}
+  var lut=new Float32Array(256);for(var i=0;i<256;i++)lut[i]=Math.pow(i/255,2.2);
+  var cv=document.createElement('canvas');cv.width=cv.height=N;var cg=cv.getContext('2d',{willReadFrequently:true});
+  function arr(ims,means){
+    var d=new Uint8Array(N*N*4*ims.length);
+    ims.forEach(function(im,L){cg.clearRect(0,0,N,N);cg.drawImage(im,0,0,N,N);var p=cg.getImageData(0,0,N,N).data;d.set(p,L*N*N*4);
+      if(means){var sm=[0,0,0];for(var k=0;k<p.length;k+=4){sm[0]+=lut[p[k]];sm[1]+=lut[p[k+1]];sm[2]+=lut[p[k+2]];}var n=p.length/4;means[L].set(sm[0]/n,sm[1]/n,sm[2]/n);}});
+    var t=new THREE.DataArrayTexture(d,N,N,ims.length);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;
+    t.anisotropy=Math.min(nor?8:4,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;return t;
+  }
+  function url(s,k){return './assets/textures/facades/'+s+'_'+k+'.jpg';}
+  Promise.all(FACSETS.map(function(s){return img(url(s,'diff'));}).concat(nor?FACSETS.map(function(s){return img(url(s,'nor'));}):[])).then(function(ims){
+    FACU.tFacD.value=arr(ims.slice(0,10),FACU.tFacM.value);
+    if(nor)FACU.tFacN.value=arr(ims.slice(10,20),null);
+    if(FACDUM){FACDUM.dispose();FACDUM=null;}if(FACDUM2&&nor){FACDUM2.dispose();FACDUM2=null;}   // zástupné 1×1 pole už nejsou potřeba
+    var tf0=performance.now(),f=function(){FACU.uFacOn.value=Math.min(1,(performance.now()-tf0)/600);if(FACU.uFacOn.value<1)requestAnimationFrame(f);};f();   // náběh podle času
+    window.__facTex={ok:true,ms:Math.round(performance.now()-t0),nor:nor};
+  }).catch(function(e){window.__facTex={ok:false};console.warn('Textury fasád se nenačetly, zůstává procedurální vzhled:',e&&e.message);});
+}
+function facUniforms(u){   // sdílené uniformy do ShaderMaterial i onBeforeCompile
+  if(!FACU.tFacD.value){FACDUM=facDummy();FACU.tFacD.value=FACDUM;if(Q==='high'){FACDUM2=facDummy();FACU.tFacN.value=FACDUM2;}}
+  if(!FACU.uNight)FACU.uNight=NIGHTU;
+  for(var k in FACU)u[k]=FACU[k];return u;
+}
+var FACTEX_GLSL=[
+'uniform highp sampler2DArray tFacD;uniform vec3 tFacM[10];uniform float uFacOn;uniform float uLitK;',
+'#ifdef FAC_NOR','uniform highp sampler2DArray tFacN;','#endif',
+'const float FTS[10]=float[10](6.0,4.0,4.0,3.0,1.6,5.0,26.0,3.5,4.0,3.0);',   // metrů na dlaždici
+'const float FTC[10]=float[10](0.9,0.8,0.7,0.9,0.9,0.9,0.9,0.9,0.4,0.55);',   // kontrast vzoru (pruhy lepenky a plechu jinak čitelné jako mřížka)
+'const float FTK[10]=float[10](0.0,0.0,0.0,0.0,0.75,0.0,0.9,0.25,0.0,0.3);',   // podíl vlastní barvy textury
+// fc 1-4 stěny (panelák, dům, hala, občanská), 5-7 střecha (taška, lepenka, plech); s5 = varianta budovy (3 b) << 2 | varianta stěny
+'int fTexLy(int fc,int bv){',
+' if(fc>=5)return fc+2;',
+' if(fc==1)return bv<5?0:1;',
+' if(fc==2)return bv==0?4:(bv<5?2:3);',
+' if(fc==3)return bv<2?4:5;',
+' return bv==7?6:(bv<3?1:(bv<5?2:3));}',
+'void fTex(vec3 base,vec3 wp,vec3 n,int fc,int s5,out vec3 col,out vec3 nO,out float glass){',
+' int ly=fTexLy(fc,s5>>2);',
+' vec3 T=abs(n.y)>0.99?vec3(1.0,0.0,0.0):normalize(cross(vec3(0.0,1.0,0.0),n));vec3 B=cross(n,T);',
+' vec2 uv=vec2(dot(wp,T),dot(wp,B))/FTS[ly];',
+' vec3 c=pow(texture(tFacD,vec3(uv,float(ly))).rgb,vec3(2.2));',
+' float rl=dot(c,vec3(0.2126,0.7152,0.0722))/max(dot(tFacM[ly],vec3(0.2126,0.7152,0.0722)),1e-3);',
+' rl=clamp(1.0+(rl-1.0)*FTC[ly],0.25,2.2);',
+' col=mix(base,mix(base*rl,c,FTK[ly]),uFacOn);glass=ly==6?1.0:0.0;nO=n;',
+'#ifdef FAC_NOR',
+' float fw=max(length(dFdx(uv)),length(dFdy(uv)));',
+' vec3 nm=texture(tFacN,vec3(uv,float(ly))).xyz*2.0-1.0;nm.y=-nm.y;nm.xy*=0.8*uFacOn*(1.0-smoothstep(0.08,0.4,fw));',
+' nO=normalize(T*nm.x+B*nm.y+n*max(nm.z,0.2));',
+'#endif',
+'}',
+// noční okna: rozsvícení podle bytu (dvojice oken), patra a budovy; podíl dává uLitK (denní doba), barva teplá / studená
+'vec3 fNight(vec2 cell,float bs,int fc){',
+' vec2 fq=vec2(floor(cell.x*0.5),cell.y);',
+' float h=fHs(fq+bs*91.7),h2=fHs(fq.yx*1.3+bs*53.1),h3=fHs(cell+bs*7.7);',
+' float bk=0.4+0.6*fHs(vec2(bs*37.1,11.3));',
+' float fk=cell.y<0.5?(fc==4?1.0:0.6):1.0;',
+' float on=step(h,uLitK*bk*fk);',
+' vec3 c=h2>0.86?vec3(0.62,0.80,1.0):mix(vec3(1.0,0.70,0.36),vec3(1.0,0.88,0.62),min(1.0,h2*1.16));',
+' return c*(0.55+0.45*h3)*on;}'
+].join('\n')+'\n';
 function buildBuildings(){
   if(MAPD.v2)return buildBuildings2();   // beta2: budovy RÚIAN se střechami z dat (36-mapa2)
   var P=[],N=[],C=[],U=[],NOAO=[],col=new THREE.Color(),rc=new THREE.Color(),noao=0;
@@ -348,16 +422,25 @@ function bldMaterial(DET){
   var wt=sTex(new THREE.CanvasTexture(wc));wt.wrapS=wt.wrapT=THREE.RepeatWrapping;wt.anisotropy=4;
   var bmat=nightWindows(fogPatch(new THREE.MeshLambertMaterial({vertexColors:true,map:wt,side:THREE.DoubleSide})));
   var bprev=bmat.onBeforeCompile;
+  var NORM=DET&&Q==='high';
+  if(DET){facUniforms({});afterModels(function(){facLoad();});}
   bmat.onBeforeCompile=function(sh){bprev(sh);
-    sh.vertexShader=chunkIns('attribute float aBase;varying float vAB;\n'+(DET?'attribute vec3 aFac;varying vec3 vFac;\n':'')+sh.vertexShader,'begin_vertex','vAB=aBase;'+(DET?'vFac=aFac;':''));
-    sh.fragmentShader=chunkIns('varying float vAB;\n'+(DET?FACADE_GLSL+'varying vec3 vFac;\n':'')+sh.fragmentShader,'color_fragment',
-      (DET?'fUv=vMapUv;fLit=1.0;int fcI=int(vFac.y+0.5);if(fcI>0){float ltF=0.0;diffuseColor.rgb=fFacade(vColor.rgb,vMapUv,vFac.x,vAB,fcI,vFac.z,ltF);fUv=floor(vMapUv)+vec2(0.5,0.52);fLit=ltF;}\n':'')+'diffuseColor.rgb*=mix(0.4,1.0,smoothstep(0.0,4.0,vAB));');
-    if(DET){ // noční svícení: světlo jen v oknech vzoru fasády (fUv/fLit z fFacade)
+    if(DET){facUniforms(sh.uniforms);}
+    sh.vertexShader=chunkIns('attribute float aBase;varying float vAB;\n'+(DET?'attribute vec3 aFac;varying vec3 vFac;varying vec3 vFWp;varying vec3 vFWn;\n':'')+sh.vertexShader,'begin_vertex','vAB=aBase;'+(DET?'vFac=aFac;vFWp=(modelMatrix*vec4(transformed,1.0)).xyz;vFWn=mat3(modelMatrix)*normal;':''));
+    // aFac = (výška římsy − y, třída + 8 × hash budovy, varianta stěny/budovy); třída 1-4 stěny, 5-7 střecha (textura taška/lepenka/plech)
+    sh.fragmentShader=chunkIns('varying float vAB;\n'+(DET?(NORM?'#define FAC_NOR\n':'')+FACADE_GLSL+FACTEX_GLSL+'varying vec3 vFac;varying vec3 vFWp;varying vec3 vFWn;\n':'')+sh.fragmentShader,'color_fragment',
+      (DET?'fUv=vMapUv;fLit=1.0;vec3 fNightC=vec3(0.0);int fcR=int(vFac.y+0.5);int fcI=fcR&7;int fS5=int(vFac.z*32.0+0.5);\n'+
+        'vec3 fN=normalize(vFWn);vec3 fTc,fTn;float fTg;fTex(fcI>=5?diffuseColor.rgb:(fcI>0?vColor.rgb:diffuseColor.rgb),vFWp,fN,fcI,fS5,fTc,fTn,fTg);\n'+
+        'if(fcI>=5){diffuseColor.rgb=fTc;}else if(fcI>0){if(fTg>0.5){diffuseColor.rgb=fTc;}else{float ltF=0.0;diffuseColor.rgb=fFacade(fTc,vMapUv,vFac.x,vAB,fcI,float(fS5&3)/4.0,ltF);fUv=floor(vMapUv)+vec2(0.5,0.52);fLit=ltF;fNightC=fNight(floor(vMapUv),float(fcR>>3)/8192.0,fcI);}}\n'+
+        '':'')+'diffuseColor.rgb*=mix(0.4,1.0,smoothstep(0.0,4.0,vAB));');
+    if(NORM)sh.fragmentShader=chunkIns(sh.fragmentShader,'normal_fragment_maps','if(fcI>0)normal=normalize((viewMatrix*vec4(fTn*(gl_FrontFacing?1.0:-1.0),0.0)).xyz);');   // normálová mapa fasády (jen high)
+    if(DET){ // noční svícení: okna podle bytu, patra a budovy (fNight), jen v oknech vzoru fasády (fLit z fFacade)
       var litSrc='texture2D(litTex,vMapUv*0.125).rgb',fs=sh.fragmentShader;
       if(fs.indexOf(litSrc)<0)console.error('fasády: výraz nočních oken nenalezen, svícení se nepřepsalo');
-      else sh.fragmentShader=fs.replace(litSrc,'texture2D(litTex,fUv*0.125).rgb*fLit');
+      else sh.fragmentShader=fs.replace(litSrc,'fNightC*fLit*0.6');
     }};
-  bmat.customProgramCacheKey=function(){return 'nightwin_bao'+(DET?'_fac':'');};
+  if(DET)bmat.onBeforeRender=function(){litKNow();};
+  bmat.customProgramCacheKey=function(){return 'nightwin_bao'+(DET?'_fac2'+(NORM?'n':''):'');};
   return bmat;
 }
 // ================= zničitelné budovy mapy =================

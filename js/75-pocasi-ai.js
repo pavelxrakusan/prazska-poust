@@ -67,6 +67,29 @@ function envSim(gdt){   // počasí: simulace v pevném kroku
   WX.k+=Math.max(-gdt/10,Math.min(gdt/10,WX.target-WX.k));
   WX.r+=Math.max(-gdt/7,Math.min(gdt/7,WX.rt-WX.r));WX.dr+=Math.max(-gdt/8,Math.min(gdt/8,WX.dt-WX.dr));
 }
+// ---- atmosféra (B4): stíny mraků, výšková mlha, prachový opar; jen vizuál (skutečný čas snímků, žádný SRND), uniformy v ATMOU (30-teren) ----
+var ATW={x:.8,z:.35},ATO={x:0,z:0};
+function atmoHK(){return (ATQ>0&&!(WXFOG.k>0))?ATMOU.hk:_atWX.set(WXFOG.h,WXFOG.k);}   // mise s mlhou má přednost, jinak okolní mlha údolí
+var _atWX=new THREE.Vector2(),_atC=new THREE.Color();
+var ATOVR=null;   // testy: {day,dusk,ov,dry,night} přepíše vstupy atmosféry (window.__wx2.atmo)
+function atmoFrame(rdt,day,dusk){
+  if(ATQ<=0)return;
+  var dt=Math.min(rdt,.1),wx=WX.wx,wz=WX.wz,wl=Math.hypot(wx,wz)||1;
+  ATW.x+=(wx/wl-ATW.x)*Math.min(1,dt*.15);ATW.z+=(wz/wl-ATW.z)*Math.min(1,dt*.15);   // vítr se mění plynule, ne skokem při nové události
+  ATO.x=(ATO.x+ATW.x*14*dt)%1e6;ATO.z=(ATO.z+ATW.z*14*dt)%1e6;
+  var ov=Math.max(WX.r,Math.min(1,WX.k*.8)),dry=WX.dr,night=NIGHTU.value;
+  if(ATOVR){day=ATOVR.day;dusk=ATOVR.dusk;ov=ATOVR.ov;dry=ATOVR.dry||0;night=1-day;}
+  var cs=(.26+.36*ov)*(1-.55*dry)*day*(1-night);   // jasno slabě, oblačno/déšť výrazně, v noci 0
+  var cu=ATMOU.uCloud.value;cu.set(ATO.x,ATO.z,cs>.01?cs:0,ov*.1-dry*.04);
+  // výšková mlha: ráno a večer (dusk) silnější, v poledne slabá, v noci namodralá; bouře a sucho ji ztenčí
+  var dens=(.06+.38*dusk+.14*night+.12*WX.r)*(1-.85*WX.k)*(1-.7*dry);
+  var hk=ATMOU.hk;hk.set(205,Math.max(0,Math.min(.8,dens)));ATMOU.uAtF.value.x=205;ATMOU.uAtF.value.y=hk.y;
+  var fc=scene.fog.color,l=.2126*fc.r+.7152*fc.g+.0722*fc.b;
+  ATMOU.uAtC.value.set(l*(.74+.0*night),l*(.86+.14*night),l*(1.04+.2*night)).multiplyScalar(.85+.3*night);
+  // prachový opar nad pouští: teplý, ve střední vzdálenosti, jen z nízkého pohledu; víc při suchu a za soumraku
+  ATMOU.uAtF.value.z=(.05+.10*dry+.05*dusk)*day*(1-night)*(1-.9*WX.k)*(1-Math.min(1,Math.max(0,(cam.dist-500)/2200)));
+  _atC.copy(fc);ATMOU.uAtD.value.set(_atC.r*1.08,_atC.g*.93,_atC.b*.72);
+}
 function envFrame(rdt){   // vizuál oblohy, světel a prachu po snímku; mimo hru (menu, konec) dobíhá i počasí
   if(state==='menu')WX.target=0;
   if(state!=='play'){
@@ -96,6 +119,7 @@ function envFrame(rdt){   // vizuál oblohy, světel a prachu po snímku; mimo h
   if(real){var nt=1-day;sun.intensity*=1+1.2*nt;hemi.intensity=hemi.intensity*(1+4*nt)+LIGHT_K.hemi*.12*day;hemi.groundColor.lerp(hemi.color,.5);}   // noc musí být čitelná (měsíc a modravý rozptyl nebe), ne černá
   // (denní příspěvek .12 drží strmé stínové svahy nad černou; původní .4 zvedal denní ambient ~3,3× proti vzhledu před 7b)
   NIGHTU.value=1-sstep(-.12,.10,el);HZ.el=el;HZ.haze=day*sstep(.25,.7,el)*(1-k)+WX.dr*.5*day;HZ.ray=Math.max(k*.9,dusk*.45)*Math.max(.25,day);
+  atmoFrame(rdt,day,dusk);
   // prach bouře
   if(k>.04&&state==='play'){
     var n=Math.floor(k*rdt*70+Math.random());
@@ -439,5 +463,5 @@ function aiAnnounce(){
       auChime('deny');return;}}
 }
 // ladicí API 7b (testy, snímky): __wx2.fog(h,k) výšková mlha, .doy(d) den v roce, .tod(t) pevná denní doba (null = zpět na hodiny hry), .real(true/false) skutečné slunce i v menu
-window.__wx2={pos:function(d,t){return sunPosPraha(d,t);},dir:function(d,t){var q=sunPosPraha(d,t);return sunWorldDir(q.az,q.el,new THREE.Vector3()).toArray();},fog:function(h,k){if(h===null){FOGOVR=false;return;}if(isNum(h)&&isNum(k)){WXFOG.h=h;WXFOG.k=Math.max(0,Math.min(1,k));FOGOVR=true;}},doy:function(d){if(d===null){DOYOVR=false;return;}if(isNum(d)){SUNDOY=Math.max(1,Math.min(365,d));DOYOVR=true;SUNFORCE=true;}},tod:function(t){if(t===null){WXTODF=null;return;}if(isNum(t)){WXTODF=((t%1)+1)%1;SUNFORCE=true;}},real:function(b){SUNFORCE=!!b;},legacy:function(b){SUNLEG=!!b;},simd:function(){return {on:SIMD.on,dt:SIMD.dt,doy:SIMD.doy,tod0:SIMD.tod0,fogH:SIMD.fogH,fogK:SIMD.fogK,nk:SIMD.nk,wf:[WXFOG.h,WXFOG.k]};}};
+window.__wx2={atmo:function(o){ATOVR=o||null;},pos:function(d,t){return sunPosPraha(d,t);},dir:function(d,t){var q=sunPosPraha(d,t);return sunWorldDir(q.az,q.el,new THREE.Vector3()).toArray();},fog:function(h,k){if(h===null){FOGOVR=false;return;}if(isNum(h)&&isNum(k)){WXFOG.h=h;WXFOG.k=Math.max(0,Math.min(1,k));FOGOVR=true;}},doy:function(d){if(d===null){DOYOVR=false;return;}if(isNum(d)){SUNDOY=Math.max(1,Math.min(365,d));DOYOVR=true;SUNFORCE=true;}},tod:function(t){if(t===null){WXTODF=null;return;}if(isNum(t)){WXTODF=((t%1)+1)%1;SUNFORCE=true;}},real:function(b){SUNFORCE=!!b;},legacy:function(b){SUNLEG=!!b;},simd:function(){return {on:SIMD.on,dt:SIMD.dt,doy:SIMD.doy,tod0:SIMD.tod0,fogH:SIMD.fogH,fogK:SIMD.fogK,nk:SIMD.nk,wf:[WXFOG.h,WXFOG.k]};}};
 window.__ppLoaded.push('75-pocasi-ai');

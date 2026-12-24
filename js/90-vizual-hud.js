@@ -3,17 +3,20 @@
 // Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
 // ---------- načtení ----------
 // ================= VIZUÁL v4: holo prvky, stopy, světla, noc, minimapa =================
-function teamHolo(e){return e.team===ME?HOLO_T:(e.team===NEUT?HOLO_N:HOLO_E);}   // barva výběru: vlastní / neutrální (nábor) / nepřítel
+function teamHolo(e){return e.team===NEUT?HOLO_N:TCS[e.team];}   // barva výběru a popisku: barva týmu (neutrální = nábor světlá); výběr je tak čitelný i z výšky
 var HOLO_T='#6FB3A5',HOLO_E='#E2553F',HOLO_N='#E9DDC6',NIGHTU={value:0},FOGOFF={value:0},HZ={haze:0,ray:0,tilt:0,el:0};
 var HFONT='"Archivo",system-ui,sans-serif';
 // ---------- 2D holo kreslení ----------
-function holoRing(x,y,r,col,spin){
-  var ry=r*.6,a0=(spin||0);
-  octx.save();octx.strokeStyle=col;octx.shadowColor=col;octx.shadowBlur=6;octx.lineWidth=1.8;
-  for(var k=0;k<4;k++){var a=a0+k*Math.PI/2;octx.beginPath();octx.ellipse(x,y,r,ry,0,a+.18,a+Math.PI/2-.18);octx.stroke();}
-  octx.shadowBlur=0;octx.globalAlpha=.35;octx.lineWidth=1;octx.beginPath();octx.ellipse(x,y,r*.78,ry*.78,0,0,6.3);octx.stroke();
+function holoRing(x,y,r,col,spin){   // výběr (A4): výplň a pulzující lem + rohové oblouky; puls z úhlu `spin` (reálný čas), levné 2D kreslení (žádný draw call)
+  var ry=r*.6,a0=(spin||0),pu=.5+.5*Math.sin(a0*3.2);
+  octx.save();
+  octx.globalAlpha=.10+.08*pu;octx.fillStyle=col;octx.beginPath();octx.ellipse(x,y,r,ry,0,0,6.3);octx.fill();
+  octx.globalAlpha=.55+.35*pu;octx.strokeStyle=col;octx.lineWidth=1.6;octx.beginPath();octx.ellipse(x,y,r*(1+.05*pu),ry*(1+.05*pu),0,0,6.3);octx.stroke();
+  octx.globalAlpha=1;octx.shadowColor=col;octx.shadowBlur=8;octx.lineWidth=2.6;
+  for(var k=0;k<4;k++){var a=a0+k*Math.PI/2;octx.beginPath();octx.ellipse(x,y,r,ry,0,a+.18,a+Math.PI/2-.55);octx.stroke();}
+  octx.shadowBlur=0;octx.globalAlpha=.3;octx.lineWidth=1;octx.beginPath();octx.ellipse(x,y,r*.78,ry*.78,0,0,6.3);octx.stroke();
   octx.globalAlpha=1;octx.lineWidth=1.4;
-  for(k=0;k<4;k++){var b=k*Math.PI/2,cx=Math.cos(b),cy=Math.sin(b);octx.beginPath();octx.moveTo(x+cx*(r+2),y+cy*(ry+2));octx.lineTo(x+cx*(r+6),y+cy*(ry+4));octx.stroke();}
+  for(k=0;k<4;k++){var b=k*Math.PI/2,cx=Math.cos(b),cy=Math.sin(b);octx.beginPath();octx.moveTo(x+cx*(r+2),y+cy*(ry+2));octx.lineTo(x+cx*(r+7),y+cy*(ry+4.5));octx.stroke();}
   octx.restore();
 }
 function segBar(x,y,w,f,colF){
@@ -107,6 +110,7 @@ function flashLight(x,y,z,col,inten,dist,dur){
 function litesUpdate(dt){for(var i=0;i<LITES.length;i++){var l=LITES[i];if(l.intensity<=0)continue;l.userData.t+=dt;var p=l.userData.t/l.userData.d;l.intensity=p>=1?0:l.userData.i0*(1-p)*(1-p);}}
 var SWG=null;
 function shockwave(x,z,s){
+  if(FB){fbAdd(x,H(x,z)+.6,z,s*5.5,0,.55+Math.min(.4,s*.03),2);return;}   // mid a high: kroužek v instancovaném billboardu efektů (10-render)
   if(!SWG){SWG=new THREE.RingGeometry(.82,1,48);SWG.rotateX(-Math.PI/2);SWG.userData.shared=true;}
   var m=new THREE.Mesh(SWG,fxMat('sw',function(){return new THREE.MeshBasicMaterial({color:0xffd9a0,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});}));m.material.opacity=.75;
   m.position.set(x,H(x,z)+.7,z);m.renderOrder=4;var R=s*5.5;
@@ -123,8 +127,8 @@ var TRK={n:LOWQ?1500:5000,i:0,mesh:null,pos:null,rot:null,birth:null,TU:{value:0
   g.setAttribute('iPos',TRK.pos);g.setAttribute('iRot',TRK.rot);g.setAttribute('iBirth',TRK.birth);g.instanceCount=TRK.n;
   var m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
     uniforms:{uTime:TRK.TU,fogTex:{value:null},fogHalf:{value:0}},
-    vertexShader:'attribute vec4 iPos;attribute vec2 iRot;attribute float iBirth;uniform float uTime;varying vec2 vUv;varying float vA;varying vec2 vW;void main(){vUv=uv;vec3 p=position;p.x*=iPos.w;p.z*=1.7;float c=iRot.x,s=iRot.y;vec3 r=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c)+iPos.xyz;vW=r.xz;float age=uTime-iBirth;vA=age<0.0?0.0:clamp(1.0-age/40.0,0.0,1.0);gl_Position=projectionMatrix*viewMatrix*vec4(r,1.0);}',
-    fragmentShader:'uniform sampler2D fogTex;uniform float fogHalf;varying vec2 vUv;varying float vA;varying vec2 vW;void main(){if(vA<=0.0)discard;float tr=0.55+0.45*step(0.45,fract(vUv.y*3.0));float edge=smoothstep(0.0,0.2,vUv.x)*smoothstep(1.0,0.8,vUv.x);float fv=texture2D(fogTex,clamp((vW+fogHalf)/(2.0*fogHalf),0.0,1.0)).r;gl_FragColor=vec4(pow(vec3(0.30,0.20,0.11),vec3(2.2))*(0.4+0.6*fv),0.24*vA*tr*edge);\n#include <colorspace_fragment>\n}'});
+    vertexShader:'attribute vec4 iPos;attribute vec2 iRot;attribute float iBirth;uniform float uTime;varying vec2 vUv;varying float vA;varying vec2 vW;void main(){vUv=uv;vec3 p=position;p.x*=iPos.w;p.z*=1.7;float c=iRot.x,s=iRot.y;vec3 r=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c)+iPos.xyz;vW=r.xz;float age=uTime-iBirth;vA=age<0.0?0.0:clamp(1.0-age/80.0,0.0,1.0);gl_Position=projectionMatrix*viewMatrix*vec4(r,1.0);}',
+    fragmentShader:'uniform sampler2D fogTex;uniform float fogHalf;varying vec2 vUv;varying float vA;varying vec2 vW;void main(){if(vA<=0.0)discard;float tr=0.55+0.45*step(0.45,fract(vUv.y*3.0));float edge=smoothstep(0.0,0.2,vUv.x)*smoothstep(1.0,0.8,vUv.x);float fv=texture2D(fogTex,clamp((vW+fogHalf)/(2.0*fogHalf),0.0,1.0)).r;gl_FragColor=vec4(pow(vec3(0.17,0.11,0.06),vec3(2.2))*(0.4+0.6*fv),0.40*sqrt(vA)*tr*edge);\n#include <colorspace_fragment>\n}'});
   TRK.mesh=new THREE.Mesh(g,m);TRK.mesh.frustumCulled=false;TRK.mesh.renderOrder=1;scene.add(TRK.mesh);
 })();
 function trackMark(u){
@@ -150,6 +154,13 @@ function nightWindows(mat){
     sh.fragmentShader=chunkIns('uniform sampler2D litTex;uniform float uNight;\n'+sh.fragmentShader,'emissivemap_fragment','totalEmissiveRadiance+=texture2D(litTex,vMapUv*0.125).rgb*uNight*1.5;');};
   mat.customProgramCacheKey=function(){return 'nightwin';};
   return mat;
+}
+// podíl rozsvícených oken podle denní doby (jen vizuál, TOD z envFrame): večer po západu nejvíc, kolem půlnoci ubývá, k ránu trochu přibývá; rozsvěcuje se postupně se soumrakem (NIGHTU).
+// Volá se z material.onBeforeRender fasádních materiálů (bitva 40, Mapa Prahy 33): LITK je sdílený uniform uLitK.
+function litKNow(){
+  var n=NIGHTU.value;if(n<.01){LITK.value=0;return;}
+  var s=((TOD-.75+1)%1)*24,k=s<3?.95:(s<8?.95-.55*(s-3)/5:.4+.2*Math.min(1,(s-8)/3.5));   // hodiny od západu slunce
+  LITK.value=k*Math.min(1,n*1.3);
 }
 var LAMPS=null;
 function lampsInit(){
@@ -216,9 +227,7 @@ function visFrame(rdt){
 // ================= VIZUÁL v5: C&C3 look (krystaly, vraky, kouř, rim) + Modřany landmarky =================
 // ---------- rim světlo na jednotkách ----------
 (function(){
-  UMAT.onBeforeCompile=function(sh){
-    sh.fragmentShader=chunkIns(sh.fragmentShader,'tonemapping_fragment','float rimf=pow(1.0-clamp(dot(normalize(vViewPosition),normal),0.0,1.0),2.6);gl_FragColor.rgb+=rimf*pow(vec3(1.0,0.74,0.42),vec3(2.2))*0.07;',true);
-  };
+  UMAT.onBeforeCompile=function(sh){umatPatch(sh);};   // teplý rim + týmový lem + záře pěchoty (js/50, A4)
   UMAT.roughness=.5;UMAT.metalness=.26;UMAT.needsUpdate=true;
 })();
 // ---------- cukr jako zářící krystaly ----------

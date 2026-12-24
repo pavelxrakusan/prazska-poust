@@ -22,10 +22,12 @@ OUT = os.path.join(ROOT, "vendor", "three-" + VER)
 JSM = "package/examples/jsm/"
 START = [
     JSM + "postprocessing/" + n + ".js"
-    for n in ("EffectComposer", "Pass", "RenderPass", "ShaderPass", "MaskPass", "UnrealBloomPass", "OutputPass")
+    for n in ("EffectComposer", "Pass", "RenderPass", "ShaderPass", "MaskPass", "UnrealBloomPass", "OutputPass", "GTAOPass", "SMAAPass")
 ] + [
-    JSM + "shaders/" + n + ".js" for n in ("CopyShader", "LuminosityHighPassShader", "OutputShader")
+    JSM + "shaders/" + n + ".js" for n in ("CopyShader", "LuminosityHighPassShader", "OutputShader", "GTAOShader", "PoissonDenoiseShader", "SMAAShader")
 ] + [
+    JSM + "lights/SunLight.js",
+    JSM + "lights/SunLightShadow.js",
     JSM + "loaders/GLTFLoader.js",
     JSM + "utils/SkeletonUtils.js",
 ]

@@ -139,7 +139,7 @@ var W2LM=(function(){
       '}'].join('\n');
     for(var l=0;l<2;l++){
       UV[l]={value:new Float32Array(n)};
-      MAT[l]=new THREE.ShaderMaterial({uniforms:{uVis:UV[l],uSunD:U.uSunD,uSunC:U.uSunC,uHemiS:U.uHemiS,uHemiG:U.uHemiG,uFogC:U.uFogC,uFog:U.uFog,uFogHK:U.uFogHK,uShT:U.uShT,uShM:U.uShM,uShP:U.uShP,uSpec:SPU},
+      MAT[l]=new THREE.ShaderMaterial({uniforms:{uVis:UV[l],uSunD:U.uSunD,uSunC:U.uSunC,uHemiS:U.uHemiS,uHemiG:U.uHemiG,uFogC:U.uFogC,uFog:U.uFog,uFogHK:U.uFogHK,uCloud:U.uCloud,uShT:U.uShT,uShM:U.uShM,uShP:U.uShP,uSpec:SPU},
         vertexShader:VS,fragmentShader:FS,defines:{LMN:n},side:THREE.DoubleSide});
       SHM[l]=new THREE.ShaderMaterial({uniforms:{uVis:UV[l]},defines:{LMN:n},side:THREE.DoubleSide,
         vertexShader:'uniform float uVis[LMN];attribute float aId;void main(){if(uVis[int(aId+0.5)]<0.5){gl_Position=vec4(2.0,2.0,2.0,1.0);return;}gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',

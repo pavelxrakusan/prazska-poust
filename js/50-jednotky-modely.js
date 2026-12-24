@@ -63,6 +63,25 @@ function sph(p,r,x,y,z,c){return put(p,new THREE.SphereGeometry(r,10,8),M(c),x,y
 // ================= detailní modely =================
 var UMAT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.64,metalness:.16,side:THREE.DoubleSide,envMapIntensity:.55});
 var GMAT=new THREE.MeshBasicMaterial({vertexColors:true});
+// Týmový lem a noční záře pěchoty (A4): vrcholový atribut aTm (Uint8): 1–4 = tým 0–3 + 1, +8 = svítící část (glow pěchoty), 0 = bez lemu. UMAT (i klon pro VAT) z něj
+// v fragment shaderu přidá jemný fresnelový lem v barvě týmu (+ slabý nádech na plochách mířících vzhůru, ať je tým vidět z RTS kamery) a emisi svítících částí
+// (v noci plná, ve dne slabá). Tělo se nepřebarvuje. Hodnoty uRimK/uTopK/uGlK nastavuje uiFrame (low = 0). Čistě vizuální.
+var UTMR={uTmc:{value:[0,1,2,3,4].map(function(i){var c=new THREE.Color(i?TC[i-1]:0);return new THREE.Vector3(c.r,c.g,c.b);})},uRimK:{value:0},uTopK:{value:0},uGlK:{value:0}};
+function ugTm(g,team,KD){   // doplní atribut aTm (team+1, glow +8) do geometrie; bez něj by atribut měl výchozí 0 (bez lemu a bez záře). Varying vTm je flat (celé číslo, neinterpoluje se přes trojúhelník), index uTmc je navíc ořezaný na 0–4
+  var n=g.attributes.position.count,a=new Uint8Array(n),i,t=team+1;
+  for(i=0;i<n;i++)a[i]=t+(KD&&KD[i]===8?8:0);
+  g.setAttribute('aTm',new THREE.BufferAttribute(a,1));return g;
+}
+function umatPatch(sh){   // sdílí UMAT i klon pro VAT; rim (teplý, jako dřív) + týmový lem + emise glow
+  for(var k in UTMR)sh.uniforms[k]=UTMR[k];
+  sh.vertexShader='attribute float aTm;flat varying float vTm;\n'+sh.vertexShader;
+  sh.vertexShader=chunkIns(sh.vertexShader,'color_vertex','vTm=aTm;');
+  sh.fragmentShader='flat varying float vTm;uniform vec3 uTmc[5];uniform float uRimK;uniform float uTopK;uniform float uGlK;\n'+sh.fragmentShader;
+  sh.fragmentShader=chunkIns(sh.fragmentShader,'emissivemap_fragment','float tmG=step(7.5,vTm);totalEmissiveRadiance+=vColor.rgb*tmG*uGlK;');
+  sh.fragmentShader=chunkIns(sh.fragmentShader,'tonemapping_fragment','float rimf=pow(1.0-clamp(dot(normalize(vViewPosition),normal),0.0,1.0),2.6);gl_FragColor.rgb+=rimf*pow(vec3(1.0,0.74,0.42),vec3(2.2))*0.07;\n'+
+    'vec3 tmC=uTmc[int(clamp(vTm-8.0*tmG+0.5,0.0,4.0))];float tmF=1.0-clamp(dot(normalize(vViewPosition),normal),0.0,1.0);float tmUp=max(dot(normal,viewMatrix[1].xyz),0.0);\n'+
+    'gl_FragColor.rgb+=tmC*(pow(tmF,2.2)*uRimK+tmUp*tmUp*uTopK)*(1.0-tmG);',true);
+}
 var _m4=new THREE.Matrix4(),_eu=new THREE.Euler(),_qq=new THREE.Quaternion(),_sv=new THREE.Vector3(),_pv=new THREE.Vector3();
 var C_={dark:0x2a2826,rub:0x1c1b1a,steel:0x6f7378,glass:0x2e4654,olive:0x5d6243,olv2:0x4e5338,skin:0xe0b48c,conc:0xb9b4a8,conc2:0x9e9a90,brick:0xa4553a,sand:0xb9a57a,white:0xe8e6e0,yel:0xe8c33d,lamp:0xfff1c2,red:0xff3020,ora:0xffa020};
 function PB(){this.n={root:{s:[],g:[]}};this.piv={};this.par={};this.rot={};}
@@ -394,7 +413,7 @@ function buildModel(type,team,real){
     var d=c[nd],gq=nd==='root'?root:new THREE.Group();
     if(nd!=='root'){gq.position.set(d.piv[0],d.piv[1],d.piv[2]);if(d.rot)gq.rotation.set(d.rot[0],d.rot[1],d.rot[2]);(grp[d.par]||root).add(gq);}
     grp[nd]=gq;
-    if(d.s){var m=new THREE.Mesh(d.s,UMAT);m.castShadow=true;m.receiveShadow=true;gq.add(m);}
+    if(d.s){if(!d.s.attributes.aTm)ugTm(d.s,team);var m=new THREE.Mesh(d.s,UMAT);m.castShadow=true;m.receiveShadow=true;gq.add(m);}
     if(d.g){gq.add(new THREE.Mesh(d.g,GMAT));}
   });
   root.userData.head=grp.head;root.userData.spin=grp.spin;root.userData.spin2=grp.spin2;root.userData.blink=grp.blink;root.userData.legL=grp.legL;root.userData.legR=grp.legR;
@@ -812,6 +831,7 @@ function ugGeo(parts,grp,team,piv){
   fixNormalArr(N,P,I);
   var g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setIndex(new THREE.BufferAttribute(I,1));
+  if(grp!=='g'&&grp.slice(-2)!=='~g')ugTm(g,team);
   g.computeBoundingSphere();return g;
 }
 function ugModel(type,team,real){   // real = skutečné meshe (vraky, náhledy, testovací háček); jinak meshe jen jako neviditelné proxy pro instancing (uiFrame)
@@ -900,6 +920,7 @@ function uiShots(){
 }
 function uiFrame(){
   var k,b,i,e,m,ud,an,shd=uiShd(),sh2=shd*shd,inf2=Math.min(shd,180),far=UIFAR,farV=UIFARV,vd=vatDist(),cp=camera.position;far.length=0;farV.length=0;inf2*=inf2;vd*=vd;
+  UTMR.uRimK.value=LOWQ?0:.22+.3*sstep(70,260,cam.dist);UTMR.uTopK.value=LOWQ?0:.05+.07*sstep(70,260,cam.dist);UTMR.uGlK.value=LOWQ?0:.12+1.3*NIGHTU.value;   // lem a záře (A4), low beze změny
   for(k in UIB){UIB[k].n=0;UIB[k].ns=0;}
   for(k in VATB){VATB[k].n=0;VATB[k].ns=0;}
   camera.updateMatrixWorld();UIPM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);UIFR.setFromProjectionMatrix(UIPM);
@@ -970,7 +991,7 @@ function vatPatch(sh,mat,nor){
   if(nor)sh.vertexShader=chunkIns(sh.vertexShader,'beginnormal_vertex','objectNormal=normalize(mix(texelFetch(vatN,vatUV(aVat.x),0).xyz,texelFetch(vatN,vatUV(aVat.y),0).xyz,aVat.z));');
   sh.vertexShader=chunkIns(sh.vertexShader,'begin_vertex','transformed=mix(texelFetch(vatP,vatUV(aVat.x),0).xyz,texelFetch(vatP,vatUV(aVat.y),0).xyz,aVat.z);');
 }
-function vatCompile(sh){vatPatch(sh,this,true);sh.fragmentShader=chunkIns(sh.fragmentShader,'tonemapping_fragment','float rimf=pow(1.0-clamp(dot(normalize(vViewPosition),normal),0.0,1.0),2.6);gl_FragColor.rgb+=rimf*pow(vec3(1.0,0.74,0.42),vec3(2.2))*0.07;',true);}   // rim jako UMAT
+function vatCompile(sh){vatPatch(sh,this,true);umatPatch(sh);}   // rim a týmový lem jako UMAT
 function vatCompileDepth(sh){vatPatch(sh,this,false);}
 function vatOf(type){var T=UGT[type];if(!T||!T.skin)return null;if(T.vat===undefined)vatBake(type);return T.vat;}
 function vatBake(type){
@@ -1009,13 +1030,13 @@ function vatBake(type){
 function vatBucket(V,type,team,cap){
   var k=type+'_'+team,b=VATB[k];if(!b)b=VATB[k]={m:null,va:null,n:0,ns:0,cap:0};
   var src=UGC[type+'_'+team+'_']||(UGC[type+'_'+team+'_']=ugSkinGeo(UGT[type],team,'')),g=new THREE.BufferGeometry();
-  g.setAttribute('position',src.attributes.position);g.setAttribute('normal',src.attributes.normal);g.setAttribute('color',src.attributes.color);g.setIndex(src.index);
+  g.setAttribute('position',src.attributes.position);g.setAttribute('normal',src.attributes.normal);g.setAttribute('color',src.attributes.color);g.setAttribute('aTm',src.attributes.aTm);g.setIndex(src.index);
   var va=new THREE.InstancedBufferAttribute(new Float32Array(cap*3),3);va.setUsage(THREE.DynamicDrawUsage);g.setAttribute('aVat',va);
   var im=new THREE.InstancedMesh(g,V.mat,cap);im.customDepthMaterial=V.dm;
   im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.frustumCulled=false;im.count=0;im.visible=false;im.castShadow=im.receiveShadow=true;
   im.onBeforeShadow=uiShadowBefore;im.onAfterShadow=uiShadowAfter;im.userData.b=b;
   if(b.m){im.instanceMatrix.array.set(b.m.instanceMatrix.array.subarray(0,b.n*16));va.array.set(b.va.array.subarray(0,b.n*3));scene.remove(b.m);b.m.dispose();
-    var og=b.m.geometry;['position','normal','color'].forEach(function(n){og.deleteAttribute(n);});og.setIndex(null);og.dispose();}   // stará geometrie: nejdřív odpojit atributy sdílené se skinned postavami (dispose by smazal jejich buffery), uvolní se jen starý aVat
+    var og=b.m.geometry;['position','normal','color','aTm'].forEach(function(n){og.deleteAttribute(n);});og.setIndex(null);og.dispose();}   // stará geometrie: nejdřív odpojit atributy sdílené se skinned postavami (dispose by smazal jejich buffery), uvolní se jen starý aVat
   b.m=im;b.va=va;b.cap=cap;scene.add(im);return b;
 }
 function vatPut(V,e,an,m){var ts=an.cp?an.cp.timeScale:1;vatPutT(V,e.type,e.team,m,an.cur,anim*ts+e.id*.618,true);}
@@ -1088,7 +1109,7 @@ function ugPrepSkin(type,cfg,gltf){
     if(cfg.remap&&cfg.remap[mt.name]!==undefined)col.setHex(cfg.remap[mt.name]);
     var ca=cfg.vcol?g.attributes.color:null,tc=new THREE.Color();
     if(cfg.vcol&&!ca)throw new Error('chybí COLOR_0 ('+mt.name+')');
-    var kd=cfg.vcol?(cfg.team.indexOf(mt.name)>=0?5:(mt.name==='uni1'?6:(mt.name==='uni2'?7:0))):(cfg.team.indexOf(mt.name)>=0?4:(mt.name==='Swat'?2:(mt.name==='Swat_Black'?3:0)));   // 4 = uniforma v barvě týmu (ztlumená), 2/3 = uniforma velitele podle frakce, 1 = týmový doplněk; armáda (COLOR_0): 5 = odstín × barva týmu, 6/7 = odstín × uni[vr][0/1], 0 = skutečná barva
+    var kd=cfg.vcol?(mt.name==='glow'?8:cfg.team.indexOf(mt.name)>=0?5:(mt.name==='uni1'?6:(mt.name==='uni2'?7:0))):(cfg.team.indexOf(mt.name)>=0?4:(mt.name==='Swat'?2:(mt.name==='Swat_Black'?3:0)));   // 4 = uniforma v barvě týmu (ztlumená), 2/3 = uniforma velitele podle frakce, 1 = týmový doplněk; armáda (COLOR_0): 5 = odstín × barva týmu, 6/7 = odstín × uni[vr][0/1], 0 = skutečná barva
     for(i=0;i<pa.count;i++){
       var o3=(vo+i)*3,o4=(vo+i)*4;
       P[o3]=pa.getX(i);P[o3+1]=pa.getY(i);P[o3+2]=pa.getZ(i);N[o3]=na.getX(i);N[o3+1]=na.getY(i);N[o3+2]=na.getZ(i);
@@ -1146,12 +1167,13 @@ function ugSkinGeo(T,team,vr){   // sdílené atributy (poloha, normály, skin) 
   var C=new Float32Array(V.n*3),col=new THREE.Color(),u=T.uni&&T.uni[vr],cT=ugTeamCol(new THREE.Color(),team),cT8=cT.clone().multiplyScalar(.8);   // týmové barvy předem, ne na každý vrchol
   for(var i=0;i<V.n;i++){
     var kd=V.KD[i];
-    if(kd>=5){var lr=V.LT[i*3]*UGTK,lg=V.LT[i*3+1]*UGTK,lb=V.LT[i*3+2]*UGTK,bc=kd===5?cT:(u?col.setHex(u[kd-6]):cT);col.setRGB(bc.r*lr,bc.g*lg,bc.b*lb);}   // armáda: šedý odstín z COLOR_0 × barva týmu / uniformy
+    if(kd===8)col.setRGB(V.LT[i*3],V.LT[i*3+1],V.LT[i*3+2]);   // glow pěchoty: skutečná barva světla, svítí přes aTm (umatPatch)
+    else if(kd>=5){var lr=V.LT[i*3]*UGTK,lg=V.LT[i*3+1]*UGTK,lb=V.LT[i*3+2]*UGTK,bc=kd===5?cT:(u?col.setHex(u[kd-6]):cT);col.setRGB(bc.r*lr,bc.g*lg,bc.b*lb);}   // armáda: šedý odstín z COLOR_0 × barva týmu / uniformy
     else if(kd===1)col.copy(cT);else if(kd===4)col.copy(cT8);else if(kd===2){if(u)col.setHex(u[0]);else col.copy(cT);}else if(kd===3&&u)col.setHex(u[1]);else col.setRGB(V.LT[i*3],V.LT[i*3+1],V.LT[i*3+2]);
     C[i*3]=col.r;C[i*3+1]=col.g;C[i*3+2]=col.b;
   }
   var g=new THREE.BufferGeometry();g.setAttribute('position',V.A.position);g.setAttribute('normal',V.A.normal);g.setAttribute('skinIndex',V.A.skinIndex);g.setAttribute('skinWeight',V.A.skinWeight);g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setIndex(V.A.index);
-  return g;
+  return ugTm(g,team,V.KD);
 }
 function ugSkinModel(type,team){
   var T=UGT[type],vr=type==='hero'?FACT[team]:'';if(!T.vars[vr])vr=Object.keys(T.vars)[0];

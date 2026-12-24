@@ -155,6 +155,17 @@ function updateCam(dt){
   if(camera.near!==nr||camera.far!==fr){camera.near=nr;camera.far=fr;camera.updateProjectionMatrix();}
   var wsf=1-.72*WX.k-.4*WX.r,fk=1+1.2*cl((p-.8)/.77,0,1);   // shora a z velké výšky je mlha slabší
   scene.fog.near=(cam.dist*2.2+600)*wsf*fk;scene.fog.far=(cam.dist*5+3500)*wsf*fk;
+  // změna kvality za běhu (qAutoFrame high -> mid): jiný druh slunce (kaskády / jedna mapa)
+  if(csmOn()!==(SUNK==='csm'))sunBuild();
+  if(SUNK==='csm'){
+    // kaskádové stíny (SunLight): dosah R po skocích ×1,25 (velikost texelu se při plynulém zoomu nemění každý snímek), kaskády si dosadí
+    // frustum kamery samy a přichytávají se na mřížku texelů, takže stíny neplavou při posunu ani otáčení
+    var R=Math.min(1800,60*Math.pow(1.25,Math.ceil(Math.log(Math.max(1,(cam.dist*1.7+240)/60))/Math.log(1.25)-1e-6)));
+    sun.shadow.camera.far=R;sun.position.copy(SUNDIR);
+    sun.castShadow=shadowsOn&&cam.dist<1300;
+    if(sun.castShadow)csmTreesSync();else csmTreesOff();
+    return;
+  }
   // stíny kolem středu pohledu
   // rozsah S po skocích (násobky 1,25), aby se velikost texelu neměnila každý snímek při plynulém zoomu
   var S=Math.min(1400,60*Math.pow(1.25,Math.ceil(Math.log(Math.max(1,(cam.dist*1.35+60)/60))/Math.log(1.25)-1e-6)));

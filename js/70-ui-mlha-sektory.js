@@ -522,8 +522,16 @@ var FOGMULP={value:new THREE.Vector3(0.13,0.085,0.042)},FOGTINT={value:new THREE
 function fogPatch(mat,own){
   mat.onBeforeCompile=function(sh){
     sh.uniforms.fogTex={value:fogTex};sh.uniforms.fogHalf={value:HALF};sh.uniforms.fogOff=FOGOFF;sh.uniforms.fogPost=FOGPOST;sh.uniforms.uNightF=NIGHTU;sh.uniforms.fogMulP=FOGMULP;sh.uniforms.fogTint=FOGTINT;if(own)sh.uniforms.ownTex={value:ownTex};
-    sh.vertexShader=chunkIns('varying vec2 vFogW;\n'+sh.vertexShader,'project_vertex','vec4 fwp=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\nfwp=instanceMatrix*fwp;\n#endif\nfwp=modelMatrix*fwp;vFogW=fwp.xz;');
+    var atm=ATQ>0;   // atmosféra (30-teren): stíny mraků a výšková mlha, na low nic
+    if(atm){sh.uniforms.uCloud=ATMOU.uCloud;sh.uniforms.uAtF=ATMOU.uAtF;sh.uniforms.uAtC=ATMOU.uAtC;sh.uniforms.uAtD=ATMOU.uAtD;}
+    sh.vertexShader=chunkIns((atm?'varying float vFogY;\n':'')+'varying vec2 vFogW;\n'+sh.vertexShader,'project_vertex','vec4 fwp=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\nfwp=instanceMatrix*fwp;\n#endif\nfwp=modelMatrix*fwp;vFogW=fwp.xz;'+(atm?'vFogY=fwp.y;':''));
     sh.fragmentShader=chunkIns('uniform sampler2D fogTex;uniform float fogHalf;uniform float fogOff;uniform float fogPost;uniform float uNightF;uniform vec3 fogMulP;uniform vec4 fogTint;varying vec2 vFogW;\n'+(own?'uniform sampler2D ownTex;\n':'')+sh.fragmentShader,'colorspace_fragment','float fogv=max(fogOff,texture2D(fogTex,clamp((vFogW+fogHalf)/(2.0*fogHalf),0.0,1.0)).r);\nvec3 gd=fogPost>0.5?gl_FragColor.rgb:pow(max(gl_FragColor.rgb,vec3(0.0)),vec3(1.0/2.2));\ngd=mix(gd*(fogPost>0.5?fogMulP:vec3(0.24,0.24,0.33)),gd,fogv);\n'+(own?'vec4 owc=texture2D(ownTex,clamp((vFogW+fogHalf)/(2.0*fogHalf),0.0,1.0));\nvec3 tw=owc.rgb*(0.45+0.55*fogv);float ta=owc.a*.85;\nif(fogPost>0.5){vec3 lm=mix(gd,tw,ta);vec3 dm=pow(mix(pow(max(gd,vec3(0.0)),vec3(1.0/2.2)),tw,ta),vec3(2.2));gd=mix(dm,lm,max(mix(fogTint.x,fogTint.y,uNightF),fogv*mix(fogTint.z,fogTint.w,uNightF)));}else gd=mix(gd,tw,ta);\n':'')+'gl_FragColor.rgb=fogPost>0.5?gd:pow(gd,vec3(2.2));\n',true);
+    if(atm){
+      sh.fragmentShader=(ATMO_CLOUD_GLSL+'\n'+ATMO_FOG_GLSL+'\nvarying float vFogY;\n')+sh.fragmentShader;
+      if(!mat.isMeshBasicMaterial){   // Basic (otisky, aditivní částice) bez mlhy a stínů mraků
+        sh.fragmentShader=chunkIns(sh.fragmentShader,'opaque_fragment','gl_FragColor.rgb=atFog(gl_FragColor.rgb,vec3(vFogW.x,vFogY,vFogW.y));');
+        sh.fragmentShader=chunkIns(sh.fragmentShader,'lights_fragment_end','{float atc=atCloud(vFogW);reflectedLight.directDiffuse*=atc;reflectedLight.directSpecular*=atc;}');}   // jen přímé světlo (slunce), ne ambient
+    }
   };
   return mat;
 }

@@ -106,6 +106,32 @@
    "height": 512
   },
   {
+   "file": "gravel_stones_diff.jpg",
+   "set": "gravel_stones",
+   "map": "diffuse",
+   "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_stones/gravel_stones_diff_1k.jpg",
+   "source_page": "https://polyhaven.com/a/gravel_stones",
+   "license": "CC0",
+   "license_url": "https://polyhaven.com/license",
+   "sha256": "56bb555139fbd93ca038acf8ab40ed672b844008598560252a3e274ce48d9771",
+   "size": 57442,
+   "width": 512,
+   "height": 512
+  },
+  {
+   "file": "gravel_stones_nor.jpg",
+   "set": "gravel_stones",
+   "map": "normal_gl",
+   "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_stones/gravel_stones_nor_gl_1k.jpg",
+   "source_page": "https://polyhaven.com/a/gravel_stones",
+   "license": "CC0",
+   "license_url": "https://polyhaven.com/license",
+   "sha256": "73b117fd7980a8121eddacb2bdf7a5a113fe3f53d5b97143d25398e79b6295f5",
+   "size": 159577,
+   "width": 512,
+   "height": 512
+  },
+  {
    "file": "gravelly_sand_diff.jpg",
    "set": "gravelly_sand",
    "map": "diffuse",
@@ -128,6 +154,32 @@
    "license_url": "https://polyhaven.com/license",
    "sha256": "191fa511dbd53d4f57360829125ec36ab434b74e403ac691bf9751a7b6461a28",
    "size": 110320,
+   "width": 512,
+   "height": 512
+  },
+  {
+   "file": "rock_face_03_diff.jpg",
+   "set": "rock_face_03",
+   "map": "diffuse",
+   "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face_03/rock_face_03_diff_1k.jpg",
+   "source_page": "https://polyhaven.com/a/rock_face_03",
+   "license": "CC0",
+   "license_url": "https://polyhaven.com/license",
+   "sha256": "fad1502016fac061598bd1c85a26bf9a6a868180382d1ffa7b212c810893c220",
+   "size": 59603,
+   "width": 512,
+   "height": 512
+  },
+  {
+   "file": "rock_face_03_nor.jpg",
+   "set": "rock_face_03",
+   "map": "normal_gl",
+   "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face_03/rock_face_03_nor_gl_1k.jpg",
+   "source_page": "https://polyhaven.com/a/rock_face_03",
+   "license": "CC0",
+   "license_url": "https://polyhaven.com/license",
+   "sha256": "9a50685f9ab6a03a707e0229762999fbaeb8f77937633cd13aabf5dad99992b2",
+   "size": 101283,
    "width": 512,
    "height": 512
   },
