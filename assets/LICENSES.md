@@ -32,6 +32,10 @@ Stáhl `tools/fetch_props.py` dne 2026-12-02 z oficiálních zipů Kenney, autor
 - Úpravy: paleta `colormap.png` vypečena do barev vrcholů (lineární COLOR_0), bez textur. Karoserie aut decimována (quadric edge collapse z ~700-1150 na ~210-230 trojúhelníků), kola zjednodušena na 16 trojúhelníků, lak je bílý (hra ho obarví barvou instance). Hlava lampy má hodnotu barvy > 1 jako značku pro noční svit. Zdroj, sha256 originálu i výsledku, trojúhelníky a materiály každého modelu jsou v `assets/models/props/MANIFEST.json`.
 - Lavičky v kitech nejsou, ve hře zatím nejsou.
 
+## Dvory a haly: kontejner, popelnice, palety, sudy, lavička (`assets/models/yard/`)
+
+Vlastní tvorba projektu (kvádry a válce bez textur, barvy ve vrcholech), generuje deterministicky `tools/make_yard.py` (2026-12-24), žádný cizí zdroj. Věnováno do public domain, licence **CC0 1.0**, https://creativecommons.org/publicdomain/zero/1.0/. Soubory, sha256 a počty trojúhelníků jsou v `assets/models/yard/MANIFEST.json`, kontrola `tests/test_assets.py`.
+
 ## Prostředí: stromy, keře, tráva, skály (`assets/models/env/`)
 
 Vyrobil `tools/fetch_env.py` dne 2026-12-03 z balíku **Stylized Nature MegaKit** (verze Standard, zdarma, 68 z 116 modelů), autor **Quaternius** (https://quaternius.com).
@@ -102,7 +106,7 @@ Obě sady jsou **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/), uve
 ## Poly Haven (textury terénu)
 
 - Autor: Poly Haven a přispěvatelé, licence **CC0 1.0** (bez nutnosti uvádět autora), https://polyhaven.com/license
-- Použití: `assets/textures/` (mapy diffuse a normal GL, 1K zmenšeno na 512 px, JPG/WebP), stahuje `tools/fetch_textures.py`.
+- Použití: `assets/textures/` (mapy diffuse a normal GL, zdroj 1K: soubory bez přípony zmenšené na 512 px, `*_1k` v 1024 px pro high, JPG/WebP), stahuje `tools/fetch_textures.py`.
 - Úpravy: pouze zmenšení (Lanczos) a překódování; zdroje, sha256 a velikosti v `assets/textures/MANIFEST.json`.
 - Sady:
   - `sand_01`: https://polyhaven.com/a/sand_01

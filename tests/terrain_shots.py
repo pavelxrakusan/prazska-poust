@@ -100,6 +100,12 @@ STEEP_JS = """()=>{ // nejstrmější místa výseku bitvy: sklon z H(x,z) po 10
   return out.map(p=>[p[0]*180/Math.PI,p[1],p[2],H(p[1],p[2])]);}"""
 
 
+BLD_JS = """()=>{ // nejbližší budova k (0,0) a bod na nejbližší silnici (zdroj: MAPD, stejné jako masky terénu)
+  let best=null,bd=1e18;for(const b of MAPD.b){const p=pts(b[2],.5)[0];const d=Math.hypot(p[0],p[1]);if(d<bd&&d>20){bd=d;best=p;}}
+  let rb=null,rd=1e18;for(const r of MAPD.r){if(r[0]>3||r[1]===2)continue;for(const q of pts(r[2],1)){const d=Math.hypot(q[0],q[1]);if(d<rd&&d>10){rd=d;rb=q;}}}
+  return best&&rb?[best[0],best[1],rb[0],rb[1]]:null;}"""
+
+
 def bitva(b):
     pg = newpage(b)
     try:
@@ -115,6 +121,9 @@ def bitva(b):
     for i, (sl, x, z, y) in enumerate(sp[:2]):
         views += [('svah%d_rts' % i, x, z, 260, 0.4), ('svah%d_blizko' % i, x, z, 70, 1.1)]
     views += [('rovina_rts', 0, 0, 260, 0.4), ('rovina_blizko', 0, 0, 60, 0.4)]
+    bp = pg.evaluate(BLD_JS)   # okolí budovy a cesty (C4: hlína, blátivé okraje)
+    if bp:
+        views += [('budova_blizko', bp[0], bp[1], 90, 0.7), ('budova_stred', bp[0], bp[1], 200, 0.7), ('cesta_blizko', bp[2], bp[3], 70, 0.3)]
     for tn, tod in (('den', .5), ('noc', .02)) if NOC else (('den', .5),):
         pg.evaluate("t=>window.__wx2.tod(t)", tod)
         for name, x, z, d, yaw in views:

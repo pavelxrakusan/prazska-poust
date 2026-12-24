@@ -41,6 +41,7 @@ var FACADE_GLSL=[
 '  float m=uv.x*6.0,amp=0.07*(1.0-smoothstep(0.1,0.3,aa.x*6.0));',
 '  col=wall*(1.0+amp*sin(m*12.566));',
 '  if(td<0.35)col=wall*1.12;',
+'  if(sd>0.2&&sd<0.35){float cb=smoothstep(0.5,0.5+aa.y*3.0,td)*(1.0-smoothstep(1.4,1.4+aa.y*3.0,td));col=mix(col,mix(wall.bgr*0.6,vec3(0.12,0.25,0.5),0.5),cb);}',   // barevný pruh pod římsou (firemní)
 '  float yy=fl.y+f.y;',
 '  if(sd>0.35){float band=smoothstep(0.8,0.8+aa.y*4.5,td)*(1.0-smoothstep(2.0,2.0+aa.y*4.5,td));wm=band*smoothstep(0.05,0.05+aa.x*6.0,fract(m*0.5));avg=0.8;}',
 '  if(fl.y<0.5&&hc<0.12){float gt=fBx(f,vec4(0.2,0.0,0.8,0.8),aa);vec3 gc=vec3(0.10,0.12,0.14)*(0.85+0.15*step(0.5,fract(f.y*14.0)));col=mix(col,gc,gt);}',
@@ -58,6 +59,7 @@ var FACADE_GLSL=[
 ' if(fc==4&&fl.y<0.5)glass=mix(gL,gD,smoothstep(0.1,0.78,f.y))*0.9;',
 ' float sok=1.0-smoothstep(0.45,0.7,vab);',
 ' wm*=1.0-sok;',
+' if(fc!=3){float rvT=smoothstep(r.w-0.10,r.w,f.y)*step(0.01,r.w),rvL=(1.0-smoothstep(r.x,r.x+0.06,f.x))*(fc==4?0.0:1.0);glass*=1.0-(0.5*rvT+0.28*rvL)*(1.0-far);}',   // ostění: stín horního a levého ostění okna
 ' col=mix(col,glass,wm);',
 ' col*=mix(1.0,0.55,sok);',
 ' col=mix(col,wall*avg,far);lit=wm*(1.0-0.6*far);',
@@ -121,6 +123,7 @@ var FACTEX_GLSL=[
 ' float rl=dot(c,vec3(0.2126,0.7152,0.0722))/max(dot(tFacM[ly],vec3(0.2126,0.7152,0.0722)),1e-3);',
 ' rl=clamp(1.0+(rl-1.0)*FTC[ly],0.25,2.2);',
 ' col=mix(base,mix(base*rl,c,FTK[ly]),uFacOn);glass=ly==6?1.0:0.0;nO=n;',
+' {vec2 qm=wp.xz*0.06+vec2(wp.y*0.15,0.0),qi=floor(qm),qf=fract(qm);qf=qf*qf*(3.0-2.0*qf);float mv=mix(mix(fHs(qi),fHs(qi+vec2(1.0,0.0)),qf.x),mix(fHs(qi+vec2(0.0,1.0)),fHs(qi+vec2(1.0,1.0)),qf.x),qf.y);col*=fc>=5?(0.78+0.44*mv):(0.92+0.16*mv);}',   // makro variace (vyblednutí, špína, záplaty plechu)
 '#ifdef FAC_NOR',
 ' float fw=max(length(dFdx(uv)),length(dFdy(uv)));',
 ' vec3 nm=texture(tFacN,vec3(uv,float(ly))).xyz*2.0-1.0;nm.y=-nm.y;nm.xy*=0.8*uFacOn*(1.0-smoothstep(0.08,0.4,fw));',
@@ -420,7 +423,8 @@ function bldMaterial(DET){
   w.fillStyle='#fff';w.fillRect(0,0,64,64);w.fillStyle='#4b5a66';w.fillRect(18,22,28,24);w.fillStyle='#93a7b5';w.fillRect(20,24,24,9);
   w.fillStyle='#ddd8cf';w.fillRect(0,0,64,4);
   var wt=sTex(new THREE.CanvasTexture(wc));wt.wrapS=wt.wrapT=THREE.RepeatWrapping;wt.anisotropy=4;
-  var bmat=nightWindows(fogPatch(new THREE.MeshLambertMaterial({vertexColors:true,map:wt,side:THREE.DoubleSide})));
+  var STD=DET&&Q==='high';   // high: Standard (odlesky oken a plechu z IBL), jinak Lambert
+  var bmat=nightWindows(fogPatch(STD?new THREE.MeshStandardMaterial({vertexColors:true,map:wt,side:THREE.DoubleSide,roughness:.8,metalness:0}):new THREE.MeshLambertMaterial({vertexColors:true,map:wt,side:THREE.DoubleSide})));
   var bprev=bmat.onBeforeCompile;
   var NORM=DET&&Q==='high';
   if(DET){facUniforms({});afterModels(function(){facLoad();});}
@@ -429,10 +433,14 @@ function bldMaterial(DET){
     sh.vertexShader=chunkIns('attribute float aBase;varying float vAB;\n'+(DET?'attribute vec3 aFac;varying vec3 vFac;varying vec3 vFWp;varying vec3 vFWn;\n':'')+sh.vertexShader,'begin_vertex','vAB=aBase;'+(DET?'vFac=aFac;vFWp=(modelMatrix*vec4(transformed,1.0)).xyz;vFWn=mat3(modelMatrix)*normal;':''));
     // aFac = (výška římsy − y, třída + 8 × hash budovy, varianta stěny/budovy); třída 1-4 stěny, 5-7 střecha (textura taška/lepenka/plech)
     sh.fragmentShader=chunkIns('varying float vAB;\n'+(DET?(NORM?'#define FAC_NOR\n':'')+FACADE_GLSL+FACTEX_GLSL+'varying vec3 vFac;varying vec3 vFWp;varying vec3 vFWn;\n':'')+sh.fragmentShader,'color_fragment',
-      (DET?'fUv=vMapUv;fLit=1.0;vec3 fNightC=vec3(0.0);int fcR=int(vFac.y+0.5);int fcI=fcR&7;int fS5=int(vFac.z*32.0+0.5);\n'+
+      (DET?'fUv=vMapUv;fLit=1.0;float fGl=0.0;vec3 fNightC=vec3(0.0);int fcR=int(vFac.y+0.5);int fcI=fcR&7;int fS5=int(vFac.z*32.0+0.5);\n'+
         'vec3 fN=normalize(vFWn);vec3 fTc,fTn;float fTg;fTex(fcI>=5?diffuseColor.rgb:(fcI>0?vColor.rgb:diffuseColor.rgb),vFWp,fN,fcI,fS5,fTc,fTn,fTg);\n'+
-        'if(fcI>=5){diffuseColor.rgb=fTc;}else if(fcI>0){if(fTg>0.5){diffuseColor.rgb=fTc;}else{float ltF=0.0;diffuseColor.rgb=fFacade(fTc,vMapUv,vFac.x,vAB,fcI,float(fS5&3)/4.0,ltF);fUv=floor(vMapUv)+vec2(0.5,0.52);fLit=ltF;fNightC=fNight(floor(vMapUv),float(fcR>>3)/8192.0,fcI);}}\n'+
+        'if(fcI>=5){diffuseColor.rgb=fTc;}else if(fcI>0){if(fTg>0.5){diffuseColor.rgb=fTc;fGl=1.0;}else{float ltF=0.0;diffuseColor.rgb=fFacade(fTc,vMapUv,vFac.x,vAB,fcI,float(fS5&3)/4.0,ltF);fUv=floor(vMapUv)+vec2(0.5,0.52);fLit=ltF;fGl=ltF;fNightC=fNight(floor(vMapUv),float(fcR>>3)/8192.0,fcI);}}\n'+
         '':'')+'diffuseColor.rgb*=mix(0.4,1.0,smoothstep(0.0,4.0,vAB));');
+    if(STD){   // plech (třída 7) polokov, okna (fLit) lesklé sklo, zbytek matný
+      sh.fragmentShader=chunkIns(sh.fragmentShader,'roughnessmap_fragment','roughnessFactor=fcI==7?0.5:mix(0.8,0.14,fGl);');
+      sh.fragmentShader=chunkIns(sh.fragmentShader,'metalnessmap_fragment','metalnessFactor=fcI==7?0.3:0.0;');
+    }
     if(NORM)sh.fragmentShader=chunkIns(sh.fragmentShader,'normal_fragment_maps','if(fcI>0)normal=normalize((viewMatrix*vec4(fTn*(gl_FrontFacing?1.0:-1.0),0.0)).xyz);');   // normálová mapa fasády (jen high)
     if(DET){ // noční svícení: okna podle bytu, patra a budovy (fNight), jen v oknech vzoru fasády (fLit z fFacade)
       var litSrc='texture2D(litTex,vMapUv*0.125).rgb',fs=sh.fragmentShader;
@@ -440,7 +448,8 @@ function bldMaterial(DET){
       else sh.fragmentShader=fs.replace(litSrc,'fNightC*fLit*0.6');
     }};
   if(DET)bmat.onBeforeRender=function(){litKNow();};
-  bmat.customProgramCacheKey=function(){return 'nightwin_bao'+(DET?'_fac2'+(NORM?'n':''):'');};
+  bmat.customProgramCacheKey=function(){return 'nightwin_bao'+(DET?'_fac3'+(NORM?'n':'')+(STD?'s':''):'');};
+  if(STD&&typeof iblReg==='function')iblReg(bmat,.5);   // odraz oblohy (js/10)
   return bmat;
 }
 // ================= zničitelné budovy mapy =================
@@ -752,6 +761,7 @@ async function natLoad(){
 function treeLodInit(){
   if(NATM.length||!TREES[0]||!TREES[1])return;   // modely i buildTrees musí být hotové, volá se z obou míst
   if(!ENVDONE||!NATV.every(function(v){var q=window.__natGlb[v.f];return q==='ok'||q==='fail'||q==='skip';}))return;
+  treeFarInit();
   var mat=null;
   NATV.concat(ENVF.filter(function(v){return v.t==='tree';})).forEach(function(cfg,vi){
     var env=cfg.t==='tree',geo=env?ENVG[cfg.f]:NATG[cfg.f];
@@ -765,6 +775,51 @@ function treeLodInit(){
   for(var pk=0;pk<3;pk++){var pl=NATM.filter(function(m){return m.cfg.kind===pk;}),cum=[],ac=0;var pe=pl.filter(function(m){return m.cfg.t==='tree';});if(pe.length)pl=pe;pl.forEach(function(m){ac+=m.cfg.w;cum.push(ac);});NATPK[pk]=pl.length?{list:pl,cum:cum,tot:ac}:null;}
   var rc=Math.ceil(NATR/TG),o=[];for(var di=-rc;di<=rc;di++)for(var dj=-rc;dj<=rc;dj++){var d=Math.hypot(di,dj);if(d<=rc+.5)o.push([di,dj,d]);}
   o.sort(function(a,b){return a[2]-b[2];});NATOFF=o;NATDIRTY=true;
+}
+// Daleký LOD stromů (C1, v13.6): primitivní InstancedMesh (celá mapa, kreslí se vždy všechny instance) dostane místo kuželů a koulí zjednodušenou geometrii stejného modelu,
+// jakým jsou stromy v okruhu NATR, takže předěl blízký model / daleký strom zmizí (stejná silueta, barvy z vrcholů a stejný odstín instance). Zjednodušení = shlukování vrcholů
+// do mřížky (průměr polohy, barvy a normál), mřížka se zhrubuje, dokud trojúhelníků není nejvýš cíl. Bez nových závislostí, bez Math.random. Kind 2 (suché) zůstává primitivem.
+function envLod1(geo,maxTri){
+  var P=geo.attributes.position.array,N=geo.attributes.normal.array,C=geo.attributes.color.array,n=P.length/3,i,mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+  for(i=0;i<n;i++)for(var a=0;a<3;a++){var v=P[i*3+a];if(v<mn[a])mn[a]=v;if(v>mx[a])mx[a]=v;}
+  var ext=Math.max(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2]),best=null;
+  for(var div=18;div>=3;div-=1){   // od jemné mřížky po hrubou; bere se první, která se vejde do cíle
+    var cs=ext/div,map=new Map(),vid=new Int32Array(n),cnt=[],sp=[],sn=[],sc=[],k=0;
+    for(i=0;i<n;i++){
+      var key=(Math.floor((P[i*3]-mn[0])/cs)*64+Math.floor((P[i*3+1]-mn[1])/cs))*64+Math.floor((P[i*3+2]-mn[2])/cs),id=map.get(key);
+      if(id===undefined){id=k++;map.set(key,id);cnt.push(0);sp.push(0,0,0);sn.push(0,0,0);sc.push(0,0,0);}
+      vid[i]=id;cnt[id]++;for(var b=0;b<3;b++){sp[id*3+b]+=P[i*3+b];sn[id*3+b]+=N[i*3+b];sc[id*3+b]+=C[i*3+b];}
+    }
+    var seen=new Set(),ix=[];
+    for(i=0;i<n;i+=3){
+      var a0=vid[i],a1=vid[i+1],a2=vid[i+2];if(a0===a1||a1===a2||a0===a2)continue;
+      var tk=[a0,a1,a2].sort(function(x,y){return x-y;}),kk=(tk[0]*8192+tk[1])*8192+tk[2];   // do 8192 shluků
+      if(seen.has(kk))continue;seen.add(kk);ix.push(a0,a1,a2);
+    }
+    if(ix.length/3>maxTri&&div>3)continue;
+    best={k:k,cnt:cnt,sp:sp,sn:sn,sc:sc,ix:ix};break;
+  }
+  var K=best.k,pp=new Float32Array(K*3),nn=new Float32Array(K*3),cc=new Float32Array(K*3);
+  for(i=0;i<K;i++){var c=best.cnt[i],nl=Math.hypot(best.sn[i*3],best.sn[i*3+1],best.sn[i*3+2])||1;
+    for(var d=0;d<3;d++){pp[i*3+d]=best.sp[i*3+d]/c;nn[i*3+d]=best.sn[i*3+d]/nl;cc[i*3+d]=best.sc[i*3+d]/c;}}
+  var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pp,3));g.setAttribute('normal',new THREE.BufferAttribute(nn,3));g.setAttribute('color',new THREE.BufferAttribute(cc,3));
+  g.setIndex(new THREE.BufferAttribute(new Uint16Array(best.ix),1));g.userData.tris=best.ix.length/3;return g;
+}
+var TFAR=false;
+function treeFarInit(){
+  if(TFAR||LOWQ||!ENVDONE||window.__noTreeFar||typeof TREES==='undefined')return;
+  var any=false,kind,tri=Q==='mid'?80:140;
+  for(kind=0;kind<2;kind++){
+    var T=TREES[kind],cfg=ENVF.filter(function(v){return v.t==='tree'&&v.kind===kind&&ENVG[v.f];})[0];
+    if(!T||!cfg||!T.instanceColor)continue;
+    var g=envLod1(ENVG[cfg.f],tri),old=T.geometry;T.geometry=g;T.material=envMat();
+    if(typeof CSMT!=='undefined'&&CSMT[kind])CSMT[kind].im.forEach(function(m){m.geometry=g;m.material=T.material;});   // stínové proxy (js/10) sdílejí geometrii
+    old.dispose();
+    var ca=T.instanceColor.array;   // odstín stejně jako u modelu v okruhu LOD (treeLodRefresh)
+    for(var i=0;i<T.count;i++){var th=((Math.imul(i+7,2246822519)>>>8&255)/255*.34+.84)*1.3;ca[i*3]=th;ca[i*3+1]=th*.98;ca[i*3+2]=th*.9;}
+    T.instanceColor.needsUpdate=true;any=true;window.__treeFar=window.__treeFar||{};window.__treeFar[kind]=g.userData.tris;
+  }
+  TFAR=any;
 }
 function natPick(t,kind){   // deterministická varianta podle indexu stromu (předpočítané kumulativní váhy)
   var pk=NATPK[kind];if(!pk)return null;

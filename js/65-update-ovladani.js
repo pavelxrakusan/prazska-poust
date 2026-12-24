@@ -155,6 +155,7 @@ function updateCam(dt){
   if(camera.near!==nr||camera.far!==fr){camera.near=nr;camera.far=fr;camera.updateProjectionMatrix();}
   var wsf=1-.72*WX.k-.4*WX.r,fk=1+1.2*cl((p-.8)/.77,0,1);   // shora a z velké výšky je mlha slabší
   scene.fog.near=(cam.dist*2.2+600)*wsf*fk;scene.fog.far=(cam.dist*5+3500)*wsf*fk;
+  if(!LOWQ){scene.fog.near*=.72;scene.fog.far*=.9;}   // C3: okolí výseku se dřív ztrácí ve světlém oparu místo tmavého hrubého terénu
   // změna kvality za běhu (qAutoFrame high -> mid): jiný druh slunce (kaskády / jedna mapa)
   if(csmOn()!==(SUNK==='csm'))sunBuild();
   if(SUNK==='csm'){

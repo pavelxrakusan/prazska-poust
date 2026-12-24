@@ -628,13 +628,13 @@ var W2=(function(){
     return init().then(function(){api.hooks.battle.forEach(function(f){try{f();}catch(e){console.error('W2 okolí:',e);}});if(!api.on)batAttach();return true;});
   };
   api.battleOff=function(){BAT.cfg=null;batDetach();};
-  var _fc=new THREE.Color();
+  var _fc=new THREE.Color(),BK_S=Q==='low'?1:1.3,BK_H=Q==='low'?1:1.55;   // okolí bitvy (C3): světlejší než výsek v běžném světle, ať není za hranou tma
   api.battleFrame=function(){
     if(!BAT.on||api.on||!api.ready)return;
     FR++;var U=SHU,f=scene.fog;
     U.uFog.value.set(f.near,f.far);U.uFogHK.value.copy(atmoHK());_fc.copy(f.color);U.uFogC.value.set(_fc.r,_fc.g,_fc.b);
-    U.uSunD.value.copy(SUNDIR);U.uSunC.value.set(sun.color.r,sun.color.g,sun.color.b).multiplyScalar(sun.intensity);
-    U.uHemiS.value.set(hemi.color.r,hemi.color.g,hemi.color.b).multiplyScalar(hemi.intensity);U.uHemiG.value.set(hemi.groundColor.r,hemi.groundColor.g,hemi.groundColor.b).multiplyScalar(hemi.intensity);
+    U.uSunD.value.copy(SUNDIR);U.uSunC.value.set(sun.color.r,sun.color.g,sun.color.b).multiplyScalar(sun.intensity*BK_S);
+    U.uHemiS.value.set(hemi.color.r,hemi.color.g,hemi.color.b).multiplyScalar(hemi.intensity*BK_H);U.uHemiG.value.set(hemi.groundColor.r,hemi.groundColor.g,hemi.groundColor.b).multiplyScalar(hemi.intensity*BK_H);
     U.uSkyC.value.set(SKYH.r+(SKYZ.r-SKYH.r)*.4,SKYH.g+(SKYZ.g-SKYH.g)*.4,SKYH.b+(SKYZ.b-SKYH.b)*.4);U.uTime.value=performance.now()/1000;
     select();layersFrame();dispatch();vDispatch();var a0=performance.now();activate();vActivate(a0,3);if(FR%30===0){evictLRU();vEvict();}
     api.hooks.bframe.forEach(function(f){f();});

@@ -408,7 +408,8 @@ function parkedInit(){
 // Auta (3 typy, ~280 tri) nahradí procedurální carGeo(): CARS dostane hatchback, PARK se rozdělí na dva InstancedMesh (sedan a SUV, podle hashe indexu).
 // Lak je ve vertex colors bílý (obarví ho instanceColor), okna a kola tmavá. Lampy a ploty (jen mid/high) jsou instancované kolem kamery (přepočet při posunu o PROPHYS m),
 // v noci svítí hlava lampy (vertex color > 1 = značka, emise podle NIGHTU, žádné nové světlo). Bez Math.random (hash pozice a indexu). Když se GLB nenačte, zůstává carGeo().
-var PROPV=[{f:'car_sedan',kind:'car',len:4.3},{f:'car_hatch',kind:'car',len:3.9},{f:'car_suv',kind:'car',len:4.6},{f:'lamp',kind:'lamp',s:10},{f:'fence',kind:'fence',s:4.2}];
+var PROPV=[{f:'car_sedan',kind:'car',len:4.3},{f:'car_hatch',kind:'car',len:3.9},{f:'car_suv',kind:'car',len:4.6},{f:'lamp',kind:'lamp',s:10},{f:'fence',kind:'fence',s:4.2},
+  {f:'yard_container',kind:'yard',dir:'yard',s:1},{f:'yard_dumpster',kind:'yard',dir:'yard',s:1},{f:'yard_pallets',kind:'yard',dir:'yard',s:1},{f:'yard_barrels',kind:'yard',dir:'yard',s:1},{f:'yard_bench',kind:'yard',dir:'yard',s:1}];   // yard = kontejnery, popelnice, palety, sudy, lavičky u budov (assets/models/yard, tools/make_yard.py)
 var PROPG={},PARK2=null,PROPW=false,PROPDONE=false,PROPDIRTY=true,PROPLM=null,PROPFM=null,PROPMAT=null,PROPLS=[],PROPFH=[],PROPLX=1e9,PROPLZ=1e9,PROPLN=0,PROPFN=0;
 var PROPR=Q==='mid'?170:240,PROPLCAP=400,PROPFCAP=Q==='mid'?900:1400,PROPHYS=35,PROPFLEN=1.995;
 var _prm=new THREE.Matrix4(),_prq=new THREE.Quaternion(),_prp=new THREE.Vector3(),_prs=new THREE.Vector3(1,1,1);
@@ -438,7 +439,7 @@ async function propsLoad(){
   await Promise.all(PROPV.map(async function(cfg){   // souběžně
     if(window.__propsGlb[cfg.f]==='skip')return;
     try{
-      await ppGate();var res=await fetch(new URL('./assets/models/props/'+cfg.f+'.glb',location.href).href,{priority:'low'});if(!res.ok)throw new Error('HTTP '+res.status);
+      await ppGate();var res=await fetch(new URL('./assets/models/'+(cfg.dir||'props')+'/'+cfg.f+'.glb',location.href).href,{priority:'low'});if(!res.ok)throw new Error('HTTP '+res.status);
       var ab=await res.arrayBuffer();await ugCpu(async function(){var gl=await loader.parseAsync(ab,'');await ugYield();PROPG[cfg.f]=propPrep(gl,cfg);natDispose(gl);});window.__propsGlb[cfg.f]='ok';
     }catch(err2){window.__propsGlb[cfg.f]='fail';console.warn('glTF prvek '+cfg.f+' se nenačetl, zůstává procedurální vzhled:',err2&&err2.message);}
   }));
@@ -510,7 +511,7 @@ function propsInit(){
     }
   }
   if(CARGEO&&swapped===total&&total>0){CARGEO.dispose();}   // procedurální auto už nic nepoužívá
-  if(LOWQ||(!PROPG.lamp&&!PROPG.fence))return;
+  if(LOWQ||(!PROPG.lamp&&!PROPG.fence&&!PROPG.yard_container))return;
   PROPMAT=fogPatch(new THREE.MeshLambertMaterial({vertexColors:true}));
   var prev=PROPMAT.onBeforeCompile;
   PROPMAT.onBeforeCompile=function(sh){   // hlava lampy (vertex color > 1): ve dne matná, v noci svítí podle NIGHTU
@@ -521,6 +522,7 @@ function propsInit(){
   };
   if(PROPG.lamp){PROPLS=propsLampSpots();PROPLM=new THREE.InstancedMesh(PROPG.lamp,PROPMAT,PROPLCAP);PROPLM.count=0;PROPLM.frustumCulled=false;PROPLM.castShadow=false;PROPLM.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(PROPLM);}
   if(PROPG.fence){PROPFH=propsFenceHouses();PROPFM=new THREE.InstancedMesh(PROPG.fence,PROPMAT,PROPFCAP);PROPFM.count=0;PROPFM.frustumCulled=false;PROPFM.castShadow=false;PROPFM.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(PROPFM);}
+  yardInit();
   PROPDIRTY=true;
 }
 var PROPCI=[],PROPCD=new Float32Array(4096);
@@ -543,12 +545,97 @@ function propsRefresh(){
     }
     PROPFM.count=n;PROPFM.visible=n>0;PROPFM.instanceMatrix.needsUpdate=true;PROPFN=n;
   }
+  yardRefresh();
   PROPLX=cam.x;PROPLZ=cam.z;PROPDIRTY=false;
 }
 function propsFrame(){
-  if(!PROPDONE||!(PROPLM||PROPFM))return;
+  if(!PROPDONE||!(PROPLM||PROPFM||YARDM.length))return;
+  if(YARDM.length&&typeof ENVU!=='undefined'&&YSAFE!==null&&YSAFE!==undefined&&YSAFE!==ENVU.safe){YSAFE=null;PROPDIRTY=true;}   // nová hra: základny jsou jinde
+  var nowT=performance.now();if(YARDM.length&&nowT-YARDT>2000)PROPDIRTY=true;   // zřícená budova bere drobnosti s sebou
   if(PROPDIRTY||Math.hypot(cam.x-PROPLX,cam.z-PROPLZ)>PROPHYS)propsRefresh();
 }
+// ---------- dvory a haly: kontejnery, popelnice, palety, sudy, lavičky (C5) ----------
+// Čistě vizuální: pevná místa podle hashe indexu budovy (eh z js/40) u obvodu budov, jen mid/high, instancovaně po typech (5 draw callů), bez stínů.
+// Místo musí být mimo vodu, cesty a budovy (statická NAVF0), mimo bezpečné zóny základen, vlajek a polí (envSafe) a na rovině. Zřícená budova bere své drobnosti s sebou.
+// Simulaci ani stateHash se netýká (nic nečte SRND ani nezapisuje do NAV).
+var YARDM=[],YARDS=null,YSAFE=null,YARDT=0,YARDSF=null,YCNT=[0,0,0,0,0],YCAP=Q==='mid'?[90,70,70,70,90]:[160,130,130,130,160],YR=Q==='mid'?230:350,YCI=[],YCD=null;
+var YPAL=null;
+function yardPoly(p,x,z){var n=p.length,in_=false;for(var i=0,j=n-1;i<n;j=i++){var a=p[i],b=p[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])in_=!in_;}return in_;}
+function yardOK(x,z,ux,uz,hl){
+  if(Math.abs(x)>HALF-12||Math.abs(z)>HALF-12)return false;
+  for(var k=-1;k<=1;k++){var px=x+ux*hl*k,pz=z+uz*hl*k,c=navCell(px,pz);if(c<0||(NAVF0[c]&7))return false;
+    if(NAVF0[c-1]&5||NAVF0[c+1]&5||NAVF0[c-NC]&5||NAVF0[c+NC]&5)return false;}   // voda a cesty ani v sousedních buňkách
+  var y=H(x,z);return Math.abs(H(x+ux*hl,z+uz*hl)-y)<1.2&&Math.abs(H(x-ux*hl,z-uz*hl)-y)<1.2;
+}
+var YHL=[3.1,1,.8,.7,.9];
+function yardSpots(){
+  var out=[],i;
+  function add(bi,b,k,e,t,off,jit){   // k druh, e hrana, t 0..1 podél hrany, off odstup od zdi (m)
+    var p=b.p,a=p[e],c=p[(e+1)%p.length],dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<4)return;
+    var ux=dx/L,uz=dz/L,nx=uz,nz=-ux,mx=a[0]+dx*t,mz=a[1]+dz*t;
+    if(yardPoly(p,mx+nx*.6,mz+nz*.6)){nx=-nx;nz=-nz;}
+    var x=mx+nx*off,z=mz+nz*off;
+    if(!yardOK(x,z,ux,uz,YHL[k]))return;
+    out.push({k:k,x:x,z:z,rot:Math.atan2(-uz,ux)+jit,ci:Math.floor(eh(bi,k,91)*8),b:b});
+  }
+  function longest(p){var bl=0,be=0;for(var q=0;q<p.length;q++){var a=p[q],c=p[(q+1)%p.length],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(l>bl){bl=l;be=q;}}return [be,bl];}
+  for(var bi=0;bi<BINFO.length;bi++){
+    var b=BINFO[bi],typ=b.typ,ar=b.area,p=b.p;if(!p||p.length<3)continue;
+    var h0=eh(bi,1,1),h1=eh(bi,2,2),h2=eh(bi,3,3),h3=eh(bi,4,4),lg=longest(p),e0=lg[0],L0=lg[1],e1=(e0+1+Math.floor(h3*(p.length-1)))%p.length;
+    if(typ===2&&ar>=150){
+      var nc=Math.min(1+Math.floor(h0*3),Math.floor(L0/7.5));
+      for(i=0;i<nc;i++)add(bi,b,0,e0,(i+.5)/Math.max(nc,1)*.8+.1+h1*.05,4.3,(h2-.5)*.08);
+      if(h1<.65)add(bi,b,2,e0,.15+h3*.2,3.2,(h0-.5)*.3);
+      if(h2<.55)add(bi,b,3,e0,.8-h1*.15,2.4,h3*3);
+      if(h3<.35)add(bi,b,1,e1,.5,2.4,0);
+    }else if(typ===1&&ar>=100){
+      add(bi,b,1,e0,.2+h0*.5,2.4,(h1-.5)*.1);
+      if(h1>.55)add(bi,b,1,e1,.3+h2*.4,2.4,(h2-.5)*.1);
+      if(h2<.4)add(bi,b,4,e1,.5,2.2,0);
+    }else if(typ===0&&ar>=45){
+      if(h0<.12)add(bi,b,1,e0,.5,2.2,0);
+      else if(h1<.14)add(bi,b,4,e0,.5,2.6,0);
+    }else if(typ===3){
+      if(h0<.3)add(bi,b,3,e0,.5,1.9,h1*3);
+    }else if(typ>=4&&ar>=120){
+      if(h0<.75){add(bi,b,4,e0,.28,2.4,0);add(bi,b,4,e0,.72,2.4,0);}
+    }
+  }
+  return out;
+}
+function yardInit(){
+  if(YARDM.length||typeof NAVF0==='undefined'||!NAVF0)return;
+  var names=['yard_container','yard_dumpster','yard_pallets','yard_barrels','yard_bench'];
+  if(!names.every(function(n){return PROPG[n];}))return;
+  YARDS=yardSpots();YARDSF=new Uint8Array(YARDS.length);YCD=new Float32Array(YARDS.length);
+  function pal(a){return a.map(function(h){var c=new THREE.Color().setHex(h);return [c.r,c.g,c.b];});}
+  YPAL=[pal([0xa8322a,0x2d5a8c,0x3f6b3a,0xd08a1f,0xb4b9bd,0xa8322a,0x2d5a8c,0xd9a52a]),pal([0x3f6b3a,0x7a7e82,0x3f6b3a,0x5d6266,0x2f5a38,0x7a7e82,0x3f6b3a,0x4a4f53]),[[1,1,1]],pal([0x2d5a8c,0xa8322a,0x8a4a22,0x2d5a8c,0xa8322a,0x8a4a22,0x3b6aa0,0x9a3c2a]),[[1,1,1]]];
+  names.forEach(function(n,k){
+    var im=new THREE.InstancedMesh(PROPG[n],PROPMAT,YCAP[k]);im.count=0;im.visible=false;im.frustumCulled=false;im.castShadow=false;im.receiveShadow=false;
+    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(YCAP[k]*3),3);im.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    scene.add(im);YARDM.push(im);
+  });
+}
+function yardCmp(a,b){return YCD[a]-YCD[b];}
+function yardRefresh(){
+  YARDT=performance.now();
+  if(!YARDM.length)return;
+  var S=YARDS,R2=YR*YR,cand=YCI,nc=0,i,k,dx,dz;cand.length=0;
+  if(YSAFE===null){YARDSF.fill(0);try{if(typeof envSafe==='function'){envSafe(0,0,0);YSAFE=ENVU.safe;}}catch(e){YSAFE=undefined;}}   // envSafe sestaví body při prvním volání po envReset
+  for(i=0;i<S.length;i++){var o=S[i];if(o.b.dead)continue;dx=o.x-cam.x;dz=o.z-cam.z;var d=dx*dx+dz*dz;if(d>R2)continue;
+    if(YARDSF[i]===0){var bl=false;try{bl=YSAFE?envSafe(o.x,o.z,20):false;}catch(e2){}YARDSF[i]=bl?2:1;}
+    if(YARDSF[i]===2)continue;YCD[i]=d;cand[nc++]=i;}
+  cand.sort(yardCmp);
+  var cn=[0,0,0,0,0];
+  for(k=0;k<cand.length;k++){
+    var s=S[cand[k]],kd=s.k;if(cn[kd]>=YCAP[kd])continue;
+    var im=YARDM[kd],hl=YHL[kd],ca=Math.cos(s.rot),sa=Math.sin(s.rot),y=Math.min(H(s.x,s.z),H(s.x+ca*hl,s.z-sa*hl),H(s.x-ca*hl,s.z+sa*hl))-.03;
+    _prq.setFromAxisAngle(_cy,s.rot);_prp.set(s.x,y,s.z);_prs.set(1,1,1);_prm.compose(_prp,_prq,_prs);im.setMatrixAt(cn[kd],_prm);
+    var pc=YPAL[kd][s.ci%YPAL[kd].length],ia=im.instanceColor.array,q=cn[kd]*3;var jb=.9+.2*((s.ci*5)%7)/6;ia[q]=pc[0]*jb;ia[q+1]=pc[1]*jb;ia[q+2]=pc[2]*jb;cn[kd]++;   // jemná změna jasu, barva je ve vrcholech a paletě
+  }
+  for(k=0;k<5;k++){var m=YARDM[k];m.count=cn[k];m.visible=cn[k]>0;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;YCNT[k]=cn[k];}
+}
+window.__yard=function(){return {glb:YARDM.length>0,spots:YARDS?YARDS.length:0,counts:YCNT.slice(),list:function(){return YARDS||[];},colors:function(){var o=[];if(YARDM[0])for(var i=0;i<Math.min(8,YARDM[0].count);i++)o.push(Array.from(YARDM[0].instanceColor.array.subarray(i*3,i*3+3)).map(function(v){return +v.toFixed(2);}));return o;},refresh:function(){PROPDIRTY=true;propsFrame();}};};
 window.__props=function(){return {glb:window.__propsGlb,park:PARK?PARK.count:0,park2:PARK2?PARK2.count:0,carsTri:CARS?CARS.geometry.attributes.position.count/3:0,parkTri:PARK?PARK.geometry.attributes.position.count/3:0,park2Tri:PARK2?PARK2.geometry.attributes.position.count/3:0,procedural:!!(CARS&&CARGEO&&CARS.geometry===CARGEO),lampSpots:PROPLS.length/3,lamps:PROPLN,fenceHouses:PROPFH.length,fences:PROPFN,near:function(x,z){var r={},bd=1e18,i,d;for(i=0;i<PROPLS.length;i+=3){d=Math.hypot(PROPLS[i]-x,PROPLS[i+1]-z);if(d<bd){bd=d;r.lamp=[PROPLS[i],PROPLS[i+1]];}}bd=1e18;for(i=0;i<PROPFH.length;i++){d=Math.hypot(PROPFH[i].x-x,PROPFH[i].z-z);if(d<bd){bd=d;r.fence=[PROPFH[i].x,PROPFH[i].z];}}bd=1e18;if(PARK)for(i=0;i<PARK.count;i++){var ax=PARK.instanceMatrix.array[i*16+12],az=PARK.instanceMatrix.array[i*16+14];d=Math.hypot(ax-x,az-z);if(d<bd){bd=d;r.park=[ax,az];}}return r;},lampAt:PROPLS.length?[PROPLS[0],PROPLS[1]]:null,fenceAt:PROPFH.length?[PROPFH[0].x,PROPFH[0].z]:null,parkAt:PARK&&PARK.count?[PARK.instanceMatrix.array[12],PARK.instanceMatrix.array[14]]:null,refresh:function(){PROPDIRTY=true;propsFrame();}};};
 var LMT=0,CHT=0;
 function landmarksFrame(rdt){
@@ -746,6 +833,7 @@ function floodSim(gdt){   // záplava: simulace v pevném kroku
 function floodFrame(rdt){   // vizuál hladiny po snímku
   if(!FLOODM){
     var mt=waterPatch(fogPatch(new THREE.MeshStandardMaterial({color:0x7d6a47,roughness:.25,metalness:.15,transparent:true,opacity:.82})));
+    if(typeof iblReg==='function')iblReg(mt,.8);
     FLOODM=new THREE.Mesh(new THREE.PlaneGeometry(2*HALF,2*HALF),mt);FLOODM.rotation.x=-Math.PI/2;FLOODM.visible=false;scene.add(FLOODM);
   }
   FLOODM.visible=WX.flood>.03;

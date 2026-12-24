@@ -369,7 +369,7 @@ def run():
         pg.screenshot(path=os.path.join(OUT, 'model_trees.png'))
         ok &= normals_ok(pg, 'stromy')
         # 6) drobné prvky z glTF na téže stránce (high, serve; dřív samostatná stránka)
-        wait_js(pg, "Object.values(window.__propsGlb).length===5&&Object.values(window.__propsGlb).every(v=>v==='ok')", 120)
+        wait_js(pg, "Object.values(window.__propsGlb).length===10&&Object.values(window.__propsGlb).every(v=>v==='ok')", 120)
         r = pg.evaluate("""()=>{const g=window.__game,hq=g.ents.find(e=>e.team===0&&e.type==='hq'),P=window.__props(),n=P.near(hq.x,hq.z);
           if(!n.lamp||!n.fence)return {err:'bez lampy/plotu',n:n};
           g.cam.x=n.fence[0];g.cam.z=n.fence[1];P.refresh();const A=window.__props();

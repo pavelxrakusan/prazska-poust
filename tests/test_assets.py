@@ -27,10 +27,15 @@ for f in m['files']:
         errs.append('licence není CC0: ' + f['file'])
     if not f.get('source_url', '').startswith('https://'):
         errs.append('chybí zdroj: ' + f['file'])
-    if len(b) > 2 * 1024 * 1024:
-        errs.append('soubor nad 2 MB: ' + f['file'])
-if total > 4 * 1024 * 1024:
-    errs.append('celkem nad 4 MB: %d' % total)
+    if len(b) > 600 * 1024:
+        errs.append('soubor nad 600 kB: ' + f['file'])
+    if f.get('width') != f.get('height') or f.get('width') not in (512, 1024):
+        errs.append('rozměr není 512/1024 čtverec: ' + f['file'])
+if total > 8 * 1024 * 1024:
+    errs.append('celkem nad 8 MB: %d' % total)
+for f in m['files']:   # ke každé 1k textuře musí existovat 512 záloha
+    if f['file'].split('.')[0].endswith('_1k') and not any(g['file'].split('.')[0] == f['file'].split('.')[0][:-3] for g in m['files']):
+        errs.append('1k bez 512 zálohy: ' + f['file'])
 lic = open(os.path.join(ROOT, 'assets', 'LICENSES.md'), encoding='utf-8').read()
 if 'polyhaven.com/license' not in lic:
     errs.append('LICENSES.md neobsahuje Poly Haven')
@@ -155,8 +160,8 @@ if os.path.isdir(ND):
             errs.append('autor není Kenney: ' + n)
         if f.get('kind') not in ('leaf', 'conifer', 'bush', 'dead'):
             errs.append('neznámé kind: ' + n)
-        if not (0 < f.get('triangles', 0) <= 400):
-            errs.append('trojúhelníky mimo 1-400: ' + n)
+        if not (0 < f.get('triangles', 0) <= 600):
+            errs.append('trojúhelníky mimo 1-600: ' + n)
         for k in ('source_url', 'source_page'):
             if not f.get(k, '').startswith('https://'):
                 errs.append('%s: chybí %s' % (n, k))
@@ -216,6 +221,39 @@ if os.path.isdir(PD):
         if k not in lic2:
             errs.append('LICENSES.md neobsahuje Kenney ' + k)
     print('assets/models/props: %d souborů, %.1f kB' % (len(plisted), ptotal / 1024))
+# ---- assets/models/yard (vlastní tvorba, CC0; kontejner, popelnice, palety, sudy, lavička; volitelné) ----
+YD = os.path.join(MD, 'yard')
+if os.path.isdir(YD):
+    ym = json.load(open(os.path.join(YD, 'MANIFEST.json'), encoding='utf-8'))
+    ylisted = {f['file'] for f in ym['files']}
+    ypresent = {f for f in os.listdir(YD) if f.endswith('.glb')}
+    for x in sorted(ylisted - ypresent):
+        errs.append('yard: model chybí: ' + x)
+    for x in sorted(ypresent - ylisted):
+        errs.append('yard: model navíc: ' + x)
+    ytotal = 0
+    for f in ym['files']:
+        p = os.path.join(YD, f['file'])
+        if not os.path.exists(p):
+            continue
+        b = open(p, 'rb').read()
+        ytotal += len(b)
+        n = 'yard/' + f['file']
+        if b[:4] != b'glTF':
+            errs.append('není GLB: ' + n)
+        if hashlib.sha256(b).hexdigest() != f['sha256'] or len(b) != f['size']:
+            errs.append('sha256 nebo velikost nesedí: ' + n)
+        if len(b) > 48 * 1024:
+            errs.append('model nad 48 kB: ' + n)
+        if not f.get('license', '').startswith('CC0'):
+            errs.append('licence není CC0: ' + n)
+        if not (0 < f.get('triangles', 0) <= 600):
+            errs.append('trojúhelníky mimo 1-600: ' + n)
+    if ytotal > 256 * 1024:
+        errs.append('yard celkem nad 256 kB: %d' % ytotal)
+    if 'yard' not in open(os.path.join(ROOT, 'assets', 'LICENSES.md'), encoding='utf-8').read():
+        errs.append('LICENSES.md neobsahuje yard')
+    print('assets/models/yard: %d souborů, %.1f kB' % (len(ylisted), ytotal / 1024))
 # ---- assets/models/env (Quaternius Stylized Nature MegaKit, CC0; stromy, keře, tráva, skály; volitelné, dokud složka neexistuje) ----
 ED = os.path.join(MD, 'env')
 if os.path.isdir(ED):

@@ -237,14 +237,14 @@ const WP = {   // stěny: palety podle období a využití (sRGB)
   soc: [0xcfc7b8, 0xbdb6a8, 0xd6cbb2, 0xc4b9a2, 0xb7b2a8],
   new: [0xf0ece4, 0xe4e1da, 0xcfcbc3, 0x9c9a96, 0xe8dbc1, 0xd9d4cb],
   house: [0xf1e6cf, 0xe9dcc0, 0xf3ecd8, 0xe8d5a8, 0xf0d78f, 0xe6bb8f, 0xd9e2c0, 0xefcabf, 0xe4d8c4],
-  ind: [0xa9adb0, 0x9aa2a6, 0xb8b2a4, 0x8e98a0, 0xc0baac, 0xaaa294],
+  ind: [0xa9adb0, 0x9aa2a6, 0xb8b2a4, 0x8e98a0, 0xc0baac, 0xaaa294, 0x93a69b, 0x8d9db2, 0xb08f78, 0xc8cdc4],
   civ: [0xe0d6c2, 0xd2ccc0, 0xe6dccb, 0xc8c3ba, 0xd8cdb6]
 };
 const RP = {
   tile: [0xa5482f, 0x8c3c28, 0xb05a36, 0x96543a, 0x9d4a32],
   house: [0xa5482f, 0x8c3c28, 0x50504e, 0x5a5a58, 0x6b4a3a, 0x7a5a44, 0xb05a36],
   flat: [0x6f6b66, 0x7e7d78, 0x8a857c, 0x5f5b56, 0x9a9284, 0x74706a],
-  ind: [0x9fa09b, 0x8e9499, 0xa8a49a, 0x7d7f80],
+  ind: [0x9fa09b, 0x8e9499, 0xa8a49a, 0x7d7f80, 0x8aa097, 0x7f93a8, 0xa87a62, 0xc4c8c0],
   copper: 0x6f9a86
 };
 function wallCol(R, i, fc, hs) {
@@ -274,7 +274,7 @@ function roofCol(R, i, fc, sloped, hs) {
     else if ((rok && rok < 1949) || (!rok && R.podlazi[i] >= 3)) c = hex3(RP.tile[hs % RP.tile.length]);
     else c = hex3(RP.house[hs % RP.house.length]);
   } else c = hex3((fc === 3 ? RP.ind : RP.flat)[hs % (fc === 3 ? RP.ind.length : RP.flat.length)]);
-  const k = 0.9 + 0.16 * ((hs >>> 12) & 255) / 255;
+  const k = (sloped ? 0.9 : 0.8) + (sloped ? 0.16 : 0.32) * ((hs >>> 12) & 255) / 255;   // ploché střechy a plech: větší rozptyl jasu (vyblednutí, špína)
   return mixc([c[0] * k, c[1] * k, c[2] * k], SAND, 0.06 + 0.2 * ((hs >>> 20) & 255) / 255).map(v => Math.min(255, Math.round(v)));
 }
 const WSP = [3.2, 3.0, 4.2, 6.0, 3.4], FHD = [3.0, 2.8, 3.0, 4.5, 3.6];
@@ -359,7 +359,7 @@ function bldGeom(g, full, rings, R, i, F, E, Rr, tile) {
   const wc = wallCol(R, i, fc, hs), rc = roofCol(R, i, fc, rp.sloped, hs >>> 3), bv = hh(R.kod[i], 91, 17) & 7;
   // materiál střechy (jen plná LOD): 5 taška, 6 lepenka, 7 plech; textura ve shaderu podle třídy ≥ 5 (měděné bez textury)
   const rma = !full || ROOFCU ? 0 : (((rp.sloped ? (fc === 3 ? 7 : 5) : (fc === 3 && (hs & 1) ? 7 : 6)) << 5) | (bv << 2));
-  const atika = !full || !flat || rp.sloped ? 0 : E - F > 4.5 && fc !== 3 ? (fc === 1 ? 0.9 : 0.7) : (fc === 3 ? 0.4 : 0);
+  const atika = !full || !flat || rp.sloped ? 0 : E - F > 4.5 && fc !== 3 ? (fc === 1 ? 0.9 : 0.7) : (fc === 3 ? 0.5 : (R.area[i] >= 40 ? 0.3 : 0));
   const pod = R.podlazi[i], nfl = pod > 0 ? pod : Math.max(1, Math.round((E - F) / FHD[fc])), fhe = Math.max(2.2, (E - F) / nfl);
   const wsp = WSP[fc], base = F - 1.2;
   // stěny (každá hrana do výšky střechy, zlomy v místech, kde se mění rovina = štíty)
@@ -388,6 +388,14 @@ function bldGeom(g, full, rings, R, i, F, E, Rr, tile) {
         const a = g.v(x0, y0, z0, -nx, 0, -nz, ic, 0, 0, 0, 0, y0 - 100), b = g.v(x1, y0, z1, -nx, 0, -nz, ic, 0, 0, 0, 0, y0 - 100);
         const c = g.v(x1, y1, z1, -nx, 0, -nz, ic, 0, 0, 0, 0, y0 - 100), d = g.v(x0, y1, z0, -nx, 0, -nz, ic, 0, 0, 0, 0, y0 - 100);
         g.t(a, b, c); g.t(a, c, d);
+        // krycí deska atiky (římsa): světlá vodorovná plocha přesahuje líc o 12 cm a čelo 8 cm
+        const yc = y1 + 0.08, cc = mixc(wc, [226, 224, 216], 0.4), ox = nx * 0.12, oz = nz * 0.12, ix = -nx * 0.28, iz = -nz * 0.28;
+        const q0 = g.v(x0 + ox, yc, z0 + oz, 0, 1, 0, cc, 0, 0, 0, 0, y0 - 100), q1 = g.v(x1 + ox, yc, z1 + oz, 0, 1, 0, cc, 0, 0, 0, 0, y0 - 100);
+        const q2 = g.v(x1 + ix, yc, z1 + iz, 0, 1, 0, cc, 0, 0, 0, 0, y0 - 100), q3 = g.v(x0 + ix, yc, z0 + iz, 0, 1, 0, cc, 0, 0, 0, 0, y0 - 100);
+        g.t(q0, q1, q2); g.t(q0, q2, q3);
+        const s0 = g.v(x0 + ox, y1, z0 + oz, nx, 0, nz, cc, 0, 0, 0, 0, y0 - 100), s1 = g.v(x1 + ox, y1, z1 + oz, nx, 0, nz, cc, 0, 0, 0, 0, y0 - 100);
+        const s2 = g.v(x1 + ox, yc, z1 + oz, nx, 0, nz, cc, 0, 0, 0, 0, y0 - 100), s3 = g.v(x0 + ox, yc, z0 + oz, nx, 0, nz, cc, 0, 0, 0, 0, y0 - 100);
+        g.t(s0, s1, s2); g.t(s0, s2, s3);
       }
     }
   }
@@ -446,8 +454,13 @@ function roofProps(g, rings, R, i, P, rp, fc, flat, E, hs) {
     } else if (fc === 3) {   // hala: světlíky a VZT
       const ns = Math.min(5, Math.round(area / 500));
       for (let k = 0; k < ns; k++) { const q = at((r(k) - 0.5) * ra, (k / Math.max(1, ns - 1) - 0.5) * rb * 1.2); if (inside(q, 1.2) && free(q, 1.2)) box(g, q[0], E, q[1], Math.min(ra * 0.9, 14), 0.6, 1.6, ax, az, [150, 172, 182]); }
-      const nv = Math.min(5, 1 + Math.floor(area / 600));
-      for (let k = 0; k < nv; k++) { const q = at((r(k + 40) - 0.5) * ra * 1.5, (r(k + 50) - 0.5) * rb * 1.5); if (inside(q, 1.8) && free(q, 2)) box(g, q[0], E, q[1], 3, 1.6, 2, ax, az, [185, 188, 190]); }
+      const nv = Math.min(5, 1 + Math.floor(area / 600)), VC = [[185, 188, 190], [205, 203, 194], [150, 158, 162], [176, 150, 130]];
+      for (let k = 0; k < nv; k++) { const q = at((r(k + 40) - 0.5) * ra * 1.5, (r(k + 50) - 0.5) * rb * 1.5); if (inside(q, 1.8) && free(q, 2)) { box(g, q[0], E, q[1], 3, 1.6, 2, ax, az, VC[(hs >>> (3 * k)) & 3]); box(g, q[0], E + 1.6, q[1], 2.4, 0.12, 1.5, ax, az, [70, 74, 76]); } }
+      // odvětrávací komínky, chladiče a schodišťová nástavba (podle velikosti haly)
+      const nvt = Math.min(8, Math.floor(area / 250));
+      for (let k = 0; k < nvt; k++) { const q = at((r(k + 90) - 0.5) * ra * 1.7, (r(k + 100) - 0.5) * rb * 1.7); if (inside(q, 0.8) && free(q, 0.8)) { box(g, q[0], E, q[1], 0.5, 1.1, 0.5, ax, az, [160, 164, 166]); box(g, q[0], E + 1.1, q[1], 0.75, 0.1, 0.75, ax, az, [62, 66, 68]); } }
+      if (area >= 400) for (let k = 0; k < 2; k++) { const q = at((r(k + 110) - 0.5) * ra * 1.4, (r(k + 120) - 0.5) * rb * 1.4); if (inside(q, 1.5) && free(q, 1.6)) box(g, q[0], E, q[1], 2.6, 0.9, 1.3, ax, az, [190, 192, 190]); }
+      if (area >= 800) { const q = at(ra * 0.7 * (r(130) < 0.5 ? -1 : 1), rb * 0.55 * (r(131) < 0.5 ? -1 : 1)); if (inside(q, 1.8) && free(q, 2)) box(g, q[0], E, q[1], 2.8, 2.6, 2.4, ax, az, [196, 190, 176]); }
     } else if (area >= 150 && (hs & 3)) {   // bytové a občanské: VZT jednotky, strojovna
       const nv = 1 + ((hs >>> 4) & 1) + (area > 600 ? 1 : 0);
       for (let k = 0; k < nv; k++) { const q = at((r(k + 60) - 0.5) * ra * 1.3, (r(k + 70) - 0.5) * rb * 1.2); if (inside(q, 1.6) && free(q, 1.8)) box(g, q[0], E, q[1], 2.4, 1.5, 2.0, ax, az, k ? [180, 184, 187] : [210, 205, 191]); }

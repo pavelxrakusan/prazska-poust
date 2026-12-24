@@ -79,15 +79,15 @@ function atmoFrame(rdt,day,dusk){
   ATO.x=(ATO.x+ATW.x*14*dt)%1e6;ATO.z=(ATO.z+ATW.z*14*dt)%1e6;
   var ov=Math.max(WX.r,Math.min(1,WX.k*.8)),dry=WX.dr,night=NIGHTU.value;
   if(ATOVR){day=ATOVR.day;dusk=ATOVR.dusk;ov=ATOVR.ov;dry=ATOVR.dry||0;night=1-day;}
-  var cs=(.26+.36*ov)*(1-.55*dry)*day*(1-night);   // jasno slabě, oblačno/déšť výrazně, v noci 0
+  var cs=(.13+.18*ov)*(1-.55*dry)*day*(1-night);   // jasno slabě, oblačno/déšť výrazně, v noci 0
   var cu=ATMOU.uCloud.value;cu.set(ATO.x,ATO.z,cs>.01?cs:0,ov*.1-dry*.04);
   // výšková mlha: ráno a večer (dusk) silnější, v poledne slabá, v noci namodralá; bouře a sucho ji ztenčí
-  var dens=(.06+.38*dusk+.14*night+.12*WX.r)*(1-.85*WX.k)*(1-.7*dry);
+  var dens=.6*(.06+.38*dusk+.14*night+.12*WX.r)*(1-.85*WX.k)*(1-.7*dry);
   var hk=ATMOU.hk;hk.set(205,Math.max(0,Math.min(.8,dens)));ATMOU.uAtF.value.x=205;ATMOU.uAtF.value.y=hk.y;
   var fc=scene.fog.color,l=.2126*fc.r+.7152*fc.g+.0722*fc.b;
   ATMOU.uAtC.value.set(l*(.74+.0*night),l*(.86+.14*night),l*(1.04+.2*night)).multiplyScalar(.85+.3*night);
   // prachový opar nad pouští: teplý, ve střední vzdálenosti, jen z nízkého pohledu; víc při suchu a za soumraku
-  ATMOU.uAtF.value.z=(.05+.10*dry+.05*dusk)*day*(1-night)*(1-.9*WX.k)*(1-Math.min(1,Math.max(0,(cam.dist-500)/2200)));
+  ATMOU.uAtF.value.z=.5*(.05+.10*dry+.05*dusk)*day*(1-night)*(1-.9*WX.k)*(1-Math.min(1,Math.max(0,(cam.dist-500)/2200)));
   _atC.copy(fc);ATMOU.uAtD.value.set(_atC.r*1.08,_atC.g*.93,_atC.b*.72);
 }
 function envFrame(rdt){   // vizuál oblohy, světel a prachu po snímku; mimo hru (menu, konec) dobíhá i počasí

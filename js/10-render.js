@@ -451,7 +451,7 @@ function fxFrame(){
   var u=motes.material.uniforms,bx=cl(cam.dist*1.1,120,900);
   u.uC.value.set(cam.x,H(cam.x,cam.z),cam.z);u.uBox.value.set(bx,bx*.28,bx);u.uT.value=anim;
   if(typeof ATW!=='undefined'){WINDX=ATW.x*3;WINDZ=ATW.z*3;}
-  skyClouds();heatFrame();softPrep();
+  skyClouds();heatFrame();softPrep();iblFrame();
 }
 // mraky na obloze: posun ze stejného ATMOU.uCloud jako stíny mraků (atmoFrame), pokrytí z počasí; barvy ze slunce, dne a noci. Low: vypnuto (uCl.z = 0)
 var _skC=new THREE.Color(),_skW=new THREE.Color(1,.97,.92);
@@ -494,14 +494,14 @@ var composer=null,postOn=!LOWQ,gradePass=null,bloomPass=null;
 var GRD={sat:.72,gam:.9,exp:1,con:.26,lift:0,warm:0,satd:.3,cool:.1,chr:.2,hue:0},GRN={sat:1.2,gam:1.1,exp:1,con:.2,lift:0,warm:.18,satd:0,cool:1,chr:0,hue:0};   // satd = přidaná sytost ve stínech a středních tónech (střechy, koruny), cool = chladný nádech stínů, hue = otočení odstínu v YIQ (rad, záporné = k žluté), chr = sytost jen u už sytých barev (koruny, střechy; terén zůstává)
 var GRK=Object.keys(GRD),GRU=GRK.map(function(k){return 'u'+k.charAt(0).toUpperCase()+k.slice(1);});
 var SUN_POST=4.9; // v postu je slunce silnější než v přímém režimu (LIGHT_K.sun), aby den seděl na r128 s postem
-var GRADE={uniforms:{tDiffuse:{value:null},uExp:{value:1.0},uSat:{value:1.34},uGam:{value:1},uCon:{value:.2},uLift:{value:0},uWarm:{value:.18},uSatd:{value:0},uChr:{value:0},uHue:{value:0},uCool:{value:1},uVig:{value:1.2},uT:{value:0},uHaze:{value:0},uRay:{value:0},uSun:{value:new THREE.Vector2(.5,1.2)},uTilt:{value:0},uRes:{value:new THREE.Vector2(1,1)},uHeat:{value:HEATU},uHeatN:HEATN,uAsp:{value:1.6}},
+var GRADE={uniforms:{tDiffuse:{value:null},uExp:{value:1.0},uSat:{value:1.34},uGam:{value:1},uCon:{value:.2},uLift:{value:0},uWarm:{value:.18},uSatd:{value:0},uChr:{value:0},uHue:{value:0},uCool:{value:1},uVig:{value:Q==='high'?.55:(Q==='mid'?.8:1.2)},uT:{value:0},uHaze:{value:0},uRay:{value:0},uSun:{value:new THREE.Vector2(.5,1.2)},uTilt:{value:0},uRes:{value:new THREE.Vector2(1,1)},uHeat:{value:HEATU},uHeatN:HEATN,uAsp:{value:1.6}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
   fragmentShader:['uniform sampler2D tDiffuse;uniform float uExp,uSat,uGam,uCon,uLift,uWarm,uSatd,uChr,uHue,uCool,uVig,uT,uHaze,uRay,uTilt;uniform vec2 uSun,uRes;uniform vec4 uHeat[4];uniform float uHeatN,uAsp;varying vec2 vUv;',
     'vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}',
     'float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}',
     'void main(){vec2 uv=vUv;',
-    ' float hz=uHaze*smoothstep(0.35,1.0,vUv.y);',
-    ' uv+=vec2(sin(vUv.y*150.0+uT*6.0)+0.6*sin(vUv.y*61.0-uT*3.7+vUv.x*25.0),cos(vUv.x*95.0+uT*4.6))*0.0009*hz;',
+    ' float hz=uHaze*smoothstep(0.78,1.0,vUv.y);   // chvění vzduchu jen v pruhu u horizontu a slabě (C3: dřív vodorovné vlnité pruhy po celé zemi)',
+    ' uv+=vec2(0.6*sin(vUv.y*61.0-uT*3.7+vUv.x*25.0),0.5*cos(vUv.x*95.0+uT*4.6))*0.0003*hz;',
     ' if(uHeatN>0.5){for(int i=0;i<4;i++){if(float(i)>=uHeatN)break;vec4 h=uHeat[i];vec2 dd=(vUv-h.xy)*vec2(uAsp,1.0)/h.z;float f=h.w*(1.0-smoothstep(0.15,1.0,length(dd*vec2(1.0,0.55))));',
     '  uv+=vec2(sin(vUv.y*260.0+uT*12.566+h.x*50.0),0.5*cos(vUv.y*170.0-uT*9.425+vUv.x*40.0))*0.0042*f;}}',
     ' vec3 c=texture2D(tDiffuse,uv).rgb;',
@@ -516,13 +516,47 @@ var GRADE={uniforms:{tDiffuse:{value:null},uExp:{value:1.0},uSat:{value:1.34},uG
     ' c=mix(c,c*vec3(1.04,0.98,0.9),uWarm);',
     ' vec2 q=vUv-0.5;c*=1.0-dot(q,q)*uVig;c=mix(c,c*vec3(1.0,0.92,0.82),clamp(dot(q,q)*1.3,0.0,0.3));',
     ' c+=(hash(vUv*vec2(1731.0,977.0)+uT)-0.5)*0.014;c=clamp(c,0.0,1.0);gl_FragColor=vec4(c,1.0);}'].join('\n')};
-function initEnv(){
+// ---------- osvětlení prostředím (IBL, C3) ----------
+// Malá scéna s gradientem nebe (barvy dne z SKYH/SKYZ, zem z hemi.groundColor, slunce) se přes PMREMGenerator převede na prefiltrovanou krychli a ta se dá jako envMap
+// jen vybraným materiálům (iblReg(mat,k)): jednotky UMAT (i klony pro VAT), voda a sklo/kov budov, až je jejich vlastníci zaregistrují. Nepoužívá se scene.environment, aby se
+// nezesvětlil terén, stromy a ostatní. Přegeneruje se jen při změně kvantovaného klíče (denní doba, počasí), nejvýš jednou za ~1,2 s; staré PMREM se uvolní. Low: vypnuto.
+var IBL={pm:null,rt:null,tex:null,key:'',t:0,es:null,u:null,reg:[],k:1,umat:false,sz:0};
+function iblReg(m,k){
+  if(!m||LOWQ)return;
+  for(var i=0;i<IBL.reg.length;i++)if(IBL.reg[i].m===m){IBL.reg[i].k=k;return;}
+  IBL.reg.push({m:m,k:k});
+  if(IBL.tex){m.envMap=IBL.tex;m.envMapIntensity=k*IBL.k;m.needsUpdate=true;}
+}
+function iblBuild(){
+  IBL.u={uHor:{value:new THREE.Color()},uZen:{value:new THREE.Color()},uGnd:{value:new THREE.Color()},uSun:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color()}};
+  IBL.es=new THREE.Scene();
+  IBL.es.add(new THREE.Mesh(new THREE.SphereGeometry(50,24,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:IBL.u,
+    vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+    fragmentShader:'uniform vec3 uHor,uZen,uGnd,uSunC,uSun;varying vec3 vD;void main(){vec3 d=normalize(vD);float h=d.y;vec3 c=mix(uHor,uZen,pow(clamp(h,0.0,1.0),0.45));c=mix(uGnd,c,smoothstep(-0.10,0.10,h));c+=uSunC*pow(max(dot(d,normalize(uSun)),0.0),24.0)*0.35;gl_FragColor=vec4(c,1.0);}'})));
+  IBL.pm=new THREE.PMREMGenerator(renderer);
+}
+function iblFrame(){
   if(LOWQ)return;
+  if(!IBL.umat&&typeof UMAT!=='undefined'){   // jednotky: UMAT a jeho klony (VAT pěchota, js/50)
+    IBL.umat=true;iblReg(UMAT,.8);
+    var c0=UMAT.clone;UMAT.clone=function(){var m=c0.call(this);iblReg(m,.8);return m;};
+    scene.traverse(function(o){var m=o.material;if(m&&m.userData&&m.userData.vat)iblReg(m,.8);});
+  }
+  var now=performance.now();if(now-IBL.t<1200)return;
+  var night=typeof NIGHTU!=='undefined'?NIGHTU.value:0,sd=SUNDIR,q=function(v,n){return Math.round(v*n);};
+  var key=[q(SKYH.r,24),q(SKYH.g,24),q(SKYH.b,24),q(SKYZ.b,24),q(sd.x,6),q(sd.y,6),q(sd.z,6),q(night,8),Q].join(',');
+  if(key===IBL.key&&IBL.tex)return;
+  IBL.t=now;IBL.key=key;
   try{
-    var pm=new THREE.PMREMGenerator(renderer),es=new THREE.Scene();
-    es.add(new THREE.Mesh(new THREE.SphereGeometry(100,24,16),skyDome.material));
-    UMAT.envMap=pm.fromScene(es).texture;UMAT.needsUpdate=true;pm.dispose();
-  }catch(err){if(window.console)console.warn('env off',err);}
+    if(!IBL.pm)iblBuild();
+    var u=IBL.u,dayK=1-night;
+    u.uHor.value.copy(SKYH);u.uZen.value.copy(SKYZ);u.uGnd.value.copy(hemi.groundColor).multiplyScalar(.9);u.uSun.value.copy(sd);u.uSunC.value.copy(sun.color).multiplyScalar(dayK);
+    var rt=IBL.pm.fromScene(IBL.es,0,1,100,{size:Q==='high'?128:64});
+    IBL.k=.35+.65*dayK;   // v noci minimum (nebe je tmavé samo, tohle navíc brání odleskům na tmavé scéně)
+    IBL.tex=rt.texture;
+    for(var i=0;i<IBL.reg.length;i++){var r=IBL.reg[i],m=r.m,first=!m.envMap;m.envMap=IBL.tex;m.envMapIntensity=r.k*IBL.k;if(first)m.needsUpdate=true;}
+    if(IBL.rt)IBL.rt.dispose();IBL.rt=rt;
+  }catch(err){if(window.console)console.warn('IBL off',err);IBL.key='';IBL.t=now+60000;}
 }
 // ---------- ambientní okluze (GTAO) a SMAA ----------
 // GTAO nerenderuje scénu podruhé: hloubku bere z depthTexture hlavního průchodu (u MSAA ji zdroj přeloží blitem) a normály dopočítá z hloubky (NORMAL_VECTOR_TYPE 0),
@@ -579,7 +613,8 @@ function initPost(){
 function renderFrame(){
   uiFrame();   // instance jednotek z poloh proxy (po interpolaci a mlze)
   W2.battleFrame();   // okolí výseku (beta2, 36-mapa2): výběr dlaždic W2 a uniformy podle světla a mlhy bitvy; bez okolí nic nedělá
-  if(postOn&&composer){gradePass.uniforms.uT.value=anim%10;composer.render();}
+  if(postOn&&composer){gradePass.uniforms.uT.value=anim%10;if(bloomPass&&typeof NIGHTU!=='undefined')bloomPass.threshold=.9+.7*(1-NIGHTU.value);   // C3: ve dne vyšší práh, jinak světlý terén a opar "zářily" v krémových skvrnách
+    composer.render();}
   else renderer.render(scene,camera);
 }
 window.__ppLoaded.push('10-render');

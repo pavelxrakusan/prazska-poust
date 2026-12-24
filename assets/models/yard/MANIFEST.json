@@ -1,0 +1,116 @@
+{
+  "generated": "2026-12-24",
+  "generator": "tools/make_yard.py",
+  "files": [
+    {
+      "file": "yard_container.glb",
+      "kind": "container",
+      "title": "kontejner 6 m, barva z instanceColor",
+      "author": "Pražská poušť (vlastní tvorba)",
+      "license": "CC0 1.0 (Public Domain)",
+      "source_url": "tools/make_yard.py",
+      "modified": false,
+      "sha256": "c0f3105b08c462b9e8bf8238231190c92b95437567c65f4270b56b9b41c7c07f",
+      "size": 39588,
+      "triangles": 540,
+      "bbox_min": [
+        -3.03,
+        0,
+        -1.33
+      ],
+      "bbox_max": [
+        3.2,
+        2.64,
+        1.33
+      ]
+    },
+    {
+      "file": "yard_dumpster.glb",
+      "kind": "dumpster",
+      "title": "popelnice velká, barva z instanceColor",
+      "author": "Pražská poušť (vlastní tvorba)",
+      "license": "CC0 1.0 (Public Domain)",
+      "source_url": "tools/make_yard.py",
+      "modified": false,
+      "sha256": "8e0bc5e6495855164d0d9a3ad2a91c19f26ec7d7b3a35d84e8a47d917c0aea7d",
+      "size": 8476,
+      "triangles": 108,
+      "bbox_min": [
+        -0.93,
+        0,
+        -0.59
+      ],
+      "bbox_max": [
+        0.93,
+        1.18,
+        0.56
+      ]
+    },
+    {
+      "file": "yard_pallets.glb",
+      "kind": "pallets",
+      "title": "palety s bednami",
+      "author": "Pražská poušť (vlastní tvorba)",
+      "license": "CC0 1.0 (Public Domain)",
+      "source_url": "tools/make_yard.py",
+      "modified": false,
+      "sha256": "bb71b2352e17739b675bb54ea25d4af3247649aa2a249af90f7cc407f375b6b6",
+      "size": 23172,
+      "triangles": 312,
+      "bbox_min": [
+        -1.3,
+        0,
+        -0.405
+      ],
+      "bbox_max": [
+        1.3,
+        1.365,
+        0.425
+      ]
+    },
+    {
+      "file": "yard_barrels.glb",
+      "kind": "barrels",
+      "title": "sudy, barva z instanceColor",
+      "author": "Pražská poušť (vlastní tvorba)",
+      "license": "CC0 1.0 (Public Domain)",
+      "source_url": "tools/make_yard.py",
+      "modified": false,
+      "sha256": "922610288dccae71323b06e9c6a74bc51521c74d661e6dde44d02b1e3e95cefa",
+      "size": 21432,
+      "triangles": 288,
+      "bbox_min": [
+        -0.655,
+        0,
+        -0.555
+      ],
+      "bbox_max": [
+        0.605,
+        0.91,
+        0.655
+      ]
+    },
+    {
+      "file": "yard_bench.glb",
+      "kind": "bench",
+      "title": "lavička",
+      "author": "Pražská poušť (vlastní tvorba)",
+      "license": "CC0 1.0 (Public Domain)",
+      "source_url": "tools/make_yard.py",
+      "modified": false,
+      "sha256": "cef23232a9dffbeebb39d9f18ebfface8cf73b550fcffdce513e3fe5a09ec7f8",
+      "size": 8448,
+      "triangles": 108,
+      "bbox_min": [
+        -0.85,
+        0,
+        -0.25
+      ],
+      "bbox_max": [
+        0.85,
+        1.01,
+        0.25
+      ]
+    }
+  ]
+}

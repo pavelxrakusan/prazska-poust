@@ -149,28 +149,34 @@ function buildTerrainMasks(){
   TERU.tMask.value=mtex(soft(A,LOWQ?1:1.6));TERU.tMask2.value=mtex(soft(B,LOWQ?.6:1));
 }
 function loadTerrainTextures(){
-  var t0=performance.now(),N=512,nor=(Q==='high'),ns=LOWQ?6:8,SETS=TERSETS.slice(0,ns);
-  function url(s,k){return './assets/textures/'+s+'_'+k+(s==='concrete_floor_worn_001'?'.webp':'.jpg');}
-  function img(u){return new Promise(function(ok,no){var im=new Image();im.fetchPriority='low';im.onload=function(){ok(im);};im.onerror=function(){no(new Error(u));};im.src=u;});}
-  var lut=new Float32Array(256);for(var i=0;i<256;i++){lut[i]=Math.pow(i/255,2.2);}   // stejné dekódování jako ve shaderu (pow 2,2), nespoléháme na hardwarové sRGB pole textur
-  var cv=document.createElement('canvas');cv.width=cv.height=N;var cg=cv.getContext('2d',{willReadFrequently:true});
-  function pix(im){cg.clearRect(0,0,N,N);cg.drawImage(im,0,0,N,N);return cg.getImageData(0,0,N,N).data;}
-  function arr(ims,srgb,means){
-    var d=new Uint8Array(N*N*4*ims.length);
-    ims.forEach(function(im,L){var p=pix(im);d.set(p,L*N*N*4);
-      if(means){var s=[0,0,0];for(var k=0;k<p.length;k+=4){s[0]+=lut[p[k]];s[1]+=lut[p[k+1]];s[2]+=lut[p[k+2]];}var n=p.length/4;means[L].set(s[0]/n,s[1]/n,s[2]/n);}});
-    var t=new THREE.DataArrayTexture(d,N,N,ims.length);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;
-    t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;return t;
+  var t0=performance.now(),nor=(Q==='high'),ns=LOWQ?6:8,SETS=TERSETS.slice(0,ns);
+  // high: 1024 px (soubory *_1k), mid/low 512; chybí-li 1k soubor původních 6 vrstev, celé se zopakuje v 512 (záloha)
+  function run(N,sf){
+    function url(s,k){return './assets/textures/'+s+'_'+k+sf+(s==='concrete_floor_worn_001'?'.webp':'.jpg');}
+    function img(u){return new Promise(function(ok,no){var im=new Image();im.fetchPriority='low';im.onload=function(){ok(im);};im.onerror=function(){no(new Error(u));};im.src=u;});}
+    var lut=new Float32Array(256);for(var i=0;i<256;i++){lut[i]=Math.pow(i/255,2.2);}   // stejné dekódování jako ve shaderu (pow 2,2), nespoléháme na hardwarové sRGB pole textur
+    var cv=document.createElement('canvas');cv.width=cv.height=N;var cg=cv.getContext('2d',{willReadFrequently:true});
+    function pix(im){cg.clearRect(0,0,N,N);cg.drawImage(im,0,0,N,N);return cg.getImageData(0,0,N,N).data;}
+    function arr(ims,srgb,means){
+      var d=new Uint8Array(N*N*4*ims.length);
+      ims.forEach(function(im,L){var p=pix(im);d.set(p,L*N*N*4);
+        if(means){var s=[0,0,0];for(var k=0;k<p.length;k+=16){s[0]+=lut[p[k]];s[1]+=lut[p[k+1]];s[2]+=lut[p[k+2]];}var n=p.length/16;means[L].set(s[0]/n,s[1]/n,s[2]/n);}});   // průměr z každého 4. pixelu (stačí, 1k je 4× větší)
+      var t=new THREE.DataArrayTexture(d,N,N,ims.length);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;
+      t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;return t;
+    }
+    // vrstvy 6–7 (skála, suť) jsou volitelné: při selhání (404) nahradí vrstvu 0 (písek), míchání skály je pak neutrální; původních 6 musí projít vždy
+    function lay(s,k,L){return L<6?img(url(s,k)):img(url(s,k)).catch(function(){window.__terOptMiss=(window.__terOptMiss||0)+1;return null;});}
+    return Promise.all(SETS.map(function(s,L){return lay(s,'diff',L);}).concat(nor?SETS.map(function(s,L){return lay(s,'nor',L);}):[])).then(function(ims){
+      for(var L=0;L<ims.length;L++)if(!ims[L])ims[L]=ims[L<ns?0:ns];
+      TERU.tDiff.value=arr(ims.slice(0,ns),true,TERU.tMean.value);
+      if(nor)TERU.tNor.value=arr(ims.slice(ns,2*ns),false,null);
+      var tf0=performance.now(),f=function(){TERU.uTexOn.value=Math.min(1,(performance.now()-tf0)/600);if(TERU.uTexOn.value<1)requestAnimationFrame(f);};f();   // náběh 0,6 s podle času (ne podle snímků, ať jsou snímky v testech stejné)
+      window.__terTex={ok:true,ms:Math.round(performance.now()-t0),opt:window.__terOptMiss||0,size:N};
+    });
   }
-  // vrstvy 6–7 (skála, suť) jsou volitelné: při selhání (404) nahradí vrstvu 0 (písek), míchání skály je pak neutrální; původních 6 musí projít vždy
-  function lay(s,k,L){return L<6?img(url(s,k)):img(url(s,k)).catch(function(){window.__terOptMiss=(window.__terOptMiss||0)+1;return null;});}
-  Promise.all(SETS.map(function(s,L){return lay(s,'diff',L);}).concat(nor?SETS.map(function(s,L){return lay(s,'nor',L);}):[])).then(function(ims){
-    for(var L=0;L<ims.length;L++)if(!ims[L])ims[L]=ims[L<ns?0:ns];
-    TERU.tDiff.value=arr(ims.slice(0,ns),true,TERU.tMean.value);
-    if(nor)TERU.tNor.value=arr(ims.slice(ns,2*ns),false,null);
-    var tf0=performance.now(),f=function(){TERU.uTexOn.value=Math.min(1,(performance.now()-tf0)/600);if(TERU.uTexOn.value<1)requestAnimationFrame(f);};f();   // náběh 0,6 s podle času (ne podle snímků, ať jsou snímky v testech stejné)
-    window.__terTex={ok:true,ms:Math.round(performance.now()-t0),opt:window.__terOptMiss||0};
-  }).catch(function(e){window.__terTex={ok:false};console.warn('Textury terénu se nenačetly, zůstává základní vzhled:',e&&e.message);});
+  var hi=(Q==='high');
+  (hi?run(1024,'_1k').catch(function(e){window.__terOptMiss=0;console.warn('Textury terénu 1k se nenačetly, zkouším 512:',e&&e.message);return run(512,'');}):run(512,''))
+    .catch(function(e){window.__terTex={ok:false};console.warn('Textury terénu se nenačetly, zůstává základní vzhled:',e&&e.message);});
 }
 // Ortofoto ČÚZK (assets/map): high 4096², jinak 2048² (tint čte jen hrubé mipy, 4096 = ~85 MB GPU). Souřadnice: řádek 0 = sever (z = -4000), sloupec 0 = západ (x = -4000) v lokálních osách mapy; výsek mapy se posouvá o WOX/WOZ.
 function loadOrtho(){
@@ -219,7 +225,7 @@ var ATMO_CLOUD_GLSL=ATQ>0?['#define AT_OCT '+ATQ,'uniform vec4 uCloud;',
   ' if(uCloud.z<=0.0)return 1.0;',
   ' vec2 q=(p-uCloud.xy)/2000.0;float n=atN(q)*0.6+atN(q*2.3+vec2(7.1,3.7))*0.28;',
   '#if AT_OCT>2','n+=atN(q*5.1+vec2(2.3,9.2))*0.12;','#else','n+=0.06;','#endif',
-  ' return 1.0-uCloud.z*smoothstep(0.46-uCloud.w,0.74-uCloud.w,n);}'].join('\n'):'float atCloud(vec2 p){return 1.0;}';
+  ' return 1.0-uCloud.z*smoothstep(0.38-uCloud.w,0.86-uCloud.w,n);}'].join('\n'):'float atCloud(vec2 p){return 1.0;}';
 var ATMO_FOG_GLSL=['uniform vec4 uAtF;uniform vec3 uAtC;uniform vec3 uAtD;',
   // výšková mlha (hladina uAtF.x, hustota uAtF.y; stejný tvar jako w2FogH) a teplý prachový opar uAtF.z ve střední vzdálenosti (dál přebírá scene.fog)
   'vec3 atFog(vec3 c,vec3 wp){float d=distance(wp,cameraPosition);',
@@ -266,13 +272,27 @@ function terrainDetail(mat){
       'vec3 dn=texture2D(detTex,vFogW/6.5).rgb;vec3 dm=texture2D(detTex,vFogW/47.0+vec2(0.37)).rgb;vec3 dl=texture2D(detTex,vFogW/330.0+vec2(0.71)).rgb;',
       // jemný a střední procedurální šum nahrazují textury (po načtení uTexOn=1), velkoplošný zůstává
       'float lum=(dn.r-0.5)*0.38*f1*(1.0-uTexOn)+(dm.g-0.5)*0.46*f2*(1.0-0.5*uTexOn)+(dl.b-0.5)*0.50;',
-      'diffuseColor.rgb*=pow(max(1.0+lum,0.0),2.2);',   // r128 násobilo v gamma prostoru; r187 je lineární => stejný vzhled dá mocnina 2,2
+      'diffuseColor.rgb*=pow(max(1.0+lum,0.0),2.2);',
+      // makro variace barvy a jasu (C4): velké skvrny ~30–130 m a ~10–40 m, teplejší/chladnější a světlejší/tmavší, proti opakování dlaždic
+      '#ifndef TER_LOW',
+      'float mcA=texture2D(detTex,vFogW/520.0+vec2(0.21,0.83)).b;float mcB=texture2D(detTex,vFogW/150.0+vec2(0.57,0.29)).g;',
+      'diffuseColor.rgb*=mix(vec3(1.0),vec3(1.0+(mcA-0.5)*0.30+(mcB-0.5)*0.12,1.0+(mcA-0.5)*0.10,1.0-(mcA-0.5)*0.28-(mcB-0.5)*0.10)*(1.0+(mcB-0.5)*0.34),f2);',
+      '#endif',   // r128 násobilo v gamma prostoru; r187 je lineární => stejný vzhled dá mocnina 2,2
       'vec3 tgW=vec3(0.0);float wrAll=0.0;',
       'if(uTexOn>0.001){',
       ' vec4 m1=texture2D(tMask,vMapUv);float wm=m1.r,wg=m1.g,wa=m1.b,wc=texture2D(tMask2,vMapUv).r;',
       ' float tt=wm+wg+wa+wc;if(tt>1.0){float kk=1.0/tt;wm*=kk;wg*=kk;wa*=kk;wc*=kk;tt=1.0;}',
       ' float wsl=smoothstep(0.07,0.26,vSl)*0.85*(1.0-wa);float k1=1.0-wsl;',   // svah: štěrkopísek
       ' float tw[8];tw[0]=(1.0-tt)*k1;tw[1]=wsl;tw[2]=wg*k1;tw[3]=wm*k1;tw[4]=wa;tw[5]=wc*k1;tw[6]=0.0;tw[7]=0.0;',
+      // vyšlapaná hlína a blátivé okraje (C4): pásmo kolem rozmazaných okrajů asfaltu a zástavby (z masek) + šumové skvrny hlíny na zemi; hlína bere váhu písku a trávě
+      ' float dirt=0.0;',
+      '#ifndef TER_LOW',
+      ' {float nA=texture2D(detTex,vFogW/160.0+vec2(0.41,0.07)).g,nB=texture2D(detTex,vFogW/52.0+vec2(0.8,0.33)).g;',
+      '  float hl=max(texture2D(tMask,vMapUv,2.0).b-wa*0.8,0.0)+max(texture2D(tMask2,vMapUv,2.0).r-wc*0.8,0.0);float ed=smoothstep(0.03,0.2,hl)*(1.0-wa);',   // halo = rozmazaná maska minus ostrá: jen okraj kolem cesty a zástavby, ne jejich střed
+      '  float pt=smoothstep(0.60,0.74,nA+(nB-0.5)*0.30)*(1.0-wa)*(1.0-wc);',
+      '  dirt=clamp(ed*(0.45+1.1*nB)+pt*0.85,0.0,0.92)*(1.0-smoothstep(900.0,2200.0,dd));',
+      '  float mvv=dirt*(tw[0]+tw[2]);tw[3]+=mvv;tw[0]*=1.0-dirt;tw[2]*=1.0-dirt;}',
+      '#endif',
       // skála (6) a suť (7) podle sklonu s šumem a mírným posunem podle nadmořské výšky (hřbety jsou obnaženější); ne na asfaltu a betonu
       '#ifndef TER_LOW',
       ' float rn=texture2D(detTex,vFogW/41.0+vec2(0.52,0.19)).g;float slr=vSl+(rn-0.5)*0.12+smoothstep(240.0,380.0,vTy)*0.03;',
@@ -300,7 +320,7 @@ function terrainDetail(mat){
       '  if(mx>0.001)rb=terT(6,Pw*0.047+vec3(0.37,0.11,0.23),dXw*0.047,dYw*0.047,tn3,gb);',
       '  acc+=tw[6]*vec3(mix(ra,rb,mx));ws+=tw[6];tg+=tw[6]*mix(ga*0.9,gb*0.5,mx);}',
       '#endif',
-      ' if(ws>0.0){diffuseColor.rgb*=mix(vec3(1.0),acc/ws*1.12,uTexOn);tgW=tg/ws*(1.0-smoothstep(150.0,700.0,dd))*uTexOn;',
+      ' if(ws>0.0){diffuseColor.rgb*=mix(vec3(1.0),acc/ws*1.12,uTexOn);diffuseColor.rgb*=mix(vec3(1.0),vec3(0.86,0.74,0.60),dirt*uTexOn);tgW=tg/ws*(1.0-smoothstep(150.0,700.0,dd))*uTexOn;',
       '#ifndef TER_LOW',
       // skála a suť mají vlastní odstín: svítivost základu zůstává, chroma se míchá k průměrné barvě skály
       '  float wsr=tw[6]+tw[7];wrAll=clamp(wsr/ws,0.0,1.0);',
@@ -350,6 +370,7 @@ function buildTerrainMesh(){
 }
 function buildWater(){
   var mat=waterPatch(fogPatch(new THREE.MeshStandardMaterial({color:0x42685c,roughness:.22,metalness:.2,transparent:true,opacity:.92})));
+  iblReg(mat,.8);   // odraz oblohy (js/10, IBL; na low nic)
   WATERS.forEach(function(w){
    classify(w.rs).forEach(function(sh){
     var v=sh.o.map(function(q){return new THREE.Vector2(q[0],q[1]);});
