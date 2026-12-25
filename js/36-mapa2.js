@@ -77,7 +77,7 @@ function m2Load(win){
       var wk=new Worker('js/workers/vector-worker.js',{type:'module'});
       wk.onmessage=function(e){wk.terminate();if(e.data&&e.data.ok)ok({w:w,r:e.data});else no(new Error('worker: '+(e.data&&e.data.why)));};
       wk.onerror=function(e){wk.terminate();no(new Error('worker: '+(e.message||'chyba')));};
-      wk.postMessage({id:1,op:'battle',cx:cx,cz:cz,half:hw,q:Q,ter:ter,bld:bld,osm:osm,trees:trees,skip:lm.skip});
+      wk.postMessage({id:1,op:'battle',cx:cx,cz:cz,half:hw,q:Q,noprops:!!window.__noRoofProps,ter:ter,bld:bld,osm:osm,trees:trees,skip:lm.skip});
      });});
   }).then(function(o){var d=m2Assemble(o.w,o.r);MAP2.stats.ms=Math.round(performance.now()-t0);MAP2.stats.workerMs=Math.round(o.r.ms||0);return d;});
 }
@@ -146,76 +146,9 @@ function carveWater2(){
 // ---------- budovy RÚIAN v bitvě: geometrie z vector-workeru (stejná jako Mapa Prahy), zničitelnost jako dřív ----------
 // Geometrie je indexovaná, vrcholy a trojúhelníky každé budovy jsou souvislý úsek (BINFO v0..v1, t0..t1), takže poškození (barvy), zřícení (polohy)
 // a výběr (TRI2B) fungují beze změny. HP z plochy (RÚIAN) a výšky okapu, deterministicky.
-// střešní prvky na plochých střechách (VZT, světlíky, výlezy) a komíny rodinných domů, jen mimo low: jako stará mapa (40-budovy roofProps),
-// slučují se do úseku vrcholů budovy (padají s ní). Náhoda jen z hashe půdorysu. Vrací počty pro __roofStats.props.
-function m2RoofProps(B){
-  var PR={hala:0,panelak:0,obcan:0,dum:0};if(LOWQ||window.__noRoofProps)return PR;
-  var R=B.rec,bx=[],n,i,k;   // bx: krabice [budova, cx, cy, cz, sx, sy, sz, úhel, barva]
-  function hh(x,z){var h=(Math.imul(Math.round(x*10)|0,73856093)^Math.imul(Math.round(z*10)|0,19349663))>>>0;h^=h>>>13;h=Math.imul(h,0x5bd1e995)>>>0;h^=h>>>15;return h>>>0;}
-  function hr(h,q){return (Math.imul((h^Math.imul(q+1,0x9e3779b1))>>>0,0x85ebca6b)>>>16&255)/255;}
-  function obb(p){var best=null,j;for(var a=0;a<p.length;a++){var c=p[(a+1)%p.length],dx=c[0]-p[a][0],dz=c[1]-p[a][1],L=Math.hypot(dx,dz);if(L<.3)continue;
-      var ux=dx/L,uz=dz/L,u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(j=0;j<p.length;j++){var u=p[j][0]*ux+p[j][1]*uz,v=-p[j][0]*uz+p[j][1]*ux;if(u<u0)u0=u;if(u>u1)u1=u;if(v<v0)v0=v;if(v>v1)v1=v;}
-      if(!best||(u1-u0)*(v1-v0)<best.ar)best={ar:(u1-u0)*(v1-v0),ux:ux,uz:uz,u0:u0,u1:u1,v0:v0,v1:v1};}
-    if(!best)return null;var eu=best.u1-best.u0,ev=best.v1-best.v0,cu=(best.u0+best.u1)/2,cv=(best.v0+best.v1)/2,Ax=best.ux,Az=best.uz,Bx=-best.uz,Bz=best.ux,t;
-    if(eu<ev){t=Ax;Ax=Bx;Bx=-t;t=Az;Az=Bz;Bz=-t;t=eu;eu=ev;ev=t;}
-    return {Ax:Ax,Az:Az,Bx:Bx,Bz:Bz,cx:cu*best.ux-cv*best.uz,cz:cu*best.uz+cv*best.ux,hu:eu/2,hv:ev/2};}
-  function pOk(p,x,z,r){return pip(x,z,p)&&pip(x+r,z,p)&&pip(x-r,z,p)&&pip(x,z+r,p)&&pip(x,z-r,p);}
-  for(i=0;i<B.n;i++){
-    var ty=B.typ[i];if(ty!==0&&ty!==1&&ty!==2&&ty!==4)continue;
-    if(B.syn&&B.syn[i])continue;   // syntetická sedlová/valbová střecha z workeru – bez technických prvků
-    if(MAP2.lmSet&&MAP2.lmSet.has(R.kod[i]))continue;   // budova nahrazená modelem dominanty (nekreslí se)
-    var fl=R.roof[i]===0,F=150+R.foot[i]*.1,top=F+R.eave[i]*.1,area=R.area[i];
-    if(ty!==0&&!fl)continue;if(ty===0&&(fl||R.ridge[i]<=R.eave[i]+5))continue;
-    var vo=0;for(k=0;k<B.rOff[i];k++)vo+=B.rLen[k];n=B.rLen[B.rOff[i]];
-    var p=[];for(k=0;k<n;k++)p.push([B.xy[2*(vo+k)],B.xy[2*(vo+k)+1]]);
-    var o=obb(p);if(!o||o.hv<1.2)continue;
-    var h=hh(p[0][0],p[0][1]),ang=Math.atan2(-o.Az,o.Ax),placed=[],cnt=0;
-    var at=function(a,b){return [o.cx+o.Ax*a+o.Bx*b,o.cz+o.Az*a+o.Bz*b];};
-    var free=function(q,L,W){var hx=Math.abs(o.Ax)*L/2+Math.abs(o.Bx)*W/2,hz=Math.abs(o.Az)*L/2+Math.abs(o.Bz)*W/2;
-      for(var z2=0;z2<placed.length;z2++){var r2=placed[z2];if(Math.abs(q[0]-r2[0])<hx+r2[2]+.3&&Math.abs(q[1]-r2[1])<hz+r2[3]+.3)return false;}placed.push([q[0],q[1],hx,hz]);return true;};
-    var box=function(x,y,z,sx,sy,sz,c){bx.push(i,x,y,z,sx,sy,sz,ang,c);};
-    var vzt=function(a,b){var q=at(a,b);if(!pOk(p,q[0],q[1],1.8)||!free(q,4,2))return;box(q[0],top+.8,q[1],2.6,1.6,1.8,0xb9bcbe);box(q[0],top+1.65,q[1],1,.14,1,0x44484a);cnt++;};
-    var strip=function(a,b,len){var q=at(a,b),hl=len/2;if(!pOk(p,q[0],q[1],1)||!pOk(p,q[0]+o.Ax*hl,q[1]+o.Az*hl,1)||!pOk(p,q[0]-o.Ax*hl,q[1]-o.Az*hl,1)||!free(q,len,1.8))return;
-      box(q[0],top+.25,q[1],len,.5,1.6,0x9fb4be);box(q[0],top+.54,q[1],len*.92,.08,1.3,0x56707e);cnt++;};
-    var shaft=function(a,b){var q=at(a,b);if(!pOk(p,q[0],q[1],.8)||!free(q,.9,.9))return;box(q[0],top+.7,q[1],.55,1.4,.55,0xa8a49a);box(q[0],top+1.45,q[1],.8,.12,.8,0x4a4640);cnt++;};
-    if(ty===2){var nsk=Math.min(4,Math.round(area/450)),nvz=Math.min(6,1+Math.floor(area/320));
-      for(k=0;k<nsk;k++)strip((hr(h,k)-.5)*o.hu*.9,(k%2?.5:-.5)*o.hv*(.5+.4*hr(h,k+9)),Math.min(o.hu*.55,12));
-      for(k=0;k<nvz;k++)vzt((hr(h,k+20)-.5)*o.hu*1.5,((k&1)?1:-1)*o.hv*(.15+.55*hr(h,k+30)));PR.hala+=cnt;}
-    else if(ty===1){var nsh=Math.min(5,2+Math.floor(area/300));
-      for(k=0;k<nsh;k++)shaft((k%2?1:-1)*o.hu*(.25+.55*hr(h,k)),((k>>1)%2?1:-1)*o.hv*(.2+.4*hr(h,k+7)));
-      if(area>=250)vzt((hr(h,3)-.5)*o.hu*.5,o.hv*.55*(hr(h,4)<.5?-1:1));PR.panelak+=cnt;}
-    else if(ty===4){vzt((hr(h,1)-.5)*o.hu,o.hv*.4*(hr(h,2)<.5?-1:1));if(area>=300)vzt((hr(h,5)-.5)*o.hu,-o.hv*.4);
-      if(area>=250)strip((hr(h,6)-.5)*o.hu*.5,0,Math.min(o.hu*.5,9));PR.obcan+=cnt;}
-    else if(hr(h,11)<.75){   // komín rodinného domu: u hřebene, čtvrtina délky od středu
-      var rg=F+R.ridge[i]*.1,cq=at((hr(h,12)-.5)*o.hu*.8,(hr(h,13)-.5)*o.hv*.3);if(pOk(p,cq[0],cq[1],.6)){box(cq[0],rg-.4,cq[1],.6,2.2,.6,0x93705c);box(cq[0],rg+.75,cq[1],.8,.16,.8,0x4a4440);PR.dum++;}}
-  }
-  if(!bx.length)return PR;
-  // sloučení: krabice (24 vrcholů, 12 trojúhelníků) za úsek své budovy, indexy a rozsahy (vr, tr) se posunou
-  var nb=bx.length/9,addV=new Uint32Array(B.n),j;for(j=0;j<nb;j++)addV[bx[9*j]]+=24;
-  var nv=B.nv+nb*24,nt=B.idx.length/3+nb*12,P2=new Float32Array(nv*3),N2=new Int8Array(nv*3),C2=new Float32Array(nv*3),U2=new Float32Array(nv*2),F2=new Float32Array(nv*3),A2=new Float32Array(nv),I2=new Uint32Array(nt*3);
-  var vr=new Uint32Array(B.n*2),tr=new Uint32Array(B.n*2),wv=0,wt=0,bj=0,cc=new THREE.Color();
-  var FACE=[[0,1,0,[4,5,7,6]],[0,-1,0,[0,2,3,1]],[0,0,1,[2,3,7,6]],[0,0,-1,[0,4,5,1]],[1,0,0,[1,3,7,5]],[-1,0,0,[0,4,6,2]]];
-  for(i=0;i<B.n;i++){
-    var v0=B.vr[2*i],v1=B.vr[2*i+1],t0=B.tr[2*i],t1=B.tr[2*i+1],d=wv-v0;
-    P2.set(B.pos.subarray(v0*3,v1*3),wv*3);N2.set(B.nrm.subarray(v0*3,v1*3),wv*3);C2.set(B.col.subarray(v0*3,v1*3),wv*3);U2.set(B.uv.subarray(v0*2,v1*2),wv*2);
-    F2.set(B.fac.subarray(v0*3,v1*3),wv*3);A2.set(B.base.subarray(v0,v1),wv);
-    for(k=t0*3;k<t1*3;k++)I2[wt*3+k-t0*3]=B.idx[k]+d;
-    vr[2*i]=wv;tr[2*i]=wt;wv+=v1-v0;wt+=t1-t0;
-    while(bj<nb&&bx[9*bj]===i){
-      var q=bx.slice(9*bj,9*bj+9),c=Math.cos(q[7]),s=Math.sin(q[7]),V=[];cc.setHex(q[8]);
-      for(var iy=-1;iy<=1;iy+=2)for(var iz=-1;iz<=1;iz+=2)for(var ix=-1;ix<=1;ix+=2){var lx=ix*q[4]/2,lz=iz*q[6]/2;V.push([q[1]+lx*c+lz*s,q[2]+iy*q[5]/2,q[3]-lx*s+lz*c]);}
-      FACE.forEach(function(f){var nx=f[0]*c+f[2]*s,nz=-f[0]*s+f[2]*c,b0=wv;
-        f[3].forEach(function(vi){var w=V[vi];P2[3*wv]=w[0];P2[3*wv+1]=w[1];P2[3*wv+2]=w[2];N2[3*wv]=Math.round(nx*127);N2[3*wv+1]=f[1]*127;N2[3*wv+2]=Math.round(nz*127);
-          C2[3*wv]=cc.r;C2[3*wv+1]=cc.g;C2[3*wv+2]=cc.b;U2[2*wv]=U2[2*wv+1]=.04;A2[wv]=9;wv++;});
-        I2[3*wt]=b0;I2[3*wt+1]=b0+1;I2[3*wt+2]=b0+2;I2[3*wt+3]=b0;I2[3*wt+4]=b0+2;I2[3*wt+5]=b0+3;wt+=2;});
-      bj++;}
-    vr[2*i+1]=wv;tr[2*i+1]=wt;
-  }
-  B.pos=P2;B.nrm=N2;B.col=C2;B.uv=U2;B.fac=F2;B.base=A2;B.idx=I2;B.vr=vr;B.tr=tr;B.nv=wv;
-  return PR;
-}
+// střešní prvky (VZT, světlíky, šachty, komíny) staví vector-worker (roofProps) přímo do geometrie budovy; počty podle třídy chodí v B.props.
 function buildBuildings2(){
-  var B=MAP2.B,DET=!LOWQ,PR=MAP2.props||(MAP2.props=m2RoofProps(B)),g=new THREE.BufferGeometry();   // prvky jen jednou (B se přepíše)
+  var B=MAP2.B,DET=!LOWQ,PR=B.props||{hala:0,panelak:0,obcan:0,dum:0},g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.BufferAttribute(B.pos,3));g.setAttribute('normal',new THREE.BufferAttribute(B.nrm,3,true));
   g.setAttribute('color',new THREE.BufferAttribute(B.col,3));g.setAttribute('uv',new THREE.BufferAttribute(B.uv,2));
   if(DET)g.setAttribute('aFac',new THREE.BufferAttribute(B.fac,3));

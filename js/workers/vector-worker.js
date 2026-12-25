@@ -421,7 +421,7 @@ function bldGeom(g, full, rings, R, i, F, E, Rr, tile) {
       });
     }
   }
-  if (full) roofProps(g, rings, R, i, P, rp, fc, flat, E, hs);
+  if (full && !NOPROPS) roofProps(g, rings, R, i, P, rp, fc, flat, E, hs);
 }
 function box(g, x, y, z, sx, sy, sz, ax, az, col) {   // kvádr bez dna, osa A = (ax, az), y = spodek
   const bx = -az, bz = ax, hx = sx / 2, hz = sz / 2;
@@ -438,38 +438,42 @@ function box(g, x, y, z, sx, sy, sz, ax, az, col) {   // kvádr bez dna, osa A =
   F(C(hx, -hz, y), C(hx, hz, y), C(hx, hz, y1), C(hx, -hz, y1), ax, 0, az);
   F(C(-hx, hz, y), C(-hx, -hz, y), C(-hx, -hz, y1), C(-hx, hz, y1), -ax, 0, -az);
 }
-// střešní technika a komíny (jen plná LOD), jen z hashe budovy
+// střešní technika a komíny (jen plná LOD), jen z hashe budovy; počty přidaných prvků podle třídy do ROOFCNT (bitva je hlásí do __roofStats.props)
+let NOPROPS = false;
+const ROOFCNT = { hala: 0, panelak: 0, obcan: 0, dum: 0 };
 function roofProps(g, rings, R, i, P, rp, fc, flat, E, hs) {
   const area = R.area[i], cx = R.cx[i] * 0.1, cz = R.cz[i] * 0.1, ra = R.rect_a[i] * 0.1, rb = R.rect_b[i] * 0.1, ax = rp.ax, az = rp.az, bx = rp.bx, bz = rp.bz;
   const at = (u, w) => [cx + ax * u + bx * w, cz + az * u + bz * w];
   const inside = (q, m) => pip(rings, q[0], q[1]) && pip(rings, q[0] + m, q[1]) && pip(rings, q[0] - m, q[1]) && pip(rings, q[0], q[1] + m) && pip(rings, q[0], q[1] - m);
   const r = k => h01(hs, k, 5);
+  const cn = c => { ROOFCNT[c]++; return true; };
   if (flat && area >= 60) {
     const placed = [];
     const free = (q, s) => { for (const p of placed) if (Math.abs(q[0] - p[0]) < s + p[2] && Math.abs(q[1] - p[1]) < s + p[2]) return false; placed.push([q[0], q[1], s]); return true; };
     if (fc === 1) {   // panelák: strojovny výtahů a šachty
       const nsh = Math.min(6, 2 + Math.floor(area / 300));
-      for (let k = 0; k < nsh; k++) { const q = at((k % 2 ? 1 : -1) * ra * (0.2 + 0.6 * r(k)), ((k >> 1) % 2 ? 1 : -1) * rb * (0.15 + 0.4 * r(k + 9))); if (inside(q, 1.4) && free(q, 1.8)) box(g, q[0], E, q[1], 2.6, 2.4, 2.2, ax, az, [205, 200, 186]); }
-      for (let k = 0; k < 4; k++) { const q = at((r(k + 20) - 0.5) * ra * 1.6, (r(k + 30) - 0.5) * rb * 1.2); if (inside(q, 0.5) && free(q, 0.6)) box(g, q[0], E, q[1], 0.6, 1.3, 0.6, ax, az, [168, 164, 154]); }
+      for (let k = 0; k < nsh; k++) { const q = at((k % 2 ? 1 : -1) * ra * (0.2 + 0.6 * r(k)), ((k >> 1) % 2 ? 1 : -1) * rb * (0.15 + 0.4 * r(k + 9))); if (inside(q, 1.4) && free(q, 1.8) && cn('panelak')) box(g, q[0], E, q[1], 2.6, 2.4, 2.2, ax, az, [205, 200, 186]); }
+      for (let k = 0; k < 4; k++) { const q = at((r(k + 20) - 0.5) * ra * 1.6, (r(k + 30) - 0.5) * rb * 1.2); if (inside(q, 0.5) && free(q, 0.6) && cn('panelak')) box(g, q[0], E, q[1], 0.6, 1.3, 0.6, ax, az, [168, 164, 154]); }
     } else if (fc === 3) {   // hala: světlíky a VZT
       const ns = Math.min(5, Math.round(area / 500));
-      for (let k = 0; k < ns; k++) { const q = at((r(k) - 0.5) * ra, (k / Math.max(1, ns - 1) - 0.5) * rb * 1.2); if (inside(q, 1.2) && free(q, 1.2)) box(g, q[0], E, q[1], Math.min(ra * 0.9, 14), 0.6, 1.6, ax, az, [150, 172, 182]); }
+      for (let k = 0; k < ns; k++) { const q = at((r(k) - 0.5) * ra, (k / Math.max(1, ns - 1) - 0.5) * rb * 1.2); if (inside(q, 1.2) && free(q, 1.2) && cn('hala')) box(g, q[0], E, q[1], Math.min(ra * 0.9, 14), 0.6, 1.6, ax, az, [150, 172, 182]); }
       const nv = Math.min(5, 1 + Math.floor(area / 600)), VC = [[185, 188, 190], [205, 203, 194], [150, 158, 162], [176, 150, 130]];
-      for (let k = 0; k < nv; k++) { const q = at((r(k + 40) - 0.5) * ra * 1.5, (r(k + 50) - 0.5) * rb * 1.5); if (inside(q, 1.8) && free(q, 2)) { box(g, q[0], E, q[1], 3, 1.6, 2, ax, az, VC[(hs >>> (3 * k)) & 3]); box(g, q[0], E + 1.6, q[1], 2.4, 0.12, 1.5, ax, az, [70, 74, 76]); } }
+      for (let k = 0; k < nv; k++) { const q = at((r(k + 40) - 0.5) * ra * 1.5, (r(k + 50) - 0.5) * rb * 1.5); if (inside(q, 1.8) && free(q, 2) && cn('hala')) { box(g, q[0], E, q[1], 3, 1.6, 2, ax, az, VC[(hs >>> (3 * k)) & 3]); box(g, q[0], E + 1.6, q[1], 2.4, 0.12, 1.5, ax, az, [70, 74, 76]); } }
       // odvětrávací komínky, chladiče a schodišťová nástavba (podle velikosti haly)
       const nvt = Math.min(8, Math.floor(area / 250));
-      for (let k = 0; k < nvt; k++) { const q = at((r(k + 90) - 0.5) * ra * 1.7, (r(k + 100) - 0.5) * rb * 1.7); if (inside(q, 0.8) && free(q, 0.8)) { box(g, q[0], E, q[1], 0.5, 1.1, 0.5, ax, az, [160, 164, 166]); box(g, q[0], E + 1.1, q[1], 0.75, 0.1, 0.75, ax, az, [62, 66, 68]); } }
-      if (area >= 400) for (let k = 0; k < 2; k++) { const q = at((r(k + 110) - 0.5) * ra * 1.4, (r(k + 120) - 0.5) * rb * 1.4); if (inside(q, 1.5) && free(q, 1.6)) box(g, q[0], E, q[1], 2.6, 0.9, 1.3, ax, az, [190, 192, 190]); }
-      if (area >= 800) { const q = at(ra * 0.7 * (r(130) < 0.5 ? -1 : 1), rb * 0.55 * (r(131) < 0.5 ? -1 : 1)); if (inside(q, 1.8) && free(q, 2)) box(g, q[0], E, q[1], 2.8, 2.6, 2.4, ax, az, [196, 190, 176]); }
+      for (let k = 0; k < nvt; k++) { const q = at((r(k + 90) - 0.5) * ra * 1.7, (r(k + 100) - 0.5) * rb * 1.7); if (inside(q, 0.8) && free(q, 0.8) && cn('hala')) { box(g, q[0], E, q[1], 0.5, 1.1, 0.5, ax, az, [160, 164, 166]); box(g, q[0], E + 1.1, q[1], 0.75, 0.1, 0.75, ax, az, [62, 66, 68]); } }
+      if (area >= 400) for (let k = 0; k < 2; k++) { const q = at((r(k + 110) - 0.5) * ra * 1.4, (r(k + 120) - 0.5) * rb * 1.4); if (inside(q, 1.5) && free(q, 1.6) && cn('hala')) box(g, q[0], E, q[1], 2.6, 0.9, 1.3, ax, az, [190, 192, 190]); }
+      if (area >= 800) { const q = at(ra * 0.7 * (r(130) < 0.5 ? -1 : 1), rb * 0.55 * (r(131) < 0.5 ? -1 : 1)); if (inside(q, 1.8) && free(q, 2) && cn('hala')) box(g, q[0], E, q[1], 2.8, 2.6, 2.4, ax, az, [196, 190, 176]); }
     } else if (area >= 150 && (hs & 3)) {   // bytové a občanské: VZT jednotky, strojovna
       const nv = 1 + ((hs >>> 4) & 1) + (area > 600 ? 1 : 0);
-      for (let k = 0; k < nv; k++) { const q = at((r(k + 60) - 0.5) * ra * 1.3, (r(k + 70) - 0.5) * rb * 1.2); if (inside(q, 1.6) && free(q, 1.8)) box(g, q[0], E, q[1], 2.4, 1.5, 2.0, ax, az, k ? [180, 184, 187] : [210, 205, 191]); }
+      for (let k = 0; k < nv; k++) { const q = at((r(k + 60) - 0.5) * ra * 1.3, (r(k + 70) - 0.5) * rb * 1.2); if (inside(q, 1.6) && free(q, 1.8) && cn('obcan')) box(g, q[0], E, q[1], 2.4, 1.5, 2.0, ax, az, k ? [180, 184, 187] : [210, 205, 191]); }
     }
   } else if (!flat && (fc === 2 || fc === 4) && rb > 2 && ((hs >>> 6) & 3) !== 0) {   // komín na šikmé střeše
     const nk = 1 + (area > 160 && (hs & 64) ? 1 : 0);
     for (let k = 0; k < nk; k++) {
       const q = at((r(k + 80) - 0.5) * ra * 1.1, (k ? -1 : 1) * rb * 0.3);
       if (!inside(q, 0.7)) continue;
+      cn('dum');
       const y = minH(P, q[0], q[1]);
       box(g, q[0], y - 0.6, q[1], 0.6, 1.8, 0.7, ax, az, [138, 106, 88]);
       box(g, q[0], y + 1.2, q[1], 0.85, 0.15, 0.95, ax, az, [74, 68, 64]);
@@ -480,7 +484,7 @@ function roofProps(g, rings, R, i, P, rp, fc, flat, E, hs) {
 // kódy RÚIAN budov nahrazených modely dominant (35-svet-dominanty): op 'cfg' jednou po vytvoření workeru; geometrie se nestaví, rastr střech zůstává
 let SKIP = new Set();
 async function opBld(m) {
-  SYNTH = m.q !== 'low';
+  SYNTH = m.q !== 'low'; NOPROPS = false;
   const buf = await (await fetch(m.url)).arrayBuffer();
   const t = await G.PPBuildingsDecode.decodeTile(buf);
   const R = t.rec, n = t.n, ox = t.tx * T, oz = t.tz * T, tr = [];
@@ -858,7 +862,7 @@ async function fetchDec(url, dec) {
   return dec(await r.arrayBuffer());
 }
 async function opBattle(m) {
-  SYNTH = m.q !== 'low';
+  SYNTH = m.q !== 'low'; NOPROPS = !!m.noprops; for (const k in ROOFCNT) ROOFCNT[k] = 0;
   const cx = m.cx, cz = m.cz, HW = m.half, X0 = cx - HW, Z0 = cz - HW, X1 = cx + HW, Z1 = cz + HW, tr = [];
   const r1 = v => Math.round(v * 10) / 10;
   // --- výšky: mřížka 2 m přímo ze vzorků L3
@@ -920,7 +924,7 @@ async function opBattle(m) {
     const ab = y - go.fac[4 * v + 3]; base[v] = ab > 9 ? 9 : ab < -3 ? -3 : ab;
   }
   const B = { n: tel.length, tel, cx: new Float64Array(cxs), cz: new Float64Array(czs), rOff: new Uint32Array(rOff), rLen: new Uint32Array(rLen), xy: new Float64Array(xy),
-    vr: new Uint32Array(vr), tr: new Uint32Array(trr), syn: new Uint8Array(synA), rec: {}, pos: go.pos, nrm: go.nrm, idx: go.idx, col, uv, fac, base, nv };
+    props: Object.assign({}, ROOFCNT), vr: new Uint32Array(vr), tr: new Uint32Array(trr), syn: new Uint8Array(synA), rec: {}, pos: go.pos, nrm: go.nrm, idx: go.idx, col, uv, fac, base, nv };
   for (const k of PICK) { B.rec[k] = Float64Array.from(rec[k]); tr.push(B.rec[k].buffer); }
   tr.push(B.cx.buffer, B.cz.buffer, B.rOff.buffer, B.rLen.buffer, B.xy.buffer, B.vr.buffer, B.tr.buffer, col.buffer, uv.buffer, fac.buffer, base.buffer, B.syn.buffer);
   // --- OSM: silnice, tratě, potoky, plochy, voda, popisky (prvky přes hranu dlaždice jsou v každé dlaždici zvlášť)

@@ -551,14 +551,13 @@ function propsRefresh(){
 function propsFrame(){
   if(!PROPDONE||!(PROPLM||PROPFM||YARDM.length))return;
   if(YARDM.length&&typeof ENVU!=='undefined'&&YSAFE!==null&&YSAFE!==undefined&&YSAFE!==ENVU.safe){YSAFE=null;PROPDIRTY=true;}   // nová hra: základny jsou jinde
-  var nowT=performance.now();if(YARDM.length&&nowT-YARDT>2000)PROPDIRTY=true;   // zřícená budova bere drobnosti s sebou
   if(PROPDIRTY||Math.hypot(cam.x-PROPLX,cam.z-PROPLZ)>PROPHYS)propsRefresh();
 }
 // ---------- dvory a haly: kontejnery, popelnice, palety, sudy, lavičky (C5) ----------
 // Čistě vizuální: pevná místa podle hashe indexu budovy (eh z js/40) u obvodu budov, jen mid/high, instancovaně po typech (5 draw callů), bez stínů.
 // Místo musí být mimo vodu, cesty a budovy (statická NAVF0), mimo bezpečné zóny základen, vlajek a polí (envSafe) a na rovině. Zřícená budova bere své drobnosti s sebou.
 // Simulaci ani stateHash se netýká (nic nečte SRND ani nezapisuje do NAV).
-var YARDM=[],YARDS=null,YSAFE=null,YARDT=0,YARDSF=null,YCNT=[0,0,0,0,0],YCAP=Q==='mid'?[90,70,70,70,90]:[160,130,130,130,160],YR=Q==='mid'?230:350,YCI=[],YCD=null;
+var YARDM=[],YARDS=null,YSAFE=null,YARDSF=null,YCNT=[0,0,0,0,0],YCAP=Q==='mid'?[90,70,70,70,90]:[160,130,130,130,160],YR=Q==='mid'?230:350,YCI=[],YCD=null;
 var YPAL=null;
 function yardPoly(p,x,z){var n=p.length,in_=false;for(var i=0,j=n-1;i<n;j=i++){var a=p[i],b=p[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])in_=!in_;}return in_;}
 function yardOK(x,z,ux,uz,hl){
@@ -618,7 +617,6 @@ function yardInit(){
 }
 function yardCmp(a,b){return YCD[a]-YCD[b];}
 function yardRefresh(){
-  YARDT=performance.now();
   if(!YARDM.length)return;
   var S=YARDS,R2=YR*YR,cand=YCI,nc=0,i,k,dx,dz;cand.length=0;
   if(YSAFE===null){YARDSF.fill(0);try{if(typeof envSafe==='function'){envSafe(0,0,0);YSAFE=ENVU.safe;}}catch(e){YSAFE=undefined;}}   // envSafe sestaví body při prvním volání po envReset
