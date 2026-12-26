@@ -1,9 +1,9 @@
 {
  "index.html": {
-  "calls": 135,
-  "tris": 7097336,
-  "sim_ms": 156,
-  "ents": 27,
+  "calls": 156,
+  "tris": 6527283,
+  "sim_ms": 288,
+  "ents": 28,
   "seed": 12345
  }
 }

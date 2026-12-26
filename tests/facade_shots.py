@@ -1,6 +1,6 @@
-"""Snímky fasád a střech (B1): Mapa Prahy (W2) z výšky RTS i zblízka (Staré Město, sídliště, průmysl) a výsek bitvy, den a noc.
+"""Snímky fasád a střech (procedurální, v13.7): Mapa Prahy (W2) z výšky RTS i zblízka (Staré Město, sídliště, průmysl) a výsek bitvy, den a noc.
 Běží v pp-dev: python tests/facade_shots.py [--q high|mid|low] [--only w2|bitva]. Výstup tests/out/facade/<q>_<pohled>_<den|noc>.jpg.
-Kontroly: textury fasád načtené (window.__facTex.ok na mid/high, nic na low), v konzoli žádná chyba (kompilace shaderu apod.)."""
+Fasády a střechy jsou procedurální (bez textur). Kontroly: v konzoli žádná chyba (kompilace shaderu apod.)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smoke
@@ -53,8 +53,6 @@ def w2(b):
     pg.goto(BASE + TEST.replace(os.sep, '/') + '#mapa')
     wait_js(pg, "window.__w2&&window.__w2.on&&window.__w2.ready&&window.__w2b.layer&&window.__w2v.osm", 180)
     pg.evaluate("()=>{document.getElementById('w2ui').style.visibility='hidden';window.__wx2.doy(172)}")
-    if QL != 'low':
-        wait_js(pg, "window.__facTex&&window.__facTex.ok", 120)
     for tn in ('den', 'noc'):
         if tn == 'noc':   # v Mapě Prahy update hry neběží: noc se nasimuluje přímo, TOD = 2 h po půlnoci
             pg.evaluate("()=>{TOD=.95;NIGHTU.value=1;sun.intensity=.12;hemi.intensity=.1;SKYH.setRGB(.012,.02,.04);SKYZ.setRGB(.004,.008,.022);scene.fog.color.copy(SKYH);}")
@@ -73,8 +71,6 @@ def bitva(b):
     pg = newpage(b)
     mb.start_battle_fast(pg)
     pg.evaluate("()=>{window.__wx2.real(true);}")
-    if QL != 'low':
-        wait_js(pg, "window.__facTex&&window.__facTex.ok", 120)
     views = [('bitva_sidliste', -255, -437, 90, .7), ('bitva_domy', -200, -430, 45, .7), ('bitva_rts', -200, -430, 260, .3)]
     for tn, tod in (('den', .5), ('noc', .02)):
         pg.evaluate("t=>window.__wx2.tod(t)", tod)

@@ -44,46 +44,6 @@ for s in {f['set'] for f in m['files']}:
         errs.append('LICENSES.md neobsahuje sadu ' + s)
 print('assets/textures: %d souborů, %.2f MB' % (len(listed), total / 1048576))
 
-# ---- assets/textures/facades (fasády a střechy, CC0; volitelné, dokud složka neexistuje) ----
-FCD = os.path.join(ROOT, 'assets', 'textures', 'facades')
-if os.path.isdir(FCD):
-    fcm = json.load(open(os.path.join(FCD, 'MANIFEST.json'), encoding='utf-8'))
-    fcl = {f['file'] for f in fcm['files']}
-    fcp = {f for f in os.listdir(FCD) if f != 'MANIFEST.json' and not f.startswith('.')}
-    for x in sorted(fcl - fcp):
-        errs.append('facades: chybí soubor: ' + x)
-    for x in sorted(fcp - fcl):
-        errs.append('facades: soubor navíc: ' + x)
-    fct = 0
-    licf = open(os.path.join(ROOT, 'assets', 'LICENSES.md'), encoding='utf-8').read()
-    for f in fcm['files']:
-        p = os.path.join(FCD, f['file'])
-        if not os.path.exists(p):
-            continue
-        b = open(p, 'rb').read()
-        fct += len(b)
-        n = 'facades/' + f['file']
-        if b[:2] != b'\xff\xd8':
-            errs.append('facades: není JPEG: ' + n)
-        if hashlib.sha256(b).hexdigest() != f['sha256']:
-            errs.append('sha256 nesedí: ' + n)
-        if len(b) != f['size']:
-            errs.append('velikost nesedí: ' + n)
-        if len(b) > 1536 * 1024:
-            errs.append('soubor nad 1,5 MB: ' + n)
-        if f.get('license') != 'CC0':
-            errs.append('licence není CC0: ' + n)
-        if not f.get('source_url', '').startswith('https://'):
-            errs.append('chybí zdroj: ' + n)
-        if f.get('width') != 512 or f.get('height') != 512:
-            errs.append('facades: není 512x512: ' + n)
-        if f.get('set') not in licf:
-            errs.append('LICENSES.md neobsahuje sadu ' + str(f.get('set')))
-    if fct > 6 * 1024 * 1024:
-        errs.append('assets/textures/facades celkem nad 6 MB: %d' % fct)
-    if len(fcm.get('order', [])) != 10 or len(fcl) != 20:
-        errs.append('facades: čekám 10 sad (diff + nor), je %d souborů' % len(fcl))
-    print('assets/textures/facades: %d souborů, %.2f MB' % (len(fcl), fct / 1048576))
 # ---- assets/models (volitelné, dokud složka neexistuje) ----
 MD = os.path.join(ROOT, 'assets', 'models')
 if os.path.isdir(MD):

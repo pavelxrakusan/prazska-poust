@@ -347,6 +347,7 @@ function roofPlanes(R, i, F, E, Rr, cx, cz, rings) {
 function minH(P, x, z) { let m = 1e9; for (const p of P) { const v = p.k0 + p.kx * x + p.kz * z; if (v < m) m = v; } return m; }
 
 // jedna budova do geometrie g; full = fasády, atika, technika
+let LASTINFO = null;   // poslední bldGeom (plná LOD): parametry fasády pro 3D detaily (bldMods)
 let LASTSYN = false;   // poslední bldGeom použila syntetickou (sedlovou/valbovou) střechu bez údajů v datech
 function bldGeom(g, full, rings, R, i, F, E, Rr, tile) {
   const cx = R.cx[i] * 0.1, cz = R.cz[i] * 0.1;
@@ -356,12 +357,14 @@ function bldGeom(g, full, rings, R, i, F, E, Rr, tile) {
   for (const r of rings) for (let k = 0; k < r.length; k += 2) if (minH(P, r[k], r[k + 1]) < F + 1.2) { P = [{ k0: E, kx: 0, kz: 0 }]; rp.sloped = false; break; }
   LASTSYN = !!rp.syn && rp.sloped;
   const hs = hh(R.kod[i], 77, 13), fc = bclass(R, i), flat = P.length === 1 && !P[0].kx && !P[0].kz;
-  const wc = wallCol(R, i, fc, hs), rc = roofCol(R, i, fc, rp.sloped, hs >>> 3), bv = hh(R.kod[i], 91, 17) & 7;
+  const pod = R.podlazi[i], nfl = pod > 0 ? pod : Math.max(1, Math.round((E - F) / FHD[fc])), fhe = Math.max(2.2, (E - F) / nfl);
+  let bv = hh(R.kod[i], 91, 17) & 7; if (fc === 2 && (bv & 3) === 0 && nfl < 3) bv |= 1;   // výlohy v přízemí (fFacade: třída 2, bv&3 = 0) jen u domů od 3 pater
+  const wc = wallCol(R, i, fc, hs), rc = roofCol(R, i, fc, rp.sloped, hs >>> 3);
   // materiál střechy (jen plná LOD): 5 taška, 6 lepenka, 7 plech; textura ve shaderu podle třídy ≥ 5 (měděné bez textury)
   const rma = !full || ROOFCU ? 0 : (((rp.sloped ? (fc === 3 ? 7 : 5) : (fc === 3 && (hs & 1) ? 7 : 6)) << 5) | (bv << 2));
   const atika = !full || !flat || rp.sloped ? 0 : E - F > 4.5 && fc !== 3 ? (fc === 1 ? 0.9 : 0.7) : (fc === 3 ? 0.5 : (R.area[i] >= 40 ? 0.3 : 0));
-  const pod = R.podlazi[i], nfl = pod > 0 ? pod : Math.max(1, Math.round((E - F) / FHD[fc])), fhe = Math.max(2.2, (E - F) / nfl);
   const wsp = WSP[fc], base = F - 1.2;
+  LASTINFO = full ? { P, fc, flat, atika, nfl, fhe, wsp, wc, bv, hs, sloped: rp.sloped } : null;
   // stěny (každá hrana do výšky střechy, zlomy v místech, kde se mění rovina = štíty)
   for (let ri = 0; ri < rings.length; ri++) {
     const r = rings[ri], n = r.length / 2;
@@ -374,7 +377,7 @@ function bldGeom(g, full, rings, R, i, F, E, Rr, tile) {
         if (d0 * d1 < 0) ts.push(d0 / (d0 - d1));
       }
       ts.sort((a, b) => a - b);
-      const ncell = Math.max(1, Math.round(L / wsp)), sd = (hs + k * 7 + ri * 131) & 3, ma = full ? (fc << 5) | (bv << 2) | sd : 0;   // ma: třída 3 b | varianta budovy 3 b | varianta stěny 2 b
+      const ncell = Math.max(1, Math.round(L / wsp)), sd = (hs + k * 7 + ri * 131) & 3, ma = full && L >= (fc === 3 ? 3.5 : 2.5) ? (fc << 5) | (bv << 2) | sd : 0;   // krátké stěny bez oken; počet os = round(L/šířka osy), buňky začínají na rohu a na patě (patra = nfl)   // ma: třída 3 b | varianta budovy 3 b | varianta stěny 2 b
       let pa = -1, pb = -1;
       for (let q = 0; q < ts.length; q++) {
         const t = ts[q]; if (q > 0 && t - ts[q - 1] < 1e-4) continue;
@@ -421,7 +424,7 @@ function bldGeom(g, full, rings, R, i, F, E, Rr, tile) {
       });
     }
   }
-  if (full && !NOPROPS) roofProps(g, rings, R, i, P, rp, fc, flat, E, hs);
+  if (full && !NOPROPS) roofProps(g, rings, R, i, P, rp, fc, flat, E, hs, wc, rc);
 }
 function box(g, x, y, z, sx, sy, sz, ax, az, col) {   // kvádr bez dna, osa A = (ax, az), y = spodek
   const bx = -az, bz = ax, hx = sx / 2, hz = sz / 2;
@@ -440,13 +443,35 @@ function box(g, x, y, z, sx, sy, sz, ax, az, col) {   // kvádr bez dna, osa A =
 }
 // střešní technika a komíny (jen plná LOD), jen z hashe budovy; počty přidaných prvků podle třídy do ROOFCNT (bitva je hlásí do __roofStats.props)
 let NOPROPS = false;
-const ROOFCNT = { hala: 0, panelak: 0, obcan: 0, dum: 0 };
-function roofProps(g, rings, R, i, P, rp, fc, flat, E, hs) {
+const ROOFCNT = { hala: 0, panelak: 0, obcan: 0, dum: 0, vikyr: 0 };
+function quad(g, p0, p1, p2, p3, nx, ny, nz, col) {   // čtyřúhelník bez fasády (materiál budov je oboustranný)
+  const a = g.v(p0[0], p0[1], p0[2], nx, ny, nz, col, 0, 0, 0, 0, -1e4), b = g.v(p1[0], p1[1], p1[2], nx, ny, nz, col, 0, 0, 0, 0, -1e4);
+  const c = g.v(p2[0], p2[1], p2[2], nx, ny, nz, col, 0, 0, 0, 0, -1e4), d = g.v(p3[0], p3[1], p3[2], nx, ny, nz, col, 0, 0, 0, 0, -1e4);
+  g.t(a, b, c); g.t(a, c, d);
+}
+// vikýř na šikmé rovině střechy: čelo s oknem kolmo ke spádu v bodě q (výška střechy y0), boky a plochá stříška zapuštěné do střechy proti spádu
+function dormer(g, q, y0, dx, dz, s, wc, rc) {
+  const w = 1.5, hF = 1.25, len = hF / s + 0.3, ex = -dz, ez = dx, yt = y0 + hF, yb = y0 - 0.05;
+  const P = (u, v, y) => [q[0] + ex * u - dx * v, y, q[1] + ez * u - dz * v];   // u napříč, v proti spádu (dovnitř střechy)
+  const gl = [44, 54, 62], fr = mixc(wc, [235, 232, 224], 0.35), w2 = w / 2;
+  // čelo: rám kolem okna 0,8 × 0,7 m
+  quad(g, P(-w2, 0, yb), P(w2, 0, yb), P(w2, 0, y0 + 0.3), P(-w2, 0, y0 + 0.3), dx, 0, dz, fr);
+  quad(g, P(-w2, 0, y0 + 1.0), P(w2, 0, y0 + 1.0), P(w2, 0, yt), P(-w2, 0, yt), dx, 0, dz, fr);
+  quad(g, P(-w2, 0, y0 + 0.3), P(-0.4, 0, y0 + 0.3), P(-0.4, 0, y0 + 1.0), P(-w2, 0, y0 + 1.0), dx, 0, dz, fr);
+  quad(g, P(0.4, 0, y0 + 0.3), P(w2, 0, y0 + 0.3), P(w2, 0, y0 + 1.0), P(0.4, 0, y0 + 1.0), dx, 0, dz, fr);
+  quad(g, P(-0.4, -0.0, y0 + 0.3), P(0.4, 0, y0 + 0.3), P(0.4, 0, y0 + 1.0), P(-0.4, 0, y0 + 1.0), dx, 0, dz, gl);
+  for (const sg of [-1, 1]) quad(g, P(sg * w2, 0, yb), P(sg * w2, len, yb), P(sg * w2, len, yt), P(sg * w2, 0, yt), sg * ex, 0, sg * ez, wc);
+  const rc2 = rc.map(v => Math.round(v * 0.85));
+  quad(g, P(-w2 - 0.08, -0.12, yt), P(w2 + 0.08, -0.12, yt), P(w2 + 0.08, len, yt), P(-w2 - 0.08, len, yt), 0, 1, 0, rc2);
+  quad(g, P(-w2 - 0.08, -0.12, yt - 0.1), P(w2 + 0.08, -0.12, yt - 0.1), P(w2 + 0.08, -0.12, yt), P(-w2 - 0.08, -0.12, yt), dx, 0, dz, rc2);
+}
+function roofProps(g, rings, R, i, P, rp, fc, flat, E, hs, wc, rc) {
   const area = R.area[i], cx = R.cx[i] * 0.1, cz = R.cz[i] * 0.1, ra = R.rect_a[i] * 0.1, rb = R.rect_b[i] * 0.1, ax = rp.ax, az = rp.az, bx = rp.bx, bz = rp.bz;
   const at = (u, w) => [cx + ax * u + bx * w, cz + az * u + bz * w];
   const inside = (q, m) => pip(rings, q[0], q[1]) && pip(rings, q[0] + m, q[1]) && pip(rings, q[0] - m, q[1]) && pip(rings, q[0], q[1] + m) && pip(rings, q[0], q[1] - m);
   const r = k => h01(hs, k, 5);
   const cn = c => { ROOFCNT[c]++; return true; };
+  const chim = [];
   if (flat && area >= 60) {
     const placed = [];
     const free = (q, s) => { for (const p of placed) if (Math.abs(q[0] - p[0]) < s + p[2] && Math.abs(q[1] - p[1]) < s + p[2]) return false; placed.push([q[0], q[1], s]); return true; };
@@ -473,14 +498,158 @@ function roofProps(g, rings, R, i, P, rp, fc, flat, E, hs) {
     for (let k = 0; k < nk; k++) {
       const q = at((r(k + 80) - 0.5) * ra * 1.1, (k ? -1 : 1) * rb * 0.3);
       if (!inside(q, 0.7)) continue;
-      cn('dum');
+      cn('dum'); chim.push(q);
       const y = minH(P, q[0], q[1]);
       box(g, q[0], y - 0.6, q[1], 0.6, 1.8, 0.7, ax, az, [138, 106, 88]);
       box(g, q[0], y + 1.2, q[1], 0.85, 0.15, 0.95, ax, az, [74, 68, 64]);
     }
   }
+  // vikýře (v13.7): domy a činžáky se šikmou střechou, 1–3 na hlavní roviny střechy; čelo musí ležet celé na jedné rovině a stříška se zanořit do střechy
+  if (!flat && rp.sloped && fc === 2 && P.length >= 2 && area >= 70 && rb > 3 && ((hs >>> 10) & 3) !== 0) {
+    const nd = Math.min(3, 1 + Math.floor(area / 160));
+    for (let k = 0; k < nd * 2; k++) {
+      const sg = k & 1 ? 1 : -1, u = ((k >> 1) - (nd - 1) / 2) * Math.min(4.5, ra * 1.6 / nd) + (r(k + 140) - 0.5) * 0.6;
+      const q = at(u, sg * rb * 0.42);
+      if (!inside(q, 1.3)) continue;
+      const y0 = minH(P, q[0], q[1]); let pk = -1;
+      for (let a = 0; a < P.length; a++) if (Math.abs(P[a].k0 + P[a].kx * q[0] + P[a].kz * q[1] - y0) < 1e-3) { pk = a; break; }
+      if (pk < 0) continue;
+      const p = P[pk], s = Math.hypot(p.kx, p.kz); if (s < 0.35 || s > 2.2) continue;
+      const dx = -p.kx / s, dz = -p.kz / s, ex = -dz, ez = dx, len = 1.25 / s + 0.3;
+      const on = (x, z) => Math.abs(minH(P, x, z) - (p.k0 + p.kx * x + p.kz * z)) < 1e-3;
+      if (!on(q[0] + ex * 0.85, q[1] + ez * 0.85) || !on(q[0] - ex * 0.85, q[1] - ez * 0.85)) continue;
+      const bx2 = q[0] - dx * len, bz2 = q[1] - dz * len;
+      if (minH(P, bx2, bz2) < y0 + 1.3 || minH(P, bx2 + ex * 0.85, bz2 + ez * 0.85) < y0 + 1.3 || minH(P, bx2 - ex * 0.85, bz2 - ez * 0.85) < y0 + 1.3) continue;
+      if (chim.some(c => Math.hypot(c[0] - q[0], c[1] - q[1]) < 2.2)) continue;
+      chim.push(q); ROOFCNT.vikyr++;
+      dormer(g, q, y0, dx, dz, s, wc, rc);
+    }
+  }
 }
 
+// ---------- 3D detaily fasád (v13.7): moduly pro instancování v bitvě (40-budovy: bdet*) ----------
+// Každý modul = záznam MODS (Float32, MODST hodnot): druh (0 kvádr, 1 rám okna plný, 2 rám zjednodušený), maska LOD (1 plná, 2 zjednodušená), index budovy,
+// kotva x,y,z (bitva; střed v ose stěny a výšce, na líci stěny), vnější normála nx,nz, rozměr W,H,D (kvádr: šířka, výška, hloubka od líce; rám: otvor W × H), barva lineárně.
+// Okna sedí na buňkách fFacade: osa i = [i, i+1] × L/ncell od vrcholu k, patro j = F + [j, j+1] × fhe; obdélník okna podle třídy jako ve shaderu.
+// Dveře a vrata se volí stejným celočíselným hashem jako ve shaderu (fhi = fHi). Jen z dat budovy (žádná náhoda).
+const MODST = 14;
+function fhi(i, j, s) {
+  let h = (Math.imul(i, 0x9E3779B1) + Math.imul(j, 0x85EBCA6B) + Math.imul(s, 0xC2B2AE35)) >>> 0;
+  h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D) >>> 0; h ^= h >>> 12; h = Math.imul(h, 0x297A2D39) >>> 0; h ^= h >>> 15;
+  return (h >>> 8) / 16777216;
+}
+const ACCP = [[214, 120, 84], [92, 140, 170], [196, 170, 96], [128, 160, 110], [170, 110, 120], [226, 220, 205]];
+function bldMods(M, b, near) {
+  const I = b.info, fc = I.fc; if (!fc) return;
+  const { P, flat, atika, nfl, fhe, wsp, bv, hs } = I, F = b.F, E = b.E, rings = b.rings, ox = b.dx, oz = b.dz, bi = b.idx;
+  const L3 = c => [lin(c[0]), lin(c[1]), lin(c[2])];
+  const wc = I.wc, cW = L3(wc), cLt = L3(mixc(wc, [240, 238, 232], 0.4)), cDk = L3(mixc(wc, [60, 56, 52], 0.55)), cCor = L3(mixc(wc, [236, 232, 222], 0.3));
+  const cDoor = L3([58, 50, 44]), cShop = L3([46, 48, 50]), cCan = L3(mixc(wc, [150, 150, 146], 0.5)), cAcc = L3(mixc(wc, ACCP[(hs >>> 5) % ACCP.length], 0.55));
+  const ct = flat ? E + atika : E, shop = fc === 2 && (bv & 3) === 0;
+  const add = (kind, mask, x, y, z, nx, nz, W, H, D, c) => { M.push(kind, mask, bi, x + ox, y, z + oz, nx, nz, W, H, D, c[0], c[1], c[2]); };
+  // nejdelší stěna vnějšího prstence: vchody paneláku
+  let kL = -1, lL = 0; { const r = rings[0], n = r.length / 2; for (let k = 0; k < n; k++) { const k2 = (k + 1) % n, l = Math.hypot(r[2 * k2] - r[2 * k], r[2 * k2 + 1] - r[2 * k + 1]); if (l > lL) { lL = l; kL = k; } } }
+  for (let ri = 0; ri < rings.length; ri++) {
+    const r = rings[ri], n = r.length / 2;
+    for (let k = 0; k < n; k++) {
+      const k2 = (k + 1) % n, x0 = r[2 * k], z0 = r[2 * k + 1], x1 = r[2 * k2], z1 = r[2 * k2 + 1], dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz);
+      if (L < (fc === 3 ? 3.5 : 2.5)) continue;   // stejně jako ma v bldGeom: krátké stěny bez oken
+      const tx = dx / L, tz = dz / L; let nx = tz, nz = -tx;
+      const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+      if (pip(rings, mx + nx * 0.3, mz + nz * 0.3)) { nx = -nx; nz = -nz; }
+      const ncell = Math.max(1, Math.round(L / wsp)), cw = L / ncell, sdi = (hs + k * 7 + ri * 131) & 3, s5 = (bv << 2) | sdi;
+      // výška stěny (střecha nad stěnou: u štítu nejnižší v rozích), moduly jen pod ní
+      const wt = Math.min(minH(P, x0, z0), minH(P, x1, z1), minH(P, mx, mz)) + (flat ? atika : 0), ymax = Math.min(wt, ct);
+      // vnitřní (konkávní) rohy: hluboké prvky (balkony, stříšky) nesmí zasahovat do sousední stěny
+      const concA = pip(rings, x0 + (nx - tx) * 0.3, z0 + (nz - tz) * 0.3), concB = pip(rings, x1 + (nx + tx) * 0.3, z1 + (nz + tz) * 0.3);
+      // zakrytí sousední budovou (společná zeď, blízký soused): výška střechy souseda před osou (0,5 a 1,4 m od líce)
+      const occ = new Float32Array(ncell).fill(-1e9);
+      for (let i = 0; i < ncell; i++) {
+        const t = (i + 0.5) / ncell, px = x0 + dx * t + ox, pz = z0 + dz * t + oz;
+        for (const o of [0.5, 1.4]) { const h = near(bi, px + nx * o, pz + nz * o); if (h > occ[i]) occ[i] = h; }
+      }
+      const at = (t, o) => [x0 + dx * t + nx * o, z0 + dz * t + nz * o];
+      const ok = (i, yb) => occ[i] < yb + 0.05;
+      const deepOk = (i, D) => (!concA || i * cw >= D + 0.15) && (!concB || (ncell - 1 - i) * cw >= D + 0.15);
+      // pás přes celou stěnu (římsy, parapetní pásy): po úsecích os bez zakrytí
+      const band = (yc, H, D, c, mask) => {
+        if (yc + H / 2 > ymax + 0.01) return;
+        let i0 = -1;
+        for (let i = 0; i <= ncell; i++) {
+          const free = i < ncell && ok(i, yc - H / 2);
+          if (free && i0 < 0) i0 = i;
+          if (!free && i0 >= 0) {
+            let t0 = i0 / ncell, t1 = i / ncell;
+            if (i0 === 0 && !concA) t0 -= D / L; if (i === ncell && !concB) t1 += D / L;   // vnější rohy: přesah o hloubku, ať se pásy potkají
+            if (i0 === 0 && concA) t0 += D / L; if (i === ncell && concB) t1 -= D / L;
+            if (t1 > t0) { const q = at((t0 + t1) / 2, 0); add(0, mask, q[0], yc, q[1], nx, nz, (t1 - t0) * L, H, D, c); }
+            i0 = -1;
+          }
+        }
+      };
+      const fy = j => F + j * fhe;
+      const win = (i, j, rx0, ry0, rx1, ry1, c, simple) => {   // rám okna na buňce (i, j), obdélník v podílech buňky
+        const yb = fy(j) + ry0 * fhe, yt = fy(j) + ry1 * fhe;
+        if (yt + 0.14 > ymax || !ok(i, yb - 0.1)) return;
+        const q = at((i + (rx0 + rx1) / 2) / ncell, 0);
+        add(1, 1, q[0], (yb + yt) / 2, q[1], nx, nz, (rx1 - rx0) * cw, yt - yb, 0, c);
+        if (simple) add(2, 2, q[0], (yb + yt) / 2, q[1], nx, nz, (rx1 - rx0) * cw, yt - yb, 0, c);
+      };
+      const boxC = (i, tc, yc, W, H, D, o, c, mask) => { const q = at(tc, o); add(0, mask, q[0], yc, q[1], nx, nz, W, H, D, c); };
+      if (fc === 1) {   // panelák: rámy oken, lodžie s parapetním panelem a příčkami (sloupec podle fFacade: lg), vchody se stříškou na nejdelší stěně
+        const lgo = sdi >= 2 ? 1 : 0, ent = new Set();
+        if (ri === 0 && k === kL && L >= 12) { const ns = Math.max(1, Math.round(L / 16)); for (let e = 0; e < ns; e++) ent.add(Math.min(ncell - 1, Math.floor((e + 0.5) * ncell / ns))); }
+        for (let j = 0; j < nfl; j++) for (let i = 0; i < ncell; i++) {
+          if (fy(j + 1) > ymax + 0.01) continue;
+          const tc = (i + 0.5) / ncell;
+          if (j === 0 && ent.has(i)) {
+            if (!ok(i, F)) continue;
+            const dh = 0.84 * fhe + 0.12, Wd = 0.6 * cw + 0.3;
+            boxC(i, tc, F + dh / 2, Wd, dh, 0.12, 0, cDoor, 3);
+            if (deepOk(i, 1.4)) boxC(i, tc, F + dh + 0.14, Math.min(cw * 0.95 + 0.6, 3.6), 0.2, 1.4, 0, cCan, 3);
+            continue;
+          }
+          const lg = ((i + lgo) & 1) === 0 && j >= 1;
+          win(i, j, 0.2, 0.36, 0.8, 0.84, cLt, true);
+          if (lg && ok(i, fy(j) - 0.2) && deepOk(i, 1.05)) {
+            const W = cw * 0.9;
+            boxC(i, tc, fy(j) - 0.08, W, 0.16, 1.05, 0, cW, 1);
+            boxC(i, tc, fy(j) + 0.5, W, 1.0, 0.08, 0.97, cAcc, 1);
+            if (fy(j + 1) - 0.16 > fy(j) + 0.2) for (const sg of [-1, 1]) boxC(i, tc + sg * (W / 2 - 0.05) / L, fy(j) + (fhe - 0.16) / 2, 0.1, fhe - 0.16, 1.05, 0, cW, 1);
+            boxC(i, tc, fy(j) + 0.42, W, 1.16, 1.05, 0, cAcc, 2);
+          }
+        }
+      } else if (fc === 2) {   // dům/činžák: šambrány oken, portál dveří, výlohy, kordonová římsa nad přízemím, mezipatrové římsy u starých domů, korunní římsa
+        for (let j = 0; j < nfl; j++) for (let i = 0; i < ncell; i++) {
+          if (fy(j + 1) > ymax + 0.01) continue;
+          if (j === 0 && shop) { win(i, 0, 0.05, 0.10, 0.95, 0.78, cShop, false); continue; }
+          if (j === 0 && fhi(i, 0, s5) < 0.22) { win(i, 0, 0.38, 0.0, 0.62, 0.72, cLt, false); continue; }
+          win(i, j, 0.36, 0.34, 0.64, 0.78, cLt, true);
+        }
+        if (nfl >= 2) band(fy(1) + 0.02, 0.22, 0.18, cCor, 3);
+        if (b.rok && b.rok < 1919) for (let j = 2; j < nfl; j++) band(fy(j) + 0.02, 0.12, 0.1, cCor, 1);
+        const ch = nfl >= 2 ? 0.45 : 0.25, cd = nfl >= 2 ? 0.4 : 0.2;
+        band(ymax - ch / 2 - 0.02, ch, cd, cCor, 3);
+      } else if (fc === 3) {   // hala: světlíkový pás pod okapem (parapet a nadpraží), vrata s rámem
+        if (sdi >= 2 && ct - F > 3.2) { band(ct - 2.0 - 0.07, 0.14, 0.22, cCor, 3); band(ct - 0.8 + 0.05, 0.1, 0.14, cCor, 3); }
+        for (let i = 0; i < ncell; i++) {
+          if (fhi(i, 0, s5 + 32) >= 0.12 || fy(0.8) + 0.3 > ymax) continue;
+          win(i, 0, 0.2, 0.0, 0.8, 0.8, cDk, false);
+          if (ok(i, F)) boxC(i, (i + 0.5) / ncell, F + 0.8 * fhe + 0.12, 0.6 * cw + 0.3, 0.22, 0.25, 0, cDk, 2);
+        }
+      } else {   // občanská/kancelář: výlohy v přízemí s římsou nad nimi, pásová okna (parapetní pásy), u části budov svislé lizény, korunní římsa
+        for (let i = 0; i < ncell; i++) win(i, 0, 0.05, 0.10, 0.95, 0.78, cShop, false);
+        band(fy(1) - 0.02, 0.22, 0.32, cCor, 3);
+        for (let j = 1; j < nfl; j++) { band(fy(j) + 0.30 * fhe - 0.07, 0.14, 0.15, cCor, 3); band(fy(j) + 0.76 * fhe + 0.05, 0.1, 0.1, cCor, 1); }
+        if ((bv & 1) && nfl >= 2) for (let i = 1; i < ncell; i++) {
+          const y0 = fy(1), y1 = ymax - 0.12; if (y1 - y0 < 2 || !ok(i - 1, y0) || !ok(i, y0)) continue;
+          boxC(i, i / ncell, (y0 + y1) / 2, 0.3, y1 - y0, 0.2, 0, cCor, 3);
+        }
+        if (nfl >= 2) band(ymax - 0.17, 0.3, 0.26, cCor, 3);
+      }
+    }
+  }
+}
 // kódy RÚIAN budov nahrazených modely dominant (35-svet-dominanty): op 'cfg' jednou po vytvoření workeru; geometrie se nestaví, rastr střech zůstává
 let SKIP = new Set();
 async function opBld(m) {
@@ -885,7 +1054,7 @@ async function opBattle(m) {
   // --- budovy RÚIAN: záznamy, půdorysy a geometrie (indexovaná, rozsahy vrcholů a trojúhelníků po budovách)
   const full = m.q !== 'low', g = new Geo(true), bskip = new Set(m.skip || []);   // dominanty ve výřezu: záznam zůstává (simulace), geometrii kreslí model
   const rec = {}; for (const k of PICK) rec[k] = [];
-  const tel = [], cxs = [], czs = [], rOff = [0], rLen = [], xy = [], vr = [], trr = [], synA = [];
+  const tel = [], cxs = [], czs = [], rOff = [0], rLen = [], xy = [], vr = [], trr = [], synA = [], mbl = [];
   const blds = await Promise.all(m.bld.map(t => fetchDec(t.url, b => G.PPBuildingsDecode.decodeTile(b)).catch(() => null)));
   for (const t of blds) {
     if (!t) continue;
@@ -900,8 +1069,9 @@ async function opBattle(m) {
       for (const q of rs) { const r = new Array(q.count * 2); for (let k = 0; k < q.count; k++) { r[2 * k] = t.verts[2 * (q.start + k)] - ox; r[2 * k + 1] = t.verts[2 * (q.start + k) + 1] - oz; } rings.push(r); }
       const F = 150 + R.foot[i] * 0.1, E = F + R.eave[i] * 0.1, Rr = F + R.ridge[i] * 0.1;
       const v0 = g.nv, t0 = g.i.n / 3;
-      LASTSYN = false;
+      LASTSYN = false; LASTINFO = null;
       if (!bskip.has(R.kod[i])) bldGeom(g, full, rings, R, i, F, E, Rr, t);
+      if (full && LASTINFO) mbl.push({ idx: tel.length, rings, dx, dz, F, E, info: LASTINFO, rok: R.rok[i] });
       synA.push(LASTSYN ? 1 : 0);
       const pa = g.p.a; for (let v = v0; v < g.nv; v++) { pa[3 * v] += dx; pa[3 * v + 2] += dz; }
       vr.push(v0, g.nv); trr.push(t0, g.i.n / 3);
@@ -911,6 +1081,27 @@ async function opBattle(m) {
       rOff.push(rLen.length);
     }
   }
+  // --- 3D detaily fasád (bldMods): mřížka 32 m půdorysů pro zakrytí sousedem, moduly do jednoho Float32Array
+  const MOD = [], GC = 32, grid = new Map(), mbi = new Map();
+  for (const b of mbl) {
+    mbi.set(b.idx, b);
+    let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+    for (const r of b.rings) for (let k = 0; k < r.length; k += 2) { const x = r[k] + b.dx, z = r[k + 1] + b.dz; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+    b.bb = [x0, z0, x1, z1];
+    for (let gx = Math.floor(x0 / GC); gx <= Math.floor(x1 / GC); gx++) for (let gz = Math.floor(z0 / GC); gz <= Math.floor(z1 / GC); gz++) { const key = gx * 65536 + gz; let a = grid.get(key); if (!a) grid.set(key, a = []); a.push(b); }
+  }
+  const near = (bi, x, z) => {
+    const a = grid.get(Math.floor(x / GC) * 65536 + Math.floor(z / GC)); if (!a) return -1e9;
+    let h = -1e9;
+    for (const o of a) {
+      if (o.idx === bi || x < o.bb[0] || x > o.bb[2] || z < o.bb[1] || z > o.bb[3]) continue;
+      const lx = x - o.dx, lz = z - o.dz; if (!pip(o.rings, lx, lz)) continue;
+      const y = minH(o.info.P, lx, lz) + (o.info.flat ? o.info.atika : 0) + 0.3; if (y > h) h = y;
+    }
+    return h;
+  };
+  if (!m.nodet) for (const b of mbl) bldMods(MOD, b, near);
+  const mods = new Float32Array(MOD); tr.push(mods.buffer);
   const go = g.out(tr) || { pos: new Float32Array(0), nrm: new Int8Array(0), idx: new Uint32Array(0), col: new Uint8Array(0), fac: new Float32Array(0), nv: 0 };
   // atributy pro materiál bitvy (40-budovy): barva lineárně, uv = buňky oken, aFac = (výška římsy − y, třída fasády, semínko), aBase = výška nad patou
   const nv = go.nv, col = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), fac = new Float32Array(nv * 3), base = new Float32Array(nv);
@@ -924,7 +1115,7 @@ async function opBattle(m) {
     const ab = y - go.fac[4 * v + 3]; base[v] = ab > 9 ? 9 : ab < -3 ? -3 : ab;
   }
   const B = { n: tel.length, tel, cx: new Float64Array(cxs), cz: new Float64Array(czs), rOff: new Uint32Array(rOff), rLen: new Uint32Array(rLen), xy: new Float64Array(xy),
-    props: Object.assign({}, ROOFCNT), vr: new Uint32Array(vr), tr: new Uint32Array(trr), syn: new Uint8Array(synA), rec: {}, pos: go.pos, nrm: go.nrm, idx: go.idx, col, uv, fac, base, nv };
+    props: Object.assign({}, ROOFCNT), mod: mods, modst: MODST, vr: new Uint32Array(vr), tr: new Uint32Array(trr), syn: new Uint8Array(synA), rec: {}, pos: go.pos, nrm: go.nrm, idx: go.idx, col, uv, fac, base, nv };
   for (const k of PICK) { B.rec[k] = Float64Array.from(rec[k]); tr.push(B.rec[k].buffer); }
   tr.push(B.cx.buffer, B.cz.buffer, B.rOff.buffer, B.rLen.buffer, B.xy.buffer, B.vr.buffer, B.tr.buffer, col.buffer, uv.buffer, fac.buffer, base.buffer, B.syn.buffer);
   // --- OSM: silnice, tratě, potoky, plochy, voda, popisky (prvky přes hranu dlaždice jsou v každé dlaždici zvlášť)

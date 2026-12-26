@@ -77,7 +77,7 @@ function m2Load(win){
       var wk=new Worker('js/workers/vector-worker.js',{type:'module'});
       wk.onmessage=function(e){wk.terminate();if(e.data&&e.data.ok)ok({w:w,r:e.data});else no(new Error('worker: '+(e.data&&e.data.why)));};
       wk.onerror=function(e){wk.terminate();no(new Error('worker: '+(e.message||'chyba')));};
-      wk.postMessage({id:1,op:'battle',cx:cx,cz:cz,half:hw,q:Q,noprops:!!window.__noRoofProps,ter:ter,bld:bld,osm:osm,trees:trees,skip:lm.skip});
+      wk.postMessage({id:1,op:'battle',cx:cx,cz:cz,half:hw,q:Q,noprops:!!window.__noRoofProps,nodet:Q==='low',ter:ter,bld:bld,osm:osm,trees:trees,skip:lm.skip});
      });});
   }).then(function(o){var d=m2Assemble(o.w,o.r);MAP2.stats.ms=Math.round(performance.now()-t0);MAP2.stats.workerMs=Math.round(o.r.ms||0);return d;});
 }
