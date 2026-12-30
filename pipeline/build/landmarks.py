@@ -20,6 +20,11 @@ Nahrazované budovy RÚIAN: budovy z dlaždic beta2/data/buildings (PBD1), jejic
   python pipeline/build/landmarks.py hrad tyn       # jen vybrané (manifest se doplní)
   python pipeline/build/landmarks.py --preview      # + náhledy .cache/beta2/landmarks_preview/*.png
   python pipeline/build/landmarks.py --compare      # náhledy obou zdrojů vedle sebe (výběr zdroje)
+
+Vlastní modely (src 'C', tools/blender/dominanty, zabalené pack_lm.py do <id>.glbz): skript je NEPŘESTAVÍ ani
+nesmaže. Dominanta, která má v manifestu src 'C' (nebo src='C' v landmarks_list.py), se přeskočí a její záznam
+zůstane beze změny; přestavba z IPR/OSM jen výslovně s --replace-c (pak se GLB A/B zapíše vedle .glbz a záznam
+se přepíše; vrátit vlastní model = znovu tools/blender/dominanty/pack_lm.py).
 """
 import datetime
 import hashlib
@@ -431,22 +436,28 @@ def write_manifest(entries):
     old.update({e['id']: e for e in entries})
     order = [d['id'] for d in LL.LANDMARKS]
     lst = [old[i] for i in order if i in old]
+    prev = json.load(open(p, encoding='utf8')) if os.path.exists(p) else {}
+    has_c = any(e.get('src') == 'C' for e in lst)
     man = {
-        'format': 'GLB (glTF 2.0), bez textur; uzly lod0 a lod1; POSITION f32, NORMAL f32, COLOR_0 u8 RGBA, indexy u16/u32',
+        'format': prev.get('format') if has_c else
+        'GLB (glTF 2.0), bez textur; uzly lod0 a lod1; POSITION f32, NORMAL f32, COLOR_0 u8 RGBA, indexy u16/u32',
         'version': 1,
         'built': datetime.date.today().isoformat(),
         'crs': {'epsg': 5514, 'E0': crs.E0, 'N0': crs.N0,
                 'world': 'world_x = E - E0, world_z = -(N - N0), výška m n. m. (Bpv)',
                 'local': 'vrchol GLB (x, y, z) -> svět (origin[0] + x, origin[1] + y, origin[2] + z); y nahoru, z na jih'},
         'tileL1': 'dlaždice terénu/budov L1 1280 m obsahující origin (tx, tz)',
-        'attribution': {k: v['attribution'] for k, v in SRC_INFO.items()},
-        'licenses': {k: {'license': v['license'], 'url': v['license_url'], 'source': v['source']}
-                     for k, v in SRC_INFO.items()},
-        'runtime': ('Načíst GLB (GLTFLoader), uzel lod0 blízko, lod1 daleko; MeshStandardMaterial s vertexColors. '
+        'attribution': dict({k: v['attribution'] for k, v in SRC_INFO.items()},
+                            **({'C': prev['attribution']['C']} if has_c and 'C' in prev.get('attribution', {}) else {})),
+        'licenses': dict({k: {'license': v['license'], 'url': v['license_url'], 'source': v['source']}
+                          for k, v in SRC_INFO.items()},
+                         **({'C': prev['licenses']['C']} if has_c and 'C' in prev.get('licenses', {}) else {})),
+        'runtime': prev.get('runtime') if has_c else ('Načíst GLB (GLTFLoader), uzel lod0 blízko, lod1 daleko; MeshStandardMaterial s vertexColors. '
                     'Posun na origin. Budovy z replaces_ruian (kód RÚIAN = pole kod v PBD1) generátor nekreslí.'),
         'totals': {'count': len(lst), 'bytes': sum(e['bytes'] for e in lst),
                    'tris_lod0': sum(e['tris']['lod0'] for e in lst), 'tris_lod1': sum(e['tris']['lod1'] for e in lst),
-                   'by_src': {s: sum(1 for e in lst if e['src'] == s) for s in ('A', 'B')}},
+                   'by_src': {s: sum(1 for e in lst if e['src'] == s) for s in ('A', 'B', 'C')
+                              if any(e['src'] == s for e in lst)}},
         'landmarks': lst,
     }
     with open(p, 'w', encoding='utf8') as f:
@@ -461,8 +472,13 @@ def main():
     terr = G.Terrain()
     t0 = time.time()
     entries = []
+    mp = os.path.join(OUT, 'manifest.json')
+    cur = {e['id']: e for e in json.load(open(mp, encoding='utf8')).get('landmarks', [])} if os.path.exists(mp) else {}
     for d in LL.LANDMARKS:
         if args and d['id'] not in args:
+            continue
+        if (d.get('src') == 'C' or cur.get(d['id'], {}).get('src') == 'C') and '--replace-c' not in sys.argv:
+            print('%-18s vlastní model (src C), přeskočeno (--replace-c = přestavět z IPR/OSM)' % d['id'], flush=True)
             continue
         if compare:
             ims = []
@@ -493,7 +509,8 @@ def main():
             d.get('height'), e['dist_ref'], len(e['replaces_ruian']), e['bytes'] / 1024), flush=True)
     if compare:
         return
-    seen = set()
+    seen = {k for i, e in cur.items() if e.get('src') == 'C' and i not in {x['id'] for x in entries}
+            for k in e.get('replaces_ruian', [])}   # kódy vlastních modelů mají přednost
     for e in sorted(entries, key=lambda e: [d['id'] for d in LL.LANDMARKS].index(e['id'])):    # budova RÚIAN jen u jedné dominanty
         e['replaces_ruian'] = [k for k in e['replaces_ruian'] if k not in seen]
         e['replaces_cover'] = {str(k): e['replaces_cover'][str(k)] for k in e['replaces_ruian']}

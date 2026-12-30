@@ -167,32 +167,47 @@ function buildBuildings2(){
   m2LmBuild();
   return B.idx.length/3;
 }
-// ---------- dominanty ve výřezu (35-svet-dominanty): jedna sloučená síť lod0, materiál bitvy (stíny, mlha války), jen vizuál ----------
+// ---------- dominanty ve výřezu (35-svet-dominanty): BatchedMesh (1 draw call, materiál bitvy se stíny a mlhou války), jen vizuál ----------
+// Každý model má dvě instance: lod0 do M2LMNEAR m od kamery, dál lod1 (přepíná m2LmFrame z W2.hooks.bframe); BatchedMesh ořezává instance
+// i podle pohledu a stínové kamery. Polohy jsou ve světě bitvy přímo ve vrcholech (matice instancí jednotkové, mlha války fogPatch je nepotřebuje).
 // Budovy RÚIAN, které model nahrazuje, zůstávají v BINFO (navigace, HP, výběr, stateHash beze změny), jen nemají geometrii (b.lm = index dominanty).
 // Výběr: paprsek proti modelu → budova dominanty pod zásahem (m2LmPick, volá pickBuilding ve 40).
+var M2LMNEAR=1200;
+function m2LmGeo(L,g){   // geometrie jedné LOD modelu v souřadnicích bitvy
+  var dx=L.o[0]-WOX,dy=L.o[1],dz=L.o[2]-WOZ,P=new Float32Array(g.nv*3),C=new Float32Array(g.nv*3),k,col=g.col,n=g.nrm;
+  for(k=0;k<g.nv;k++){P[3*k]=g.pos[3*k]+dx;P[3*k+1]=g.pos[3*k+1]+dy;P[3*k+2]=g.pos[3*k+2]+dz;
+    var wk=Math.abs(n[3*k+1])<.5?.8:.92;C[3*k]=col[3*k]*wk;C[3*k+1]=col[3*k+1]*wk*.96;C[3*k+2]=col[3*k+2]*wk*.9;}   // jako budovy bitvy: stěny tlumené na průměr fasády s okny, teplejší tón; barvy lineární (lmGlb)
+  var gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.BufferAttribute(P,3));gg.setAttribute('normal',new THREE.BufferAttribute(n,3));
+  gg.setAttribute('color',new THREE.BufferAttribute(C,3));gg.setIndex(new THREE.BufferAttribute(g.idx,1));return gg;
+}
 function m2LmBuild(){
-  var lm=MAP2.lm,el=$('lmsrc');MAP2.lmB={};MAP2.lmMesh=null;
+  var lm=MAP2.lm,el=$('lmsrc');MAP2.lmB={};if(MAP2.lmMesh){scene.remove(MAP2.lmMesh);if(MAP2.lmMesh.dispose)MAP2.lmMesh.dispose();}MAP2.lmMesh=null;MAP2.lmInst=null;
   if(el)el.hidden=!(lm&&lm.list.length);
   if(!lm||!lm.list.length)return;
   var byK={},R=MAP2.B.rec;lm.list.forEach(function(L){L.rep.forEach(function(k){byK[k]=L.i;});});
   BINFO.forEach(function(b,i){if(b.ru===undefined)return;var li=byK[R.kod[b.ru]];if(li===undefined)return;b.lm=li;(MAP2.lmB[li]||(MAP2.lmB[li]=[])).push(i);});
-  var nv=0,ni=0;lm.list.forEach(function(L){nv+=L.g.lod0.nv;ni+=L.g.lod0.idx.length;});
-  var P=new Float32Array(nv*3),Nn=new Float32Array(nv*3),C=new Float32Array(nv*3),A=new Float32Array(nv),I=new Uint32Array(ni),v0=0,i0=0;
-  lm.list.forEach(function(L){var g=L.g.lod0,dx=L.o[0]-WOX,dy=L.o[1],dz=L.o[2]-WOZ,k;
-    for(k=0;k<g.nv;k++){P[3*(v0+k)]=g.pos[3*k]+dx;P[3*(v0+k)+1]=g.pos[3*k+1]+dy;P[3*(v0+k)+2]=g.pos[3*k+2]+dz;A[v0+k]=L.i;}
-    Nn.set(g.nrm,3*v0);for(k=0;k<g.nv;k++){var wk=Math.abs(g.nrm[3*k+1])<.5?.8:.92;C[3*(v0+k)]=g.col[3*k]*wk;C[3*(v0+k)+1]=g.col[3*k+1]*wk*.96;C[3*(v0+k)+2]=g.col[3*k+2]*wk*.9;}   // jako budovy bitvy: stěny tlumené na průměr fasády s okny, teplejší tón; barvy už lineární (lmGlb, jediný převod sRGB)
-    for(k=0;k<g.idx.length;k++)I[i0+k]=g.idx[k]+v0;v0+=g.nv;i0+=g.idx.length;});
-  var gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.BufferAttribute(P,3));gg.setAttribute('normal',new THREE.BufferAttribute(Nn,3));
-  gg.setAttribute('color',new THREE.BufferAttribute(C,3).onUpload(function(){this.array=null;}));gg.setAttribute('aId',new THREE.BufferAttribute(A,1));gg.setIndex(new THREE.BufferAttribute(I,1));
-  gg.computeBoundingSphere();gg.computeBoundingBox();
-  var m=new THREE.Mesh(gg,fogPatch(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})));m.name='dominanty';   // oboustranně: vinutí IPR není jednotné, Lambert otočí normálu ke kameře
-  m.castShadow=true;m.receiveShadow=true;m.matrixAutoUpdate=false;m.updateMatrix();scene.add(m);MAP2.lmMesh=m;
-  MAP2.stats.lmTris=ni/3;
+  var gs=[],nv=0,ni=0,t0=0;
+  lm.list.forEach(function(L){var two=L.g.lod1!==L.g.lod0;[L.g.lod0].concat(two?[L.g.lod1]:[]).forEach(function(g,l){var gg=m2LmGeo(L,g);gs.push({L:L,l:l,two:two,g:gg});nv+=g.nv;ni+=g.idx.length;});t0+=L.g.lod0.nt;});
+  var m=new THREE.BatchedMesh(gs.length,nv,ni,fogPatch(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})));m.name='dominanty';   // oboustranně: vinutí není jednotné, Lambert otočí normálu ke kameře
+  var inst=[];
+  gs.forEach(function(q){var gid=m.addGeometry(q.g),id=m.addInstance(gid);q.g.dispose();inst[id]={L:q.L,l:q.l,two:q.two,id:id};});
+  m.castShadow=true;m.receiveShadow=true;m.matrixAutoUpdate=false;m.updateMatrix();scene.add(m);MAP2.lmMesh=m;MAP2.lmInst=inst;
+  MAP2.stats.lmTris=t0;
+  m2LmFrame();
 }
+function m2LmFrame(){   // lod0 / lod1 podle vzdálenosti kamery bitvy k obálce modelu (jen vizuál)
+  var m=MAP2.lmMesh,inst=MAP2.lmInst;if(!m||!inst||typeof camera==='undefined')return;
+  var p=camera.position,n0=0;
+  for(var i=0;i<inst.length;i++){var q=inst[i];if(!q)continue;var b=q.L.bb,x0=b[0]-WOX,z0=b[2]-WOZ,x1=b[3]-WOX,z1=b[5]-WOZ;
+    var dx=Math.max(x0-p.x,0,p.x-x1),dy=Math.max(b[1]-p.y,0,p.y-b[4]),dz=Math.max(z0-p.z,0,p.z-z1),near=!q.two||Math.sqrt(dx*dx+dy*dy+dz*dz)<M2LMNEAR,v=q.l===0?near:!near;
+    if(m.getVisibleAt(q.id)!==v)m.setVisibleAt(q.id,v);if(v&&q.l===0)n0++;}
+  MAP2.stats.lmNear=n0;
+}
+if(typeof W2!=='undefined')W2.hooks.bframe.push(function(){m2LmFrame();});
 function m2LmPick(r){
   var m=MAP2.lmMesh;if(!m)return null;
   var hs=r.intersectObject(m,false);if(!hs.length)return null;
-  var h=hs[0],li=m.geometry.attributes.aId.getX(h.face.a),ids=MAP2.lmB[li];if(!ids)return null;
+  var h=hs[0],q=MAP2.lmInst&&MAP2.lmInst[h.batchId],li=q?q.L.i:-1,ids=MAP2.lmB[li];if(!ids)return null;
   var x=h.point.x,z=h.point.z,best=null,bd=1e18;
   for(var k=0;k<ids.length;k++){var b=BINFO[ids[k]];if(b.dead)continue;if(pip(x,z,b.p))return {b:b,dist:h.distance};var d=Math.hypot(b.x-x,b.z-z);if(d<bd){bd=d;best=b;}}
   return best?{b:best,dist:h.distance}:null;

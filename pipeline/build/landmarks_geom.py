@@ -432,27 +432,46 @@ def write_glb(path, meshes, extras=None):
 
 
 def read_glb(path):
-    """Minimální čtečka (pro testy): {jméno uzlu: (pos (V,3), idx (3N,), col (V,4))}, json."""
+    """Minimální čtečka (pro testy): {jméno uzlu: (pos (V,3), idx (3N,), col (V,4))}, json.
+    Umí i formát C (tools/blender/dominanty/pack_lm.py): gzip, KHR_mesh_quantization (POSITION i16 / NORMAL i8
+    normalizované, prokládání byteStride, translation + scale uzlu). pos je pak f64 po dekvantizaci."""
+    import gzip
     with open(path, 'rb') as f:
         b = f.read()
+    if b[:2] == b'\x1f\x8b':
+        b = gzip.decompress(b)
     magic, ver, total = struct.unpack('<4sII', b[:12])
     assert magic == b'glTF' and ver == 2 and total == len(b)
     jl, jt = struct.unpack('<I4s', b[12:20])
     gl = json.loads(b[20:20 + jl])
     bl, bt = struct.unpack('<I4s', b[20 + jl:28 + jl])
     binb = b[28 + jl:28 + jl + bl]
-    ct = {5126: '<f4', 5121: 'u1', 5123: '<u2', 5125: '<u4'}
+    ct = {5126: '<f4', 5121: 'u1', 5123: '<u2', 5125: '<u4', 5120: 'i1', 5122: '<i2'}
     nc = {'VEC3': 3, 'VEC4': 4, 'SCALAR': 1}
 
-    def acc(i):
+    def acc(i, dequant=True):
         a = gl['accessors'][i]
         v = gl['bufferViews'][a['bufferView']]
-        arr = np.frombuffer(binb, dtype=ct[a['componentType']], count=a['count'] * nc[a['type']], offset=v['byteOffset'])
-        return arr.reshape(a['count'], nc[a['type']]) if nc[a['type']] > 1 else arr
+        dt = np.dtype(ct[a['componentType']])
+        n = nc[a['type']]
+        st = v.get('byteStride') or n * dt.itemsize
+        off = v.get('byteOffset', 0) + a.get('byteOffset', 0)
+        if st == n * dt.itemsize:
+            arr = np.frombuffer(binb, dtype=dt, count=a['count'] * n, offset=off)
+        else:
+            raw = np.frombuffer(binb, dtype=np.uint8, count=(a['count'] - 1) * st + n * dt.itemsize, offset=off)
+            arr = np.lib.stride_tricks.as_strided(raw, shape=(a['count'], n * dt.itemsize), strides=(st, 1)).copy().view(dt)
+        arr = arr.reshape(a['count'], n) if n > 1 else arr.reshape(-1)
+        if dequant and a.get('normalized') and a['componentType'] in (5120, 5122):
+            arr = np.maximum(arr.astype(np.float64) / (127.0 if a['componentType'] == 5120 else 32767.0), -1.0)
+        return arr
     out = {}
     for nd in gl['nodes']:
         pr = gl['meshes'][nd['mesh']]['primitives'][0]
-        out[nd['name']] = (acc(pr['attributes']['POSITION']), acc(pr['indices']), acc(pr['attributes']['COLOR_0']))
+        pos = acc(pr['attributes']['POSITION'])
+        if 'scale' in nd or 'translation' in nd:
+            pos = pos.astype(np.float64) * np.array(nd.get('scale', [1, 1, 1])) + np.array(nd.get('translation', [0, 0, 0]))
+        out[nd['name']] = (pos, acc(pr['indices']), acc(pr['attributes']['COLOR_0']))
     return out, gl
 
 

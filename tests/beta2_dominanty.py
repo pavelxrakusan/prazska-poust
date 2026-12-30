@@ -70,9 +70,12 @@ def org(i):
 # pohledy Mapy Prahy: jméno, cíl (x, z), výška kamery, náklon, yaw (dopředu = (−sin yaw, −cos yaw)), dominanty, které mají být vidět
 SHOTS = [
     ('hrad_z_male_strany', org('hrad'), 950, 20, math.pi / 4, ['hrad']),
-    ('staromestske_nam_tyn', org('tyn'), 480, 26, -math.pi / 2 - 0.25, ['tyn', 'radnice']),
+    ('staromestske_nam_tyn', org('tyn'), 480, 26, -math.pi / 2 - 0.25, ['tyn', 'radnice', 'staromestske_namesti']),
     ('vitkov_zizkov', (LM['vitkov']['origin'][0] - 20, LM['vitkov']['origin'][2] + 250), 800, 16, math.pi - 0.05, ['vitkov', 'zizkov_vysilac']),
-    ('vysehrad', org('vysehrad'), 650, 24, -math.pi / 2, ['vysehrad']),
+    ('vysehrad', org('vysehrad'), 650, 24, -math.pi / 2, ['vysehrad', 'vysehrad_hradby']),
+    ('vaclavske_namesti', org('svaty_vaclav'), 520, 22, -3 * math.pi / 4, ['vaclavske_namesti', 'vaclavske_namesti_z', 'svaty_vaclav', 'narodni_muzeum']),
+    ('letna_metronom', org('metronom_letna'), 650, 20, 0.0, ['metronom_letna', 'stadion_letna']),
+    ('vodarna_podoli', org('vodarna_podoli'), 450, 22, math.pi / 2, ['vodarna_podoli']),
 ] if LM else []
 
 
@@ -104,9 +107,8 @@ def mapa(b):
     pg.goto(BASE + TEST.replace(os.sep, '/') + '#mapa')
     print('1) Mapa Prahy')
     wait_js(pg, "window.__w2&&window.__w2.on&&window.__w2.ready&&window.__w2b.layer&&window.__w2lm&&window.__w2lm.settled()", 180)
-    r = pg.evaluate("()=>({n:window.__w2lm.list.length,skip:window.__w2lm.skip.length,err:window.__w2lm.err})")
-    check(r['n'] == len(MAN['landmarks']) and not r['err'] and r['skip'] == sum(len(d['replaces_ruian']) for d in MAN['landmarks']),
-          'manifest dominant: %d modelů, %d nahrazených budov RÚIAN (%s)' % (r['n'], r['skip'], r['err'] or 'bez chyby'))
+    r = pg.evaluate("()=>({n:window.__w2lm.list.length,err:window.__w2lm.err,st:window.__w2lm.list.map(L=>L.st)})")
+    check(r['n'] == len(MAN['landmarks']) and not r['err'], 'manifest dominant: %d modelů (%s)' % (r['n'], r['err'] or 'bez chyby'))
 
     wait_idle(pg)   # úvodní pohled Mapy dočtený, teprve pak přesun kamery (dřív ho ještě přepíše start režimu)
     for label, ids, pk in (('Hradčany', ['hrad', 'loreta', 'strahov', 'mikulas_ms'], 'hrad'), ('Vítkov', ['vitkov', 'zizkov_vysilac', 'karlin_cyril'], 'vitkov')):
@@ -119,7 +121,7 @@ def mapa(b):
         vis = [q for q in st['ids'] if q[2] > 0]
         check(all(q[1] == 2 for q in st['ids']) and len(vis) >= 1 and ('hrad' if pk == 'hrad' else 'vitkov') in [q[0] for q in vis],
               '%s: modely načtené %s, vidět %s; stats %s' % (label, [q[0] for q in st['ids'] if q[1] == 2], [q[0] for q in vis], st['stats']))
-        check('Dominanty: data base © IPR Praha' in st['src'], '%s: atribuce #w2src „%s“' % (label, st['src'][-110:]))
+        check('Dominanty: vlastní 3D modely' in st['src'], '%s: atribuce #w2src „%s“' % (label, st['src'][-110:]))
         sk = pg.evaluate(SKIP_JS)
         check(sk['rep'] > 0 and sk['bad'] == 0 and sk['sk'] == sk['rep'], '%s: worker vynechal nahrazené budovy RÚIAN %d/%d v %d dlaždicích (jiné vynechané %d)'
               % (label, sk['sk'], sk['rep'], sk['tiles'], sk['bad']))
@@ -132,6 +134,24 @@ def mapa(b):
         check(got['lm'] and got['lm']['name'] == nm and got['vis'] and nm in got['txt'] and not got['b'],
               '%s: výběr klikem na model = %s' % (label, (got['lm'] or {}).get('name') or got['b'] or got['txt'][:60]))
         pg.evaluate("()=>document.getElementById('w2infox').click()")
+
+    # líné načítání: daleké dominanty (Točná, letiště) se ve středu města nestahují; načtené se dekódují přesně (formát C: gzip + kvantizace)
+    lz = pg.evaluate("""()=>{const A=window.__w2lm;return {st:Object.fromEntries(A.list.map(L=>[L.id,L.st])),stats:Object.assign({},A.stats),skip:A.skip.length,
+      dec:A.list.filter(L=>L.st===2).map(L=>{const g=L.g.lod0;let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(let i=0;i<g.nv;i++)for(let c=0;c<3;c++){const v=g.pos[3*i+c];if(v<mn[c])mn[c]=v;if(v>mx[c])mx[c]=v;}
+        let nl=0;for(let i=0;i<g.nv;i++){const x=g.nrm[3*i],y=g.nrm[3*i+1],z=g.nrm[3*i+2];nl=Math.max(nl,Math.abs(Math.hypot(x,y,z)-1));}
+        return [L.id,g.nt,g.nv,L.g.lod1.nt,mn,mx,nl,g.c8.length];})}}""")
+    loaded = [i for i, v in lz['st'].items() if v == 2]
+    print('  Mapa Prahy (high, budovy do 7 km): načteno %d z %d dominant, %.1f MB staženo, chyby %d'
+          % (len(loaded), len(MAN['landmarks']), lz['stats']['bytes'] / 1048576, lz['stats']['fail']))
+    check(lz['stats']['fail'] == 0 and len(loaded) > 0, 'dominanty se stahují bez chyb')
+    check(lz['skip'] == sum(len(LM[i]['replaces_ruian']) for i in loaded), 'nahrazené budovy RÚIAN = jen načtené modely (%d)' % lz['skip'])
+    bad = []
+    for lid, nt, nv, nt1, mn, mx, nl, nc in lz['dec']:
+        e, bb = LM[lid], LM[lid]['bbox_local']
+        okb = all(abs(mn[c] - bb[0][c]) <= 0.03 and abs(mx[c] - bb[1][c]) <= 0.03 for c in range(3))
+        if nt != e['tris']['lod0'] or nt1 != e['tris']['lod1'] or nv != e.get('verts', {}).get('lod0', nv) or not okb or nl > 1e-3 or nc != 4 * nv:
+            bad.append((lid, nt, nv, nt1, mn, mx, nl))
+    check(not bad and lz['dec'], 'dekódování %d modelů: trojúhelníky, vrcholy a obálka sedí s manifestem %s' % (len(lz['dec']), bad[:2]))
 
     print('2) snímky Mapy Prahy')
     for name, (x, z), d, p, yaw, ids in SHOTS:
@@ -175,6 +195,7 @@ def battle(b, nolm):
     pg.evaluate("()=>{window.__seed(%d);window.__simSeed=%d;document.querySelector('#mnav [data-tab=skirm]').click();document.getElementById('go').click();window.__game.paused=true;}" % (smoke.SEED, smoke.SEED))
     wait_js(pg, "window.__game&&window.__game.state==='play'", 240)
     pg.evaluate("()=>{window.__game.paused=true}")
+    lazy = None if nolm else pg.evaluate("()=>{const A=window.__w2lm;return {st:Object.fromEntries(A.list.map(L=>[L.id,L.st])),bytes:A.stats.bytes}}")
     r = pg.evaluate("""()=>{const g=window.__game,B=window.__dbg.BINFO,M=window.__map2,m=window.__dbg.scene.getObjectByName('dominanty');
       return {WOX:g.WOX,WOZ:g.WOZ,tick:g.tickNo,nb:B.length,lm:B.filter(b=>b.lm!==undefined).length,empty:B.filter(b=>b.lm!==undefined&&b.t0!==b.t1).length,
         ids:M.stats.landmarks||[],mesh:!!m,mtris:m?m.geometry.index.count/3:0,src:!document.getElementById('lmsrc').hidden}}""")
@@ -185,6 +206,7 @@ def battle(b, nolm):
     sm = s['samples']
     r['perf'] = min(sm, key=lambda q: q['calls']) if sm else {'calls': -1, 'tris': -1}
     r['w2lm'] = pg.evaluate("()=>Object.assign({},window.__w2lm.stats)")
+    r['lazy'] = lazy
     if not nolm:
         tx, tz = LM['tyn']['origin'][0] - r['WOX'], LM['tyn']['origin'][2] - r['WOZ']
         pg.evaluate("([x,z])=>window.__game.camSet(x,z,420,0,Math.PI/2)", [tx, tz])
@@ -225,6 +247,10 @@ def run():
         print('  bez:      %s' % json.dumps({k: n[k] for k in ('tick', 'nb', 'lm', 'mtris', 'perf', 'tick2')}, ensure_ascii=False))
         check(a['mesh'] and 'tyn' in a['ids'] and a['lm'] > 0 and a['empty'] == 0 and a['src'], 'bitva: modely ve scéně (%s), %d budov RÚIAN nahrazeno (bez geometrie), %d trojúh. modelů, atribuce v menu'
               % (','.join(a['ids']), a['lm'], a['mtris']))
+        lz = a['lazy']
+        check(lz['st']['tocna_hangar'] == 0 and lz['st']['ruzyne'] == 0 and all(lz['st'][i] == 2 for i in a['ids']),
+              'líné načítání: při startu bitvy načteno %d z %d dominant (%.1f MB), výřez %s, Točná a letiště ne'
+              % (sum(1 for v in lz['st'].values() if v == 2), len(lz['st']), lz['bytes'] / 1048576, a['ids']))
         check(not n['mesh'] and n['lm'] == 0 and not n['ids'] and not n['src'], '?nolm: žádné modely, budovy jako dřív')
         check(a['nb'] == n['nb'], 'počet budov BINFO stejný: %d / %d' % (a['nb'], n['nb']))
         check(a['tick'] == n['tick'] and a['tick2'] == n['tick2'] and abs(a['WOX'] - 1192) <= 8 and abs(a['WOZ'] + 10992) <= 8,

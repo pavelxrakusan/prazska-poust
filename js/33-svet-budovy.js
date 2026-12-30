@@ -67,7 +67,7 @@ var W2B=(function(){
       MAN=m;var tiles={};m.tiles.forEach(function(t){tiles[t[0]+'_'+t[1]]={n:t[2],bytes:t[3],sha:t[4]};});
       mats();
       LAYER=W2.addLayer({id:'budovy',tiles:tiles,share:.55,ymax:120,margin:60,pre:600,w:1,attr:'Budovy: RÚIAN © ČÚZK, CC BY 4.0; výšky budov data base © IPR Praha, CC BY 4.0 (odvozeno)',
-        lev:lev,levB:levB,ready:function(){return typeof W2LM==='undefined'||W2LM.settled();},   // dlaždice až po manifestu dominant (worker musí znát nahrazené budovy)
+        lev:lev,levB:levB,ready:function(t,lv){return typeof W2LM==='undefined'||W2LM.tileReady(t,lv);},   // dlaždice LOD ≥ 1 až po dominantách, které do ní zasahují (worker musí znát jejich nahrazené budovy; 35 je načte přednostně)
         msg:function(t,l){return {op:'bld',lev:l,url:new URL(BASE+'L1/'+t.tx+'_'+t.tz+'.bin?h='+String(t.meta.sha).slice(0,12),location.href).href,q:Q};},
         result:result,show:show,drop:drop});
       api.layer=LAYER;return LAYER;

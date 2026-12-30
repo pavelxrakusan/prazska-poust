@@ -7,7 +7,8 @@
 - výška: nejvyšší bod nad terénem DMR ±10 % proti očekávané výšce (katedrála sv. Víta 96,5 m, Žižkovský vysílač
   216 m, Petřínská rozhledna 63,5 m a další z landmarks_list.py)
 - nahrazované budovy RÚIAN: neprázdné (kromě mostů), kódy existují v dlaždicích PBD1
-- licence: zdroj A = CC BY 4.0 + IPR, zdroj B = ODbL + OpenStreetMap; jeden zdroj na soubor
+- licence: zdroj A = CC BY 4.0 + IPR, zdroj B = ODbL + OpenStreetMap, C (vlastní model) = licence zdroje půdorysu
+- formát C (tools/blender/dominanty/pack_lm.py): <id>.glbz = gzip GLB s KHR_mesh_quantization (i16 polohy, i8 normály)
 - souřadnice: Mercator (I3S) -> svět shodně s pyproj; jednotkové testy stavby střech zdroje B
 """
 import hashlib
@@ -27,7 +28,9 @@ import numpy as np  # noqa: E402
 
 DIR = os.environ.get('LM_OUT') or os.path.join(crs.ROOT, 'data', 'landmarks')   # LM_OUT = ladění mimo data/
 MAX_FILE = 1.5 * 1024 * 1024
-MAX_TOTAL_BUDGET = 6.2 * 1024 * 1024
+# 12 MiB: 46 vlastních modelů (src C, 2026-12-30) po kvantizaci a gzipu 10,6 MiB (z 42,8 MiB GLB f32); hra je
+# nestahuje najednou, jen dominanty u kamery / ve výřezu bitvy (js/35-svet-dominanty.js), takže start se nezpomalí
+MAX_TOTAL_BUDGET = 12 * 1024 * 1024
 MAX_TOTAL = 15 * 1024 * 1024
 FAIL = []
 
@@ -64,7 +67,12 @@ def test_manifest(man):
         check(hashlib.sha256(b).hexdigest() == e['sha256'], '%s: sha256 nesedí' % e['id'])
     check(tot == man['totals']['bytes'], 'součet velikostí %d != totals %d' % (tot, man['totals']['bytes']))
     check(tot <= MAX_TOTAL, 'celkem %.1f MB > 15 MB' % (tot / 1e6))
-    check(tot <= MAX_TOTAL_BUDGET, 'celkem %.2f MB > 6,2 MB (rozpočet dominant)' % (tot / 1e6))
+    check(tot <= MAX_TOTAL_BUDGET, 'celkem %.2f MiB > 12 MiB (rozpočet dominant)' % (tot / 1048576))
+    for e in man['landmarks']:
+        if e['src'] == 'C':
+            check(e['file'] == e['id'] + '.glbz', '%s: vlastní model má být zabalený <id>.glbz' % e['id'])
+            b = open(os.path.join(DIR, e['file']), 'rb').read(2) if os.path.exists(os.path.join(DIR, e['file'])) else b''
+            check(b == b'\x1f\x8b', '%s: .glbz není gzip' % e['id'])
     print('  %d dominant, %.2f MB' % (len(ids), tot / 1e6))
 
 
@@ -89,10 +97,15 @@ def test_glb(man):
         if e['id'] in LK.RULES:     # pravidla vzhledu: zapečené zastínění a šum (barvy ve vrcholech se liší) a lesk v alfě
             lum = col0[:, :3].astype(float).mean(1)
             check(lum.std() > 6 and lum.min() < 0.75 * lum.max(), '%s: barvy bez zastínění (std %.1f)' % (e['id'], lum.std()))
-            check(e['tris']['lod0'] > e['tris']['source'] or e['src'] == 'B', '%s: síť není zjemněná' % e['id'])
+            check(e['tris']['lod0'] > e['tris']['source'] or e['src'] in ('B', 'C'), '%s: síť není zjemněná' % e['id'])
         if e['id'] in ('city_tower', 'city_empiria', 'narodni_muzeum'):
             check((col0[:, 3] < 255).any(), '%s: chybí lesk (alfa COLOR_0) skla a mědi' % e['id'])
-        check(e['id'] in LK.RULES or (col0[:, 3] == 255).all(), '%s: alfa COLOR_0 bez pravidla má být 255' % e['id'])
+        check(e['id'] in LK.RULES or e['src'] == 'C' or (col0[:, 3] == 255).all(),
+              '%s: alfa COLOR_0 bez pravidla má být 255' % e['id'])
+        if e['src'] == 'C':
+            check(gl.get('extensionsRequired') == ['KHR_mesh_quantization'], '%s: chybí KHR_mesh_quantization' % e['id'])
+            q = gl['accessors'][gl['meshes'][0]['primitives'][0]['attributes']['POSITION']]
+            check(q['componentType'] == 5122 and q.get('normalized'), '%s: POSITION není i16 normalizovaný' % e['id'])
         check(f0.max() < len(pos0) and f1.max() < len(pos1), '%s: index mimo rozsah' % e['id'])
         ex = gl['asset'].get('extras', {})
         check(ex.get('license') == e['license'] and ex.get('origin') == e['origin'], '%s: extras v GLB' % e['id'])
@@ -107,6 +120,9 @@ def test_glb(man):
         i, j = int((x0 - mx) / res), int((z0 - mz) / res)
         inside = 0 <= j < mask.shape[0] and 0 <= i < mask.shape[1] and bool(mask[j, i])
         dist = 0.0 if inside else float(np.hypot(W[:, 0] - x0, W[:, 2] - z0).min())
+        if e['src'] == 'C' and dist > 30.0:   # vlastní model náměstí/areálu: bod (origin) smí být na volné ploše uvnitř obálky
+            bl = np.array(e['bbox_local'])
+            dist = 0.0 if (bl[0][0] <= 0 <= bl[1][0] and bl[0][2] <= 0 <= bl[1][2]) else dist
         check(dist <= 30.0, '%s: model %.1f m od referenčního bodu' % (e['id'], dist))
         # výška nad terénem v poloze nejvyššího bodu
         top = W[:, 1].max()
@@ -114,8 +130,9 @@ def test_glb(man):
         hgt = float(top - terr.sample(W[kk, 0], W[kk, 2]).mean())
         check(abs(hgt - e['height']) <= 0.5, '%s: výška z GLB %.1f != manifest %.1f' % (e['id'], hgt, e['height']))
         if d.get('height'):
-            ok = abs(hgt - d['height']) <= 0.1 * d['height']
-            check(ok, '%s: výška %.1f m, čekáno %.1f m ±10 %%' % (e['id'], hgt, d['height']))
+            tol = d.get('height_tol', 0.1)
+            ok = abs(hgt - d['height']) <= tol * d['height']
+            check(ok, '%s: výška %.1f m, čekáno %.1f m ±%d %%' % (e['id'], hgt, d['height'], round(tol * 100)))
         # pata modelu blízko DMR (zdroj A má absolutní výšky z fotogrammetrie)
         check(abs(e['base_model'] - e['foot_dmr']) <= 45, '%s: pata %.1f vs DMR %.1f' % (
             e['id'], e['base_model'], e['foot_dmr']))
@@ -139,7 +156,7 @@ def test_ruian(man):
     for e in man['landmarks']:
         d = LL.by_id(e['id'])
         rep = e['replaces_ruian']
-        if not d.get('bridge') or d.get('ipr_layers') != ['mosty']:
+        if (not d.get('bridge') or d.get('ipr_layers') != ['mosty']) and not d.get('no_ruian'):
             check(len(rep) > 0, '%s: prázdný seznam nahrazovaných budov RÚIAN' % e['id'])
         check(len(set(rep)) == len(rep), '%s: duplicitní kódy' % e['id'])
         if rep:
@@ -162,9 +179,14 @@ def test_license(man):
         elif e['src'] == 'B':
             check(e['license'] == 'ODbL 1.0' and 'OpenStreetMap' in e['attribution'], '%s: licence B' % e['id'])
             check(all(s.startswith(('w/', 'r/')) for s in e['source_ids']), '%s: cizí id ve zdroji B' % e['id'])
+        elif e['src'] == 'C':   # vlastní model (tools/blender/dominanty): atribuce zdroje půdorysu a výšek zůstává
+            ok = (e['license'] == 'ODbL 1.0' and 'OpenStreetMap' in e['attribution']) or \
+                (e['license'] == 'CC BY 4.0' and 'IPR' in e['attribution'])
+            check(ok, '%s: licence C (atribuce půdorysu)' % e['id'])
         else:
             check(False, '%s: neznámý zdroj %s' % (e['id'], e['src']))
-    check(set(man['licenses']) == {'A', 'B'}, 'licence v manifestu')
+    used = {e['src'] for e in man['landmarks']}
+    check(used <= set(man['licenses']) and used <= set(man['attribution']), 'licence a atribuce v manifestu pro %s' % sorted(used))
 
 
 def test_units():
@@ -223,11 +245,13 @@ def test_three(man):
     with open(os.path.join(tmp, 'main.mjs'), 'w') as f:
         f.write('''
 import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 const { GLTFLoader } = await import(%s);
 const files = %s;
 const out = {};
 for (const f of files) {
-  const b = readFileSync(f);
+  let b = readFileSync(f);
+  if (b[0] === 0x1f && b[1] === 0x8b) b = gunzipSync(b);   // .glbz (formát C)
   const ab = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
   const g = await new Promise((res, rej) => new GLTFLoader().parse(ab, '', res, rej));
   const r = {};

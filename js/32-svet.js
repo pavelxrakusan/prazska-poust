@@ -430,7 +430,7 @@ var W2=(function(){
         var cut=inCut(t.x0,t.z0,t.x0+1280,t.z0+1280),inv=!cut&&_fr.intersectsBox(b),lw=cut?-1:BAT.on&&L.levB?L.levB(d):L.lev(d),want=inv||d<(L.pre||0)?lw:-1;
         t.d=d;t.want=want;t.vis=inv;
         if(want>=0&&t.st!==4&&!(want===0&&t.rd)&&t.bl<want){
-          if(t.st===1){t.rq=FR;if(want>t.ql)t.ql=want;t.pri=(want>=1?1e6:0)-d*(L.w||1);}
+          if(t.st===1){t.rq=FR;if(want>t.ql&&(!L.ready||L.ready(t,want)))t.ql=want;t.pri=(want>=1?1e6:0)-d*(L.w||1);}
           else if(t.st!==2&&(!L.ready||L.ready(t,want))){t.st=1;t.ql=want;t.rq=FR;t.pri=(want>=1?1e6:0)-d*(L.w||1);VQ.push(t);t.L=L;}
         }
         var sl=inv&&t.o?Math.min(want<0?t.bl:want,t.bl):-1;
