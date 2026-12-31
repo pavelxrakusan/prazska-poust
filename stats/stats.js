@@ -3,7 +3,7 @@
   var API = 'https://prazskapoust.goatcounter.com/api/v0/';
   var KEY = 'pp_stats_key';
   var $ = function (id) { return document.getElementById(id); };
-  var token = 0, period = 30;
+  var token = 0, period = 30, memTok = '';
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -13,14 +13,17 @@
   }
   function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
   function nf(n) { return (Number(n) || 0).toLocaleString('cs-CZ'); }
-  function getKey() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
+  function getKey() { if (memTok) return memTok; try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
   function setKey(k) { try { if (k) localStorage.setItem(KEY, k); else localStorage.removeItem(KEY); } catch (e) { /* bez úložiště */ } }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
   function showKeyForm(err) {
     $('board').hidden = true; $('keybox').hidden = false;
     var e = $('keyerr'); e.hidden = !err; e.textContent = err || '';
+    if (err) $('direct').open = true;
+    var pe = $('passerr'); pe.hidden = true; $('nokey').hidden = true;
   }
+  function passMsg(t) { var pe = $('passerr'); pe.hidden = !t; pe.textContent = t || ''; $('nokey').hidden = true; }
   function showMsg(text, bad, retry) {
     var m = $('msg'); clear(m); m.hidden = false; m.className = 'msg' + (bad ? ' bad' : '');
     m.appendChild(document.createTextNode(text));
@@ -80,7 +83,7 @@
       render(out);
     }).catch(function (e) {
       if (my !== token) return;
-      if (e && e.kind === 'auth') { setKey(''); showKeyForm('GoatCounter klíč odmítl (chyba 401). Klíč je neplatný nebo nemá oprávnění „Read statistics“. Zadej ho znovu.'); }
+      if (e && e.kind === 'auth') { setKey(''); memTok = ''; showKeyForm('GoatCounter klíč odmítl (chyba 401). Klíč v hesle nebo zadaný klíč je neplatný nebo nemá oprávnění „Read statistics“. Zadej ho znovu.'); }
       else if (e && e.kind === 'net') showMsg('Nepodařilo se spojit s GoatCounterem. Zkontroluj připojení k internetu.', true, true);
       else showMsg('GoatCounter vrátil neočekávanou odpověď' + (e && e.status ? ' (chyba ' + e.status + ')' : '') + '. Zkus to za chvíli.', true, true);
     });
@@ -182,13 +185,37 @@
     period = Number(b.getAttribute('data-p')); load();
   });
   $('forget').addEventListener('click', function () {
-    token++; setKey(''); $('keyin').value = ''; showKeyForm('');
+    token++; setKey(''); memTok = ''; $('passin').value = ''; $('keyin').value = ''; showKeyForm('');
   });
   $('keyform').addEventListener('submit', function (ev) {
     ev.preventDefault();
     var k = $('keyin').value.trim();
     if (k.length < 10 || k.length > 200 || !/^[\x21-\x7e]+$/.test(k)) { showKeyForm('Klíč vypadá neplatně. Zkopíruj ho celý z GoatCounteru (Settings → API).'); return; }
     setKey(k); $('keyin').value = ''; load();
+  });
+  $('passform').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var pw = $('passin').value;
+    if (!pw) { passMsg('Zadej heslo.'); return; }
+    if (!PPK.ok()) { passMsg('Tento prohlížeč nebo adresa nepodporuje šifrování (vyžaduje https). Použij „Mám API klíč“.'); return; }
+    passMsg('Odemykám…');
+    fetch('key.json', { cache: 'no-store', credentials: 'omit' }).catch(function () { throw new Fail('net'); }).then(function (r) {
+      if (r.status === 404) throw new Fail('nokey');
+      if (!r.ok) throw new Fail('http', r.status);
+      return r.json().catch(function () { throw new Fail('bad'); });
+    }).then(function (obj) {
+      return PPK.decrypt(obj, pw).catch(function (e) { throw new Fail(e && e.message === 'format' ? 'bad' : 'pw'); });
+    }).then(function (t) {
+      if (!t) throw new Fail('bad');
+      memTok = t; if ($('remember').checked) setKey(t);
+      $('passin').value = ''; passMsg(''); load();
+    }).catch(function (e) {
+      var k = e && e.kind;
+      if (k === 'nokey') { passMsg(''); $('nokey').hidden = false; }
+      else if (k === 'pw') passMsg('Nesprávné heslo.');
+      else if (k === 'net') passMsg('Nepodařilo se načíst key.json. Zkontroluj připojení.');
+      else passMsg('Soubor key.json je poškozený. Vytvoř ho znovu v nastavení hesla.');
+    });
   });
   load();
 }());

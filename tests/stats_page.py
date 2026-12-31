@@ -13,10 +13,11 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'tests', 'out', 'stats')
 os.makedirs(OUT, exist_ok=True)
-BASE = 'http://pp.test/'
+BASE = 'http://localhost/'   # localhost = zabezpečený kontext (WebCrypto)
 GC = 'prazskapoust.goatcounter.com'
 KEY = 'tajnyklic1234567890abcdef'
 fails = []
+OVER = {}   # cesta -> (status, tělo) pro mock key.json
 
 
 def check(cond, msg):
@@ -30,6 +31,8 @@ def serve(route):
     if GC in u:
         return None
     path = u[len(BASE):].split('?')[0].split('#')[0] or 'index.html'
+    if path in OVER:
+        return route.fulfill(status=OVER[path][0], body=OVER[path][1], content_type='application/json')
     f = os.path.normpath(os.path.join(ROOT, path))
     if not f.startswith(ROOT) or not os.path.isfile(f):
         return route.fulfill(status=404, body='nenalezeno')
@@ -87,7 +90,7 @@ def run():
             m = mode['m']
             if m == 'net':
                 return route.abort()
-            if m == 'auth' or r.headers.get('authorization') != 'Bearer ' + KEY:
+            if m == 'auth' or r.headers.get('authorization') != 'Bearer ' + mode.get('key', KEY):
                 return route.fulfill(status=401, headers=cors, content_type='application/json', body='{"error":"unauthorized"}')
             ep = r.url.split('/api/v0/')[1].split('?')[0]
             body = MOCK[ep]
@@ -100,15 +103,17 @@ def run():
 
         # 1) bez klíče
         pg.goto(BASE + 'stats/index.html')
-        pg.wait_for_selector('#keyform', state='visible')
+        pg.wait_for_selector('#passform', state='visible')
+        check(pg.is_hidden('#keyform'), 'přímé vložení klíče je schované pod „Mám API klíč“')
         check(pg.is_hidden('#board'), 'bez klíče se nezobrazí přehled')
         check(not reqs, 'bez klíče žádný požadavek na GoatCounter')
-        check('API klíč z GoatCounteru' in pg.inner_text('#keybox'), 'formulář klíče česky')
+        check('Heslo' in pg.inner_text('#keybox') and 'API klíč z GoatCounteru' in pg.text_content('#keybox'), 'formulář klíče česky')
         check('Read statistics' in pg.text_content('#keybox'), 'návod k vytvoření klíče')
         check(pg.evaluate("document.querySelector('meta[name=robots]').content") == 'noindex', 'robots noindex')
         check(not errs, 'konzole čistá bez klíče: %s' % errs)
 
         # 2) neplatný klíč -> 401
+        pg.click('#direct summary')
         pg.fill('#keyin', 'spatnyklic1234567890')
         pg.click('#keyform button[type=submit]')
         pg.wait_for_selector('#keyerr:not([hidden])')
@@ -162,9 +167,11 @@ def run():
 
         # 6) Zapomenout klíč
         pg.click('#forget')
-        check(pg.is_visible('#keyform') and pg.evaluate("localStorage.getItem('pp_stats_key')") is None, 'Zapomenout klíč smaže klíč a ukáže formulář')
+        check(pg.is_visible('#passform') and pg.evaluate("localStorage.getItem('pp_stats_key')") is None, 'Zapomenout klíč smaže klíč a ukáže formulář')
 
         # 7) klíč v localStorage -> načte se sám; mobil
+        pg.click('#direct summary')
+        pg.click('#direct summary')
         pg.fill('#keyin', KEY); pg.click('#keyform button[type=submit]')
         pg.wait_for_selector('#content:not([hidden])', timeout=20000)
         ctx2 = b.new_context(viewport={'width': 390, 'height': 800})
@@ -176,6 +183,88 @@ def run():
         pg2.wait_for_selector('#content:not([hidden])', timeout=20000)
         check(pg2.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'mobil: bez vodorovného posuvníku')
         pg2.screenshot(path=os.path.join(OUT, 'stats_mobil.png'), full_page=True)
+
+        # 8) heslo: key.json zašifrovaný přes stejný kód (PPK), špatné heslo, chybějící soubor
+        PW = 'spravne-heslo-123'
+        mode['key'] = 'test-token-123'
+        pg3 = b.new_context(viewport={'width': 1100, 'height': 900}).new_page()
+        errs3 = []
+        pg3.on('pageerror', lambda e: errs3.append(str(e)))
+        pg3.route('**/*', serve); pg3.route('https://' + GC + '/**', gc)
+        pg3.goto(BASE + 'stats/index.html')
+        pg3.wait_for_selector('#passform', state='visible')
+        enc = pg3.evaluate("([t,p])=>PPK.encrypt(t,p)", ['test-token-123', PW])
+        check(enc['v'] == 1 and enc['kdf'] == 'PBKDF2-SHA256' and enc['iter'] == 600000 and all(enc.get(k) for k in ('salt', 'iv', 'ct')), 'tvar key.json')
+        check('test-token-123' not in json.dumps(enc), 'token není v key.json čitelně')
+        # chybí key.json (404)
+        pg3.fill('#passin', PW); pg3.click('#passform button[type=submit]')
+        pg3.wait_for_selector('#nokey:not([hidden])')
+        check('nastavit.html' in pg3.get_attribute('#nokey a', 'href') and 'zatím není nastavené' in pg3.inner_text('#nokey'), 'chybějící key.json: hláška a odkaz')
+        OVER['stats/key.json'] = (200, json.dumps(enc))
+        # špatné heslo
+        pg3.fill('#passin', 'spatne-heslo-xyz'); pg3.click('#passform button[type=submit]')
+        pg3.wait_for_selector('#passerr:not([hidden])')
+        for _ in range(40):
+            if 'Nesprávné heslo' in pg3.inner_text('#passerr'):
+                break
+            pg3.wait_for_timeout(250)
+        check('Nesprávné heslo' in pg3.inner_text('#passerr'), 'špatné heslo: %s' % pg3.inner_text('#passerr'))
+        # správné heslo, bez zapamatování
+        reqs.clear()
+        pg3.fill('#passin', PW); pg3.click('#passform button[type=submit]')
+        pg3.wait_for_selector('#content:not([hidden])', timeout=25000)
+        pg3.screenshot(path=os.path.join(OUT, 'stats_heslo.png'), full_page=True)
+        check(pg3.evaluate("localStorage.getItem('pp_stats_key')") is None, 'bez zaškrtnutí se token neukládá')
+        check(not errs3, 'bez chyb stránky: %s' % errs3)
+
+        # správné heslo + zapamatovat, token do hlavičky
+        KEY2 = 'test-token-123'
+        mode['key'] = KEY2
+        pg4 = b.new_context(viewport={'width': 1100, 'height': 900}).new_page()
+        pg4.route('**/*', serve); pg4.route('https://' + GC + '/**', gc)
+        pg4.goto(BASE + 'stats/index.html')
+        pg4.wait_for_selector('#passform', state='visible')
+        reqs.clear()
+        pg4.fill('#passin', PW); pg4.check('#remember'); pg4.click('#passform button[type=submit]')
+        pg4.wait_for_selector('#content:not([hidden])', timeout=25000)
+        check(len(reqs) == 8 and all(r['auth'] == 'Bearer test-token-123' for r in reqs), 'po odemknutí jdou požadavky s Bearer test-token-123')
+        check(pg4.evaluate("localStorage.getItem('pp_stats_key')") == KEY2, 'zaškrtnuté Zapamatovat uloží token')
+
+        # 9) nastavovací stránka: vyrobí key.json, který jde dešifrovat, bez sítě
+        pg5 = b.new_context(viewport={'width': 900, 'height': 900}).new_page()
+        pg5.route('**/*', serve); pg5.route('https://' + GC + '/**', gc)
+        reqs.clear(); errs5 = []
+        pg5.on('pageerror', lambda e: errs5.append(str(e)))
+        net = []
+        pg5.on('request', lambda r: net.append(r.url) if not r.url.startswith(BASE) else None)
+        pg5.goto(BASE + 'stats/nastavit.html')
+        pg5.fill('#tok', 'test-token-123'); pg5.fill('#pw1', 'kratke'); pg5.fill('#pw2', 'kratke')
+        pg5.click('#setform button[type=submit]')
+        check('12 znaků' in pg5.inner_text('#serr'), 'krátké heslo odmítnuto')
+        pg5.fill('#pw1', 'dlouhe-heslo-123'); pg5.fill('#pw2', 'jine-heslo-12345')
+        pg5.click('#setform button[type=submit]')
+        check('neshodují' in pg5.inner_text('#serr'), 'různá hesla odmítnuta')
+        pg5.fill('#pw2', 'dlouhe-heslo-123')
+        pg5.click('#setform button[type=submit]')
+        pg5.wait_for_selector('#result:not([hidden])')
+        out = json.loads(pg5.input_value('#out'))
+        back = pg5.evaluate("([o,p])=>PPK.decrypt(o,p)", [out, 'dlouhe-heslo-123'])
+        check(back == 'test-token-123', 'vyrobený key.json jde dešifrovat správným heslem')
+        bad = pg5.evaluate("([o,p])=>PPK.decrypt(o,p).then(()=>'ok',()=>'chyba')", [out, 'spatne-heslo-1234'])
+        check(bad == 'chyba', 'špatným heslem nejde dešifrovat')
+        with pg5.expect_download() as dl:
+            pg5.click('#dl')
+        check(dl.value.suggested_filename == 'key.json', 'tlačítko Stáhnout key.json')
+        check(not net and not reqs, 'nastavení neodeslalo žádný síťový požadavek: %s' % net)
+        check(not errs5, 'nastavení bez chyb: %s' % errs5)
+        pg5.screenshot(path=os.path.join(OUT, 'stats_nastavit.png'), full_page=True)
+        # volitelné ověření klíče
+        pg5.fill('#tok', KEY2); pg5.click('#verify')
+        for _ in range(40):
+            if 'funguje' in pg5.inner_text('#sok'):
+                break
+            pg5.wait_for_timeout(250)
+        check('funguje' in pg5.inner_text('#sok') and len(reqs) == 1, 'Ověřit klíč: jeden požadavek, klíč funguje')
         b.close()
     print('\n' + ('STATS: OK' if not fails else 'STATS: SELHALO (%d)' % len(fails)))
     sys.exit(1 if fails else 0)

@@ -48,3 +48,10 @@ input{flex:1 1 240px;min-width:0;background:var(--slate);color:var(--sandstone);
 .tbl .empty{color:var(--dust);padding:6px}
 .note{color:var(--dust);font-size:12px}
 @media (max-width:760px){.grid{grid-template-columns:1fr}.sum{grid-template-columns:1fr 1fr}.sum .kpi:last-child{grid-column:1/-1}h1{font-size:22px}}
+.chk{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:13px;color:var(--sandstone)}
+.chk input{flex:0 0 auto;width:auto;padding:0}
+a{color:var(--patina)}
+textarea{width:100%;background:var(--slate);color:var(--sandstone);border:1px solid var(--line2);border-radius:var(--r-btn);padding:9px 10px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;margin-bottom:10px;word-break:break-all}
+#setform input{display:block;width:100%;margin-bottom:12px}
+.gap{margin-top:4px}
+.okmsg{color:var(--patina);margin:8px 0 0}

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self' https://prazskapoust.goatcounter.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Nastavení hesla – statistiky Pražské pouště</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="stats.css">
+</head>
+<body>
+<header class="top">
+  <h1>Nastavení hesla ke statistikám</h1>
+  <p class="sub">Klíč se zašifruje přímo v tomto prohlížeči. Nic se neodesílá.</p>
+</header>
+<main id="app">
+  <section class="card">
+    <form id="setform" autocomplete="off">
+      <label for="tok">API klíč z GoatCounteru</label>
+      <input id="tok" type="password" autocomplete="off" spellcheck="false">
+      <label for="pw1">Nové heslo (nejméně 12 znaků)</label>
+      <input id="pw1" type="password" autocomplete="new-password">
+      <label for="pw2">Heslo znovu</label>
+      <input id="pw2" type="password" autocomplete="new-password">
+      <div class="row gap">
+        <button type="button" id="verify" class="btn">Ověřit klíč</button>
+        <button type="submit" class="btn pri">Vytvořit key.json</button>
+      </div>
+      <p id="serr" class="err" role="alert" hidden></p>
+      <p id="sok" class="okmsg" role="status" hidden></p>
+    </form>
+  </section>
+  <section id="result" class="card" hidden>
+    <h2>Obsah key.json</h2>
+    <textarea id="out" readonly rows="7" spellcheck="false"></textarea>
+    <div class="row gap"><button type="button" id="dl" class="btn pri">Stáhnout key.json</button></div>
+    <p class="note">Pošli obsah Claudovi, ten ho uloží do stats/key.json. Obsah je zašifrovaný, bez hesla je k ničemu.</p>
+  </section>
+  <section class="card">
+    <h2>Kde klíč získat</h2>
+    <ol class="how">
+      <li>Přihlas se do GoatCounteru (prazskapoust.goatcounter.com).</li>
+      <li>Settings → API → New token, oprávnění jen „Read statistics“.</li>
+      <li>Klíč vlož sem, vymysli heslo a vytvoř key.json.</li>
+    </ol>
+    <p class="note"><a href="index.html">Zpět na statistiky</a></p>
+  </section>
+</main>
+<script src="kripto.js"></script>
+<script src="nastavit.js"></script>
+</body>
+</html>

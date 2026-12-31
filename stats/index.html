@@ -2,7 +2,7 @@
 <html lang="cs">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src https://prazskapoust.goatcounter.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self' https://prazskapoust.goatcounter.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
@@ -17,25 +17,36 @@
 </header>
 <main id="app">
   <section id="keybox" class="card" hidden>
-    <h2>API klíč z GoatCounteru</h2>
-    <p>Statistiky jsou soukromé. Pro zobrazení vlož svůj klíč. Uloží se jen v tomto prohlížeči a posílá se výhradně na prazskapoust.goatcounter.com.</p>
-    <form id="keyform" autocomplete="off">
-      <label for="keyin">API klíč z GoatCounteru</label>
+    <h2>Heslo ke statistikám</h2>
+    <p>Statistiky jsou soukromé. Zadej heslo, token se dešifruje jen v tomto prohlížeči a posílá se výhradně na prazskapoust.goatcounter.com.</p>
+    <form id="passform" autocomplete="off">
+      <label for="passin">Heslo</label>
       <div class="row">
-        <input id="keyin" type="password" autocomplete="off" spellcheck="false" placeholder="vlož klíč">
-        <button type="submit" class="btn pri">Uložit a načíst</button>
+        <input id="passin" type="password" autocomplete="current-password" placeholder="heslo">
+        <button type="submit" class="btn pri">Odemknout</button>
       </div>
-      <p id="keyerr" class="err" role="alert" hidden></p>
+      <label class="chk"><input id="remember" type="checkbox"> Zapamatovat v tomto prohlížeči</label>
+      <p id="passerr" class="err" role="alert" hidden></p>
+      <p id="nokey" class="err" role="alert" hidden>Heslo zatím není nastavené. <a href="nastavit.html">Nastavit heslo</a></p>
     </form>
-    <details class="how">
-      <summary>Kde klíč získat</summary>
+    <details class="how" id="direct">
+      <summary>Mám API klíč</summary>
+      <form id="keyform" autocomplete="off">
+        <label for="keyin">API klíč z GoatCounteru</label>
+        <div class="row">
+          <input id="keyin" type="password" autocomplete="off" spellcheck="false" placeholder="vlož klíč">
+          <button type="submit" class="btn">Uložit a načíst</button>
+        </div>
+        <p id="keyerr" class="err" role="alert" hidden></p>
+      </form>
       <ol>
         <li>Přihlas se do GoatCounteru (prazskapoust.goatcounter.com).</li>
         <li>Otevři Settings → API a zvol New token.</li>
         <li>Zaškrtni jen oprávnění „Read statistics“ a token vytvoř.</li>
-        <li>Zkopíruj ho sem. Klíč nikam nepatří do repozitáře ani do adresy.</li>
+        <li>Klíč se uloží jen v tomto prohlížeči a nepatří do repozitáře ani do adresy.</li>
       </ol>
     </details>
+    <p class="note"><a href="nastavit.html">Nastavit nebo změnit heslo</a></p>
   </section>
 
   <section id="board" hidden>
@@ -73,6 +84,7 @@
     </div>
   </section>
 </main>
+<script src="kripto.js"></script>
 <script src="stats.js"></script>
 </body>
 </html>
