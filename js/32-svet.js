@@ -51,7 +51,7 @@ var W2SH_GLSL=[ATMO_CLOUD_GLSL,'uniform sampler2D uShT;uniform mat4 uShM;uniform
   'vec3 w2FogH(vec3 c,vec3 fc,float h,float d){',
   ' if(w2O>0.0){float l0=dot(fc,vec3(0.2126,0.7152,0.0722));float dk=0.012+0.03*clamp(l0*2.2,0.0,1.0);c=mix(c,vec3(min(dot(c,vec3(0.2126,0.7152,0.0722)),0.45))*vec3(0.92,0.97,1.06)*dk*1.3,min(1.0,w2O*1.15));}',
   ' if(uFogHK.y<=0.0)return c;',
-  ' float lay=1.0-smoothstep(uFogHK.x-40.0,uFogHK.x+75.0,h);float f=uFogHK.y*lay*lay*(1.0-exp(-d/420.0))*0.7;',   // houstne k dnu údolí a se vzdáleností, nikdy plně neprosvítá
+  ' float lay=1.0-smoothstep(uFogHK.x-40.0,uFogHK.x+75.0,h);float f=uFogHK.y*lay*lay*(1.0-exp(-max(d,0.0)/420.0))*0.7;',   // pojistka max(d,0): u MSAA se okrajový vzorek na zešikmené sukni dlaždice extrapoluje na záporné vDepth, exp(+) = Inf -> bloom z jednoho pixelu rozsvítil půl snímku; houstne k dnu údolí a se vzdáleností, nikdy plně neprosvítá
   ' float l=dot(fc,vec3(0.2126,0.7152,0.0722));return mix(c,vec3(l)*vec3(0.74,0.86,1.04)*0.85,f);}'].join('\n');   // stín nikdy úplně bez slunce (rozptyl), shora zůstanou ulice čitelné
 var W2MAPA=/(?:^|[#&])mapa(?:&|$)/.test(location.hash);   // režim Mapa Prahy z adresy (init v 99-start hash maže, proto se čte hned)
 var W2=(function(){
