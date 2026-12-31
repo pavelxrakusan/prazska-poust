@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src https://prazskapoust.goatcounter.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Statistiky návštěv – Pražská poušť</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="stats.css">
+</head>
+<body>
+<header class="top">
+  <h1>Statistiky návštěv</h1>
+  <p class="sub">Pražská poušť · data z GoatCounteru</p>
+</header>
+<main id="app">
+  <section id="keybox" class="card" hidden>
+    <h2>API klíč z GoatCounteru</h2>
+    <p>Statistiky jsou soukromé. Pro zobrazení vlož svůj klíč. Uloží se jen v tomto prohlížeči a posílá se výhradně na prazskapoust.goatcounter.com.</p>
+    <form id="keyform" autocomplete="off">
+      <label for="keyin">API klíč z GoatCounteru</label>
+      <div class="row">
+        <input id="keyin" type="password" autocomplete="off" spellcheck="false" placeholder="vlož klíč">
+        <button type="submit" class="btn pri">Uložit a načíst</button>
+      </div>
+      <p id="keyerr" class="err" role="alert" hidden></p>
+    </form>
+    <details class="how">
+      <summary>Kde klíč získat</summary>
+      <ol>
+        <li>Přihlas se do GoatCounteru (prazskapoust.goatcounter.com).</li>
+        <li>Otevři Settings → API a zvol New token.</li>
+        <li>Zaškrtni jen oprávnění „Read statistics“ a token vytvoř.</li>
+        <li>Zkopíruj ho sem. Klíč nikam nepatří do repozitáře ani do adresy.</li>
+      </ol>
+    </details>
+  </section>
+
+  <section id="board" hidden>
+    <div class="bar">
+      <div class="seg" id="periods" role="group" aria-label="Období">
+        <button type="button" class="btn" data-p="1">Dnes</button>
+        <button type="button" class="btn" data-p="7">7 dní</button>
+        <button type="button" class="btn" data-p="30">30 dní</button>
+        <button type="button" class="btn" data-p="90">90 dní</button>
+        <button type="button" class="btn" data-p="0">Celé období</button>
+      </div>
+      <button type="button" id="forget" class="btn ghost">Zapomenout klíč</button>
+    </div>
+    <p id="msg" class="msg" role="status" hidden></p>
+    <div id="content" hidden>
+      <div class="sum">
+        <div class="card kpi"><span class="k">Návštěvníci</span><b id="k-vis">–</b></div>
+        <div class="card kpi"><span class="k">Zobrazení stránek</span><b id="k-views">–</b></div>
+        <div class="card kpi"><span class="k">Nejlepší den</span><b id="k-best">–</b><span class="s" id="k-bestd"></span></div>
+      </div>
+      <section class="card">
+        <h2>Návštěvy po dnech</h2>
+        <div id="chart" class="chart"></div>
+      </section>
+      <div class="grid">
+        <section class="card"><h2>Nejnavštěvovanější stránky</h2><div id="t-hits" class="tbl"></div></section>
+        <section class="card"><h2>Odkud lidé přišli</h2><div id="t-refs" class="tbl"></div></section>
+        <section class="card"><h2>Kampaně (utm)</h2><div id="t-camp" class="tbl"></div></section>
+        <section class="card"><h2>Země</h2><div id="t-loc" class="tbl"></div></section>
+        <section class="card"><h2>Prohlížeče</h2><div id="t-br" class="tbl"></div></section>
+        <section class="card"><h2>Systémy</h2><div id="t-sys" class="tbl"></div></section>
+        <section class="card"><h2>Velikosti obrazovek</h2><div id="t-size" class="tbl"></div></section>
+      </div>
+      <p class="note">Návštěvníci jsou souhrn GoatCounteru za zvolené období (časy v UTC). Zobrazení stránek je součet přes nejnavštěvovanější stránky.</p>
+    </div>
+  </section>
+</main>
+<script src="stats.js"></script>
+</body>
+</html>
