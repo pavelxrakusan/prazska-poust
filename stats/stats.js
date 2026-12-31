@@ -33,11 +33,14 @@
 
   // ---- API (klíč jen v hlavičce Authorization, nikdy v URL) ----
   function Fail(kind, status) { this.kind = kind; this.status = status; }
-  function api(path, qs, key) {
+  // GoatCounter počítá do limitu 4/s i preflight OPTIONS a odpověď 429 může přijít bez CORS (= síťová chyba): zkus to znovu.
+  function api(path, qs, key, n) {
+    n = n || 0;
     return fetch(API + path + '?' + qs, { headers: { 'Authorization': 'Bearer ' + key, 'Accept': 'application/json' }, credentials: 'omit', referrerPolicy: 'no-referrer' })
-      .catch(function () { throw new Fail('net'); })
+      .catch(function () { if (n < 3) return null; throw new Fail('net'); })
       .then(function (r) {
-        if (r.status === 429) return sleep(1200).then(function () { return api(path, qs, key); });
+        if (r === null) return sleep(1500).then(function () { return api(path, qs, key, n + 1); });
+        if (r.status === 429) return sleep(1200).then(function () { return api(path, qs, key, n + 1); });
         if (r.status === 401 || r.status === 403) throw new Fail('auth', r.status);
         if (!r.ok) throw new Fail('http', r.status);
         return r.json().catch(function () { throw new Fail('http', 0); });
@@ -75,7 +78,7 @@
     PARTS.forEach(function (p, i) {
       chain = chain.then(function () {
         if (my !== token) return null;
-        return (i ? sleep(270) : Promise.resolve()).then(function () { return api(p[1], q + p[2], key); }).then(function (d) { out[p[0]] = d; });
+        return (i ? sleep(650) : Promise.resolve()).then(function () { return api(p[1], q + p[2], key); }).then(function (d) { out[p[0]] = d; });
       });
     });
     chain.then(function () {

@@ -197,6 +197,7 @@ def run():
         check(enc['v'] == 1 and enc['kdf'] == 'PBKDF2-SHA256' and enc['iter'] == 600000 and all(enc.get(k) for k in ('salt', 'iv', 'ct')), 'tvar key.json')
         check('test-token-123' not in json.dumps(enc), 'token není v key.json čitelně')
         # chybí key.json (404)
+        OVER['stats/key.json'] = (404, 'Not found')   # skutečný stats/key.json v repu nesmí test ovlivnit
         pg3.fill('#passin', PW); pg3.click('#passform button[type=submit]')
         pg3.wait_for_selector('#nokey:not([hidden])')
         check('nastavit.html' in pg3.get_attribute('#nokey a', 'href') and 'zatím není nastavené' in pg3.inner_text('#nokey'), 'chybějící key.json: hláška a odkaz')
