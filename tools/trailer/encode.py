@@ -9,6 +9,7 @@ Reel:   .venv/bin/python tools/trailer/encode.py --shots tools/trailer/reels/<jm
 Vstup frames/<jmeno>_<aspect>/f_%04d.jpg (délka podle záběrů), výstup out/<jmeno>_<aspect>.mp4 (30 fps nativně, bez interpolace), hudba z klíče "music":
 {"file": "determined_pursuit_loop.wav" (v music/ nebo cesta od kořene), "start": 12, "dur": délka videa, "fade_in": 0.3, "fade_out": 1.5, "gain_db": 0}.
 Volitelně "sfx": [["boom_l1.ogg", 2.4, 0.38], ...] (soubor z assets/sounds, čas v reelu, hlasitost; zapne se s --sfx nebo vždy, když je klíč v reelu).
+--master = vstup z compose.py --master: každý formát má vlastní složku frames/<reel>_<formát>/ (4x5 bez ořezu), --suffix nahled = výstup <reel>_nahled_<formát>.mp4.
 --draft = rychlé kódování (veryfast, crf 26) pro kontrolu střihu.
 """
 import os, sys, re, json, subprocess
@@ -32,6 +33,8 @@ CFG, NAME = reelcfg.load()
 only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else (['9x16', '4x5', '16x9', 'posters'] if NAME is None else ['9x16'])
 SFX = '--sfx' in sys.argv or bool(NAME and CFG.get('sfx'))
 DRAFT = '--draft' in sys.argv
+MASTER = '--master' in sys.argv
+SUFFIX = sys.argv[sys.argv.index('--suffix') + 1] if '--suffix' in sys.argv else None
 DUR = 30.0 if NAME is None else reelcfg.total_frames(CFG) / 30.0
 MUS = CFG.get('music', {}) if NAME else {}
 
@@ -76,7 +79,7 @@ def audio():
 def video(name, src_aspect, crop, a):
     fr = os.path.join(reelcfg.frames_dir(NAME, src_aspect), 'f_%04d.jpg')
     vf = ('crop=%s,' % crop if crop else '') + 'scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p'
-    o = os.path.join(OUT, ('trailer_%s.mp4' % name) if NAME is None else '%s_%s.mp4' % (NAME, name))
+    o = os.path.join(OUT, ('trailer_%s.mp4' % name) if NAME is None else ('%s_%s_%s.mp4' % (NAME, SUFFIX, name) if SUFFIX else '%s_%s.mp4' % (NAME, name)))
     run(['-framerate', '30', '-i', fr, '-i', a, '-vf', vf, '-c:v', 'libx264', '-profile:v', 'high', '-pix_fmt', 'yuv420p',
          '-crf', '26' if DRAFT else '18', '-preset', 'veryfast' if DRAFT else 'slow',
          '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-r', '30',
@@ -98,7 +101,7 @@ if __name__ == '__main__':
     if '9x16' in only:
         video('9x16', '9x16', None, a)
     if '4x5' in only:
-        video('4x5', '9x16', '1080:1350:0:285', a)
+        video('4x5', '4x5' if MASTER else '9x16', None if MASTER else '1080:1350:0:285', a)
     if '16x9' in only:
         video('16x9', '16x9', None, a)
     if 'posters' in only:

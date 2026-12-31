@@ -22,6 +22,7 @@ from smoke import BASE, wait_js                 # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 from PIL import Image                            # noqa: E402
 import reelcfg                                   # noqa: E402
+import titles as titles_mod                      # noqa: E402
 
 
 def arg(n, d=None):
@@ -29,7 +30,7 @@ def arg(n, d=None):
 
 
 ASPECT = arg('--aspect', '9x16')
-SIZE = {'9x16': (1080, 1920), '16x9': (1920, 1080)}[ASPECT]
+SIZE = {'9x16': (1080, 1920), '16x9': (1920, 1080), '1x1': (1920, 1920)}[ASPECT]   # 1x1 = čtvercový master (záznamník tools/trailer/rec)
 SCALE = float(arg('--scale', 1))
 CFG, NAME = reelcfg.load()
 SS = float(arg('--ss', CFG.get('ss', 1)))                       # supersampling: renderuje se v SS× větším okně, výstup se zmenší
@@ -127,72 +128,15 @@ def title_setup(pg):
       window.__ttl(-1);}""", [spec, FADE])
 
 
-# ---------- titulky reelů (styly act, landmark, end) ----------
-# Barvy a písmo z css/ui.css: pískovec #E9DDC6, zlatá #D6AE55, prach #A89B86, písmo Archivo. Instagram: nahoře ~250 px a dole ~420 px z 1920 nic důležitého
-# (9:16: svislá bezpečná pásma y 0,13–0,78), proto act sedí na ~0,36, landmark na ~0,64–0,72, end na ~0,46.
+# ---------- titulky reelů (styly act, landmark, end, card, bonus): kód je v titles.py (sdílí ho compose.py) ----------
 def reel_title_css():
-    u = SCALE * SS
-    px = lambda n: '%.1fpx' % (n * u)
-    w = ASPECT == '16x9'
-    return ("#rt{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:99999;pointer-events:none;font-family:'Archivo',sans-serif;color:#E9DDC6;overflow:hidden}"
-            "#rt .it{position:absolute;display:none}"
-            "#rt .dim{position:absolute;inset:0;opacity:0}"
-            "#rt .ctr{left:0;right:0;flex-direction:column;align-items:center;text-align:center}"
-            "#rt .sh{text-shadow:0 %s %s rgba(0,0,0,.6),0 0 %s rgba(0,0,0,.5)}"
-            "#rt .ak{font-weight:800;font-size:%s;letter-spacing:.07em;line-height:1.05;text-transform:uppercase;white-space:nowrap}"
-            "#rt .as{font-weight:600;font-size:%s;letter-spacing:.05em;line-height:1.15;color:#D6AE55;margin-top:%s;text-wrap:balance;max-width:88%%}"
-            "#rt .ln{height:%s;background:#D6AE55;box-shadow:0 0 %s rgba(214,174,85,.55)}"
-            "#rt .lm{left:%s;flex-direction:column;align-items:flex-start;max-width:78%%}"
-            "#rt .lt{font-weight:700;font-size:%s;letter-spacing:.012em;line-height:1.08;text-wrap:balance}"
-            "#rt .ls{font-weight:500;font-size:%s;letter-spacing:.04em;line-height:1.2;color:#C9BBA2;margin-top:%s}"
-            "#rt .el{font-weight:800;font-size:%s;letter-spacing:.015em;line-height:1.05;white-space:nowrap}"
-            "#rt .es{font-weight:600;font-size:%s;letter-spacing:.012em;color:#ffe9b8;margin-top:%s}"
-            "#rt .eu{font-weight:600;font-size:%s;letter-spacing:.03em;margin-top:%s}"
-            ) % (px(3), px(14), px(3), px(120 if not w else 104), px(54 if not w else 46), px(22), px(4), px(10), px(84 if not w else 140),
-                 px(66 if not w else 58), px(34 if not w else 30), px(12), px(132 if not w else 120), px(58 if not w else 50), px(30),
-                 px(44 if not w else 38), px(28))
+    return titles_mod.css(ASPECT, SCALE * SS)
 
 
 def reel_title_setup(pg, titles):
     """DOM překryv s titulky reelu; __ttl(sekundy reelu) nastaví průhlednost, posun a rozjezd čar podle času."""
-    wide = ASPECT == '16x9'
-    spec = []
-    for T in titles:
-        st = T.get('style', 'landmark')
-        spec.append(dict(t0=T['t0'], t1=T['t1'], style=st, text=T.get('text', ''), sub=T.get('sub', ''),
-                         url=T.get('url', 'pavelxrakusan.github.io/prazska-poust'), fine=T.get('fine', ''),
-                         fi=T.get('fi', .45 if st != 'landmark' else .5), fo=T.get('fo', .4),
-                         y=T.get('y', {'act': .36 if not wide else .40, 'end': .46 if not wide else .50, 'landmark': .64 if not wide else .70}[st])))
-    pg.add_style_tag(content=reel_title_css())
-    u = SCALE * SS
-    dims = {'%ACW%': "'%dpx'" % round(300 * u), '%ACM%': "'%dpx auto 0'" % round(24 * u), '%LNW%': "'%dpx'" % round(110 * u), '%LNM%': "'%dpx'" % round(20 * u)}
-    code = """async(S)=>{
-      await Promise.all(['800','700','600','500'].map(w=>document.fonts.load(w+' 100px Archivo')));
-      const r=document.createElement('div');r.id='rt';document.body.appendChild(r);
-      const mk=(c,t)=>{const d=document.createElement('div');d.className=c;if(t!==undefined)d.textContent=t;return d;};
-      const els=S.map(s=>{const it=mk('it');const dim=mk('dim');let a=[];
-        if(s.style==='act'){it.className='it ctr sh';it.style.top=(s.y*100)+'%';it.style.transform='translateY(-50%)';
-          dim.style.background='radial-gradient(ellipse at 50% '+(s.y*100)+'%,rgba(8,6,4,.62),rgba(8,6,4,.18) 70%,rgba(8,6,4,0))';
-          const k=mk('ak',s.text),l=mk('ln'),b=mk('as',s.sub);l.style.width=%ACW%;l.style.margin=%ACM%;it.append(k,l,b);a=[k,l,b];}
-        else if(s.style==='end'){it.className='it ctr sh';it.style.top=(s.y*100)+'%';it.style.transform='translateY(-50%)';
-          dim.style.background='radial-gradient(ellipse at 50% 50%,rgba(8,6,4,.62),rgba(8,6,4,.78))';
-          const k=mk('el',s.text||'Pražská poušť'),b=mk('es',s.sub||'Hraj zdarma v prohlížeči'),u=mk('eu',s.url);it.append(k,b,u);
-          if(s.fine){const f=mk('eu',s.fine);f.style.fontWeight='500';f.style.opacity='.8';f.style.fontSize='.7em';it.append(f);}a=[k,b,u];}
-        else{it.className='it lm sh';it.style.top=(s.y*100)+'%';
-          dim.style.background='linear-gradient(to top,rgba(8,6,4,.58),rgba(8,6,4,0))';dim.style.top='50%';
-          const l=mk('ln'),k=mk('lt',s.text),b=s.sub?mk('ls',s.sub):null;l.style.width=%LNW%;l.style.marginBottom=%LNM%;it.append(l,k);if(b)it.append(b);a=[l,k,b].filter(Boolean);}
-        r.appendChild(dim);r.appendChild(it);return {s,it,dim,a};});
-      window.__ttl=function(T){els.forEach(e=>{const s=e.s;
-        let o=Math.max(0,Math.min(1,Math.min((T-s.t0)/s.fi,(s.t1-T)/s.fo)));o=o*o*(3-2*o);
-        e.it.style.display=o>0?'flex':'none';e.dim.style.opacity=o;if(o<=0)return;
-        const u=Math.max(0,Math.min(1,(T-s.t0)/(s.fi*1.6)));const g=1-Math.pow(1-u,3);
-        e.it.style.opacity=o;
-        e.a.forEach((x,i)=>{if(x.classList.contains('ln')){x.style.transform='scaleX('+g+')';x.style.transformOrigin=s.style==='act'?'50% 50%':'0 50%';return;}
-          const ug=Math.max(0,Math.min(1,(T-s.t0-i*.12)/(s.fi*1.4)));x.style.transform='translateY('+((1-(1-Math.pow(1-ug,3)))*18)+'px)';});});};
-      window.__ttl(-1);}"""
-    for k, v in dims.items():
-        code = code.replace(k, v)
-    pg.evaluate(code, spec)
+    titles_mod.setup(pg, titles, ASPECT, SCALE * SS)
+
 
 
 def frames(pg, n=3):
@@ -203,6 +147,20 @@ def boot(b):
     return '#boot=' + quote(json.dumps(b, separators=(',', ':')))
 
 
+MIS_WINS = {'klasik': [0, 0], 'zbraslav': [-1100, 900], 'chuchle': [-1200, -1300], 'libus': [1500, -1200], 'brezany': [1500, 1500]}   # jako WINS ve hře
+
+
+def lm_serve(route):
+    from urllib.parse import urlparse
+    d = os.environ['LM_OUT']
+    d = d if os.path.isabs(d) else os.path.join(ROOT, d)
+    p = os.path.join(d, os.path.basename(urlparse(route.request.url).path))
+    if not os.path.isfile(p):
+        return smoke.serve(route)
+    with open(p, 'rb') as fh:
+        route.fulfill(status=200, body=fh.read(), headers={'Content-Type': 'application/json' if p.endswith('.json') else 'model/gltf-binary', 'Cache-Control': 'no-store'})
+
+
 def open_scene(br, sc):
     """Nová stránka a hra podle popisu scény sc: {kind: mission|skirmish|mapa|strateg, ...}."""
     ctx = br.new_context(viewport={'width': VW, 'height': VH})
@@ -210,14 +168,20 @@ def open_scene(br, sc):
     pg.set_default_timeout(600000)
     pg.add_init_script(SEED_JS)
     pg.add_init_script(VT_JS)
-    pg.add_init_script("try{localStorage.setItem('pp_q','high')}catch(e){}")
+    pg.add_init_script("try{localStorage.setItem('pp_q','%s')}catch(e){}" % sc.get('q', 'high'))   # q: volitelná kvalita scény (low/mid/high)
     pg.route(BASE + '**', smoke.serve)
+    if os.environ.get('LM_OUT'):   # náhled neschválených modelů dominant (tools/blender/dominanty): data/landmarks/* z LM_OUT, chybějící z data/
+        pg.route(BASE + 'data/landmarks/**', lm_serve)
     pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
     pg.on('console', lambda m: errs.append('console.error: ' + m.text) if m.type == 'error' else None)
     k = sc['kind']
     url = BASE + 'index.html'
     if k == 'mission':
-        url += boot({'fac': 'pra', 'mis': '0', 'nen': '1', 'diff': 'normal', 'mis2': sc['mis'], 'auto': 1})
+        b = {'fac': 'pra', 'mis': '0', 'nen': '1', 'diff': 'normal', 'mis2': sc['mis'], 'auto': 1}
+        if sc.get('win'):   # výsek mise jako v testech (tests/missions_beta.py): jméno místa nebo [x,z] ve starých souřadnicích, hw 3000 u misí s hw:3000
+            wl = MIS_WINS.get(sc['win']) if isinstance(sc['win'], str) else sc['win']
+            b['win'] = smoke.page_win([wl[0], wl[1], sc.get('hw', 2000)])
+        url += boot(b)
     elif k == 'skirmish':
         b = {'fac': 'pra', 'mis': '0', 'nen': '1', 'diff': 'normal', 'win': sc['win'], 'ws': 'vlastni'}
         if 'flood' in sc:
@@ -264,11 +228,21 @@ def frame_ms(pg):
 
 
 # ---------- prostředí ----------
-def apply_env(pg, env):
-    pg.evaluate("""(e)=>{const w=window.__wx2;
+def apply_env(pg, env, hide_star=False):
+    """Den/čas/počasí záběru. Hodnoty se pamatují v window.__ppEnv a FIX_JS je před každým snímkem znovu vnutí
+    (simulace a stage akce jinak počasí přepíšou a Mapa Prahy nevolá envFrame, takže tod/doy/rain/sand ignoruje)."""
+    pg.evaluate("""(a)=>{const e=a[0],w=window.__wx2;window.__ppHideStar=!!a[1];window.__ppEnv=e;
       if(e.doy!==undefined)w.doy(e.doy);if(e.tod!==undefined)w.tod(e.tod);if(e.fog)w.fog(e.fog[0],e.fog[1]);
       if(e.sand!==undefined){WX.k=WX.target=e.sand;}if(e.rain!==undefined){WX.r=WX.rt=e.rain;}
-      if(e.dry!==undefined){WX.dr=WX.dt=e.dry;}}""", env)
+      if(e.dry!==undefined){WX.dr=WX.dt=e.dry;}}""", [env, hide_star])
+
+
+# před každým snímkem: počasí ze záběru drží po celou dobu, Mapa Prahy dostane den a noc (envFrame), žlutá hvězda hrdiny jde skrýt (hide_star)
+FIX_JS = """const e=window.__ppEnv||{};
+  if(e.sand!==undefined){WX.k=WX.target=e.sand;}if(e.rain!==undefined){WX.r=WX.rt=e.rain;}if(e.dry!==undefined){WX.dr=WX.dt=e.dry;}
+  if(window.__w2&&window.__w2.on&&typeof envFrame==='function'&&(e.tod!==undefined||e.doy!==undefined||e.sand!==undefined||e.rain!==undefined))envFrame(1/30);
+  if(!(window.__w2&&window.__w2.on)&&typeof flushBuildings==='function'&&typeof BMESH!=='undefined'&&BMESH&&BMESH.geometry)flushBuildings();   // zřícení budov (updateCollapse) se projeví i při pozastavené hře
+  if(window.__ppHideStar&&typeof HSTAR!=='undefined'&&HSTAR)scene.traverse(o=>{if(o.isSprite&&o.material&&o.material.map===HSTAR)o.visible=false;});"""
 
 
 # ---------- akce ----------
@@ -348,6 +322,7 @@ SET_CAM_JS = """([c,agl,al])=>{const g=window.__game,w2=window.__w2&&window.__w2
   if(c.rel){let L=[];
     if(c.rel==='worm'){L=[[g.worm.hx,g.worm.hz]];fx=Math.sin(g.worm.face);fz=Math.cos(g.worm.face);}
     else if(c.rel==='stage'||c.rel==='stagef'){const s0=window.__stage0||0,q=g.ents.filter(e=>!e.dead&&e.team===(c.rel==='stage'?0:1)&&e.id>s0&&!e.b&&!e.air),tk=q.filter(e=>e.type==='tank'),u=tk.length?tk[0]:q[0];L=u?[ep(u)]:[];}   // vlastní jednotky postavené akcí js (window.__stage0 = poslední id před nimi)
+    else if(c.rel==='stageair'){const s0=window.__stage0||0,q=g.ents.filter(e=>!e.dead&&e.team===0&&e.id>s0&&!e.b&&e.def.air);L=q.length?[ep(q[0])]:[];}   // letecká jednotka postavená akcí js (reely v2)
     else if(c.rel==='tank'){const tk=g.ents.filter(e=>!e.dead&&e.team===0&&e.type==='tank');L=tk.length?[ep(tk[0])]:[];}
     else if(c.rel==='flood'){const n=FLD.fl?FLD.fl.length:0;for(let x=-HALF;x<HALF;x+=40)for(let z=-HALF;z<HALF;z+=40){const k=navCell(x,z);if(k>=0&&FLD.fl[k])L.push([x,z]);}}
     else{const tm=c.rel==='own'?0:1;L=g.ents.filter(e=>!e.dead&&e.team===tm&&!e.b&&e.type!=='harv').map(e=>ep(e));}
@@ -371,6 +346,7 @@ PRIME_JS = """()=>{if(typeof ZON!=='undefined'&&ZON.mesh)ZON.mesh.material.visib
 def render_frame(pg, c, rel=None):
     c = dict(c, rel=rel.get('rel') if rel else None, hd=bool(rel and rel.get('hd')), aim=rel.get('aim') if rel else None, aimw=rel.get('aimw') if rel else None, safe=rel.get('safe', True) if rel else True)
     pg.evaluate(SET_CAM_JS, [c, True])
+    pg.evaluate("()=>{%s}" % FIX_JS)
     pg.evaluate(PRIME_JS)
     wait_idle(pg)
 
@@ -425,7 +401,7 @@ def stills(pg, shot, out, battle):
 
 
 # ---------- video ----------
-VFRAME_JS = """([T,dtf])=>{const v=window.__vt;v.t+=1000/30*dtf;if(window.__ttl)window.__ttl(T/30);
+VFRAME_JS = """([T,dtf])=>{FIXJS;const v=window.__vt;v.t+=1000/30*dtf;if(window.__ttl)window.__ttl(T/30);
   if(typeof worm!=='undefined'&&worm.on&&typeof wormVis==='function')wormVis(1/30,WV.bd===undefined?1e9:WV.bd);
   scene.traverse(o=>{if(o.isMesh&&o.geometry&&(o.geometry.type==='RingGeometry'))o.visible=false;});
   if(typeof ZON!=='undefined'&&ZON.mesh)ZON.mesh.material.visible=false;if(typeof RSVIS!=='undefined'&&RSVIS)RSVIS.forEach(m=>{if(m)m.material.visible=false;});%s}"""
@@ -491,6 +467,8 @@ def finish(im, path, quality=95):
 
 
 def shot_mb(shot):
+    if '--no-mb' in sys.argv:     # náhled: bez rozmazání pohybu
+        return 1
     return max(1, int(shot.get('mb', MB)))
 
 
@@ -523,8 +501,10 @@ def render_shot(pg, shot, battle, g0, n, FD, PRE, POST, quality=95, pre=True, po
             if blur and battle:
                 pg.evaluate("a=>interpFrame(a)", al)
             pg.evaluate(SET_CAM_JS, [c, True, al])
-            pg.evaluate(VFRAME_JS % extra, [g0 + i, 1.0 / (N if blur else 1)])
-            vframe_wait(pg)
+            pg.evaluate(VFRAME_JS.replace('FIXJS', FIX_JS) % extra, [g0 + i, 1.0 / (N if blur else 1)])
+            kk = vframe_wait(pg)
+            if os.environ.get('TRAILER_PROF'):
+                print('    steps i=%d: %d' % (i, kk))
             if not blur and SS == 1:
                 break
             im = grab(pg, 96)
@@ -594,7 +574,7 @@ def main():
             battle = sc['kind'] in ('mission', 'skirmish')
             for fn in s.get('setup', []):
                 run_action(pg, dict(fn, t=0), battle)
-            apply_env(pg, s.get('env', {}))
+            apply_env(pg, s.get('env', {}), s.get('hide_star', cfg.get('hide_star', False)))
             if battle:
                 wait_glb(pg)
             if RENDER:
@@ -602,7 +582,7 @@ def main():
                     pg.evaluate(VT_ON)
                     if NAME is None:
                         title_setup(pg)
-                    elif cfg.get('titles'):
+                    elif cfg.get('titles') and '--no-titles' not in sys.argv:   # --no-titles: čistý master, titulky doplní compose.py
                         reel_title_setup(pg, cfg['titles'])
                 t1 = time.time()
                 g0, n = G[s['id']]

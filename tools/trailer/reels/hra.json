@@ -1,0 +1,987 @@
+{
+ "fps": 30,
+ "ss": 1,
+ "mb": 1,
+ "hide_star": true,
+ "music": {
+  "file": "determined_pursuit_loop.wav",
+  "start": 24.45,
+  "fade_in": 0.15,
+  "fade_out": 1.5,
+  "bpm": 100,
+  "beats": {
+   "bpm": 100.0,
+   "first_beat_s": 0.45,
+   "beat_frames": 18
+  }
+ },
+ "scenes": {
+  "mapa": {
+   "kind": "mapa"
+  },
+  "bitva": {
+   "kind": "skirmish",
+   "win": [
+    1194,
+    -10990,
+    2000
+   ]
+  },
+  "povoden": {
+   "kind": "skirmish",
+   "win": [
+    3300,
+    -12000,
+    2000
+   ],
+   "flood": {
+    "lvl": 3,
+    "at": 1
+   }
+  },
+  "strateg": {
+   "kind": "strateg"
+  },
+  "povoden4": {
+   "kind": "skirmish",
+   "win": [
+    3300,
+    -12000,
+    2000
+   ],
+   "flood": {
+    "lvl": 4,
+    "at": 1
+   }
+  }
+ },
+ "titles": [
+  {
+   "t0": 0.12,
+   "t1": 2.32,
+   "style": "card",
+   "text": "Písečný červ",
+   "sub": "Pod pískem není bezpečno",
+   "kick": "Pouštní hrozba"
+  },
+  {
+   "t0": 2.5,
+   "t1": 4.65,
+   "style": "act",
+   "text": "Pražská poušť",
+   "sub": "Celá Praha. Měřítko 1 : 1.",
+   "fi": 0.3,
+   "fo": 0.3
+  },
+  {
+   "t0": 8.52,
+   "t1": 10.12,
+   "style": "card",
+   "text": "Bojuj ulici po ulici",
+   "sub": "Skutečné domy a ulice",
+   "kick": "Strategie v reálném čase"
+  },
+  {
+   "t0": 10.4,
+   "t1": 12.52,
+   "style": "landmark",
+   "text": "Pražský hrad",
+   "sub": "Hradčany · Praha 1"
+  },
+  {
+   "t0": 12.8,
+   "t1": 14.32,
+   "style": "landmark",
+   "text": "Žižkovský vysílač",
+   "sub": "Žižkov · Praha 3"
+  },
+  {
+   "t0": 14.52,
+   "t1": 15.52,
+   "style": "card",
+   "text": "Dvě armády",
+   "sub": "Pražský odboj proti pouštním klanům",
+   "kick": "Přes 35 typů jednotek a budov"
+  },
+  {
+   "t0": 20.52,
+   "t1": 22.12,
+   "style": "card",
+   "text": "Dobuď všech 57 městských částí",
+   "sub": "Tažení po celé Praze",
+   "kick": "Kampaň"
+  },
+  {
+   "t0": 22.35,
+   "t1": 24.9,
+   "style": "end",
+   "sub": "Hraj zdarma v prohlížeči",
+   "fine": "Strategie v reálném čase · © 2026 Pavel X. Rakušan",
+   "fi": 0.45,
+   "fo": 0.01
+  }
+ ],
+ "shots": [
+  {
+   "id": "H8",
+   "title": "červ",
+   "scene": "bitva",
+   "dur": 2.4,
+   "cut": "hard",
+   "env": {
+    "doy": 200,
+    "tod": 0.66,
+    "sand": 0.0
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      14,
+      34,
+      12
+     ],
+     "l": [
+      0,
+      2,
+      8
+     ],
+     "fov": 62
+    },
+    {
+     "t": 2.4,
+     "p": [
+      -14,
+      30,
+      13
+     ],
+     "l": [
+      0,
+      2,
+      8
+     ],
+     "fov": 60
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": -1.5,
+     "op": "worm",
+     "bait": [
+      [
+       "tank",
+       0,
+       24,
+       0
+      ],
+      [
+       "soldier",
+       0,
+       32,
+       6
+      ],
+      [
+       "soldier",
+       0,
+       34,
+       -6
+      ]
+     ],
+     "warn": 0.05
+    }
+   ],
+   "rel": "worm",
+   "hd": true,
+   "warm": 1.5,
+   "hide_js": "window.__game.fields.forEach(f=>{if(f.mesh){f.mesh.visible=false;f.mesh.scale.setScalar(0);f.mesh.updateMatrix();}});",
+   "mb": 2
+  },
+  {
+   "id": "H2",
+   "title": "celá Praha z výšky",
+   "scene": "mapa",
+   "dur": 2.4,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.235,
+    "sand": 0.0
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      2900,
+      -8100,
+      1900
+     ],
+     "l": [
+      900,
+      -10900,
+      100
+     ],
+     "fov": 52
+    },
+    {
+     "t": 2.4353,
+     "p": [
+      1000,
+      -10500,
+      800
+     ],
+     "l": [
+      700,
+      -11050,
+      100
+     ],
+     "fov": 48
+    }
+   ],
+   "ease": "lin"
+  },
+  {
+   "id": "H3",
+   "title": "nízký přelet nad Vltavou",
+   "scene": "mapa",
+   "dur": 1.8,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.78,
+    "sand": 0.35
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      349,
+      -10450,
+      88
+     ],
+     "l": [
+      150,
+      -11200,
+      -40
+     ],
+     "fov": 76
+    },
+    {
+     "t": 1.8,
+     "p": [
+      390,
+      -10800,
+      82
+     ],
+     "l": [
+      210,
+      -11500,
+      -40
+     ],
+     "fov": 76
+    }
+   ],
+   "ease": "lin"
+  },
+  {
+   "id": "H1",
+   "title": "tank pod Týnem",
+   "scene": "bitva",
+   "dur": 1.8,
+   "cut": "hard",
+   "env": {
+    "doy": 200,
+    "tod": 0.66,
+    "sand": 0.12
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      1.5,
+      -16,
+      2.0
+     ],
+     "l": [
+      0,
+      30,
+      3.5
+     ],
+     "fov": 72
+    },
+    {
+     "t": 1.8,
+     "p": [
+      1.5,
+      -8,
+      2.2
+     ],
+     "l": [
+      0,
+      34,
+      3.5
+     ],
+     "fov": 70
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0,A=1.57080,CX=1215,CZ=-10990,fx=Math.sin(A),fz=Math.cos(A),rx=Math.cos(A),rz=-Math.sin(A);const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const P=(f,r,w)=>{const x0=CX+fx*f+rx*r-ox,z0=CZ+fz*f+rz*r-oz;if(!w)return [x0,z0];for(let k=0;k<40;k++){const a=k*2.4,q=k*.8;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};[[\"tank\",0,0,0],[\"tank\",0,-12,12],[\"soldier\",0,6,-6],[\"soldier\",0,3,6],[\"soldier\",0,0,-10],[\"soldier\",0,-4,4],[\"rocket\",0,-6,-4],[\"htank\",0,-22,-8],[\"tank\",1,46,0],[\"tank\",1,54,14],[\"soldier\",1,50,-8],[\"mg\",1,48,8],[\"rocket\",1,56,-4],[\"soldier\",1,52,12],[\"soldier\",1,58,6],[\"tank\",1,66,-10]].forEach(u=>{const d=DEF[u[0]];const p=P(u[2],u[3],!(d.b||d.air));const e=g.spawn(u[0],u[1],p[0],p[1]);e.face=A;if(e.mesh)e.mesh.rotation.y=A;if(d.air&&d.alt)e.alt=d.alt;});{const ids=g.ents.filter(e=>e.id>id0&&e.team===0&&!e.b&&!e.air).map(e=>e.id);g.issueCmd({c:'am',ids:ids,x:CX+fx*70-ox,z:CZ+fz*70-oz});const jd=g.ents.filter(e=>e.id>id0&&e.team===1&&!e.b&&!e.air).map(e=>e.id);g.issueCmd({c:'am',ids:jd,x:CX-ox,z:CZ-oz});}"
+    },
+    {
+     "t": 0.35,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0;{const x=1251.0-ox,z=-10987.0-oz;boom(x,z,H(x,z)+3.0,15.0,0xffa040);}"
+    },
+    {
+     "t": 0.9,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0;{const x=1259.0-ox,z=-10996.0-oz;boom(x,z,H(x,z)+3.0,13.0,0xffa040);}"
+    }
+   ],
+   "rel": "stage",
+   "hd": true,
+   "aimw": [
+    1315.0,
+    -10990.0
+   ],
+   "until": "window.__game.ents.some(e=>!e.dead&&!e.b&&e.team===0&&e.target)",
+   "until_max": 60,
+   "mb": 3
+  },
+  {
+   "id": "H4",
+   "title": "bitva v písečném závanu",
+   "scene": "bitva",
+   "dur": 1.8,
+   "cut": "hard",
+   "env": {
+    "doy": 200,
+    "tod": 0.66,
+    "sand": 0.6
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      -8,
+      -15,
+      6.5
+     ],
+     "l": [
+      0,
+      18,
+      2.5
+     ],
+     "fov": 62
+    },
+    {
+     "t": 1.8,
+     "p": [
+      -12,
+      -10,
+      8
+     ],
+     "l": [
+      0,
+      20,
+      2.8
+     ],
+     "fov": 60
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0,A=1.57080,CX=2060,CZ=-10160,fx=Math.sin(A),fz=Math.cos(A),rx=Math.cos(A),rz=-Math.sin(A);const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const P=(f,r,w)=>{const x0=CX+fx*f+rx*r-ox,z0=CZ+fz*f+rz*r-oz;if(!w)return [x0,z0];for(let k=0;k<40;k++){const a=k*2.4,q=k*.8;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};[[\"tank\",0,0,0],[\"tank\",0,-12,12],[\"soldier\",0,6,-6],[\"soldier\",0,3,6],[\"soldier\",0,0,-10],[\"soldier\",0,-4,4],[\"rocket\",0,-6,-4],[\"htank\",0,-22,-8],[\"tank\",1,36,0],[\"tank\",1,44,14],[\"soldier\",1,40,-8],[\"mg\",1,38,8],[\"rocket\",1,46,-4],[\"soldier\",1,42,12],[\"soldier\",1,48,6],[\"tank\",1,56,-10]].forEach(u=>{const d=DEF[u[0]];const p=P(u[2],u[3],!(d.b||d.air));const e=g.spawn(u[0],u[1],p[0],p[1]);e.face=A;if(e.mesh)e.mesh.rotation.y=A;if(d.air&&d.alt)e.alt=d.alt;});{const ids=g.ents.filter(e=>e.id>id0&&e.team===0&&!e.b&&!e.air).map(e=>e.id);g.issueCmd({c:'am',ids:ids,x:CX+fx*70-ox,z:CZ+fz*70-oz});const jd=g.ents.filter(e=>e.id>id0&&e.team===1&&!e.b&&!e.air).map(e=>e.id);g.issueCmd({c:'am',ids:jd,x:CX-ox,z:CZ-oz});}"
+    },
+    {
+     "t": 0.5,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0;{const x=2096.0-ox,z=-10160.0-oz;boom(x,z,H(x,z)+3.0,14.0,0xffa040);}"
+    }
+   ],
+   "rel": "stage",
+   "hd": true,
+   "aimw": [
+    2160.0,
+    -10160.0
+   ],
+   "until": "window.__game.ents.some(e=>!e.dead&&!e.b&&e.team===0&&e.target)",
+   "until_max": 60,
+   "mb": 2
+  },
+  {
+   "id": "H5",
+   "title": "Hrad",
+   "scene": "mapa",
+   "dur": 2.4,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.3,
+    "sand": 0.0
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      147.3,
+      -11346.0,
+      175.0
+     ],
+     "l": [
+      -225.1,
+      -11561.0,
+      25.0
+     ],
+     "fov": 54.0
+    },
+    {
+     "t": 0.6353,
+     "p": [
+      163.5,
+      -11438.5,
+      165.0
+     ],
+     "l": [
+      -225.1,
+      -11561.0,
+      25.0
+     ],
+     "fov": 53.0
+    },
+    {
+     "t": 1.1647,
+     "p": [
+      158.4,
+      -11527.5,
+      155.0
+     ],
+     "l": [
+      -225.1,
+      -11561.0,
+      25.0
+     ],
+     "fov": 52.0
+    },
+    {
+     "t": 1.8,
+     "p": [
+      134.3,
+      -11608.3,
+      145.0
+     ],
+     "l": [
+      -225.1,
+      -11561.0,
+      25.0
+     ],
+     "fov": 51.0
+    },
+    {
+     "t": 2.4353,
+     "p": [
+      94.4,
+      -11677.3,
+      135.0
+     ],
+     "l": [
+      -225.1,
+      -11561.0,
+      25.0
+     ],
+     "fov": 50.0
+    }
+   ],
+   "ease": "lin"
+  },
+  {
+   "id": "H5b",
+   "title": "Žižkov",
+   "scene": "mapa",
+   "dur": 1.8,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.78,
+    "sand": 0.2
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      3359.8,
+      -9582.9,
+      50.0
+     ],
+     "l": [
+      3212.7,
+      -9987.0,
+      110.0
+     ],
+     "fov": 54.0
+    },
+    {
+     "t": 0.6353,
+     "p": [
+      3258.0,
+      -9599.6,
+      76.7
+     ],
+     "l": [
+      3212.7,
+      -9987.0,
+      110.0
+     ],
+     "fov": 54.0
+    },
+    {
+     "t": 1.1647,
+     "p": [
+      3172.1,
+      -9639.3,
+      103.3
+     ],
+     "l": [
+      3212.7,
+      -9987.0,
+      110.0
+     ],
+     "fov": 54.0
+    },
+    {
+     "t": 1.8,
+     "p": [
+      3106.7,
+      -9695.7,
+      130.0
+     ],
+     "l": [
+      3212.7,
+      -9987.0,
+      110.0
+     ],
+     "fov": 54.0
+    }
+   ],
+   "ease": "lin"
+  },
+  {
+   "id": "H6a",
+   "title": "armáda tank",
+   "scene": "bitva",
+   "dur": 1.2,
+   "cut": "hard",
+   "env": {
+    "doy": 200,
+    "tod": 0.66,
+    "sand": 0.12
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      -7,
+      18,
+      3.6
+     ],
+     "l": [
+      0,
+      1.0,
+      1.3
+     ],
+     "fov": 55
+    },
+    {
+     "t": 1.1647,
+     "p": [
+      -15,
+      8,
+      4.2
+     ],
+     "l": [
+      0,
+      1.0,
+      1.4
+     ],
+     "fov": 55
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0,A=4.71239,CX=1215,CZ=-10990,fx=Math.sin(A),fz=Math.cos(A),rx=Math.cos(A),rz=-Math.sin(A);const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const P=(f,r,w)=>{const x0=CX+fx*f+rx*r-ox,z0=CZ+fz*f+rz*r-oz;if(!w)return [x0,z0];for(let k=0;k<40;k++){const a=k*2.4,q=k*.8;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};[[\"tank\",0,0,0],[\"tank\",0,-10,6],[\"soldier\",0,-8,-3]].forEach(u=>{const d=DEF[u[0]];const p=P(u[2],u[3],!(d.b||d.air));const e=g.spawn(u[0],u[1],p[0],p[1]);e.face=A;if(e.mesh)e.mesh.rotation.y=A;if(d.air&&d.alt)e.alt=d.alt;});{const ids=g.ents.filter(e=>e.id>id0&&e.team===0&&!e.b).map(e=>e.id);g.issueCmd({c:'am',ids:ids,x:CX+fx*40-ox,z:CZ+fz*40-oz});}"
+    }
+   ],
+   "rel": "stage",
+   "hd": true,
+   "aimw": [
+    1095.0,
+    -10990.0
+   ],
+   "mb": 2
+  },
+  {
+   "id": "H6b",
+   "title": "armáda htank",
+   "scene": "bitva",
+   "dur": 1.2,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.78,
+    "sand": 0.2
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      -9,
+      23,
+      4.3
+     ],
+     "l": [
+      0,
+      1.0,
+      1.5
+     ],
+     "fov": 55
+    },
+    {
+     "t": 1.1647,
+     "p": [
+      -19,
+      10,
+      5.0
+     ],
+     "l": [
+      0,
+      1.0,
+      1.6
+     ],
+     "fov": 55
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0,A=1.57080,CX=200,CZ=-11400,fx=Math.sin(A),fz=Math.cos(A),rx=Math.cos(A),rz=-Math.sin(A);const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const P=(f,r,w)=>{const x0=CX+fx*f+rx*r-ox,z0=CZ+fz*f+rz*r-oz;if(!w)return [x0,z0];for(let k=0;k<40;k++){const a=k*2.4,q=k*.8;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};[[\"htank\",0,0,0]].forEach(u=>{const d=DEF[u[0]];const p=P(u[2],u[3],!(d.b||d.air));const e=g.spawn(u[0],u[1],p[0],p[1]);e.face=A;if(e.mesh)e.mesh.rotation.y=A;if(d.air&&d.alt)e.alt=d.alt;});{const ids=g.ents.filter(e=>e.id>id0&&e.team===0&&!e.b).map(e=>e.id);g.issueCmd({c:'am',ids:ids,x:CX+fx*30-ox,z:CZ+fz*30-oz});}"
+    }
+   ],
+   "rel": "stage",
+   "hd": true,
+   "aimw": [
+    320.0,
+    -11400.0
+   ],
+   "mb": 2
+  },
+  {
+   "id": "H6c",
+   "title": "armáda raider",
+   "scene": "bitva",
+   "dur": 1.2,
+   "cut": "hard",
+   "env": {
+    "doy": 200,
+    "tod": 0.66,
+    "sand": 0.12
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      -7,
+      18,
+      3.6
+     ],
+     "l": [
+      0,
+      1.0,
+      1.3
+     ],
+     "fov": 55
+    },
+    {
+     "t": 1.1647,
+     "p": [
+      -15,
+      8,
+      4.2
+     ],
+     "l": [
+      0,
+      1.0,
+      1.4
+     ],
+     "fov": 55
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0,A=4.71239,CX=2320,CZ=-10900,fx=Math.sin(A),fz=Math.cos(A),rx=Math.cos(A),rz=-Math.sin(A);const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const P=(f,r,w)=>{const x0=CX+fx*f+rx*r-ox,z0=CZ+fz*f+rz*r-oz;if(!w)return [x0,z0];for(let k=0;k<40;k++){const a=k*2.4,q=k*.8;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};[[\"raider\",0,0,0]].forEach(u=>{const d=DEF[u[0]];const p=P(u[2],u[3],!(d.b||d.air));const e=g.spawn(u[0],u[1],p[0],p[1]);e.face=A;if(e.mesh)e.mesh.rotation.y=A;if(d.air&&d.alt)e.alt=d.alt;});{const ids=g.ents.filter(e=>e.id>id0&&e.team===0&&!e.b).map(e=>e.id);g.issueCmd({c:'am',ids:ids,x:CX+fx*90-ox,z:CZ+fz*90-oz});}"
+    }
+   ],
+   "rel": "stage",
+   "hd": true,
+   "aimw": [
+    2200.0,
+    -10900.0
+   ],
+   "mb": 2
+  },
+  {
+   "id": "H6d",
+   "title": "vrtulník",
+   "scene": "bitva",
+   "dur": 1.2,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.42,
+    "sand": 0.0
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      -21.0,
+      30.800000000000004,
+      42
+     ],
+     "l": [
+      0,
+      0,
+      38
+     ],
+     "fov": 56
+    },
+    {
+     "t": 1.1647,
+     "p": [
+      -29.400000000000002,
+      -9.799999999999999,
+      47
+     ],
+     "l": [
+      0,
+      0,
+      38
+     ],
+     "fov": 54
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0,A=1.57080,CX=1120,CZ=-12160,fx=Math.sin(A),fz=Math.cos(A),rx=Math.cos(A),rz=-Math.sin(A);const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const P=(f,r,w)=>{const x0=CX+fx*f+rx*r-ox,z0=CZ+fz*f+rz*r-oz;if(!w)return [x0,z0];for(let k=0;k<40;k++){const a=k*2.4,q=k*.8;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};[[\"heli\",0,0,0]].forEach(u=>{const d=DEF[u[0]];const p=P(u[2],u[3],!(d.b||d.air));const e=g.spawn(u[0],u[1],p[0],p[1]);e.face=A;if(e.mesh)e.mesh.rotation.y=A;if(d.air&&d.alt)e.alt=d.alt;});{const ids=g.ents.filter(e=>e.id>id0&&e.team===0&&!e.b).map(e=>e.id);g.issueCmd({c:'am',ids:ids,x:CX+fx*60-ox,z:CZ+fz*60-oz});}"
+    }
+   ],
+   "rel": "stageair",
+   "hd": true,
+   "aimw": [
+    1240.0,
+    -12160.0
+   ],
+   "mb": 2
+  },
+  {
+   "id": "H6e",
+   "title": "bitevní letoun",
+   "scene": "bitva",
+   "dur": 1.2,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.42,
+    "sand": 0.0
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      -20.25,
+      29.700000000000003,
+      59
+     ],
+     "l": [
+      0,
+      0,
+      55
+     ],
+     "fov": 56
+    },
+    {
+     "t": 1.1647,
+     "p": [
+      -28.35,
+      -9.45,
+      64
+     ],
+     "l": [
+      0,
+      0,
+      55
+     ],
+     "fov": 54
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0,A=1.57080,CX=1120,CZ=-12160,fx=Math.sin(A),fz=Math.cos(A),rx=Math.cos(A),rz=-Math.sin(A);const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const P=(f,r,w)=>{const x0=CX+fx*f+rx*r-ox,z0=CZ+fz*f+rz*r-oz;if(!w)return [x0,z0];for(let k=0;k<40;k++){const a=k*2.4,q=k*.8;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};[[\"strike\",0,0,0]].forEach(u=>{const d=DEF[u[0]];const p=P(u[2],u[3],!(d.b||d.air));const e=g.spawn(u[0],u[1],p[0],p[1]);e.face=A;if(e.mesh)e.mesh.rotation.y=A;if(d.air&&d.alt)e.alt=d.alt;});{const ids=g.ents.filter(e=>e.id>id0&&e.team===0&&!e.b).map(e=>e.id);g.issueCmd({c:'am',ids:ids,x:CX+fx*60-ox,z:CZ+fz*60-oz});}"
+    }
+   ],
+   "rel": "stageair",
+   "hd": true,
+   "aimw": [
+    1240.0,
+    -12160.0
+   ],
+   "mb": 2
+  },
+  {
+   "id": "H10",
+   "title": "strategická mapa",
+   "scene": "strateg",
+   "dur": 1.8,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.4
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      1800,
+      3500,
+      22000
+     ],
+     "l": [
+      1800,
+      -8000,
+      0
+     ],
+     "fov": 40
+    },
+    {
+     "t": 1.8,
+     "p": [
+      1800,
+      1000,
+      19000
+     ],
+     "l": [
+      1800,
+      -7800,
+      0
+     ],
+     "fov": 40
+    }
+   ],
+   "ease": "lin",
+   "setup": [
+    {
+     "op": "js",
+     "code": "const S=window.__strateg;S.newGame(5);for(let i=0;i<8;i++)S.endTurn();S.refresh();"
+    }
+   ],
+   "actions": [
+    {
+     "t": 1.0,
+     "op": "js",
+     "code": "const S=window.__strateg;for(let i=0;i<8;i++)S.endTurn();S.refresh();"
+    }
+   ]
+  },
+  {
+   "id": "H11",
+   "title": "závěr, logo",
+   "scene": "mapa",
+   "dur": 2.7,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.78,
+    "sand": 0.2
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      -57.0,
+      -12178.9,
+      700.0
+     ],
+     "l": [
+      1100.0,
+      -10800.0,
+      60.0
+     ],
+     "fov": 52.0
+    },
+    {
+     "t": 0.8526,
+     "p": [
+      518.6,
+      -12397.5,
+      633.3
+     ],
+     "l": [
+      1100.0,
+      -10800.0,
+      60.0
+     ],
+     "fov": 50.7
+    },
+    {
+     "t": 1.8118,
+     "p": [
+      1100.0,
+      -12400.0,
+      566.7
+     ],
+     "l": [
+      1100.0,
+      -10800.0,
+      60.0
+     ],
+     "fov": 49.3
+    },
+    {
+     "t": 2.6645,
+     "p": [
+      1613.0,
+      -12209.5,
+      500.0
+     ],
+     "l": [
+      1100.0,
+      -10800.0,
+      60.0
+     ],
+     "fov": 48.0
+    }
+   ],
+   "ease": "lin"
+  }
+ ]
+}

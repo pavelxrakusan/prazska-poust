@@ -1,0 +1,2913 @@
+{
+ "fps": 30,
+ "ss": 1,
+ "mb": 1,
+ "hide_star": true,
+ "music": {
+  "file": "determined_pursuit_loop.wav",
+  "start": 12.0,
+  "fade_in": 0.15,
+  "fade_out": 2.0,
+  "bpm": 100,
+  "beats": {
+   "bpm": 100.0,
+   "first_beat_s": 0.45,
+   "beat_frames": 18
+  }
+ },
+ "scenes": {
+  "mapa": {
+   "kind": "mapa"
+  },
+  "bitva": {
+   "kind": "skirmish",
+   "win": [
+    1194,
+    -10990,
+    2000
+   ]
+  },
+  "povoden": {
+   "kind": "skirmish",
+   "win": [
+    3300,
+    -12000,
+    2000
+   ],
+   "flood": {
+    "lvl": 3,
+    "at": 1
+   }
+  },
+  "strateg": {
+   "kind": "strateg"
+  },
+  "povoden4": {
+   "kind": "skirmish",
+   "win": [
+    3300,
+    -12000,
+    2000
+   ],
+   "flood": {
+    "lvl": 4,
+    "at": 1
+   }
+  },
+  "bitva_v": {
+   "kind": "skirmish",
+   "win": [
+    2900,
+    -10400,
+    2000
+   ]
+  },
+  "bitva_ruz": {
+   "kind": "skirmish",
+   "win": [
+    -10100,
+    -14700,
+    2000
+   ]
+  },
+  "bitva_vys": {
+   "kind": "skirmish",
+   "win": [
+    700,
+    -9500,
+    2000
+   ]
+  }
+ },
+ "titles": [
+  {
+   "style": "act",
+   "text": "Praha",
+   "sub": "Skutečné město, měřítko 1 : 1",
+   "t0": 0.3,
+   "t1": 2.3
+  },
+  {
+   "style": "landmark",
+   "text": "Pražský hrad",
+   "sub": "Hradčany · Praha 1",
+   "lm": [
+    "hrad_katedrala"
+   ],
+   "t0": 2.88,
+   "t1": 4.68
+  },
+  {
+   "style": "landmark",
+   "text": "Karlův most",
+   "sub": "Staré Město · Malá Strana · Praha 1",
+   "lm": [
+    "karluv_most"
+   ],
+   "t0": 4.98,
+   "t1": 6.78
+  },
+  {
+   "style": "landmark",
+   "text": "Staroměstské náměstí a Týn",
+   "sub": "Staré Město · Praha 1",
+   "lm": [
+    "staromestske_namesti",
+    "tyn"
+   ],
+   "t0": 7.08,
+   "t1": 8.58
+  },
+  {
+   "style": "landmark",
+   "text": "Václavské náměstí a sv. Václav",
+   "sub": "Nové Město · Praha 1",
+   "lm": [
+    "vaclavske_namesti",
+    "svaty_vaclav"
+   ],
+   "t0": 8.88,
+   "t1": 10.38
+  },
+  {
+   "style": "act",
+   "text": "Poušť přišla do Prahy.",
+   "sub": "Písečná bouře, pouštní klany a něco pod pískem",
+   "t0": 10.7,
+   "t1": 12.6
+  },
+  {
+   "style": "card",
+   "text": "Pouštní červ",
+   "sub": "Pod pískem není bezpečno",
+   "kick": "Hrozba",
+   "t0": 13.1,
+   "t1": 15.45
+  },
+  {
+   "style": "act",
+   "text": "Drž Prahu.",
+   "sub": "Získej výhody.",
+   "t0": 18.2,
+   "t1": 19.6
+  },
+  {
+   "style": "perk",
+   "text": "Vidíš celé bojiště",
+   "sub": "Celý výsek bez mlhy války pro držitele.",
+   "kick": "Žižkovský vysílač · Radar",
+   "lm": "zizkov_vysilac",
+   "code": "radar",
+   "strength": 3,
+   "span": 0.0,
+   "t0": 20.05,
+   "t1": 22.35
+  },
+  {
+   "style": "perk",
+   "text": "Delší dostřel z výšiny",
+   "sub": "Jednotky v zóně: dostřel +30 %, výhled +45 %, výhled do 450 m kolem.",
+   "kick": "Vítkov · Výšina",
+   "lm": "vitkov",
+   "code": "artillery",
+   "strength": 3,
+   "span": 2.4,
+   "t0": 22.75,
+   "t1": 26.85
+  },
+  {
+   "style": "perk",
+   "text": "Pevnost drží",
+   "sub": "Jednotky a budovy v zóně: poškození −24 %.",
+   "kick": "Vyšehrad · Pevnost",
+   "lm": "vysehrad",
+   "code": "defense",
+   "strength": 3,
+   "span": 2.4,
+   "t0": 27.25,
+   "t1": 31.35
+  },
+  {
+   "style": "perk",
+   "text": "Rychlý přechod Vltavy",
+   "sub": "Jednotky v zóně: rychlost +20 %, poškození −10 %.",
+   "kick": "Karlův most · Přechod Vltavy",
+   "lm": "karluv_most",
+   "code": "bridge_ped",
+   "strength": 2,
+   "span": 0.0,
+   "t0": 31.75,
+   "t1": 34.05
+  },
+  {
+   "style": "perk",
+   "text": "Víc cukru z města",
+   "sub": "+144 cukru za minutu.",
+   "kick": "Staroměstské náměstí · Obchod",
+   "lm": "staromestske_namesti",
+   "code": "sugar_center",
+   "strength": 3,
+   "span": 0.0,
+   "t0": 34.45,
+   "t1": 36.75
+  },
+  {
+   "style": "perk",
+   "text": "Celá armáda silnější",
+   "sub": "Všechny jednotky držitele: poškození +15 %, regenerace 0,6 % zdraví za s.",
+   "kick": "Pražský hrad · Legitimita",
+   "lm": "prazsky_hrad",
+   "code": "legitimacy",
+   "strength": 3,
+   "span": 2.4,
+   "t0": 37.15,
+   "t1": 41.25
+  },
+  {
+   "style": "landmark",
+   "text": "Letiště Václava Havla",
+   "sub": "Ruzyně · Praha 6",
+   "lm": [
+    "ruzyne"
+   ],
+   "t0": 41.58,
+   "t1": 43.38
+  },
+  {
+   "style": "perk",
+   "text": "Letiště ti otevře nebe",
+   "sub": "V zóně smí držitel postavit Leteckou základnu a vyrábět bitevní letouny, těžké transportní vrtulníky a průzkumné letouny. Bez zóny výroba stojí.",
+   "kick": "Letiště Ruzyně · Letecká základna",
+   "lm": "ruzyne",
+   "code": "airbase",
+   "strength": 3,
+   "span": 2.4,
+   "t0": 43.75,
+   "t1": 47.85
+  },
+  {
+   "style": "card",
+   "text": "Letectvo",
+   "sub": "Bitevní letouny, vrtulníky a průzkum",
+   "kick": "Letiště Ruzyně",
+   "t0": 50.6,
+   "t1": 52.65
+  },
+  {
+   "style": "act",
+   "text": "Pak přijde válka.",
+   "sub": "Pražský odboj proti pouštním klanům",
+   "t0": 53.0,
+   "t1": 54.9
+  },
+  {
+   "style": "card",
+   "text": "Velitel",
+   "sub": "Úrovně, výbava a tři schopnosti",
+   "kick": "Hrdina",
+   "t0": 55.3,
+   "t1": 57.2
+  },
+  {
+   "style": "card",
+   "text": "Povodeň Vltavy",
+   "sub": "Záplavová území podle IPR Praha",
+   "kick": "Počasí",
+   "t0": 57.45,
+   "t1": 59.0
+  },
+  {
+   "style": "card",
+   "text": "Noc",
+   "sub": "Svítící okna, boj v ulicích",
+   "kick": "Praha nespí",
+   "t0": 59.25,
+   "t1": 60.8
+  },
+  {
+   "style": "card",
+   "text": "Ulici po ulici",
+   "sub": "Skutečné domy a ulice, bitva do posledního tanku",
+   "kick": "Strategie v reálném čase",
+   "t0": 61.05,
+   "t1": 62.9
+  },
+  {
+   "style": "card",
+   "text": "Hra pro dva",
+   "sub": "Poměř síly s kamarádem online, 1 : 1",
+   "kick": "Multiplayer",
+   "t0": 63.1,
+   "t1": 65.0
+  },
+  {
+   "style": "act",
+   "text": "Ubráníš svou Prahu?",
+   "sub": "Celá Praha. Každá ulice, každý dům",
+   "t0": 65.35,
+   "t1": 67.2
+  },
+  {
+   "style": "end",
+   "text": "Pražská poušť",
+   "sub": "Drž Prahu. Získej výhody.",
+   "url": "https://pavelxrakusan.github.io/prazska-poust/",
+   "fine": "Strategie v reálném čase · Hraj zdarma v prohlížeči · © 2026 Pavel X. Rakušan",
+   "fi": 0.6,
+   "fo": 0.01,
+   "t0": 67.9,
+   "t1": 71.7
+  }
+ ],
+ "shots": [
+  {
+   "id": "P1",
+   "title": "svítání nad Hradčany, Vltava a mosty",
+   "scene": "mapa",
+   "act": 1,
+   "dur": 2.7,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.235,
+    "sand": 0.0
+   },
+   "cam": [
+    {
+     "t": 0,
+     "p": [
+      1150,
+      -10650,
+      400
+     ],
+     "l": [
+      -233,
+      -11563,
+      90
+     ],
+     "fov": 38
+    },
+    {
+     "t": 2.7,
+     "p": [
+      800,
+      -10900,
+      300
+     ],
+     "l": [
+      -233,
+      -11563,
+      110
+     ],
+     "fov": 36
+    }
+   ],
+   "ease": "lin",
+   "titles": [
+    {
+     "style": "act",
+     "text": "Praha",
+     "sub": "Skutečné město, měřítko 1 : 1",
+     "t0": 0.3,
+     "t1": 2.3
+    }
+   ]
+  },
+  {
+   "id": "P2",
+   "title": "Pražský hrad a katedrála",
+   "scene": "mapa",
+   "act": 1,
+   "dur": 2.1,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.3,
+    "sand": 0.0
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      146.9,
+      -11344.6,
+      175.0
+     ],
+     "l": [
+      -225.5,
+      -11559.6,
+      25.0
+     ],
+     "fov": 54.0
+    },
+    {
+     "t": 0.5,
+     "p": [
+      163.2,
+      -11437.1,
+      165.0
+     ],
+     "l": [
+      -225.5,
+      -11559.6,
+      25.0
+     ],
+     "fov": 53.0
+    },
+    {
+     "t": 1.1,
+     "p": [
+      158.1,
+      -11526.0,
+      155.0
+     ],
+     "l": [
+      -225.5,
+      -11559.6,
+      25.0
+     ],
+     "fov": 52.0
+    },
+    {
+     "t": 1.6,
+     "p": [
+      133.9,
+      -11606.9,
+      145.0
+     ],
+     "l": [
+      -225.5,
+      -11559.6,
+      25.0
+     ],
+     "fov": 51.0
+    },
+    {
+     "t": 2.1,
+     "p": [
+      94.0,
+      -11675.9,
+      135.0
+     ],
+     "l": [
+      -225.5,
+      -11559.6,
+      25.0
+     ],
+     "fov": 50.0
+    }
+   ],
+   "ease": "lin",
+   "titles": [
+    {
+     "style": "landmark",
+     "text": "Pražský hrad",
+     "sub": "Hradčany · Praha 1",
+     "lm": [
+      "hrad_katedrala"
+     ],
+     "t0": 0.18,
+     "t1": 1.98
+    }
+   ]
+  },
+  {
+   "id": "P3",
+   "title": "Karlův most",
+   "scene": "mapa",
+   "act": 1,
+   "dur": 2.1,
+   "cut": "hard",
+   "env": {
+    "doy": 200,
+    "tod": 0.66,
+    "sand": 0.12
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      723.4,
+      -10838.5,
+      78.0
+     ],
+     "l": [
+      324.3,
+      -11078.5,
+      25.0
+     ],
+     "fov": 56.0
+    },
+    {
+     "t": 0.5,
+     "p": [
+      717.4,
+      -10881.3,
+      73.0
+     ],
+     "l": [
+      324.3,
+      -11078.5,
+      25.0
+     ],
+     "fov": 55.5
+    },
+    {
+     "t": 1.1,
+     "p": [
+      706.3,
+      -10921.1,
+      68.0
+     ],
+     "l": [
+      324.3,
+      -11078.5,
+      25.0
+     ],
+     "fov": 55.0
+    },
+    {
+     "t": 1.6,
+     "p": [
+      690.9,
+      -10957.3,
+      63.0
+     ],
+     "l": [
+      324.3,
+      -11078.5,
+      25.0
+     ],
+     "fov": 54.5
+    },
+    {
+     "t": 2.1,
+     "p": [
+      671.6,
+      -10989.5,
+      58.0
+     ],
+     "l": [
+      324.3,
+      -11078.5,
+      25.0
+     ],
+     "fov": 54.0
+    }
+   ],
+   "ease": "lin",
+   "titles": [
+    {
+     "style": "landmark",
+     "text": "Karlův most",
+     "sub": "Staré Město · Malá Strana · Praha 1",
+     "lm": [
+      "karluv_most"
+     ],
+     "t0": 0.18,
+     "t1": 1.98
+    }
+   ]
+  },
+  {
+   "id": "P4",
+   "title": "Staroměstské náměstí a Týnský chrám",
+   "scene": "mapa",
+   "act": 1,
+   "dur": 1.8,
+   "cut": "hard",
+   "env": {
+    "doy": 200,
+    "tod": 0.66,
+    "sand": 0.12
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      1061.9,
+      -11060.5,
+      115.0
+     ],
+     "l": [
+      1284.1,
+      -11000.9,
+      25.0
+     ],
+     "fov": 58.0
+    },
+    {
+     "t": 0.5,
+     "p": [
+      1072.1,
+      -11014.8,
+      106.2
+     ],
+     "l": [
+      1284.1,
+      -11000.9,
+      25.0
+     ],
+     "fov": 57.5
+    },
+    {
+     "t": 0.9,
+     "p": [
+      1090.8,
+      -10975.5,
+      97.5
+     ],
+     "l": [
+      1284.1,
+      -11000.9,
+      25.0
+     ],
+     "fov": 57.0
+    },
+    {
+     "t": 1.4,
+     "p": [
+      1116.0,
+      -10943.9,
+      88.8
+     ],
+     "l": [
+      1284.1,
+      -11000.9,
+      25.0
+     ],
+     "fov": 56.5
+    },
+    {
+     "t": 1.8,
+     "p": [
+      1145.5,
+      -10920.9,
+      80.0
+     ],
+     "l": [
+      1284.1,
+      -11000.9,
+      25.0
+     ],
+     "fov": 56.0
+    }
+   ],
+   "ease": "lin",
+   "titles": [
+    {
+     "style": "landmark",
+     "text": "Staroměstské náměstí a Týn",
+     "sub": "Staré Město · Praha 1",
+     "lm": [
+      "staromestske_namesti",
+      "tyn"
+     ],
+     "t0": 0.18,
+     "t1": 1.68
+    }
+   ]
+  },
+  {
+   "id": "P5",
+   "title": "Václavské náměstí, pomník sv. Václava, Národní muzeum",
+   "scene": "mapa",
+   "act": 1,
+   "dur": 1.8,
+   "cut": "hard",
+   "env": {
+    "doy": 200,
+    "tod": 0.66,
+    "sand": 0.12
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      1580.7,
+      -10234.0,
+      58.0
+     ],
+     "l": [
+      1674.6,
+      -10057.4,
+      16.0
+     ],
+     "fov": 50.0
+    },
+    {
+     "t": 0.5,
+     "p": [
+      1576.6,
+      -10217.3,
+      55.0
+     ],
+     "l": [
+      1674.6,
+      -10057.4,
+      16.0
+     ],
+     "fov": 49.5
+    },
+    {
+     "t": 0.9,
+     "p": [
+      1574.2,
+      -10200.8,
+      52.0
+     ],
+     "l": [
+      1674.6,
+      -10057.4,
+      16.0
+     ],
+     "fov": 49.0
+    },
+    {
+     "t": 1.4,
+     "p": [
+      1573.4,
+      -10184.6,
+      49.0
+     ],
+     "l": [
+      1674.6,
+      -10057.4,
+      16.0
+     ],
+     "fov": 48.5
+    },
+    {
+     "t": 1.8,
+     "p": [
+      1574.2,
+      -10168.9,
+      46.0
+     ],
+     "l": [
+      1674.6,
+      -10057.4,
+      16.0
+     ],
+     "fov": 48.0
+    }
+   ],
+   "ease": "lin",
+   "titles": [
+    {
+     "style": "landmark",
+     "text": "Václavské náměstí a sv. Václav",
+     "sub": "Nové Město · Praha 1",
+     "lm": [
+      "vaclavske_namesti",
+      "svaty_vaclav"
+     ],
+     "t0": 0.18,
+     "t1": 1.68
+    }
+   ]
+  },
+  {
+   "id": "H1",
+   "title": "písečná bouře maximální síly, nepřátelská kolona na Kampě",
+   "scene": "bitva",
+   "act": 2,
+   "dur": 2.4,
+   "cut": "hard",
+   "env": {
+    "doy": 200,
+    "tod": 0.58,
+    "sand": 1.0
+   },
+   "cam": [
+    {
+     "t": 0,
+     "p": [
+      -6,
+      26,
+      2.6
+     ],
+     "l": [
+      0,
+      0,
+      3.5
+     ],
+     "fov": 66
+    },
+    {
+     "t": 2.4,
+     "p": [
+      -11,
+      12,
+      3.2
+     ],
+     "l": [
+      0,
+      -2,
+      4.2
+     ],
+     "fov": 62
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "if(typeof worm!=='undefined'){if(worm.on){worm.on=false;worm.life=0;worm.grp.visible=false;}worm.warn=0;if(worm.ring)worm.ring.visible=false;nextWorm=1e9;}if(typeof bloomPass!=='undefined'&&bloomPass)bloomPass.strength=.78;{const g=window.__game;if(window.__base0===undefined)window.__base0=Math.max(...g.ents.map(e=>e.id));g.ents.forEach(e=>{if(e.id>window.__base0&&!e.dead){e.dead=true;if(e.b&&typeof markDyn==='function')markDyn(e,-1);scene.remove(e.mesh);ugFree(e.mesh);}});}if(typeof ZON!=='undefined'&&ZON.mesh)Object.defineProperty(ZON.mesh.material,'visible',{get:()=>false,set:()=>{},configurable:true});const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0,A=1.57080,CX=200,CZ=-11400,fx=Math.sin(A),fz=Math.cos(A),rx=Math.cos(A),rz=-Math.sin(A);const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const P=(f,r,w)=>{const x0=CX+fx*f+rx*r-ox,z0=CZ+fz*f+rz*r-oz;if(!w)return [x0,z0];for(let k=0;k<40;k++){const a=k*2.4,q=k*.8;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};[[\"tank\",1,0,0],[\"tank\",1,-14,3],[\"soldier\",1,-6,-5],[\"soldier\",1,-8,5],[\"rocket\",1,-22,0],[\"tank\",1,-30,-2],[\"soldier\",1,-34,4],[\"soldier\",0,30,9],[\"soldier\",0,32,-10],[\"rocket\",0,34,0]].forEach(u=>{const d=DEF[u[0]];const p=P(u[2],u[3],!(d.b||d.air));const e=g.spawn(u[0],u[1],p[0],p[1]);e.face=A;if(e.mesh)e.mesh.rotation.y=A;if(d.air&&d.alt)e.alt=d.alt;});{const ids=g.ents.filter(e=>e.id>id0&&e.team===1&&!e.b).map(e=>e.id);g.issueCmd({c:'am',ids:ids,x:CX+fx*80-ox,z:CZ+fz*80-oz});}"
+    }
+   ],
+   "rel": "stagef",
+   "hd": true,
+   "aimw": [
+    320.0,
+    -11400.0
+   ],
+   "mb": 2,
+   "safe": false,
+   "titles": [
+    {
+     "style": "act",
+     "text": "Poušť přišla do Prahy.",
+     "sub": "Písečná bouře, pouštní klany a něco pod pískem",
+     "t0": 0.2,
+     "t1": 2.1
+    }
+   ]
+  },
+  {
+   "id": "W1",
+   "title": "červ vyrazí z písku na Letné, kamera nad stromy, za ním Praha",
+   "scene": "bitva",
+   "act": 2,
+   "dur": 2.7,
+   "cut": "hard",
+   "env": {
+    "doy": 200,
+    "tod": 0.66,
+    "sand": 0.5
+   },
+   "cam": [
+    {
+     "t": 0,
+     "p": [
+      70,
+      10,
+      58
+     ],
+     "l": [
+      0,
+      4,
+      12
+     ],
+     "fov": 50
+    },
+    {
+     "t": 2.7,
+     "p": [
+      62,
+      -12,
+      54
+     ],
+     "l": [
+      0,
+      4,
+      12
+     ],
+     "fov": 48
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": -0.4,
+     "op": "js",
+     "code": "if(typeof worm!=='undefined'){if(worm.on){worm.on=false;worm.life=0;worm.grp.visible=false;}worm.warn=0;if(worm.ring)worm.ring.visible=false;nextWorm=1e9;}if(typeof bloomPass!=='undefined'&&bloomPass)bloomPass.strength=.78;{const g=window.__game;if(window.__base0===undefined)window.__base0=Math.max(...g.ents.map(e=>e.id));g.ents.forEach(e=>{if(e.id>window.__base0&&!e.dead){e.dead=true;if(e.b&&typeof markDyn==='function')markDyn(e,-1);scene.remove(e.mesh);ugFree(e.mesh);}});}if(typeof ZON!=='undefined'&&ZON.mesh)Object.defineProperty(ZON.mesh.material,'visible',{get:()=>false,set:()=>{},configurable:true});"
+    },
+    {
+     "t": -0.3,
+     "op": "worm",
+     "x": 1120,
+     "z": -12160,
+     "bait": [
+      [
+       "tank",
+       0,
+       26,
+       0
+      ],
+      [
+       "soldier",
+       0,
+       34,
+       6
+      ],
+      [
+       "soldier",
+       0,
+       36,
+       -6
+      ],
+      [
+       "tank",
+       0,
+       70,
+       10
+      ],
+      [
+       "soldier",
+       0,
+       78,
+       -8
+      ],
+      [
+       "rocket",
+       0,
+       82,
+       4
+      ]
+     ],
+     "warn": 0.05
+    }
+   ],
+   "rel": "worm",
+   "hd": true,
+   "warm": 0.4,
+   "hide_js": "window.__game.fields.forEach(f=>{if(f.mesh){f.mesh.visible=false;f.mesh.scale.setScalar(0);f.mesh.updateMatrix();}});if(typeof bloomPass!=='undefined'&&bloomPass)bloomPass.strength=.25;",
+   "mb": 2,
+   "titles": [
+    {
+     "style": "card",
+     "text": "Pouštní červ",
+     "sub": "Pod pískem není bezpečno",
+     "kick": "Hrozba",
+     "t0": 0.2,
+     "t1": 2.55
+    }
+   ]
+  },
+  {
+   "id": "W2",
+   "title": "červ zblízka, lov",
+   "scene": "bitva",
+   "act": 2,
+   "dur": 2.4,
+   "cut": "hard",
+   "env": {
+    "doy": 200,
+    "tod": 0.66,
+    "sand": 0.5
+   },
+   "cam": [
+    {
+     "t": 0,
+     "p": [
+      -46,
+      16,
+      10
+     ],
+     "l": [
+      0,
+      3,
+      6
+     ],
+     "fov": 62
+    },
+    {
+     "t": 2.4,
+     "p": [
+      -38,
+      -6,
+      11
+     ],
+     "l": [
+      0,
+      1,
+      6.5
+     ],
+     "fov": 60
+    }
+   ],
+   "ease": "lin",
+   "rel": "worm",
+   "hd": true,
+   "hide_js": "window.__game.fields.forEach(f=>{if(f.mesh){f.mesh.visible=false;f.mesh.scale.setScalar(0);f.mesh.updateMatrix();}});if(typeof bloomPass!=='undefined'&&bloomPass)bloomPass.strength=.25;",
+   "mb": 2,
+   "safe": false,
+   "titles": []
+  },
+  {
+   "id": "K0",
+   "title": "úvod karet: Žižkov a Vítkov z výšky",
+   "scene": "mapa",
+   "act": 3,
+   "dur": 1.8,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.78,
+    "sand": 0.2
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      3663.4,
+      -10766.3,
+      380.0
+     ],
+     "l": [
+      3213.4,
+      -9986.9,
+      120.0
+     ],
+     "fov": 52.0
+    },
+    {
+     "t": 0.6,
+     "p": [
+      3462.0,
+      -10817.1,
+      363.3
+     ],
+     "l": [
+      3213.4,
+      -9986.9,
+      120.0
+     ],
+     "fov": 51.3
+    },
+    {
+     "t": 1.2,
+     "p": [
+      3261.9,
+      -10818.8,
+      346.7
+     ],
+     "l": [
+      3213.4,
+      -9986.9,
+      120.0
+     ],
+     "fov": 50.7
+    },
+    {
+     "t": 1.8,
+     "p": [
+      3074.5,
+      -10774.7,
+      330.0
+     ],
+     "l": [
+      3213.4,
+      -9986.9,
+      120.0
+     ],
+     "fov": 50.0
+    }
+   ],
+   "ease": "lin",
+   "titles": [
+    {
+     "style": "act",
+     "text": "Drž Prahu.",
+     "sub": "Získej výhody.",
+     "t0": 0.2,
+     "t1": 1.6
+    }
+   ]
+  },
+  {
+   "id": "K1",
+   "title": "obsazení zóny Žižkovský vysílač (účinek radaru je jen mlha války, ve snímku se nepozná)",
+   "scene": "bitva_v",
+   "act": 3,
+   "dur": 2.7,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.78,
+    "sand": 0.3
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      3168.6,
+      -10198.5,
+      24.0
+     ],
+     "l": [
+      3205.9,
+      -9986.8,
+      92.0
+     ],
+     "fov": 62.0
+    },
+    {
+     "t": 0.7,
+     "p": [
+      3132.8,
+      -10182.3,
+      25.5
+     ],
+     "l": [
+      3205.9,
+      -9986.8,
+      92.0
+     ],
+     "fov": 61.5
+    },
+    {
+     "t": 1.4,
+     "p": [
+      3101.6,
+      -10160.4,
+      27.0
+     ],
+     "l": [
+      3205.9,
+      -9986.8,
+      92.0
+     ],
+     "fov": 61.0
+    },
+    {
+     "t": 2.0,
+     "p": [
+      3075.9,
+      -10133.8,
+      28.5
+     ],
+     "l": [
+      3205.9,
+      -9986.8,
+      92.0
+     ],
+     "fov": 60.5
+    },
+    {
+     "t": 2.7,
+     "p": [
+      3056.2,
+      -10103.8,
+      30.0
+     ],
+     "l": [
+      3205.9,
+      -9986.8,
+      92.0
+     ],
+     "fov": 60.0
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "if(typeof worm!=='undefined'){if(worm.on){worm.on=false;worm.life=0;worm.grp.visible=false;}worm.warn=0;if(worm.ring)worm.ring.visible=false;nextWorm=1e9;}if(typeof bloomPass!=='undefined'&&bloomPass)bloomPass.strength=.78;{const g=window.__game;if(window.__base0===undefined)window.__base0=Math.max(...g.ents.map(e=>e.id));g.ents.forEach(e=>{if(e.id>window.__base0&&!e.dead){e.dead=true;if(e.b&&typeof markDyn==='function')markDyn(e,-1);scene.remove(e.mesh);ugFree(e.mesh);}});}if(typeof ZON!=='undefined'&&ZON.mesh)Object.defineProperty(ZON.mesh.material,'visible',{get:()=>true,set:()=>{},configurable:true});const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0,A=4.71239,CX=3180,CZ=-9966,fx=Math.sin(A),fz=Math.cos(A),rx=Math.cos(A),rz=-Math.sin(A);const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const P=(f,r,w)=>{const x0=CX+fx*f+rx*r-ox,z0=CZ+fz*f+rz*r-oz;if(!w)return [x0,z0];for(let k=0;k<40;k++){const a=k*2.4,q=k*.8;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};[[\"tank\",0,0,0],[\"soldier\",0,5,6],[\"soldier\",0,5,-6],[\"soldier\",0,-3,9],[\"soldier\",0,-4,-9],[\"rocket\",0,-8,0]].forEach(u=>{const d=DEF[u[0]];const p=P(u[2],u[3],!(d.b||d.air));const e=g.spawn(u[0],u[1],p[0],p[1]);e.face=A;if(e.mesh)e.mesh.rotation.y=A;if(d.air&&d.alt)e.alt=d.alt;});"
+    }
+   ],
+   "until": "(()=>{const Z=zonById('zizkov_vysilac');return !!Z&&Z.who===0&&Z.p>=0.9635;})()",
+   "until_max": 100,
+   "safe": false,
+   "mb": 2,
+   "zone": "zizkov_vysilac",
+   "titles": [
+    {
+     "style": "perk",
+     "text": "Vidíš celé bojiště",
+     "sub": "Celý výsek bez mlhy války pro držitele.",
+     "kick": "Žižkovský vysílač · Radar",
+     "lm": "zizkov_vysilac",
+     "code": "radar",
+     "strength": 3,
+     "span": 0.0,
+     "t0": 0.25,
+     "t1": 2.55
+    }
+   ]
+  },
+  {
+   "id": "K2a",
+   "title": "obsazení zóny Vítkov",
+   "scene": "bitva_v",
+   "act": 3,
+   "dur": 2.1,
+   "cut": "hard",
+   "env": {
+    "doy": 200,
+    "tod": 0.66,
+    "sand": 0.3
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      3092.9,
+      -10883.6,
+      55.0
+     ],
+     "l": [
+      3252.6,
+      -10825.5,
+      14.0
+     ],
+     "fov": 62.0
+    },
+    {
+     "t": 0.5,
+     "p": [
+      3089.5,
+      -10850.6,
+      51.2
+     ],
+     "l": [
+      3252.6,
+      -10825.5,
+      14.0
+     ],
+     "fov": 61.5
+    },
+    {
+     "t": 1.1,
+     "p": [
+      3092.8,
+      -10818.5,
+      47.5
+     ],
+     "l": [
+      3252.6,
+      -10825.5,
+      14.0
+     ],
+     "fov": 61.0
+    },
+    {
+     "t": 1.6,
+     "p": [
+      3102.0,
+      -10788.7,
+      43.8
+     ],
+     "l": [
+      3252.6,
+      -10825.5,
+      14.0
+     ],
+     "fov": 60.5
+    },
+    {
+     "t": 2.1,
+     "p": [
+      3116.7,
+      -10762.1,
+      40.0
+     ],
+     "l": [
+      3252.6,
+      -10825.5,
+      14.0
+     ],
+     "fov": 60.0
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "if(typeof worm!=='undefined'){if(worm.on){worm.on=false;worm.life=0;worm.grp.visible=false;}worm.warn=0;if(worm.ring)worm.ring.visible=false;nextWorm=1e9;}if(typeof bloomPass!=='undefined'&&bloomPass)bloomPass.strength=.78;{const g=window.__game;if(window.__base0===undefined)window.__base0=Math.max(...g.ents.map(e=>e.id));g.ents.forEach(e=>{if(e.id>window.__base0&&!e.dead){e.dead=true;if(e.b&&typeof markDyn==='function')markDyn(e,-1);scene.remove(e.mesh);ugFree(e.mesh);}});}if(typeof ZON!=='undefined'&&ZON.mesh)Object.defineProperty(ZON.mesh.material,'visible',{get:()=>true,set:()=>{},configurable:true});const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0,A=4.71239,CX=3212,CZ=-10815,fx=Math.sin(A),fz=Math.cos(A),rx=Math.cos(A),rz=-Math.sin(A);const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const P=(f,r,w)=>{const x0=CX+fx*f+rx*r-ox,z0=CZ+fz*f+rz*r-oz;if(!w)return [x0,z0];for(let k=0;k<40;k++){const a=k*2.4,q=k*.8;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};[[\"tank\",0,0,0],[\"soldier\",0,5,6],[\"soldier\",0,5,-6],[\"soldier\",0,-3,9],[\"soldier\",0,-4,-9],[\"rocket\",0,-8,0]].forEach(u=>{const d=DEF[u[0]];const p=P(u[2],u[3],!(d.b||d.air));const e=g.spawn(u[0],u[1],p[0],p[1]);e.face=A;if(e.mesh)e.mesh.rotation.y=A;if(d.air&&d.alt)e.alt=d.alt;});"
+    }
+   ],
+   "until": "(()=>{const Z=zonById('vitkov');return !!Z&&Z.who===0&&Z.p>=0.9603;})()",
+   "until_max": 100,
+   "safe": false,
+   "mb": 2,
+   "zone": "vitkov",
+   "titles": [
+    {
+     "style": "perk",
+     "text": "Delší dostřel z výšiny",
+     "sub": "Jednotky v zóně: dostřel +30 %, výhled +45 %, výhled do 450 m kolem.",
+     "kick": "Vítkov · Výšina",
+     "lm": "vitkov",
+     "code": "artillery",
+     "strength": 3,
+     "span": 2.4,
+     "t0": 0.25,
+     "t1": 1.95
+    }
+   ]
+  },
+  {
+   "id": "K2b",
+   "title": "dělostřelba z výšiny na 430 m",
+   "scene": "bitva_v",
+   "act": 3,
+   "dur": 2.4,
+   "cut": "hard",
+   "env": {
+    "doy": 200,
+    "tod": 0.66,
+    "sand": 0.3
+   },
+   "cam": [
+    {
+     "t": 0,
+     "p": [
+      3197.6,
+      -10715.5,
+      32
+     ],
+     "l": [
+      3232.6,
+      -10965.5,
+      55
+     ],
+     "fov": 64
+    },
+    {
+     "t": 2.4,
+     "p": [
+      3212.6,
+      -10745.5,
+      36
+     ],
+     "l": [
+      3232.6,
+      -11085.5,
+      55
+     ],
+     "fov": 62
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "{const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0,A=3.14159,CX=3232,CZ=-10820,fx=Math.sin(A),fz=Math.cos(A),rx=Math.cos(A),rz=-Math.sin(A);const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const P=(f,r,w)=>{const x0=CX+fx*f+rx*r-ox,z0=CZ+fz*f+rz*r-oz;if(!w)return [x0,z0];for(let k=0;k<40;k++){const a=k*2.4,q=k*.8;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};[[\"arty\",0,0,0],[\"arty\",0,-8,7],[\"arty\",0,-8,-7]].forEach(u=>{const d=DEF[u[0]];const p=P(u[2],u[3],!(d.b||d.air));const e=g.spawn(u[0],u[1],p[0],p[1]);e.face=A;if(e.mesh)e.mesh.rotation.y=A;if(d.air&&d.alt)e.alt=d.alt;});}{const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0,A=3.14159,CX=3252,CZ=-10825,fx=Math.sin(A),fz=Math.cos(A),rx=Math.cos(A),rz=-Math.sin(A);const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const P=(f,r,w)=>{const x0=CX+fx*f+rx*r-ox,z0=CZ+fz*f+rz*r-oz;if(!w)return [x0,z0];for(let k=0;k<40;k++){const a=k*2.4,q=k*.8;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};[[\"tank\",1,430,0],[\"tank\",1,436,14],[\"soldier\",1,428,-12],[\"soldier\",1,440,-5]].forEach(u=>{const d=DEF[u[0]];const p=P(u[2],u[3],!(d.b||d.air));const e=g.spawn(u[0],u[1],p[0],p[1]);e.face=A;if(e.mesh)e.mesh.rotation.y=A;if(d.air&&d.alt)e.alt=d.alt;});}"
+    }
+   ],
+   "mb": 2,
+   "safe": false,
+   "titles": []
+  },
+  {
+   "id": "K3a",
+   "title": "obsazení zóny Vyšehrad",
+   "scene": "bitva_vys",
+   "act": 3,
+   "dur": 2.1,
+   "cut": "hard",
+   "env": {
+    "doy": 200,
+    "tod": 0.66,
+    "sand": 0.3
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      557.5,
+      -8605.2,
+      32.0
+     ],
+     "l": [
+      602.0,
+      -8483.0,
+      32.0
+     ],
+     "fov": 62.0
+    },
+    {
+     "t": 0.5,
+     "p": [
+      534.2,
+      -8589.5,
+      35.2
+     ],
+     "l": [
+      602.0,
+      -8483.0,
+      32.0
+     ],
+     "fov": 61.5
+    },
+    {
+     "t": 1.1,
+     "p": [
+      515.4,
+      -8569.6,
+      38.5
+     ],
+     "l": [
+      602.0,
+      -8483.0,
+      32.0
+     ],
+     "fov": 61.0
+    },
+    {
+     "t": 1.6,
+     "p": [
+      501.8,
+      -8546.8,
+      41.8
+     ],
+     "l": [
+      602.0,
+      -8483.0,
+      32.0
+     ],
+     "fov": 60.5
+    },
+    {
+     "t": 2.1,
+     "p": [
+      493.9,
+      -8522.3,
+      45.0
+     ],
+     "l": [
+      602.0,
+      -8483.0,
+      32.0
+     ],
+     "fov": 60.0
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "if(typeof worm!=='undefined'){if(worm.on){worm.on=false;worm.life=0;worm.grp.visible=false;}worm.warn=0;if(worm.ring)worm.ring.visible=false;nextWorm=1e9;}if(typeof bloomPass!=='undefined'&&bloomPass)bloomPass.strength=.78;{const g=window.__game;if(window.__base0===undefined)window.__base0=Math.max(...g.ents.map(e=>e.id));g.ents.forEach(e=>{if(e.id>window.__base0&&!e.dead){e.dead=true;if(e.b&&typeof markDyn==='function')markDyn(e,-1);scene.remove(e.mesh);ugFree(e.mesh);}});}if(typeof ZON!=='undefined'&&ZON.mesh)Object.defineProperty(ZON.mesh.material,'visible',{get:()=>true,set:()=>{},configurable:true});const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0,A=1.57080,CX=560,CZ=-8470,fx=Math.sin(A),fz=Math.cos(A),rx=Math.cos(A),rz=-Math.sin(A);const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const P=(f,r,w)=>{const x0=CX+fx*f+rx*r-ox,z0=CZ+fz*f+rz*r-oz;if(!w)return [x0,z0];for(let k=0;k<40;k++){const a=k*2.4,q=k*.8;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};[[\"tank\",0,0,0],[\"soldier\",0,5,6],[\"soldier\",0,5,-6],[\"soldier\",0,-3,9],[\"soldier\",0,-4,-9],[\"rocket\",0,-8,0]].forEach(u=>{const d=DEF[u[0]];const p=P(u[2],u[3],!(d.b||d.air));const e=g.spawn(u[0],u[1],p[0],p[1]);e.face=A;if(e.mesh)e.mesh.rotation.y=A;if(d.air&&d.alt)e.alt=d.alt;});"
+    }
+   ],
+   "until": "(()=>{const Z=zonById('vysehrad');return !!Z&&Z.who===0&&Z.p>=0.9603;})()",
+   "until_max": 100,
+   "safe": false,
+   "mb": 2,
+   "zone": "vysehrad",
+   "titles": [
+    {
+     "style": "perk",
+     "text": "Pevnost drží",
+     "sub": "Jednotky a budovy v zóně: poškození −24 %.",
+     "kick": "Vyšehrad · Pevnost",
+     "lm": "vysehrad",
+     "code": "defense",
+     "strength": 3,
+     "span": 2.4,
+     "t0": 0.25,
+     "t1": 1.95
+    }
+   ]
+  },
+  {
+   "id": "K3b",
+   "title": "útok na pevnost se rozbíjí o obránce",
+   "scene": "bitva_vys",
+   "act": 3,
+   "dur": 2.4,
+   "cut": "hard",
+   "env": {
+    "doy": 200,
+    "tod": 0.66,
+    "sand": 0.3
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      661.3,
+      -8329.0,
+      75.0
+     ],
+     "l": [
+      610.0,
+      -8470.0,
+      2.0
+     ],
+     "fov": 62.0
+    },
+    {
+     "t": 0.8,
+     "p": [
+      618.2,
+      -8328.6,
+      70.7
+     ],
+     "l": [
+      610.0,
+      -8470.0,
+      2.0
+     ],
+     "fov": 61.3
+    },
+    {
+     "t": 1.6,
+     "p": [
+      579.3,
+      -8340.3,
+      66.3
+     ],
+     "l": [
+      610.0,
+      -8470.0,
+      2.0
+     ],
+     "fov": 60.7
+    },
+    {
+     "t": 2.4,
+     "p": [
+      547.5,
+      -8361.7,
+      62.0
+     ],
+     "l": [
+      610.0,
+      -8470.0,
+      2.0
+     ],
+     "fov": 60.0
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0,A=1.57080,CX=590,CZ=-8470,fx=Math.sin(A),fz=Math.cos(A),rx=Math.cos(A),rz=-Math.sin(A);const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const P=(f,r,w)=>{const x0=CX+fx*f+rx*r-ox,z0=CZ+fz*f+rz*r-oz;if(!w)return [x0,z0];for(let k=0;k<40;k++){const a=k*2.4,q=k*.8;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};[[\"tank\",0,0,0],[\"tank\",0,-12,12],[\"soldier\",0,6,-6],[\"soldier\",0,3,6],[\"soldier\",0,0,-10],[\"soldier\",0,-4,4],[\"rocket\",0,-6,-4],[\"htank\",0,-22,-8],[\"tank\",1,56,0],[\"tank\",1,64,14],[\"soldier\",1,60,-8],[\"mg\",1,58,8],[\"rocket\",1,66,-4],[\"soldier\",1,62,12],[\"soldier\",1,68,6],[\"tank\",1,76,-10]].forEach(u=>{const d=DEF[u[0]];const p=P(u[2],u[3],!(d.b||d.air));const e=g.spawn(u[0],u[1],p[0],p[1]);e.face=A;if(e.mesh)e.mesh.rotation.y=A;if(d.air&&d.alt)e.alt=d.alt;});{const ids=g.ents.filter(e=>e.id>id0&&e.team===0&&!e.b&&!e.air).map(e=>e.id);g.issueCmd({c:'am',ids:ids,x:CX+fx*40-ox,z:CZ+fz*40-oz});const jd=g.ents.filter(e=>e.id>id0&&e.team===1&&!e.b&&!e.air).map(e=>e.id);g.issueCmd({c:'am',ids:jd,x:CX-ox,z:CZ-oz});}"
+    }
+   ],
+   "mb": 2,
+   "safe": false,
+   "titles": []
+  },
+  {
+   "id": "K4",
+   "title": "obsazení zóny Karlův most (účinek +20 % rychlost se na záběru nepozná, vojáci se na most v navigaci nedostanou)",
+   "scene": "bitva",
+   "act": 3,
+   "dur": 2.7,
+   "cut": "hard",
+   "env": {
+    "doy": 200,
+    "tod": 0.66,
+    "sand": 0.3
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      475.9,
+      -11095.9,
+      38.0
+     ],
+     "l": [
+      418.4,
+      -10996.3,
+      12.0
+     ],
+     "fov": 62.0
+    },
+    {
+     "t": 0.7,
+     "p": [
+      457.8,
+      -11097.7,
+      36.0
+     ],
+     "l": [
+      418.4,
+      -10996.3,
+      12.0
+     ],
+     "fov": 61.5
+    },
+    {
+     "t": 1.4,
+     "p": [
+      440.6,
+      -11096.4,
+      34.0
+     ],
+     "l": [
+      418.4,
+      -10996.3,
+      12.0
+     ],
+     "fov": 61.0
+    },
+    {
+     "t": 2.0,
+     "p": [
+      424.7,
+      -11092.3,
+      32.0
+     ],
+     "l": [
+      418.4,
+      -10996.3,
+      12.0
+     ],
+     "fov": 60.5
+    },
+    {
+     "t": 2.7,
+     "p": [
+      410.6,
+      -11086.0,
+      30.0
+     ],
+     "l": [
+      418.4,
+      -10996.3,
+      12.0
+     ],
+     "fov": 60.0
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "if(typeof worm!=='undefined'){if(worm.on){worm.on=false;worm.life=0;worm.grp.visible=false;}worm.warn=0;if(worm.ring)worm.ring.visible=false;nextWorm=1e9;}if(typeof bloomPass!=='undefined'&&bloomPass)bloomPass.strength=.78;{const g=window.__game;if(window.__base0===undefined)window.__base0=Math.max(...g.ents.map(e=>e.id));g.ents.forEach(e=>{if(e.id>window.__base0&&!e.dead){e.dead=true;if(e.b&&typeof markDyn==='function')markDyn(e,-1);scene.remove(e.mesh);ugFree(e.mesh);}});}if(typeof ZON!=='undefined'&&ZON.mesh)Object.defineProperty(ZON.mesh.material,'visible',{get:()=>true,set:()=>{},configurable:true});const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0,A=4.32842,CX=418,CZ=-10996,fx=Math.sin(A),fz=Math.cos(A),rx=Math.cos(A),rz=-Math.sin(A);const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const P=(f,r,w)=>{const x0=CX+fx*f+rx*r-ox,z0=CZ+fz*f+rz*r-oz;if(!w)return [x0,z0];for(let k=0;k<40;k++){const a=k*2.4,q=k*.8;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};[[\"tank\",0,0,0],[\"soldier\",0,5,6],[\"soldier\",0,5,-6],[\"soldier\",0,-3,9],[\"soldier\",0,-4,-9],[\"rocket\",0,-8,0]].forEach(u=>{const d=DEF[u[0]];const p=P(u[2],u[3],!(d.b||d.air));const e=g.spawn(u[0],u[1],p[0],p[1]);e.face=A;if(e.mesh)e.mesh.rotation.y=A;if(d.air&&d.alt)e.alt=d.alt;});"
+    }
+   ],
+   "until": "(()=>{const Z=zonById('karluv_most');return !!Z&&Z.who===0&&Z.p>=0.9603;})()",
+   "until_max": 100,
+   "safe": false,
+   "mb": 2,
+   "zone": "karluv_most",
+   "titles": [
+    {
+     "style": "perk",
+     "text": "Rychlý přechod Vltavy",
+     "sub": "Jednotky v zóně: rychlost +20 %, poškození −10 %.",
+     "kick": "Karlův most · Přechod Vltavy",
+     "lm": "karluv_most",
+     "code": "bridge_ped",
+     "strength": 2,
+     "span": 0.0,
+     "t0": 0.25,
+     "t1": 2.55
+    }
+   ]
+  },
+  {
+   "id": "K5",
+   "title": "obsazení zóny Staroměstské náměstí",
+   "scene": "bitva",
+   "act": 3,
+   "dur": 2.7,
+   "cut": "hard",
+   "env": {
+    "doy": 200,
+    "tod": 0.66,
+    "sand": 0.3
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      1110.7,
+      -11010.3,
+      30.0
+     ],
+     "l": [
+      1188.0,
+      -10989.6,
+      22.0
+     ],
+     "fov": 62.0
+    },
+    {
+     "t": 0.7,
+     "p": [
+      1112.2,
+      -10997.9,
+      29.5
+     ],
+     "l": [
+      1188.0,
+      -10989.6,
+      22.0
+     ],
+     "fov": 61.5
+    },
+    {
+     "t": 1.4,
+     "p": [
+      1115.6,
+      -10986.4,
+      29.0
+     ],
+     "l": [
+      1188.0,
+      -10989.6,
+      22.0
+     ],
+     "fov": 61.0
+    },
+    {
+     "t": 2.0,
+     "p": [
+      1120.6,
+      -10976.2,
+      28.5
+     ],
+     "l": [
+      1188.0,
+      -10989.6,
+      22.0
+     ],
+     "fov": 60.5
+    },
+    {
+     "t": 2.7,
+     "p": [
+      1126.9,
+      -10967.4,
+      28.0
+     ],
+     "l": [
+      1188.0,
+      -10989.6,
+      22.0
+     ],
+     "fov": 60.0
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "if(typeof worm!=='undefined'){if(worm.on){worm.on=false;worm.life=0;worm.grp.visible=false;}worm.warn=0;if(worm.ring)worm.ring.visible=false;nextWorm=1e9;}if(typeof bloomPass!=='undefined'&&bloomPass)bloomPass.strength=.78;{const g=window.__game;if(window.__base0===undefined)window.__base0=Math.max(...g.ents.map(e=>e.id));g.ents.forEach(e=>{if(e.id>window.__base0&&!e.dead){e.dead=true;if(e.b&&typeof markDyn==='function')markDyn(e,-1);scene.remove(e.mesh);ugFree(e.mesh);}});}if(typeof ZON!=='undefined'&&ZON.mesh)Object.defineProperty(ZON.mesh.material,'visible',{get:()=>true,set:()=>{},configurable:true});const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0,A=1.57080,CX=1188,CZ=-10989,fx=Math.sin(A),fz=Math.cos(A),rx=Math.cos(A),rz=-Math.sin(A);const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const P=(f,r,w)=>{const x0=CX+fx*f+rx*r-ox,z0=CZ+fz*f+rz*r-oz;if(!w)return [x0,z0];for(let k=0;k<40;k++){const a=k*2.4,q=k*.8;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};[[\"tank\",0,0,0],[\"soldier\",0,5,6],[\"soldier\",0,5,-6],[\"soldier\",0,-3,9],[\"soldier\",0,-4,-9],[\"rocket\",0,-8,0]].forEach(u=>{const d=DEF[u[0]];const p=P(u[2],u[3],!(d.b||d.air));const e=g.spawn(u[0],u[1],p[0],p[1]);e.face=A;if(e.mesh)e.mesh.rotation.y=A;if(d.air&&d.alt)e.alt=d.alt;});"
+    }
+   ],
+   "until": "(()=>{const Z=zonById('staromestske_namesti');return !!Z&&Z.who===0&&Z.p>=0.9635;})()",
+   "until_max": 100,
+   "safe": false,
+   "mb": 2,
+   "zone": "staromestske_namesti",
+   "titles": [
+    {
+     "style": "perk",
+     "text": "Víc cukru z města",
+     "sub": "+144 cukru za minutu.",
+     "kick": "Staroměstské náměstí · Obchod",
+     "lm": "staromestske_namesti",
+     "code": "sugar_center",
+     "strength": 3,
+     "span": 0.0,
+     "t0": 0.25,
+     "t1": 2.55
+    }
+   ]
+  },
+  {
+   "id": "K6a",
+   "title": "obsazení zóny Pražský hrad",
+   "scene": "bitva",
+   "act": 3,
+   "dur": 2.1,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.3,
+    "sand": 0.35
+   },
+   "cam": [
+    {
+     "t": 0,
+     "p": [
+      -399.8,
+      -11488.1,
+      100
+     ],
+     "l": [
+      -264.8,
+      -11563.1,
+      32
+     ],
+     "fov": 64
+    },
+    {
+     "t": 2.1,
+     "p": [
+      -384.8,
+      -11501.1,
+      94
+     ],
+     "l": [
+      -264.8,
+      -11563.1,
+      34
+     ],
+     "fov": 62
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "if(typeof worm!=='undefined'){if(worm.on){worm.on=false;worm.life=0;worm.grp.visible=false;}worm.warn=0;if(worm.ring)worm.ring.visible=false;nextWorm=1e9;}if(typeof bloomPass!=='undefined'&&bloomPass)bloomPass.strength=.78;{const g=window.__game;if(window.__base0===undefined)window.__base0=Math.max(...g.ents.map(e=>e.id));g.ents.forEach(e=>{if(e.id>window.__base0&&!e.dead){e.dead=true;if(e.b&&typeof markDyn==='function')markDyn(e,-1);scene.remove(e.mesh);ugFree(e.mesh);}});}if(typeof ZON!=='undefined'&&ZON.mesh)Object.defineProperty(ZON.mesh.material,'visible',{get:()=>true,set:()=>{},configurable:true});const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0,A=1.57080,CX=-269,CZ=-11558,fx=Math.sin(A),fz=Math.cos(A),rx=Math.cos(A),rz=-Math.sin(A);const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const P=(f,r,w)=>{const x0=CX+fx*f+rx*r-ox,z0=CZ+fz*f+rz*r-oz;if(!w)return [x0,z0];for(let k=0;k<40;k++){const a=k*2.4,q=k*.8;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};[[\"tank\",0,0,0],[\"soldier\",0,5,6],[\"soldier\",0,5,-6],[\"soldier\",0,-3,9],[\"soldier\",0,-4,-9],[\"rocket\",0,-8,0]].forEach(u=>{const d=DEF[u[0]];const p=P(u[2],u[3],!(d.b||d.air));const e=g.spawn(u[0],u[1],p[0],p[1]);e.face=A;if(e.mesh)e.mesh.rotation.y=A;if(d.air&&d.alt)e.alt=d.alt;});"
+    }
+   ],
+   "until": "(()=>{const Z=zonById('prazsky_hrad');return !!Z&&Z.who===0&&Z.p>=0.9663;})()",
+   "until_max": 100,
+   "safe": false,
+   "mb": 2,
+   "zone": "prazsky_hrad",
+   "titles": [
+    {
+     "style": "perk",
+     "text": "Celá armáda silnější",
+     "sub": "Všechny jednotky držitele: poškození +15 %, regenerace 0,6 % zdraví za s.",
+     "kick": "Pražský hrad · Legitimita",
+     "lm": "prazsky_hrad",
+     "code": "legitimacy",
+     "strength": 3,
+     "span": 2.4,
+     "t0": 0.25,
+     "t1": 1.95
+    }
+   ]
+  },
+  {
+   "id": "K6b",
+   "title": "armáda na nádvoří před katedrálou, za ní věže sv. Víta",
+   "scene": "bitva",
+   "act": 3,
+   "dur": 2.4,
+   "cut": "hard",
+   "env": {
+    "doy": 200,
+    "tod": 0.66,
+    "sand": 0.15
+   },
+   "cam": [
+    {
+     "t": 0,
+     "p": [
+      -414.8,
+      -11453.1,
+      60
+     ],
+     "l": [
+      -319.8,
+      -11533.1,
+      14
+     ],
+     "fov": 56
+    },
+    {
+     "t": 2.4,
+     "p": [
+      -399.8,
+      -11471.1,
+      52
+     ],
+     "l": [
+      -309.8,
+      -11533.1,
+      16
+     ],
+     "fov": 54
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0,A=1.57080,CX=-342,CZ=-11523,fx=Math.sin(A),fz=Math.cos(A),rx=Math.cos(A),rz=-Math.sin(A);const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const P=(f,r,w)=>{const x0=CX+fx*f+rx*r-ox,z0=CZ+fz*f+rz*r-oz;if(!w)return [x0,z0];for(let k=0;k<40;k++){const a=k*2.4,q=k*.8;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};[[\"htank\",0,0,0],[\"tank\",0,-6,12],[\"tank\",0,-6,-12],[\"soldier\",0,-14,5],[\"soldier\",0,-15,-5],[\"soldier\",0,-17,9],[\"soldier\",0,-17,-9],[\"rocket\",0,-22,0]].forEach(u=>{const d=DEF[u[0]];const p=P(u[2],u[3],!(d.b||d.air));const e=g.spawn(u[0],u[1],p[0],p[1]);e.face=A;if(e.mesh)e.mesh.rotation.y=A;if(d.air&&d.alt)e.alt=d.alt;});{const ids=g.ents.filter(e=>e.id>id0&&e.team===0&&!e.b).map(e=>e.id);g.issueCmd({c:'am',ids:ids,x:CX+fx*70-ox,z:CZ+fz*70-oz});}"
+    }
+   ],
+   "mb": 2,
+   "safe": false,
+   "titles": []
+  },
+  {
+   "id": "R1",
+   "title": "letiště Ruzyně z výšky",
+   "scene": "mapa",
+   "act": 4,
+   "dur": 2.1,
+   "cut": "hard",
+   "env": {
+    "doy": 200,
+    "tod": 0.66,
+    "sand": 0.12
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      -9691.6,
+      -15167.0,
+      190.0
+     ],
+     "l": [
+      -9513.8,
+      -14678.4,
+      10.0
+     ],
+     "fov": 56.0
+    },
+    {
+     "t": 0.5,
+     "p": [
+      -9774.4,
+      -15087.4,
+      177.5
+     ],
+     "l": [
+      -9513.8,
+      -14678.4,
+      10.0
+     ],
+     "fov": 55.0
+    },
+    {
+     "t": 1.1,
+     "p": [
+      -9832.0,
+      -14996.6,
+      165.0
+     ],
+     "l": [
+      -9513.8,
+      -14678.4,
+      10.0
+     ],
+     "fov": 54.0
+    },
+    {
+     "t": 1.6,
+     "p": [
+      -9863.8,
+      -14901.3,
+      152.5
+     ],
+     "l": [
+      -9513.8,
+      -14678.4,
+      10.0
+     ],
+     "fov": 53.0
+    },
+    {
+     "t": 2.1,
+     "p": [
+      -9870.8,
+      -14808.3,
+      140.0
+     ],
+     "l": [
+      -9513.8,
+      -14678.4,
+      10.0
+     ],
+     "fov": 52.0
+    }
+   ],
+   "ease": "lin",
+   "titles": [
+    {
+     "style": "landmark",
+     "text": "Letiště Václava Havla",
+     "sub": "Ruzyně · Praha 6",
+     "lm": [
+      "ruzyne"
+     ],
+     "t0": 0.18,
+     "t1": 1.98
+    }
+   ]
+  },
+  {
+   "id": "R2a",
+   "title": "obsazení zóny Letiště Ruzyně",
+   "scene": "bitva_ruz",
+   "act": 4,
+   "dur": 2.1,
+   "cut": "hard",
+   "env": {
+    "doy": 200,
+    "tod": 0.66,
+    "sand": 0.2
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      -9307.6,
+      -14958.4,
+      100.0
+     ],
+     "l": [
+      -9386.3,
+      -14742.3,
+      8.0
+     ],
+     "fov": 62.0
+    },
+    {
+     "t": 0.5,
+     "p": [
+      -9362.3,
+      -14961.0,
+      96.2
+     ],
+     "l": [
+      -9386.3,
+      -14742.3,
+      8.0
+     ],
+     "fov": 61.5
+    },
+    {
+     "t": 1.1,
+     "p": [
+      -9413.7,
+      -14950.5,
+      92.5
+     ],
+     "l": [
+      -9386.3,
+      -14742.3,
+      8.0
+     ],
+     "fov": 61.0
+    },
+    {
+     "t": 1.6,
+     "p": [
+      -9458.8,
+      -14928.7,
+      88.8
+     ],
+     "l": [
+      -9386.3,
+      -14742.3,
+      8.0
+     ],
+     "fov": 60.5
+    },
+    {
+     "t": 2.1,
+     "p": [
+      -9495.3,
+      -14897.9,
+      85.0
+     ],
+     "l": [
+      -9386.3,
+      -14742.3,
+      8.0
+     ],
+     "fov": 60.0
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "if(typeof worm!=='undefined'){if(worm.on){worm.on=false;worm.life=0;worm.grp.visible=false;}worm.warn=0;if(worm.ring)worm.ring.visible=false;nextWorm=1e9;}if(typeof bloomPass!=='undefined'&&bloomPass)bloomPass.strength=.78;{const g=window.__game;if(window.__base0===undefined)window.__base0=Math.max(...g.ents.map(e=>e.id));g.ents.forEach(e=>{if(e.id>window.__base0&&!e.dead){e.dead=true;if(e.b&&typeof markDyn==='function')markDyn(e,-1);scene.remove(e.mesh);ugFree(e.mesh);}});}if(typeof ZON!=='undefined'&&ZON.mesh)Object.defineProperty(ZON.mesh.material,'visible',{get:()=>true,set:()=>{},configurable:true});const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0,A=4.71239,CX=-9416,CZ=-14722,fx=Math.sin(A),fz=Math.cos(A),rx=Math.cos(A),rz=-Math.sin(A);const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const P=(f,r,w)=>{const x0=CX+fx*f+rx*r-ox,z0=CZ+fz*f+rz*r-oz;if(!w)return [x0,z0];for(let k=0;k<40;k++){const a=k*2.4,q=k*.8;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};[[\"tank\",0,0,0],[\"soldier\",0,5,6],[\"soldier\",0,5,-6],[\"soldier\",0,-3,9],[\"soldier\",0,-4,-9],[\"rocket\",0,-8,0]].forEach(u=>{const d=DEF[u[0]];const p=P(u[2],u[3],!(d.b||d.air));const e=g.spawn(u[0],u[1],p[0],p[1]);e.face=A;if(e.mesh)e.mesh.rotation.y=A;if(d.air&&d.alt)e.alt=d.alt;});"
+    }
+   ],
+   "until": "(()=>{const Z=zonById('ruzyne');return !!Z&&Z.who===0&&Z.p>=0.9603;})()",
+   "until_max": 100,
+   "safe": false,
+   "mb": 2,
+   "zone": "ruzyne",
+   "titles": [
+    {
+     "style": "perk",
+     "text": "Letiště ti otevře nebe",
+     "sub": "V zóně smí držitel postavit Leteckou základnu a vyrábět bitevní letouny, těžké transportní vrtulníky a průzkumné letouny. Bez zóny výroba stojí.",
+     "kick": "Letiště Ruzyně · Letecká základna",
+     "lm": "ruzyne",
+     "code": "airbase",
+     "strength": 3,
+     "span": 2.4,
+     "t0": 0.25,
+     "t1": 1.95
+    }
+   ]
+  },
+  {
+   "id": "R2b",
+   "title": "Letecká základna a start bitevních letounů, široký pohled zpoza letounů na letiště",
+   "scene": "bitva_ruz",
+   "act": 4,
+   "dur": 2.4,
+   "cut": "hard",
+   "env": {
+    "doy": 200,
+    "tod": 0.66,
+    "sand": 0.2
+   },
+   "cam": [
+    {
+     "t": 0,
+     "p": [
+      55,
+      -85,
+      70
+     ],
+     "l": [
+      0,
+      -20,
+      48
+     ],
+     "fov": 62
+    },
+    {
+     "t": 2.4,
+     "p": [
+      45,
+      -68,
+      64
+     ],
+     "l": [
+      0,
+      0,
+      52
+     ],
+     "fov": 60
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0;const Z=zonById('ruzyne'),q=findFree(Z.x+140,Z.z+60,18,300);const s0=Math.max(...g.ents.map(e=>e.id));g.spawn('airbase',0,q[0],q[1],true);for(let i=0;i<3;i++){const e=g.spawn('strike',0,q[0]-36+i*18,q[1]+46);if(e&&DEF.strike.alt)e.alt=DEF.strike.alt;}{const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0,A=4.71239,CX=-9906,CZ=-14682,fx=Math.sin(A),fz=Math.cos(A),rx=Math.cos(A),rz=-Math.sin(A);const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const P=(f,r,w)=>{const x0=CX+fx*f+rx*r-ox,z0=CZ+fz*f+rz*r-oz;if(!w)return [x0,z0];for(let k=0;k<40;k++){const a=k*2.4,q=k*.8;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};[[\"tank\",1,0,0],[\"tank\",1,12,14],[\"soldier\",1,6,-10],[\"rocket\",1,-8,6]].forEach(u=>{const d=DEF[u[0]];const p=P(u[2],u[3],!(d.b||d.air));const e=g.spawn(u[0],u[1],p[0],p[1]);e.face=A;if(e.mesh)e.mesh.rotation.y=A;if(d.air&&d.alt)e.alt=d.alt;});}window.__stage0=s0;"
+    },
+    {
+     "t": 1.5,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0;const ids=g.ents.filter(e=>!e.dead&&e.team===0&&e.type==='strike').map(e=>e.id);g.issueCmd({c:'sr',ids:ids,x:-9906.3-ox,z:-14682.3-oz});"
+    }
+   ],
+   "mb": 2,
+   "safe": false,
+   "rel": "stageair",
+   "hd": true,
+   "aimw": [
+    -9906.3,
+    -14682.3
+   ],
+   "titles": []
+  },
+  {
+   "id": "R3",
+   "title": "nálet bitevních letounů",
+   "scene": "bitva_ruz",
+   "act": 4,
+   "dur": 2.4,
+   "cut": "hard",
+   "env": {
+    "doy": 200,
+    "tod": 0.66,
+    "sand": 0.2
+   },
+   "cam": [
+    {
+     "t": 0,
+     "p": [
+      -22,
+      30,
+      46
+     ],
+     "l": [
+      0,
+      0,
+      55
+     ],
+     "fov": 58
+    },
+    {
+     "t": 2.4,
+     "p": [
+      -30,
+      -10,
+      52
+     ],
+     "l": [
+      0,
+      0,
+      55
+     ],
+     "fov": 56
+    }
+   ],
+   "ease": "lin",
+   "rel": "stageair",
+   "hd": true,
+   "aimw": [
+    -9906.3,
+    -14682.3
+   ],
+   "mb": 2,
+   "safe": false,
+   "titles": []
+  },
+  {
+   "id": "R4",
+   "title": "přelet bitevního letounu nad Pražským hradem",
+   "scene": "bitva",
+   "act": 4,
+   "dur": 2.4,
+   "cut": "hard",
+   "env": {
+    "doy": 200,
+    "tod": 0.66,
+    "sand": 0.12
+   },
+   "cam": [
+    {
+     "t": 0,
+     "p": [
+      -24,
+      24,
+      70
+     ],
+     "l": [
+      0,
+      0,
+      52
+     ],
+     "fov": 62
+    },
+    {
+     "t": 2.4,
+     "p": [
+      -30,
+      0,
+      72
+     ],
+     "l": [
+      0,
+      0,
+      52
+     ],
+     "fov": 60
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": -2.0,
+     "op": "js",
+     "code": "if(typeof worm!=='undefined'){if(worm.on){worm.on=false;worm.life=0;worm.grp.visible=false;}worm.warn=0;if(worm.ring)worm.ring.visible=false;nextWorm=1e9;}if(typeof bloomPass!=='undefined'&&bloomPass)bloomPass.strength=.78;{const g=window.__game;if(window.__base0===undefined)window.__base0=Math.max(...g.ents.map(e=>e.id));g.ents.forEach(e=>{if(e.id>window.__base0&&!e.dead){e.dead=true;if(e.b&&typeof markDyn==='function')markDyn(e,-1);scene.remove(e.mesh);ugFree(e.mesh);}});}if(typeof ZON!=='undefined'&&ZON.mesh)Object.defineProperty(ZON.mesh.material,'visible',{get:()=>false,set:()=>{},configurable:true});const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0,A=4.71239,CX=104,CZ=-11529,fx=Math.sin(A),fz=Math.cos(A),rx=Math.cos(A),rz=-Math.sin(A);const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const P=(f,r,w)=>{const x0=CX+fx*f+rx*r-ox,z0=CZ+fz*f+rz*r-oz;if(!w)return [x0,z0];for(let k=0;k<40;k++){const a=k*2.4,q=k*.8;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};[[\"strike\",0,0,0]].forEach(u=>{const d=DEF[u[0]];const p=P(u[2],u[3],!(d.b||d.air));const e=g.spawn(u[0],u[1],p[0],p[1]);e.face=A;if(e.mesh)e.mesh.rotation.y=A;if(d.air&&d.alt)e.alt=d.alt;});{const ids=g.ents.filter(e=>e.id>id0&&e.type==='strike').map(e=>e.id);g.issueCmd({c:'sr',ids:ids,x:-1025.5-ox,z:-11529.6-oz});}"
+    }
+   ],
+   "warm": 2.0,
+   "rel": "stageair",
+   "hd": true,
+   "aimw": [
+    -1725.475,
+    -11529.595000000001
+   ],
+   "mb": 2,
+   "safe": false,
+   "titles": [
+    {
+     "style": "card",
+     "text": "Letectvo",
+     "sub": "Bitevní letouny, vrtulníky a průzkum",
+     "kick": "Letiště Ruzyně",
+     "t0": 0.2,
+     "t1": 2.25
+    }
+   ]
+  },
+  {
+   "id": "V1",
+   "title": "boj o město",
+   "scene": "bitva",
+   "act": 5,
+   "dur": 2.4,
+   "cut": "hard",
+   "env": {
+    "doy": 200,
+    "tod": 0.66,
+    "sand": 0.12
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      2029.5,
+      -10237.8,
+      34.0
+     ],
+     "l": [
+      2084.0,
+      -10160.0,
+      4.0
+     ],
+     "fov": 62.0
+    },
+    {
+     "t": 0.8,
+     "p": [
+      2016.8,
+      -10219.8,
+      32.0
+     ],
+     "l": [
+      2084.0,
+      -10160.0,
+      4.0
+     ],
+     "fov": 61.3
+    },
+    {
+     "t": 1.6,
+     "p": [
+      2009.2,
+      -10200.3,
+      30.0
+     ],
+     "l": [
+      2084.0,
+      -10160.0,
+      4.0
+     ],
+     "fov": 60.7
+    },
+    {
+     "t": 2.4,
+     "p": [
+      2006.7,
+      -10180.7,
+      28.0
+     ],
+     "l": [
+      2084.0,
+      -10160.0,
+      4.0
+     ],
+     "fov": 60.0
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "if(typeof worm!=='undefined'){if(worm.on){worm.on=false;worm.life=0;worm.grp.visible=false;}worm.warn=0;if(worm.ring)worm.ring.visible=false;nextWorm=1e9;}if(typeof bloomPass!=='undefined'&&bloomPass)bloomPass.strength=.78;{const g=window.__game;if(window.__base0===undefined)window.__base0=Math.max(...g.ents.map(e=>e.id));g.ents.forEach(e=>{if(e.id>window.__base0&&!e.dead){e.dead=true;if(e.b&&typeof markDyn==='function')markDyn(e,-1);scene.remove(e.mesh);ugFree(e.mesh);}});}if(typeof ZON!=='undefined'&&ZON.mesh)Object.defineProperty(ZON.mesh.material,'visible',{get:()=>false,set:()=>{},configurable:true});const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0,A=1.57080,CX=2060,CZ=-10160,fx=Math.sin(A),fz=Math.cos(A),rx=Math.cos(A),rz=-Math.sin(A);const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const P=(f,r,w)=>{const x0=CX+fx*f+rx*r-ox,z0=CZ+fz*f+rz*r-oz;if(!w)return [x0,z0];for(let k=0;k<40;k++){const a=k*2.4,q=k*.8;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};[[\"tank\",0,0,0],[\"tank\",0,-12,12],[\"soldier\",0,6,-6],[\"soldier\",0,3,6],[\"soldier\",0,0,-10],[\"soldier\",0,-4,4],[\"rocket\",0,-6,-4],[\"htank\",0,-22,-8],[\"tank\",1,46,0],[\"tank\",1,54,14],[\"soldier\",1,50,-8],[\"mg\",1,48,8],[\"rocket\",1,56,-4],[\"soldier\",1,52,12],[\"soldier\",1,58,6],[\"tank\",1,66,-10]].forEach(u=>{const d=DEF[u[0]];const p=P(u[2],u[3],!(d.b||d.air));const e=g.spawn(u[0],u[1],p[0],p[1]);e.face=A;if(e.mesh)e.mesh.rotation.y=A;if(d.air&&d.alt)e.alt=d.alt;});{const ids=g.ents.filter(e=>e.id>id0&&e.team===0&&!e.b&&!e.air).map(e=>e.id);g.issueCmd({c:'am',ids:ids,x:CX+fx*70-ox,z:CZ+fz*70-oz});const jd=g.ents.filter(e=>e.id>id0&&e.team===1&&!e.b&&!e.air).map(e=>e.id);g.issueCmd({c:'am',ids:jd,x:CX-ox,z:CZ-oz});}"
+    },
+    {
+     "t": 0.4,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0;{const x=2130.0-ox,z=-10160.0-oz;boom(x,z,H(x,z)+3.0,15.0,0xffa040);}"
+    }
+   ],
+   "mb": 2,
+   "titles": [
+    {
+     "style": "act",
+     "text": "Pak přijde válka.",
+     "sub": "Pražský odboj proti pouštním klanům",
+     "t0": 0.2,
+     "t1": 2.1
+    }
+   ]
+  },
+  {
+   "id": "V2",
+   "title": "velitel a schopnost",
+   "scene": "bitva",
+   "act": 5,
+   "dur": 2.1,
+   "cut": "hard",
+   "env": {
+    "doy": 200,
+    "tod": 0.66,
+    "sand": 0.12
+   },
+   "cam": [
+    {
+     "t": 0,
+     "p": [
+      -4.6,
+      8.8,
+      2.5
+     ],
+     "l": [
+      0,
+      0.8,
+      1.3
+     ],
+     "fov": 56
+    },
+    {
+     "t": 2.1,
+     "p": [
+      -7.2,
+      0.8,
+      2.7
+     ],
+     "l": [
+      0,
+      0.6,
+      1.35
+     ],
+     "fov": 54
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "if(typeof worm!=='undefined'){if(worm.on){worm.on=false;worm.life=0;worm.grp.visible=false;}worm.warn=0;if(worm.ring)worm.ring.visible=false;nextWorm=1e9;}if(typeof bloomPass!=='undefined'&&bloomPass)bloomPass.strength=.78;{const g=window.__game;if(window.__base0===undefined)window.__base0=Math.max(...g.ents.map(e=>e.id));g.ents.forEach(e=>{if(e.id>window.__base0&&!e.dead){e.dead=true;if(e.b&&typeof markDyn==='function')markDyn(e,-1);scene.remove(e.mesh);ugFree(e.mesh);}});}if(typeof ZON!=='undefined'&&ZON.mesh)Object.defineProperty(ZON.mesh.material,'visible',{get:()=>false,set:()=>{},configurable:true});const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0,A=1.57080,CX=200,CZ=-11400,fx=Math.sin(A),fz=Math.cos(A),rx=Math.cos(A),rz=-Math.sin(A);const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const P=(f,r,w)=>{const x0=CX+fx*f+rx*r-ox,z0=CZ+fz*f+rz*r-oz;if(!w)return [x0,z0];for(let k=0;k<40;k++){const a=k*2.4,q=k*.8;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};[[\"hero\",0,0,0],[\"soldier\",0,-3,3],[\"soldier\",0,-3,-3],[\"rocket\",0,-6,0],[\"tank\",1,70,0],[\"soldier\",1,74,-7],[\"soldier\",1,75,7],[\"rocket\",1,80,0],[\"mg\",1,82,-9]].forEach(u=>{const d=DEF[u[0]];const p=P(u[2],u[3],!(d.b||d.air));const e=g.spawn(u[0],u[1],p[0],p[1]);e.face=A;if(e.mesh)e.mesh.rotation.y=A;if(d.air&&d.alt)e.alt=d.alt;});HERO[0].rk=[3,3,3];HERO[0].cd=[0,0,0];HERO[0].lvl=6;if(typeof bloomPass!=='undefined'&&bloomPass)bloomPass.strength=0;"
+    },
+    {
+     "t": 1.0,
+     "op": "js",
+     "code": "const g=window.__game;const e=HERO[0].ent;if(e){const q=g.ents.filter(u=>!u.dead&&u.team===1&&!u.b)[0];if(q)heroCast(0,1,q.x,q.z);}"
+    }
+   ],
+   "rel": "stage",
+   "hd": true,
+   "aimw": [
+    300.0,
+    -11400.0
+   ],
+   "mb": 2,
+   "titles": [
+    {
+     "style": "card",
+     "text": "Velitel",
+     "sub": "Úrovně, výbava a tři schopnosti",
+     "kick": "Hrdina",
+     "t0": 0.1,
+     "t1": 2.0
+    }
+   ]
+  },
+  {
+   "id": "V3",
+   "title": "povodeň z výšky",
+   "scene": "povoden4",
+   "act": 5,
+   "dur": 1.8,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.45,
+    "sand": 0,
+    "rain": 0
+   },
+   "cam": [
+    {
+     "t": 0,
+     "p": [
+      0,
+      -1500,
+      2300
+     ],
+     "l": [
+      0,
+      0,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "t": 1.8,
+     "p": [
+      0,
+      -1300,
+      1900
+     ],
+     "l": [
+      0,
+      0,
+      0
+     ],
+     "fov": 50
+    }
+   ],
+   "ease": "lin",
+   "rel": "flood",
+   "warm": 0,
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "if(typeof worm!=='undefined'){if(worm.on){worm.on=false;worm.life=0;worm.grp.visible=false;}worm.warn=0;if(worm.ring)worm.ring.visible=false;nextWorm=1e9;}if(typeof bloomPass!=='undefined'&&bloomPass)bloomPass.strength=.78;{const g=window.__game;if(window.__base0===undefined)window.__base0=Math.max(...g.ents.map(e=>e.id));g.ents.forEach(e=>{if(e.id>window.__base0&&!e.dead){e.dead=true;if(e.b&&typeof markDyn==='function')markDyn(e,-1);scene.remove(e.mesh);ugFree(e.mesh);}});}if(typeof ZON!=='undefined'&&ZON.mesh)Object.defineProperty(ZON.mesh.material,'visible',{get:()=>false,set:()=>{},configurable:true});"
+    }
+   ],
+   "until": "typeof FLD!=='undefined'&&FLD.app>=4",
+   "until_max": 200,
+   "titles": [
+    {
+     "style": "card",
+     "text": "Povodeň Vltavy",
+     "sub": "Záplavová území podle IPR Praha",
+     "kick": "Počasí",
+     "t0": 0.15,
+     "t1": 1.7
+    }
+   ]
+  },
+  {
+   "id": "V4",
+   "title": "noční boj pod Týnem (nahrazuje metro)",
+   "scene": "bitva",
+   "act": 5,
+   "dur": 1.8,
+   "cut": "hard",
+   "env": {
+    "doy": 300,
+    "tod": 0.97,
+    "sand": 0.0
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      1160.5,
+      -11067.8,
+      36.0
+     ],
+     "l": [
+      1215.0,
+      -10990.0,
+      4.0
+     ],
+     "fov": 62.0
+    },
+    {
+     "t": 0.6,
+     "p": [
+      1151.4,
+      -11053.6,
+      34.0
+     ],
+     "l": [
+      1215.0,
+      -10990.0,
+      4.0
+     ],
+     "fov": 61.3
+    },
+    {
+     "t": 1.2,
+     "p": [
+      1145.4,
+      -11038.8,
+      32.0
+     ],
+     "l": [
+      1215.0,
+      -10990.0,
+      4.0
+     ],
+     "fov": 60.7
+    },
+    {
+     "t": 1.8,
+     "p": [
+      1142.5,
+      -11023.8,
+      30.0
+     ],
+     "l": [
+      1215.0,
+      -10990.0,
+      4.0
+     ],
+     "fov": 60.0
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "if(typeof worm!=='undefined'){if(worm.on){worm.on=false;worm.life=0;worm.grp.visible=false;}worm.warn=0;if(worm.ring)worm.ring.visible=false;nextWorm=1e9;}if(typeof bloomPass!=='undefined'&&bloomPass)bloomPass.strength=.78;{const g=window.__game;if(window.__base0===undefined)window.__base0=Math.max(...g.ents.map(e=>e.id));g.ents.forEach(e=>{if(e.id>window.__base0&&!e.dead){e.dead=true;if(e.b&&typeof markDyn==='function')markDyn(e,-1);scene.remove(e.mesh);ugFree(e.mesh);}});}if(typeof ZON!=='undefined'&&ZON.mesh)Object.defineProperty(ZON.mesh.material,'visible',{get:()=>false,set:()=>{},configurable:true});const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0,A=1.57080,CX=1215,CZ=-10990,fx=Math.sin(A),fz=Math.cos(A),rx=Math.cos(A),rz=-Math.sin(A);const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const P=(f,r,w)=>{const x0=CX+fx*f+rx*r-ox,z0=CZ+fz*f+rz*r-oz;if(!w)return [x0,z0];for(let k=0;k<40;k++){const a=k*2.4,q=k*.8;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};[[\"tank\",0,0,0],[\"tank\",0,-12,12],[\"soldier\",0,6,-6],[\"soldier\",0,3,6],[\"soldier\",0,0,-10],[\"soldier\",0,-4,4],[\"rocket\",0,-6,-4],[\"htank\",0,-22,-8],[\"tank\",1,46,0],[\"tank\",1,54,14],[\"soldier\",1,50,-8],[\"mg\",1,48,8],[\"rocket\",1,56,-4],[\"soldier\",1,52,12],[\"soldier\",1,58,6],[\"tank\",1,66,-10]].forEach(u=>{const d=DEF[u[0]];const p=P(u[2],u[3],!(d.b||d.air));const e=g.spawn(u[0],u[1],p[0],p[1]);e.face=A;if(e.mesh)e.mesh.rotation.y=A;if(d.air&&d.alt)e.alt=d.alt;});{const ids=g.ents.filter(e=>e.id>id0&&e.team===0&&!e.b&&!e.air).map(e=>e.id);g.issueCmd({c:'am',ids:ids,x:CX+fx*70-ox,z:CZ+fz*70-oz});const jd=g.ents.filter(e=>e.id>id0&&e.team===1&&!e.b&&!e.air).map(e=>e.id);g.issueCmd({c:'am',ids:jd,x:CX-ox,z:CZ-oz});}"
+    },
+    {
+     "t": 0.35,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0;{const x=1251.0-ox,z=-10987.0-oz;boom(x,z,H(x,z)+3.0,15.0,0xffa040);}"
+    },
+    {
+     "t": 0.9,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0;{const x=1259.0-ox,z=-10996.0-oz;boom(x,z,H(x,z)+3.0,13.0,0xffa040);}"
+    }
+   ],
+   "mb": 2,
+   "safe": false,
+   "titles": [
+    {
+     "style": "card",
+     "text": "Noc",
+     "sub": "Svítící okna, boj v ulicích",
+     "kick": "Praha nespí",
+     "t0": 0.15,
+     "t1": 1.7
+    }
+   ]
+  },
+  {
+   "id": "V5",
+   "title": "boj o ulici na Smíchově (zřícení budovy nelze natočit)",
+   "scene": "bitva",
+   "act": 5,
+   "dur": 2.1,
+   "cut": "hard",
+   "env": {
+    "doy": 200,
+    "tod": 0.66,
+    "sand": 0.5
+   },
+   "cam": [
+    {
+     "t": 0.0,
+     "p": [
+      -30.5,
+      -10277.8,
+      34.0
+     ],
+     "l": [
+      24.0,
+      -10200.0,
+      4.0
+     ],
+     "fov": 62.0
+    },
+    {
+     "t": 0.7,
+     "p": [
+      -43.2,
+      -10259.8,
+      32.0
+     ],
+     "l": [
+      24.0,
+      -10200.0,
+      4.0
+     ],
+     "fov": 61.3
+    },
+    {
+     "t": 1.4,
+     "p": [
+      -50.8,
+      -10240.3,
+      30.0
+     ],
+     "l": [
+      24.0,
+      -10200.0,
+      4.0
+     ],
+     "fov": 60.7
+    },
+    {
+     "t": 2.1,
+     "p": [
+      -53.3,
+      -10220.7,
+      28.0
+     ],
+     "l": [
+      24.0,
+      -10200.0,
+      4.0
+     ],
+     "fov": 60.0
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "if(typeof worm!=='undefined'){if(worm.on){worm.on=false;worm.life=0;worm.grp.visible=false;}worm.warn=0;if(worm.ring)worm.ring.visible=false;nextWorm=1e9;}if(typeof bloomPass!=='undefined'&&bloomPass)bloomPass.strength=.78;{const g=window.__game;if(window.__base0===undefined)window.__base0=Math.max(...g.ents.map(e=>e.id));g.ents.forEach(e=>{if(e.id>window.__base0&&!e.dead){e.dead=true;if(e.b&&typeof markDyn==='function')markDyn(e,-1);scene.remove(e.mesh);ugFree(e.mesh);}});}if(typeof ZON!=='undefined'&&ZON.mesh)Object.defineProperty(ZON.mesh.material,'visible',{get:()=>false,set:()=>{},configurable:true});const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0,A=1.57080,CX=0,CZ=-10200,fx=Math.sin(A),fz=Math.cos(A),rx=Math.cos(A),rz=-Math.sin(A);const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const P=(f,r,w)=>{const x0=CX+fx*f+rx*r-ox,z0=CZ+fz*f+rz*r-oz;if(!w)return [x0,z0];for(let k=0;k<40;k++){const a=k*2.4,q=k*.8;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};[[\"tank\",0,0,0],[\"tank\",0,-12,12],[\"soldier\",0,6,-6],[\"soldier\",0,3,6],[\"soldier\",0,0,-10],[\"soldier\",0,-4,4],[\"rocket\",0,-6,-4],[\"htank\",0,-22,-8],[\"tank\",1,46,0],[\"tank\",1,54,14],[\"soldier\",1,50,-8],[\"mg\",1,48,8],[\"rocket\",1,56,-4],[\"soldier\",1,52,12],[\"soldier\",1,58,6],[\"tank\",1,66,-10]].forEach(u=>{const d=DEF[u[0]];const p=P(u[2],u[3],!(d.b||d.air));const e=g.spawn(u[0],u[1],p[0],p[1]);e.face=A;if(e.mesh)e.mesh.rotation.y=A;if(d.air&&d.alt)e.alt=d.alt;});{const ids=g.ents.filter(e=>e.id>id0&&e.team===0&&!e.b&&!e.air).map(e=>e.id);g.issueCmd({c:'am',ids:ids,x:CX+fx*70-ox,z:CZ+fz*70-oz});const jd=g.ents.filter(e=>e.id>id0&&e.team===1&&!e.b&&!e.air).map(e=>e.id);g.issueCmd({c:'am',ids:jd,x:CX-ox,z:CZ-oz});}"
+    },
+    {
+     "t": 0.35,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0;{const x=60.0-ox,z=-10200.0-oz;boom(x,z,H(x,z)+3.0,15.0,0xffa040);}"
+    },
+    {
+     "t": 0.9,
+     "op": "js",
+     "code": "const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0;{const x=72.0-ox,z=-10194.0-oz;boom(x,z,H(x,z)+3.0,14.0,0xffa040);}"
+    }
+   ],
+   "mb": 2,
+   "titles": [
+    {
+     "style": "card",
+     "text": "Ulici po ulici",
+     "sub": "Skutečné domy a ulice, bitva do posledního tanku",
+     "kick": "Strategie v reálném čase",
+     "t0": 0.15,
+     "t1": 2.0
+    }
+   ]
+  },
+  {
+   "id": "V6",
+   "title": "Hra pro dva (titulek přes boj dvou barev)",
+   "scene": "bitva",
+   "act": 5,
+   "dur": 2.1,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.42,
+    "sand": 0.0
+   },
+   "cam": [
+    {
+     "t": 0,
+     "p": [
+      -8,
+      -15,
+      6.5
+     ],
+     "l": [
+      0,
+      18,
+      2.5
+     ],
+     "fov": 62
+    },
+    {
+     "t": 2.1,
+     "p": [
+      -12,
+      -10,
+      8
+     ],
+     "l": [
+      0,
+      20,
+      2.8
+     ],
+     "fov": 60
+    }
+   ],
+   "ease": "lin",
+   "actions": [
+    {
+     "t": 0,
+     "op": "js",
+     "code": "if(typeof worm!=='undefined'){if(worm.on){worm.on=false;worm.life=0;worm.grp.visible=false;}worm.warn=0;if(worm.ring)worm.ring.visible=false;nextWorm=1e9;}if(typeof bloomPass!=='undefined'&&bloomPass)bloomPass.strength=.78;{const g=window.__game;if(window.__base0===undefined)window.__base0=Math.max(...g.ents.map(e=>e.id));g.ents.forEach(e=>{if(e.id>window.__base0&&!e.dead){e.dead=true;if(e.b&&typeof markDyn==='function')markDyn(e,-1);scene.remove(e.mesh);ugFree(e.mesh);}});}if(typeof ZON!=='undefined'&&ZON.mesh)Object.defineProperty(ZON.mesh.material,'visible',{get:()=>false,set:()=>{},configurable:true});const g=window.__game,ox=g.WOX||0,oz=g.WOZ||0,A=1.57080,CX=2060,CZ=-10160,fx=Math.sin(A),fz=Math.cos(A),rx=Math.cos(A),rz=-Math.sin(A);const id0=Math.max(...g.ents.map(e=>e.id));window.__stage0=id0;const P=(f,r,w)=>{const x0=CX+fx*f+rx*r-ox,z0=CZ+fz*f+rz*r-oz;if(!w)return [x0,z0];for(let k=0;k<40;k++){const a=k*2.4,q=k*.8;const x=x0+Math.cos(a)*q,z=z0+Math.sin(a)*q;if(g.walkable(x,z))return [x,z];}return [x0,z0];};[[\"tank\",0,0,0],[\"tank\",0,-12,12],[\"soldier\",0,6,-6],[\"soldier\",0,3,6],[\"soldier\",0,0,-10],[\"soldier\",0,-4,4],[\"rocket\",0,-6,-4],[\"htank\",0,-22,-8],[\"tank\",1,36,0],[\"tank\",1,44,14],[\"soldier\",1,40,-8],[\"mg\",1,38,8],[\"rocket\",1,46,-4],[\"soldier\",1,42,12],[\"soldier\",1,48,6],[\"tank\",1,56,-10]].forEach(u=>{const d=DEF[u[0]];const p=P(u[2],u[3],!(d.b||d.air));const e=g.spawn(u[0],u[1],p[0],p[1]);e.face=A;if(e.mesh)e.mesh.rotation.y=A;if(d.air&&d.alt)e.alt=d.alt;});{const ids=g.ents.filter(e=>e.id>id0&&e.team===0&&!e.b&&!e.air).map(e=>e.id);g.issueCmd({c:'am',ids:ids,x:CX+fx*70-ox,z:CZ+fz*70-oz});const jd=g.ents.filter(e=>e.id>id0&&e.team===1&&!e.b&&!e.air).map(e=>e.id);g.issueCmd({c:'am',ids:jd,x:CX-ox,z:CZ-oz});}if(typeof bloomPass!=='undefined'&&bloomPass)bloomPass.strength=.3;"
+    }
+   ],
+   "rel": "stage",
+   "hd": true,
+   "aimw": [
+    2160.0,
+    -10160.0
+   ],
+   "until": "window.__game.ents.some(e=>!e.dead&&!e.b&&e.team===0&&e.target)",
+   "until_max": 60,
+   "mb": 2,
+   "titles": [
+    {
+     "style": "card",
+     "text": "Hra pro dva",
+     "sub": "Poměř síly s kamarádem online, 1 : 1",
+     "kick": "Multiplayer",
+     "t0": 0.1,
+     "t1": 2.0
+    }
+   ]
+  },
+  {
+   "id": "F1",
+   "title": "celá Praha z výšky",
+   "scene": "mapa",
+   "act": 6,
+   "dur": 2.4,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.235,
+    "sand": 0.0
+   },
+   "cam": [
+    {
+     "t": 0,
+     "p": [
+      2900,
+      -8100,
+      1900
+     ],
+     "l": [
+      900,
+      -10900,
+      100
+     ],
+     "fov": 52
+    },
+    {
+     "t": 2.4,
+     "p": [
+      1000,
+      -10500,
+      800
+     ],
+     "l": [
+      700,
+      -11050,
+      100
+     ],
+     "fov": 48
+    }
+   ],
+   "ease": "lin",
+   "titles": [
+    {
+     "style": "act",
+     "text": "Ubráníš svou Prahu?",
+     "sub": "Celá Praha. Každá ulice, každý dům",
+     "t0": 0.25,
+     "t1": 2.1
+    }
+   ]
+  },
+  {
+   "id": "F2",
+   "title": "svítání nad Hradem, závěr",
+   "scene": "mapa",
+   "act": 6,
+   "dur": 4.2,
+   "cut": "hard",
+   "env": {
+    "doy": 172,
+    "tod": 0.235,
+    "sand": 0.0
+   },
+   "cam": [
+    {
+     "t": 0,
+     "p": [
+      800,
+      -10900,
+      300
+     ],
+     "l": [
+      -233,
+      -11563,
+      110
+     ],
+     "fov": 36
+    },
+    {
+     "t": 4.2,
+     "p": [
+      1150,
+      -10650,
+      400
+     ],
+     "l": [
+      -233,
+      -11563,
+      90
+     ],
+     "fov": 38
+    }
+   ],
+   "ease": "lin",
+   "titles": [
+    {
+     "style": "end",
+     "text": "Pražská poušť",
+     "sub": "Drž Prahu. Získej výhody.",
+     "url": "https://pavelxrakusan.github.io/prazska-poust/",
+     "fine": "Strategie v reálném čase · Hraj zdarma v prohlížeči · © 2026 Pavel X. Rakušan",
+     "fi": 0.6,
+     "fo": 0.01,
+     "t0": 0.4,
+     "t1": 4.2
+    }
+   ]
+  }
+ ]
+}
