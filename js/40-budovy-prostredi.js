@@ -598,7 +598,7 @@ function destroyOSM(b){
   if(!LOADING&&b.zlm!==undefined&&ZDMGT>=0)zonLmDead(b,ZDMGT);   // budova památky (kód RÚIAN z manifestu dominant) zničená týmem: prestiž (37-zony)
   var i=selection.indexOf(b);if(i>=0){selection.splice(i,1);refreshPanel();}
   i=DMGB.indexOf(b);if(i>=0)DMGB.splice(i,1);
-  collapsing.push({b:b,t:0,pf:0});
+  collapsing.push({b:b,t:0,pf:0,lmK:(b.lm!==undefined&&typeof m2LmAllDead==='function'&&m2LmAllDead(b.lm))?b.lm:-1});
   var vis=!LOADING&&visNow(b.x,b.z);if(vis)auCollapse(b.x,b.z,b.r);
   if(vis){var nb=Math.min(8,2+b.r/3);for(var k=0;k<nb;k++)(function(k){var f=function(){boom(b.x+(Math.random()-.5)*b.r,b.z+(Math.random()-.5)*b.r,b.h*.5*Math.random()+2,Math.min(14,b.r*.6+3)*(k<2?1:.6),0xff8a3a,1);};if(k<2)f();else fxLater(.2+(k-2)*.28+Math.random()*.2,f);})(k);shake=Math.max(shake,Math.min(.25,b.r/80));
     dustRing(b.x,b.z,Math.min(22,b.r*.9+5),Math.min(9,b.r*.35+3),Math.min(34,10+b.r|0),false);   // valivý mrak prachu do stran
@@ -630,6 +630,7 @@ function updateCollapse(dt){
     var c=collapsing[i],b=c.b;c.t+=dt/1.8;var k=Math.max(0,1-c.t*c.t),tilt=c.t*.08;
     for(var v=b.v0;v<b.v1;v++){var y0=BPOS0[v*3+1],x0=BPOS0[v*3],z0=BPOS0[v*3+2];var hh=y0-b.base;pa[v*3+1]=c.t>=1?b.base-6:b.base+hh*k;pa[v*3]=x0+(c.t<1?hh*tilt*(x0-b.x>0?1:-1)*.1:0);pa[v*3+2]=z0;}
     markRange(bDirty.pos,b.v0*3,b.v1*3);
+    if(c.lmK>=0)m2LmScale(c.lmK,c.t>=1?0:k);   // model dominanty (36-mapa2) padá s budovou, jen vizuál
     c.pf-=dt;if(c.pf<=0&&visNow(b.x,b.z)){c.pf=.12;puff(b.x+(Math.random()-.5)*b.r*1.4,b.base+2+Math.random()*b.h*k,b.z+(Math.random()-.5)*b.r*1.4,0xc9b896,Math.min(6,b.r*.25+1.5),2.4,6);}
     if(c.t>=1){collapsing.splice(i,1);makeRubble(b);if(visNow(b.x,b.z)){addDecal(b.x,b.z,b.r*1.2+4);dustRing(b.x,b.z,Math.min(26,b.r+6),Math.min(10,b.r*.4+3),Math.min(26,8+b.r|0),true);}for(var q=0;q<6;q++)if(visNow(b.x,b.z))puff(b.x+(Math.random()-.5)*b.r,b.base+2,b.z+(Math.random()-.5)*b.r,0xb8a888,Math.min(8,b.r*.35+2),3.5,8);}
   }

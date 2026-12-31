@@ -685,7 +685,7 @@ function findFree(x,z,r,maxR,veh){
 function resetWorld(){
   BINFO.forEach(function(b){b.dead=false;b.hp=b.maxhp;b.hitT=0;if(b.rubble){scene.remove(b.rubble);b.rubble.geometry.dispose();b.rubble=null;}});
   var g=BMESH.geometry,pa=g.attributes.position,ca=g.attributes.color;pa.array.set(BPOS0);ca.array.set(BCOL0);pa.clearUpdateRanges();ca.clearUpdateRanges();pa.needsUpdate=true;ca.needsUpdate=true;bDirty={pos:[1e9,-1],col:[1e9,-1]};
-  collapsing=[];DMGB=[];
+  collapsing=[];DMGB=[];if(typeof m2LmReset==='function')m2LmReset();
   NAV.set(NAV0);NAVF.set(NAVF0);calcNAVV(0,0,NC-1,NC-1);
   for(var k=0;k<3;k++)if(TREES[k]){var im=TREES[k].instanceMatrix;im.array.set(TREE0[k]);im.clearUpdateRanges();im.needsUpdate=true;}
   tDirty=[[1e9,-1],[1e9,-1],[1e9,-1]];trackReset();for(var key in TGRID)TGRID[key].forEach(function(t){t.down=0;t.hid=0;});treeLodReset();PROPDIRTY=true;

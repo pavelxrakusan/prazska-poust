@@ -635,17 +635,15 @@ function yardRefresh(){
 }
 window.__yard=function(){return {glb:YARDM.length>0,spots:YARDS?YARDS.length:0,counts:YCNT.slice(),list:function(){return YARDS||[];},colors:function(){var o=[];if(YARDM[0])for(var i=0;i<Math.min(8,YARDM[0].count);i++)o.push(Array.from(YARDM[0].instanceColor.array.subarray(i*3,i*3+3)).map(function(v){return +v.toFixed(2);}));return o;},refresh:function(){PROPDIRTY=true;propsFrame();}};};
 window.__props=function(){return {glb:window.__propsGlb,park:PARK?PARK.count:0,park2:PARK2?PARK2.count:0,carsTri:CARS?CARS.geometry.attributes.position.count/3:0,parkTri:PARK?PARK.geometry.attributes.position.count/3:0,park2Tri:PARK2?PARK2.geometry.attributes.position.count/3:0,procedural:!!(CARS&&CARGEO&&CARS.geometry===CARGEO),lampSpots:PROPLS.length/3,lamps:PROPLN,fenceHouses:PROPFH.length,fences:PROPFN,near:function(x,z){var r={},bd=1e18,i,d;for(i=0;i<PROPLS.length;i+=3){d=Math.hypot(PROPLS[i]-x,PROPLS[i+1]-z);if(d<bd){bd=d;r.lamp=[PROPLS[i],PROPLS[i+1]];}}bd=1e18;for(i=0;i<PROPFH.length;i++){d=Math.hypot(PROPFH[i].x-x,PROPFH[i].z-z);if(d<bd){bd=d;r.fence=[PROPFH[i].x,PROPFH[i].z];}}bd=1e18;if(PARK)for(i=0;i<PARK.count;i++){var ax=PARK.instanceMatrix.array[i*16+12],az=PARK.instanceMatrix.array[i*16+14];d=Math.hypot(ax-x,az-z);if(d<bd){bd=d;r.park=[ax,az];}}return r;},lampAt:PROPLS.length?[PROPLS[0],PROPLS[1]]:null,fenceAt:PROPFH.length?[PROPFH[0].x,PROPFH[0].z]:null,parkAt:PARK&&PARK.count?[PARK.instanceMatrix.array[12],PARK.instanceMatrix.array[14]]:null,refresh:function(){PROPDIRTY=true;propsFrame();}};};
-var LMT=0,CHT=0;
+var CHT=0;
 function landmarksFrame(rdt){
   var k;
   for(k=0;k<GLOWMATS.length;k++)GLOWMATS[k].opacity=.22+.78*NIGHTU.value;
   for(k=0;k<LMBLINK.length;k++)LMBLINK[k].material.opacity=(.25+.75*NIGHTU.value)*(.4+.6*Math.max(0,Math.sin(anim*2.2)));
   for(k=0;k<LMSIGN.length;k++)LMSIGN[k].material.color.setScalar(.7+.5*NIGHTU.value);
-  LMT-=rdt;
-  if(LMT<=0){LMT=.4;
-    for(k=LMK.length-1;k>=0;k--){var o=LMK[k];if(o.b.dead&&!o.fall){o.fall=1;}
-      if(o.fall){o.m.position.y-=3.5;o.m.rotation.z+=.04;if(o.m.position.y<o.y-60){scene.remove(o.m);LMK.splice(k,1);}}}
-  }
+  // přídavky na střechách (věže, stožáry) padají se zničenou budovou stejně rychle jako zřícení (updateCollapse, 1,8 s), podle času snímku
+  for(k=LMK.length-1;k>=0;k--){var o=LMK[k];if(o.b.dead&&!o.fall){o.fall=1;}
+    if(o.fall){o.m.position.y-=34*rdt;o.m.rotation.z+=.9*rdt;if(o.m.position.y<o.y-60){scene.remove(o.m);LMK.splice(k,1);}}}
   // kouř z komína cukrovaru
   CHT-=rdt;
   if(CHT<=0&&window.__chim){CHT=.28;var c=window.__chim;if(visNow(c.x,c.z)||state==='menu')SMK.add(c.x+rnd(1),c.y,c.z+rnd(1),WX.wx*3+rnd(.6),2.4+Math.random(),WX.wz*3+rnd(.6),7,2.2,13,.42,.9,.88,.84,.75,.72,.68,-.15,.25);}

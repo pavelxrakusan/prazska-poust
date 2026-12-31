@@ -193,7 +193,7 @@ function m2LmGeo(L,g){   // geometrie jedné LOD modelu v souřadnicích bitvy
   gg.setAttribute('color',new THREE.BufferAttribute(C,3));gg.setIndex(new THREE.BufferAttribute(g.idx,1));return gg;
 }
 function m2LmBuild(){
-  var lm=MAP2.lm,el=$('lmsrc');MAP2.lmB={};if(MAP2.lmMesh){scene.remove(MAP2.lmMesh);if(MAP2.lmMesh.dispose)MAP2.lmMesh.dispose();}MAP2.lmMesh=null;MAP2.lmInst=null;
+  var lm=MAP2.lm,el=$('lmsrc');MAP2.lmB={};MAP2.lmGone={};if(MAP2.lmMesh){scene.remove(MAP2.lmMesh);if(MAP2.lmMesh.dispose)MAP2.lmMesh.dispose();}MAP2.lmMesh=null;MAP2.lmInst=null;
   if(el)el.hidden=!(lm&&lm.list.length);
   if(!lm||!lm.list.length)return;
   var byK={},R=MAP2.B.rec;lm.list.forEach(function(L){L.rep.forEach(function(k){byK[k]=L.i;});});
@@ -207,11 +207,29 @@ function m2LmBuild(){
   MAP2.stats.lmTris=t0;
   m2LmFrame();
 }
+// Zřícení modelu dominanty: budovy RÚIAN pod modelem nemají geometrii, takže updateCollapse (40) by nic neukázal. Když jsou zničené všechny budovy modelu,
+// model se (jen vizuálně) smrští ve výšce k patě (stejná křivka jako budovy bitvy) a po dokončení zmizí; trosky a prach dělá updateCollapse jako u ostatních budov.
+var M2LMTMP=null;
+function m2LmAllDead(li){var ids=MAP2.lmB&&MAP2.lmB[li];if(!ids)return false;for(var k=0;k<ids.length;k++)if(!BINFO[ids[k]].dead)return false;return true;}
+function m2LmScale(li,k){
+  var m=MAP2.lmMesh,inst=MAP2.lmInst;if(!m||!inst)return;
+  if(!MAP2.lmGone)MAP2.lmGone={};if(!M2LMTMP)M2LMTMP=new THREE.Matrix4();
+  var gone=k<=0;if(gone)MAP2.lmGone[li]=1;
+  for(var i=0;i<inst.length;i++){var q=inst[i];if(!q||q.L.i!==li)continue;
+    var y0=q.L.bb[1];M2LMTMP.makeTranslation(0,y0,0).multiply(new THREE.Matrix4().makeScale(1,Math.max(k,.02),1)).multiply(new THREE.Matrix4().makeTranslation(0,-y0,0));
+    m.setMatrixAt(q.id,M2LMTMP);if(gone&&m.getVisibleAt(q.id))m.setVisibleAt(q.id,false);}
+}
+function m2LmReset(){   // nová hra: modely zpět (resetWorld v 70)
+  var m=MAP2.lmMesh,inst=MAP2.lmInst;if(!m||!inst)return;
+  var I=new THREE.Matrix4();inst.forEach(function(q){if(q)m.setMatrixAt(q.id,I);});
+  MAP2.lmGone={};m2LmFrame();
+}
 function m2LmFrame(){   // lod0 / lod1 podle vzdálenosti kamery bitvy k obálce modelu (jen vizuál)
   var m=MAP2.lmMesh,inst=MAP2.lmInst;if(!m||!inst||typeof camera==='undefined')return;
   var p=camera.position,n0=0;
   for(var i=0;i<inst.length;i++){var q=inst[i];if(!q)continue;var b=q.L.bb,x0=b[0]-WOX,z0=b[2]-WOZ,x1=b[3]-WOX,z1=b[5]-WOZ;
     var dx=Math.max(x0-p.x,0,p.x-x1),dy=Math.max(b[1]-p.y,0,p.y-b[4]),dz=Math.max(z0-p.z,0,p.z-z1),near=!q.two||Math.sqrt(dx*dx+dy*dy+dz*dz)<M2LMNEAR,v=q.l===0?near:!near;
+    if(MAP2.lmGone&&MAP2.lmGone[q.L.i])v=false;
     if(m.getVisibleAt(q.id)!==v)m.setVisibleAt(q.id,v);if(v&&q.l===0)n0++;}
   MAP2.stats.lmNear=n0;
 }
