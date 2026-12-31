@@ -1,6 +1,6 @@
 """Beta2: mosty jako úzká místa a zničitelné objekty (beta2/js/39-mosty.js, krok 4 návrhu docs/beta2/DESIGN-KAMPAN.md). Běží v pp-dev:
 
-    docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/beta2_mosty.py [--only nalez|cesty|skoda|smrt|ulozeni|ai|mise|legacy]
+    docker compose -f docker/compose.yml -p pp-dev exec -T pp-dev python tests/beta2_mosty.py [--only nalez|cesty|skoda|smrt|ulozeni|ai|mise|legacy|profil|mapa]
 
 Kontroly (výsek Staré Město, 6 mostů přes Vltavu na dosah):
   a) nalezení mostů přes Vltavu (počet, jména, jednoznačná id, hp), Karlův most jen jeden;
@@ -10,7 +10,11 @@ Kontroly (výsek Staré Město, 6 mostů přes Vltavu na dosah):
   e) save/load zachová zničený most a rozpracovanou nálož, stateHash shodný ve dvou bězích;
   f) AI se slabým oddílem položí nálož, když na mostě stojí silný nepřítel;
   g) mise Most přes Vltavu: bot ji dohraje, kolona ji bez zničení mostu prohraje;
-  h) #legacy bez mostů a bez chyb, žádné chyby v konzoli.
+  h) #legacy bez mostů a bez chyb, žádné chyby v konzoli;
+  i) výšky mostovek z data/bridges/bridges.json (IPR Mosty 3D): Čechův, Karlův (jednotky na mostovce modelu), Negrelliho viadukt jako železniční most,
+     souvislý profil (bez schodů mezi úseky), nad vodou dost vysoko, nájezdové rampy, silnice pod mostovkou se nekreslí do země;
+     stateHash a navigace stejné s bridges.json i bez něj (výšky jsou jen vizuál);
+  j) Mapa Prahy: Radotínský most na hraně dlaždic L1 (x = −2560) bez schodu, mostovka podle IPR.
 """
 import os, sys, json, time
 from urllib.parse import quote
@@ -55,8 +59,26 @@ def page(b, url):
     return ctx, pg
 
 
-def skirmish(b, legacy=False):
-    """Rychlá bitva ve výseku Staré Město, zastavená na ticku 0; oba týmy řídí test (bez AI)."""
+def skirmish(b, legacy=False, nobrj=False):
+    """Rychlá bitva ve výseku Staré Město, zastavená na ticku 0; oba týmy řídí test (bez AI). nobrj = bez data/bridges/bridges.json (404)."""
+    if nobrj:
+        global page
+        pg0 = page
+
+        def page(b2, url):   # noqa: F811
+            ctx = b2.new_context(viewport={'width': W, 'height': HH})
+            pg2 = ctx.new_page()
+            pg2.set_default_timeout(300000)
+            pg2.add_init_script(SEED_JS)
+            pg2.add_init_script("try{localStorage.setItem('pp_q','high')}catch(e){}")
+            pg2.route(BASE + '**', lambda r: r.fulfill(status=404, body='') if 'bridges/bridges.json' in r.request.url else smoke.serve(r))
+            pg2.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
+            pg2.goto(url)
+            return ctx, pg2
+        try:
+            return skirmish(b, legacy)
+        finally:
+            page = pg0
     q = '?legacy' if legacy else ''
     bt = {'fac': 'pra', 'mis': '0', 'nen': '1', 'diff': 'normal'}
     bt.update({'ws': 'klasik'} if legacy else {'win': WIN, 'ws': 'vlastni'})
@@ -323,11 +345,102 @@ def legacy(b):
     ctx.close()
 
 
+PROF = """()=>{const g=window.__game,o={};
+  o.brj=MAP2.brj?MAP2.brj.n:0;
+  const B=__B('Čechův most'),K=BRG.list.find(b=>b.lm==='karluv_most');
+  o.cech=Math.round(B.cy*10)/10;
+  // Karlův most: výška pro jednotky (brgH) na ose uprostřed a postavená jednotka
+  const kp=K.mn,kn=kp.length;let L=0;for(let j=2;j<kn;j+=2)L+=Math.hypot(kp[j]-kp[j-2],kp[j+1]-kp[j-1]);let acc=0,km=[kp[0],kp[1]];
+  for(let j=2;j<kn;j+=2){const sl=Math.hypot(kp[j]-kp[j-2],kp[j+1]-kp[j-1]);if(acc+sl>=L/2){const t=(L/2-acc)/sl;km=[kp[j-2]+(kp[j]-kp[j-2])*t,kp[j-1]+(kp[j+1]-kp[j-1])*t];break;}acc+=sl;}
+  o.karl=[Math.round(brgH(km[0],km[1])*10)/10,Math.round(H(km[0],km[1])*10)/10,K.nomesh];
+  const u=g.spawn('soldier',0,km[0],km[1]);o.karlU=Math.round(eH(u)*10)/10;u.hp=0;kill(u);
+  // souvislost: skok mezi sousedními body husté čáry a mezi konci úseků jednoho mostu
+  let jump=0,jumpN='',gap=0,low=0,lowN='';
+  BRG.list.forEach(b=>{if(b.nomesh||b.dry)return;
+    b.dl.forEach((p,l)=>{const y=b.dy[l];const rr=MAPD.r.find(r=>r[3]===b.lid[l]);if(b.L>=100&&brgLen(p)>=15&&!(rr&&rr[0]>=5))for(let j=1;j<y.length;j++){const L2=Math.hypot(p[2*j]-p[2*j-2],p[2*j+1]-p[2*j-1]);const d=Math.abs(y[j]-y[j-1])-0.12*L2;if(d>jump){jump=d;jumpN=[b.name,b.lid[l],Math.round(p[2*j]+WOX),Math.round(p[2*j+1]+WOZ),y[j-1],y[j]];}}
+      if(b.L>=100)for(let j=0;j<y.length;j++){const lv=brgLvl(p[2*j],p[2*j+1]);if(lv===lv&&y[j]<lv+3.5&&y[j]-lv<low+3.5){low=y[j]-lv-3.5;lowN=b.name+' '+Math.round(y[j]-lv);}}});
+    const E=[];b.dl.forEach((p,l)=>{const y=b.dy[l],n=y.length;E.push([p[0],p[1],y[0]],[p[2*n-2],p[2*n-1],y[n-1]]);});
+    for(let i=0;i<E.length;i++)for(let k=i+1;k<E.length;k++)if(Math.hypot(E[i][0]-E[k][0],E[i][1]-E[k][1])<0.5)gap=Math.max(gap,Math.abs(E[i][2]-E[k][2]));});
+  o.jump=Math.round(jump*100)/100;o.jumpN=jumpN;o.gap=Math.round(gap*100)/100;o.low=lowN;
+  // železniční mosty a rampy (BRG.vis)
+  const R=BRG.vis.filter(v=>v.k===1),Rp=BRG.vis.filter(v=>v.k===2);o.rail=R.length;o.ramp=Rp.length;
+  const nx=2731-WOX,nz=-11381-WOZ;let bd=1e9,by=0;R.forEach(v=>{const d=brgDl(v.p,v.y,nx,nz);if(d<bd){bd=d;by=BRG_DY;}});o.negr=[Math.round(bd),Math.round(by*10)/10];
+  let rh=0;Rp.forEach(v=>{for(let j=0;j<v.y.length;j++)rh=Math.max(rh,v.y[j]-H(v.p[2*j],v.p[2*j+1]));});o.rampH=Math.round(rh*10)/10;
+  const r0=Rp.find(v=>v.y.length>4);if(r0){const j=Math.floor(r0.y.length/2),x=r0.p[2*j],z=r0.p[2*j+1];o.rampU=[Math.round((brgH(x,z)-H(x,z))*10)/10,Math.round((r0.y[j]-H(x,z))*10)/10];}
+  o.nt=[MAPD.r.filter(r=>r.nt).length,MAPD.rl.filter(r=>r.nt).length];
+  o.tri=BRG.mesh?BRG.mesh.geometry.index.count/3:0;
+  return o;}"""
+
+
+def profil(b):
+    print('i) výšky mostovek (bridges.json), železniční mosty, rampy, determinismus')
+    ctx, pg = skirmish(b)
+    pg.evaluate(HELP)
+    r = pg.evaluate(PROF)
+    print('  ', r)
+    check(r['brj'] > 50, 'bridges.json načten (%d cest u výseku)' % r['brj'])
+    check(abs(r['cech'] - 195.6) <= 1.0, 'Čechův most: mostovka %.1f m (IPR 195,6 m, dřív 189,6)' % r['cech'])
+    check(abs(r['karl'][0] - 197.8) <= 1.0 and r['karl'][2] and abs(r['karlU'] - 197.8) <= 1.0, 'Karlův most: jednotka stojí na mostovce modelu %.1f m (IPR 197,8 m, terén %.1f m)' % (r['karlU'], r['karl'][1]))
+    check(r['jump'] <= 0.6 and r['gap'] <= 0.3, 'profil mostů ≥ 100 m bez schodů (silnice a tratě, úseky ≥ 15 m; pěší cesty u předmostí mohou být schody): nad sklon 12 %% nejvýš %.2f m na 4 m, mezi úseky %.2f m %s' % (r['jump'], r['gap'], r['jumpN']))
+    check(r['low'] == '', 'mosty ≥ 100 m: nad vodou všude aspoň hladina + 3,5 m (%s)' % (r['low'] or 'ano'))
+    check(r['rail'] >= 1 and r['negr'][0] < 15 and abs(r['negr'][1] - 193.8) <= 1.5, 'železniční mosty v bitvě: %d, Negrelliho viadukt %.1f m (IPR 193,8 m)' % (r['rail'], r['negr'][1]))
+    check(r['ramp'] >= 2 and r['rampH'] >= 1.0 and r.get('rampU') and abs(r['rampU'][0] - r['rampU'][1]) < 0.3, 'nájezdové rampy: %d, nejvýš %.1f m nad terénem, jednotka na rampě %s' % (r['ramp'], r['rampH'], r.get('rampU')))
+    check(r['nt'][0] > 5, 'silnice a tratě pod mostovkou se do země nekreslí (%d silnic, %d tratí)' % tuple(r['nt']))
+    run = """()=>{window.__seed(7);window.__simSeed=4242;const g=window.__game;g.HUMAN[1]=true;g.newGame();g.paused=true;EXPS[0].fill(1);
+          const B=__B('Čechův most'),E=__ends(B);const s=g.spawn('soldier',0,E.se[0],E.se[1]+6),t=g.spawn('tank',0,E.se[0]+6,E.se[1]+10),u=g.spawn('soldier',1,E.na[0],E.na[1]);
+          g.execCmd(0,{c:'bm',ids:[s.id],id:B.i});g.execCmd(0,{c:'ab',ids:[t.id],id:B.i});g.step(1/30,30*30);
+          let nv=0;for(let k=0;k<NAV.length;k++)nv=(nv*31+NAV[k])>>>0;
+          return [g.stateHash(),nv,BRG.list.length,BRG.list.map(b=>b.idn).join(','),Math.round(B.hp)];}"""
+    ha = pg.evaluate(run)
+    ctx.close()
+    ctx, pg = skirmish(b, nobrj=True)
+    pg.evaluate(HELP)
+    r2 = pg.evaluate("()=>({brj:MAP2.brj,cech:Math.round(__B('Čechův most').cy*10)/10,rail:BRG.vis.filter(v=>v.k===1).length})")
+    hb = pg.evaluate(run)
+    print('  s bridges.json', ha[:3], ' bez', hb[:3], r2)
+    check(r2['brj'] is None and r2['cech'] > 190, 'bez bridges.json: záložní profil po řetězech (Čechův %.1f m), hra běží' % r2['cech'])
+    check(ha == hb, 'stateHash, navigace a seznam mostů po 30 s stejné s bridges.json i bez něj (%s)' % ha[0])
+    ctx.close()
+
+
+MAPW = """async ([tiles,brj])=>{const out=[];
+  for(const [tx,tz] of tiles){const w=new Worker('js/workers/vector-worker.js',{type:'module'});
+    const r=await new Promise((ok,no)=>{w.onmessage=e=>{w.terminate();ok(e.data);};w.onerror=e=>{w.terminate();no(String(e.message));};
+      w.postMessage({id:1,op:'osm',lev:2,url:new URL('data/osm/L1/'+tx+'_'+tz+'.pvt',location.href).href,ter:W2.terUrls(tx,tz),q:'high',brj:brj?new URL(brj,location.href).href:null});});
+    const b=r.bridges,pts=[];if(b)for(let v=0;v<b.nv;v++){const c=b.ar[4*v+3];if(c%64>=60)continue;pts.push([b.pos[3*v]+tx*1280,b.pos[3*v+1],b.pos[3*v+2]+tz*1280]);}
+    out.push(pts);}
+  return out;}"""
+
+
+def mapa(b):
+    print('j) Mapa Prahy: Radotínský most přes hranu dlaždic L1')
+    ctx, pg = page(b, BASE + TEST.replace(os.sep, '/') + '#mapa')
+    wait_js(pg, "window.__w2&&window.__w2.on&&window.__w2.ready&&typeof W2!=='undefined'&&W2.terUrls", 300)
+    res = {}
+    for key, brj in (('po', 'data/bridges/bridges.json'), ('bez', None)):
+        A, B = pg.evaluate(MAPW, [[[-3, -1], [-2, -1]], brj])
+        # mostovka D0 u hrany x = −2560: body do 3 m od hrany v obou dlaždicích, páry se stejným z (± 2 m)
+        ea = [p for p in A if abs(p[0] + 2560) < 3 and -700 < p[2] < -100]
+        eb = [p for p in B if abs(p[0] + 2560) < 3 and -700 < p[2] < -100]
+        step = 0
+        for p in ea:
+            near = [q for q in eb if abs(q[2] - p[2]) < 2]
+            if near:
+                step = max(step, min(abs(q[1] - p[1]) for q in near))
+        top = max([p[1] for p in ea + eb] or [0])
+        res[key] = (len(ea), len(eb), round(step, 2), round(top, 1))
+    print('  ', res)
+    po, bez = res['po'], res['bez']
+    check(po[0] > 4 and po[1] > 4 and po[2] <= 1.0, 'Radotínský most na hraně dlaždic bez schodu: %.2f m (bez bridges.json %.2f m, dřív 45,6 m)' % (po[2], bez[2]))
+    check(po[3] < 236, 'mostovka u hrany klesá podle IPR (nejvýš %.1f m, dřív vodorovně 244 m)' % po[3])
+    ctx.close()
+
+
 def run():
     with sync_playwright() as p:
         b = p.chromium.launch(headless=True, executable_path=os.environ.get('CHROME') or None, args=os.environ.get('CHROME_ARGS', '').split() or None)
         t0 = time.time()
-        for key, fn in (('nalez', nalez), ('cesty', cesty), ('skoda', skoda), ('smrt', smrt), ('ulozeni', ulozeni), ('ai', ai), ('mise', mise), ('legacy', legacy)):
+        for key, fn in (('nalez', nalez), ('cesty', cesty), ('skoda', skoda), ('smrt', smrt), ('ulozeni', ulozeni), ('ai', ai), ('mise', mise), ('legacy', legacy), ('profil', profil), ('mapa', mapa)):
             if ONLY in ('', key):
                 fn(b)
         print('  celkem %.0f s' % (time.time() - t0))

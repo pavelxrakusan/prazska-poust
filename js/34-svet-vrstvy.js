@@ -8,6 +8,7 @@
 // Stromy (data/trees: IPR CC BY a OSM ODbL v oddělených souborech, spojují se až v paměti workeru) + procedurální výplň lesů a křovin z OSM ploch
 //   (semínko = dlaždice a buňka). Instancování: na dlaždici 4 druhy (listnatý, jehličnatý, ovocný, keř) blízko, dál jeden zjednodušený tvar, nejdál nic.
 var W2V=(function(){
+  var BRJURL=new URL('data/bridges/bridges.json',location.href).href;
   var OSMB='data/osm/',TRB='data/trees/',api={},OSM=null,TRM=null,LO=null,LT=null,loading=null;
   var QO={low:{a:700,b:2000},mid:{a:1200,b:3000},high:{a:1800,b:4500}}[Q]||{a:1200,b:3000};
   var QT={low:{a:450,b:0,sh:0},mid:{a:800,b:2000,sh:700},high:{a:1300,b:3200,sh:1000}}[Q]||{a:800,b:2000,sh:700};
@@ -21,7 +22,7 @@ var W2V=(function(){
   function rfs(opaque){return [LIGHT,W2SH_GLSL,W2CUT_GLSL,'varying vec3 vW;varying vec3 vN;varying vec4 vR;varying float vDepth;',
     'float ln(float x,float w,float fw){return 1.0-smoothstep(w-fw,w+fw,x);}',
     'void main(){W2CUT(vW.xz)',
-    ' float cw=vR.w,cl=mod(cw,64.0),lanes=mod(floor(cw/64.0),16.0),surf=mod(floor(cw/1024.0),16.0),ow=floor(cw/16384.0);',
+    ' float cw=floor(vR.w+0.5),cl=mod(cw,64.0),lanes=mod(floor(cw/64.0),16.0),surf=mod(floor(cw/1024.0),16.0),ow=floor(cw/16384.0);',
     ' float hw=max(vR.z,0.01),ac=abs(vR.x)*hw,de=hw-ac,s=vR.y,mpp=max(length(fwidth(vW.xz)),0.02),fw=mpp*0.7;',
     ' vec3 n=normalize(vN);vec3 dn=texture2D(detTex,vW.xz/23.0).rgb;vec3 sand=vec3(0.64,0.535,0.39);',
     ' vec3 col=vec3(0.12,0.112,0.10);float a=1.0;float wet=0.0;float mf=1.0-smoothstep(0.18,0.7,mpp);',
@@ -50,11 +51,11 @@ var W2V=(function(){
     '  if(cl==32.0)a=max(a*mix(1.0,0.6,rf),0.0);',
     ' }else if(cl>=50.0&&cl<60.0){',   // potoky
     '  vec3 V=normalize(cameraPosition-vW);float fr=0.04+0.96*pow(1.0-max(V.y,0.0),5.0);col=mix(vec3(0.02,0.045,0.05)*(uHemiS.g+uSunC.g*0.25)*3.0,uSkyC,fr*0.8);wet=1.0;',
-    ' }else if(cl==60.0){col=vec3(0.32,0.30,0.27)*(0.9+0.2*dn.b);}else if(cl==61.0){col=vec3(0.09,0.085,0.08);}',
+    ' }else if(cl==60.0){col=vec3(0.36,0.345,0.315);}else if(cl==61.0){col=vec3(0.09,0.085,0.08);}',
     ' a*=smoothstep(0.0,max(mpp*0.9,0.12),de+(cl>=60.0?1.0:0.0));',
     opaque?' if(cl==32.0&&a<0.45)discard;':'',
-    ' float nl=max(dot(n,uSunD),0.0);vec3 irr=uSunC*nl*w2Sh(vW,n,nl)+mix(uHemiG,uHemiS,0.5*n.y+0.5);',
-    ' vec3 c=wet>0.5?col*(0.35+0.65*w2Sh(vW,n,nl)):col*irr*0.3183099;',
+    ' float nl=max(dot(n,uSunD),0.0);float shw=w2Sh(vW+(cl>=60.0?n*0.35:vec3(0.0)),n,nl);vec3 irr=uSunC*nl*shw+mix(uHemiG,uHemiS,0.5*n.y+0.5);',
+    ' vec3 c=wet>0.5?col*(0.35+0.65*shw):col*irr*0.3183099;',
     ' c=w2FogH(c,uFogC,vW.y,vDepth);c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,vDepth));',
     ' gl_FragColor=vec4(c,'+(opaque?'1.0':'a')+');',
     '#include <tonemapping_fragment>','#include <colorspace_fragment>','}'].join('\n');}
@@ -234,8 +235,8 @@ var W2V=(function(){
       OSM=a[0];TRM=a[1];if(OSM.format!=='PVT1')throw new Error('nepodporovaný manifest OSM');
       mats();
       var tiles={};OSM.tiles.forEach(function(t){tiles[t[0]+'_'+t[1]]={sha:t[3],f:t[4]};});
-      LO=W2.addLayer({id:'osm',tiles:tiles,share:.25,ymax:60,margin:10,pre:500,w:1.1,attr:'Mapová data © přispěvatelé OpenStreetMap, ODbL',lev:osmLev,levB:osmLevB,
-        msg:function(t,l){return {op:'osm',lev:l,url:url(OSMB,t.tx,t.tz,'pvt',t.meta.sha),ter:W2.terUrls(t.tx,t.tz),q:Q};},
+      LO=W2.addLayer({id:'osm',tiles:tiles,share:.25,ymax:60,margin:10,pre:500,w:1.1,attr:'Mapová data © přispěvatelé OpenStreetMap, ODbL; výšky mostů © IPR Praha, CC BY 4.0; DMR 5G © ČÚZK, CC BY 4.0',lev:osmLev,levB:osmLevB,
+        msg:function(t,l){return {op:'osm',lev:l,url:url(OSMB,t.tx,t.tz,'pvt',t.meta.sha),ter:W2.terUrls(t.tx,t.tz),q:Q,brj:BRJURL};},   // brj: výšky mostů a ramp (data/bridges, worker)
         result:osmResult,show:osmShow,drop:function(t){if(t.o)osmKill(t.o);}});
       W2.uniforms().uRivK.value=0;   // provizorní Vltava podle výšky končí, vodu kreslí vrstva OSM
       if(TRM){

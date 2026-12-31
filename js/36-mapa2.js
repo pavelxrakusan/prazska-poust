@@ -17,7 +17,7 @@ var LEGX={   // staré souřadnice celé mapy → svět W2 (x, z) a zpět (ix, i
   ix:[214.07677433841954,0.9888681082343521,0.1360199354477743,2.506272440365185e-08,-1.790226675736798e-07,-2.506274653443797e-08],
   iz:[-86.68037221532369,-0.1354787207717483,0.9849336754611264,9.089272525449498e-08,2.469056592269033e-08,2.550292970011223e-09]};
 function legP(c,a,b){return c[0]+c[1]*a+c[2]*b+c[3]*a*a+c[4]*a*b+c[5]*b*b;}
-var MAP2={on:!/(?:^|[?&#])legacy(?:[=&]|$)/.test(location.search+'&'+location.hash.replace(/^#/,'')),ok:false,err:null,sig:'',bounds:null,man:null,B:null,poi:[],stats:{},surr:false};
+var MAP2={on:!/(?:^|[?&#])legacy(?:[=&]|$)/.test(location.search+'&'+location.hash.replace(/^#/,'')),ok:false,err:null,sig:'',bounds:null,man:null,B:null,poi:[],stats:{},surr:false,brj:null};
 var MAP2RS=8;   // krok vykreslovací sítě terénu bitvy (m); H má 2 m
 // místa bitvy mimo starou mapu (svět W2, převod z WGS84 přes pyproj, pipeline/common/crs.py); 4. prvek = souřadnice už ve světě
 var MAP2PL={stmesto:['Staré Město',1194,-10990,1],kacerov:['Kačerov',3198,-5585,1],barrandov:['Barrandov',-3014,-5216,1],letnany:['Letňany',9199,-14778,1],ruzyne:['Letiště Ruzyně',-10100,-14700,1],karlin:['Karlín a Holešovice',3300,-12000,1]};
@@ -73,13 +73,13 @@ function m2Load(win){
     MAP2.stats.tiles={ter:ter.length,bld:bld.length,osm:osm.length,trees:trees.length};
     // dominanty (35-svet-dominanty) ve výřezu: modely se načtou předem, jejich budovy RÚIAN worker nepostaví (záznamy pro simulaci zůstanou)
     return W2LM.forWindow(X0,Z0,X1,Z1).then(function(lm){MAP2.lm=lm;MAP2.lmSet=new Set(lm.skip);MAP2.stats.landmarks=lm.list.map(function(L){return L.id;});
-     return new Promise(function(ok,no){
+     return Promise.all([m2Json('data/bridges/bridges.json').then(function(q){return q.j&&q.j.format==='PBR1'?q.j:null;}).catch(function(){return null;}),new Promise(function(ok,no){
       var wk=new Worker('js/workers/vector-worker.js',{type:'module'});
       wk.onmessage=function(e){wk.terminate();if(e.data&&e.data.ok)ok({w:w,r:e.data});else no(new Error('worker: '+(e.data&&e.data.why)));};
       wk.onerror=function(e){wk.terminate();no(new Error('worker: '+(e.message||'chyba')));};
       wk.postMessage({id:1,op:'battle',cx:cx,cz:cz,half:hw,q:Q,noprops:!!window.__noRoofProps,nodet:Q==='low',ter:ter,bld:bld,osm:osm,trees:trees,skip:lm.skip});
-     });});
-  }).then(function(o){var d=m2Assemble(o.w,o.r);MAP2.stats.ms=Math.round(performance.now()-t0);MAP2.stats.workerMs=Math.round(o.r.ms||0);return d;});
+     })]).then(function(q){q[1].brj=q[0];return q[1];});});
+  }).then(function(o){var d=m2Assemble(o.w,o.r);MAP2.brj=m2Brj(o.brj,o.w);MAP2.stats.ms=Math.round(performance.now()-t0);MAP2.stats.workerMs=Math.round(o.r.ms||0);return d;});
 }
 // RÚIAN využití → typ budovy hry (BTNAMES: 0 rodinný dům, 1 bytový dům, 2 hala, 3 garáž/kůlna, 4 veřejná budova, 5 kostel, 6 zámek)
 function m2Typ(vy,pod,area){
@@ -109,8 +109,8 @@ function m2Assemble(w,r){
   r.poi.forEach(function(p){if(p[0]!==5&&!(p[0]===6&&/castle|zámek/i.test(p[2]+' '+p[1])))return;
     for(var b2=0;b2<d.b.length;b2++){var q=d.b[b2][2],x=p[3]*2,z=p[4]*2,ins=false;for(var u=0,m=q.length/2,vv=m-1;u<m;vv=u++){var xi=q[2*u],zi=q[2*u+1],xj=q[2*vv],zj=q[2*vv+1];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)ins=!ins;}
       if(ins){d.b[b2][0]=B.typ[b2]=p[0]===5?5:6;break;}}});
-  r.roads.forEach(function(q){var c=M2RC[q[0]];if(c===undefined)return;if(c===0&&q[1])c=1;d.r.push([c,q[3]===1||q[3]===3?2:(q[2]?1:0),q[4]]);});
-  r.rails.forEach(function(q){if(q[2]||q[0]===4||q[0]===6||q[0]===7)return;d.rl.push([q[2]?0:(q[1]?1:0),q[4]]);});
+  r.roads.forEach(function(q){var c=M2RC[q[0]];if(c===undefined)return;if(c===0&&q[1])c=1;d.r.push([c,q[3]===1||q[3]===3?2:(q[2]?1:0),q[4],q[5]||0]);});   // 4. prvek = OSM id (výšky mostů a ramp, 39-mosty)
+  r.rails.forEach(function(q){if(q[2]||q[0]===4||q[0]===6||q[0]===7)return;d.rl.push([q[2]?0:(q[1]?1:0),q[4],q[5]||0]);});
   r.wways.forEach(function(q){if(q[1]||q[0]<2||q[0]>5)return;d.w.push([1,q[2]]);});
   r.areas.forEach(function(q){var c=M2AC[q[0]];if(!c)return;d.a.push([c].concat(q[1]));});
   r.water.forEach(function(q){if(q[0]===7)return;d.a.push(['water'].concat(q[1]));});
@@ -124,6 +124,18 @@ function m2Assemble(w,r){
   MAP2.stats.buildings=B.n;MAP2.stats.tris=B.idx.length/3;MAP2.stats.roads=d.r.length;MAP2.stats.areas=d.a.length;MAP2.stats.trees=r.trees.length/4;MAP2.stats.missH=r.miss;
   window.__heights={ok:true,sha:MAP2.sig,src:'v2',n:B.n,used:B.n};
   return d;
+}
+// ---------- výšky mostů a ramp (data/bridges/bridges.json, pipeline/build/bridges.py): jen cesty u výřezu, souřadnice bitvy ----------
+// {w:{id:{f,p}}, r:{id:[p…]}}, p = Float64Array [x,z,y,…] lokálně (svět − WOX/WOZ). Čte 39-mosty (brgWayY, brgRampY), jen vizuál.
+function m2Brj(j,w){
+  if(!j||!Array.isArray(j.ways))return null;
+  var hw=w[2]+300,ox=w[0],oz=w[1],o={w:{},r:{},n:0};
+  function dec(a){if(!Array.isArray(a)||a.length<3||a.length%3)return null;var P=new Float64Array(a.length),x=0,z=0,y=0,inb=false;
+    for(var i=0;i<a.length;i+=3){x+=a[i];z+=a[i+1];y+=a[i+2];P[i]=x/10-ox;P[i+1]=z/10-oz;P[i+2]=y/10;if(Math.abs(P[i])<hw&&Math.abs(P[i+1])<hw)inb=true;}
+    return inb&&P.every(isFinite)?P:null;}
+  j.ways.forEach(function(q){if(!Array.isArray(q))return;var P=dec(q[2]);if(P){o.w[q[0]]={f:q[1]|0,p:P};o.n++;}});
+  (j.ramps||[]).forEach(function(q){if(!Array.isArray(q))return;var P=dec(q[2]);if(P)(o.r[q[0]]||(o.r[q[0]]=[])).push(P);});
+  return o;
 }
 // ---------- terén: voda (řádkové vyplnění místo bodu v polygonu na každé buňce 2 m) ----------
 function carveWater2(){

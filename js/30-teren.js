@@ -59,6 +59,7 @@ var TEX=LOWQ?2048:4096,groundCanvas;
 var ACOL={farm:'#c4ae7c',meadow:'#a39c56',resid:'#999a62',indus:'#85857d',allot:'#a2985a',orchard:'#8e9448',cemet:'#9a9a60',park:'#8f9249',scrub:'#868848',forest:'#4f6234',pitch:'#8e9a4c',runway:'#a8a499',water:'#3d6660'};
 var RW=[22,12,7,4.5,3.2,1.6,20],RC=['#5c5953','#6b675f','#7c776d','#8b8579','#a58f66','#cfbf96','#9ea866'];
 function buildGroundCanvas(){
+  if(typeof brgPre==='function')brgPre();   // 39-mosty: silnice a tratě pod mostovkou (r.nt) se do země nekreslí
   var c=document.createElement('canvas');c.width=c.height=TEX;var g=c.getContext('2d');
   var s=TEX/(2*HALF);
   g.setTransform(s,0,0,s,HALF*s,HALF*s);
@@ -87,12 +88,12 @@ function buildGroundCanvas(){
   g.lineCap='round';g.lineJoin='round';
   MAPD.w.forEach(function(w){var p=pts(w[1],1);g.beginPath();p.forEach(function(q,i){i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});g.strokeStyle=w[0]?'#486f66':'#8a8466';g.lineWidth=w[0]?3:2;g.stroke();});
   // železnice
-  MAPD.rl.forEach(function(r){var p=pts(r[1],1);g.beginPath();p.forEach(function(q,i){i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});g.strokeStyle='#8a8078';g.lineWidth=4;g.stroke();g.strokeStyle='#4d4640';g.lineWidth=1.6;g.setLineDash([.6,1.4]);g.stroke();g.setLineDash([]);});
+  MAPD.rl.forEach(function(r){if(r.nt)return;var p=pts(r[1],1);g.beginPath();p.forEach(function(q,i){i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});g.strokeStyle='#8a8078';g.lineWidth=4;g.stroke();g.strokeStyle='#4d4640';g.lineWidth=1.6;g.setLineDash([.6,1.4]);g.stroke();g.setLineDash([]);});
   // silnice (od nejmenších)
   var rs=MAPD.r.slice().sort(function(a,b){return b[0]-a[0];});
   [0,1].forEach(function(pass){
     rs.forEach(function(r){
-      if(r[1]===2)return;var cls=r[0],p=pts(r[2],1);
+      if(r[1]===2||r.nt)return;var cls=r[0],p=pts(r[2],1);
       g.beginPath();p.forEach(function(q,i){i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});
       if(cls===4){if(pass)return;g.strokeStyle='rgba(140,110,70,.75)';g.lineWidth=RW[4];g.setLineDash([5,3]);g.stroke();g.setLineDash([]);return;}
       if(cls===5){if(pass)return;g.strokeStyle='rgba(225,210,170,.85)';g.lineWidth=RW[5];g.stroke();return;}
@@ -105,7 +106,7 @@ function buildGroundCanvas(){
   var WA=Math.atan2(.6,.8);
   for(i=0;i<700;i++){var dx0=(Math.random()*2-1)*HALF,dz0=(Math.random()*2-1)*HALF,rr0=30+Math.random()*120;g.save();g.translate(dx0,dz0);g.rotate(WA+(Math.random()-.5)*.3);g.scale(1,.16+Math.random()*.12);
     var gd=g.createRadialGradient(0,0,0,0,0,rr0);gd.addColorStop(0,Math.random()<.5?'rgba(216,206,150,.12)':'rgba(88,84,44,.12)');gd.addColorStop(1,'rgba(200,190,130,0)');g.fillStyle=gd;g.beginPath();g.arc(0,0,rr0,0,6.3);g.fill();g.restore();}
-  MAPD.r.forEach(function(r){if(r[1]===2||r[0]>4)return;var p=pts(r[2],1);for(var k=0;k<p.length-1;k++){if(Math.random()>.05)continue;var a=p[k],b=p[k+1],t=Math.random(),x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t,rr=6+Math.random()*18;
+  MAPD.r.forEach(function(r){if(r[1]===2||r[0]>4||r.nt)return;var p=pts(r[2],1);for(var k=0;k<p.length-1;k++){if(Math.random()>.05)continue;var a=p[k],b=p[k+1],t=Math.random(),x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t,rr=6+Math.random()*18;
     g.save();g.translate(x,z);g.rotate(WA+(Math.random()-.5)*.5);g.scale(1,.38+Math.random()*.25);var gd2=g.createRadialGradient(0,0,0,0,0,rr);gd2.addColorStop(0,'rgba(196,182,134,.6)');gd2.addColorStop(.55,'rgba(196,182,134,.35)');gd2.addColorStop(1,'rgba(196,182,134,0)');g.fillStyle=gd2;g.beginPath();g.arc(0,0,rr,0,6.3);g.fill();g.restore();}});
   // měkké halo kolem půdorysů (kontaktní stín na zemi, pod stopou)
   var aoT1=performance.now();
@@ -139,9 +140,9 @@ function buildTerrainMasks(){
   MAPD.b.forEach(function(b){var p=pts(b[2],.5);p.forEach(function(q,i){i?B.g.lineTo(q[0],q[1]):B.g.moveTo(q[0],q[1]);});B.g.closePath();});
   B.g.fill();B.g.stroke();
   B.g.strokeStyle='#888';B.g.lineWidth=4;
-  MAPD.rl.forEach(function(r){var p=pts(r[1],1);B.g.beginPath();p.forEach(function(q,i){i?B.g.lineTo(q[0],q[1]):B.g.moveTo(q[0],q[1]);});B.g.stroke();});
+  MAPD.rl.forEach(function(r){if(r.nt)return;var p=pts(r[1],1);B.g.beginPath();p.forEach(function(q,i){i?B.g.lineTo(q[0],q[1]):B.g.moveTo(q[0],q[1]);});B.g.stroke();});
   MAPD.r.slice().sort(function(a,b){return b[0]-a[0];}).forEach(function(r){   // silnice (od nejmenších): asfalt v A, v betonu vymazat
-    if(r[1]===2||r[0]>3)return;var p=pts(r[2],1);
+    if(r[1]===2||r[0]>3||r.nt)return;var p=pts(r[2],1);
     [[A,'#00f',2],[B,'#000',3]].forEach(function(o){o[0].g.strokeStyle=o[1];o[0].g.lineWidth=RW[r[0]]+o[2];o[0].g.beginPath();p.forEach(function(q,i){i?o[0].g.lineTo(q[0],q[1]):o[0].g.moveTo(q[0],q[1]);});o[0].g.stroke();});
   });
   function soft(o,px){var c=document.createElement('canvas');c.width=c.height=o.c.width;var g=c.getContext('2d',{alpha:false});g.filter='blur('+px+'px)';g.drawImage(o.c,0,0);return c;}

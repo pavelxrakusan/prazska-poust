@@ -4,7 +4,8 @@
 // Dekodéry jsou referenční pipeline/js/*.js (jediný zdroj pravdy, testy pipeline je ověřují proti Pythonu), triangulace = Earcut z Three.js (ShapeUtils).
 // Zprávy (hlavní vlákno -> worker):
 //   {id, op:'bld',   lev, url, q}                       budovy RÚIAN: lev 0 = jen rastr (přehled), 1 = + zjednodušené bloky, 2 = + plná geometrie (fasády, atiky, technika)
-//   {id, op:'osm',   lev, url, ter, river, q}           OSM: rastr ploch (přehled 64², detail 512² od lev 1), silnice/tratě/potoky, mosty, voda, OSM budovy navíc (lev 2)
+//   {id, op:'osm',   lev, url, ter, river, q, brj}      OSM: rastr ploch (přehled 64², detail 512² od lev 1), silnice/tratě/potoky, mosty, voda, OSM budovy navíc (lev 2);
+//                                                       brj = URL data/bridges/bridges.json (výšky mostovek a ramp podle OSM id, jinak odhad z DMR)
 //   {id, op:'trees', urls:[ipr|null, osm|null], osm, ter, q}   stromy IPR + OSM (jen v paměti dohromady) + procedurální výplň lesů
 // ter = {l1:url|null, l3:[4× url|null]} terén pro výšky (L3 2 m kde je, jinak L1 10 m; stejné dělení čtverců jako síť terénu v 32-svet).
 // Souřadnice geometrie: x, z lokálně k rohu dlaždice (tx*1280, tz*1280), y v m n. m.; mesh dostane polohu rohu (přesnost float32 i 20 km od počátku).
@@ -748,6 +749,51 @@ function ribbon(g, pts, hw, code, hy, nf, dseg) {
   }
   return cnt;
 }
+// výšky mostů a ramp z data/bridges/bridges.json (PBR1, pipeline/build/bridges.py, README v data/bridges): osa cesty podle OSM id
+// ve světových souřadnicích; bod se promítne na osu a výška se interpoluje. Načte se jednou na worker (cache podle URL).
+let BRJP = null, BRJU = '';
+function brjLoad(url) {
+  if (!url) return Promise.resolve(null);
+  if (BRJU !== url) { BRJU = url; BRJP = fetch(url, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => d && d.format === 'PBR1' ? brjDec(d) : null).catch(() => null); }
+  return BRJP;
+}
+function brjPts(a) { const P = new Float64Array(a.length); let x = 0, z = 0, y = 0; for (let i = 0; i + 2 < a.length; i += 3) { x += a[i]; z += a[i + 1]; y += a[i + 2]; P[i] = x / 10; P[i + 1] = z / 10; P[i + 2] = y / 10; } return P; }
+function brjDec(d) {
+  const w = new Map(), r = new Map();
+  for (const q of d.ways || []) w.set(q[0], { f: q[1], p: brjPts(q[2]) });
+  for (const q of d.ramps || []) { let a = r.get(q[0]); if (!a) r.set(q[0], a = []); a.push(brjPts(q[2])); }
+  return { w, r };
+}
+const PJ = [0, 0, 0];   // průmět: vzdálenost, výška, 1 = za koncem osy
+function projP(P, x, z) {
+  const n = P.length / 3; let best = 1e18, y = NaN, e = 0;
+  if (n === 1) { PJ[0] = Math.hypot(x - P[0], z - P[1]); PJ[1] = P[2]; PJ[2] = 1; return PJ; }
+  for (let k = 0; k < n - 1; k++) {
+    const ax = P[3 * k], az = P[3 * k + 1], dx = P[3 * k + 3] - ax, dz = P[3 * k + 4] - az, l2 = dx * dx + dz * dz;
+    let t = l2 > 0 ? ((x - ax) * dx + (z - az) * dz) / l2 : 0, b = 0;
+    if (t < 0) { t = 0; b = k === 0 ? 1 : 0; } else if (t > 1) { t = 1; b = k === n - 2 ? 1 : 0; }
+    const d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+    if (d < best) { best = d; y = P[3 * k + 2] + (P[3 * k + 5] - P[3 * k + 2]) * t; e = b; }
+  }
+  PJ[0] = best; PJ[1] = y; PJ[2] = e; return PJ;
+}
+// boky nájezdové rampy (opěrné zdi až do terénu), kde je rampa nad terénem
+function rampWalls(g, pts, hw, hy, H0) {
+  const n = pts.length / 2;
+  for (let i = 0; i < n - 1; i++) {
+    const x0 = pts[2 * i], z0 = pts[2 * i + 1], x1 = pts[2 * i + 2], z1 = pts[2 * i + 3], L = Math.hypot(x1 - x0, z1 - z0); if (L < 0.05) continue;
+    const nx = -(z1 - z0) / L, nz = (x1 - x0) / L, m = Math.max(1, Math.ceil(L / 6));
+    for (let q = 0; q < m; q++) {
+      const ta = q / m, tb = (q + 1) / m, ax = x0 + (x1 - x0) * ta, az = z0 + (z1 - z0) * ta, bx = x0 + (x1 - x0) * tb, bz = z0 + (z1 - z0) * tb;
+      for (const sg of [1, -1]) {
+        const xa = ax + nx * hw * sg, za = az + nz * hw * sg, xb = bx + nx * hw * sg, zb = bz + nz * hw * sg;
+        const ya = hy(xa, za), yb = hy(xb, zb), ga = H0(xa, za), gb = H0(xb, zb);
+        if (ya - ga < 0.25 && yb - gb < 0.25) continue;
+        quadV(g, xa, za, xb, zb, Math.min(ga, ya) - 0.5, Math.min(gb, yb) - 0.5, ya, yb, nx * sg, nz * sg, 60);
+      }
+    }
+  }
+}
 // mosty: navazující úseky (stejné koncové body) do řetězců, výška lineárně mezi konci řetězce (konce na terénu; konec na hraně dlaždice se nebere)
 function bridgeChains(items) {
   const key = (x, z) => Math.round(x * 20) + ',' + Math.round(z * 20);
@@ -771,6 +817,7 @@ async function opOsm(m) {
   const buf = await (await fetch(m.url)).arrayBuffer();
   const t = await G.PPVectorDecode.decodeTile(buf), Ly = t.layers, tr = [];
   const lev = m.lev, hl = lev >= 1 ? await heightFn(m.ter, t.tx, t.tz) : null;
+  const brj = lev >= 1 ? await brjLoad(m.brj) : null, ox = t.tx * T, oz = t.tz * T;
   // --- rastr ploch a vody 512² (2,5 m)
   const cls = new Uint8Array(DR * DR), road = new Uint8Array(DR * DR);
   eachFeat(Ly.areas, (f, rings) => { const c = Ly.areas.cols.cls[f]; if (!LU[c]) return; scanFill(rings, DR, (row, a, b) => cls.fill(c, row * DR + a, row * DR + b + 1)); });
@@ -808,8 +855,13 @@ async function opOsm(m) {
       if (lev < 2 && C.svc[f]) return;
       hw = (RAILW[c] || 3) / 2 * (C.svc[f] ? 0.85 : 1); code = 30 + c;
     }
-    if (C.bridge[f]) bridges.push({ pts, hw, code, layer: C.layer ? C.layer[f] : 0 });
-    else ribbon(gr, pts, hw, code, (x, z) => H0(x, z) + 0.06, nrm, dseg);
+    const id = C.id ? C.id[f] : 0;
+    if (C.bridge[f]) { bridges.push({ pts, hw, code, layer: C.layer ? C.layer[f] : 0, W: brj && id ? brj.w.get(id) : null }); return; }
+    const ra = brj && id ? brj.r.get(id) : null;
+    if (!ra) { ribbon(gr, pts, hw, code, (x, z) => H0(x, z) + 0.06, nrm, dseg); return; }
+    // nájezdová rampa: výška klesá z mostovky na terén (jen uvnitř úseku rampy), boky jako opěrné zdi
+    const ry = (x, z) => { let y = H0(x, z) + 0.06; for (const P of ra) { projP(P, x + ox, z + oz); if (PJ[0] < 4 && !PJ[2] && PJ[1] > y) y = PJ[1]; } return y; };
+    ribbon(gr, pts, hw, code, ry, nrm, dseg); rampWalls(gb, pts, hw, ry, H0);
   };
   eachFeat(Ly.roads, (f, rings) => addLine('r', Ly.roads.cols, f, rings[0]));
   eachFeat(Ly.rails, (f, rings) => addLine('t', Ly.rails.cols, f, rings[0]));
@@ -822,15 +874,22 @@ async function opOsm(m) {
       const cnt = new Map(); its.forEach(it => { const p = it.pts, n = p.length / 2; [[p[0], p[1]], [p[2 * n - 2], p[2 * n - 1]]].forEach(q => { const k = bc.key(q[0], q[1]); cnt.set(k, (cnt.get(k) || [0, q])); cnt.get(k)[0]++; }); });
       const E = []; cnt.forEach(v => { if (v[0] === 1) E.push(v[1]); });
       let ends = E.filter(q => !onEdge(q[0], q[1]));
-      if (!ends.length) ends = E.length ? E : [[its[0].pts[0], its[0].pts[1]]];
-      const eh = ends.map(q => H0(q[0], q[1]));
+      if (ends.length < 2 && E.length > ends.length) ends = E;   // most přes hranu dlaždice: s jediným koncem by byla mostovka vodorovná (Radotínský, schod 45 m)
+      if (!ends.length) ends = [[its[0].pts[0], its[0].pts[1]]];
+      // výška konce: z bridges.json, když konec leží na ose úseku se známou výškou (navazuje na něj), jinak terén
+      const eh = ends.map(q => { for (const it of its) if (it.W) { projP(it.W.p, q[0] + ox, q[1] + oz); if (PJ[0] < 1) return PJ[1]; } return H0(q[0], q[1]); });
       // výška: vážený průměr konců podle vzdálenosti (u dvou konců = lineárně), nejméně terén + 0,5 m
       const hy = (x, z) => {
         let w = 0, s = 0;
         for (let k = 0; k < ends.length; k++) { const d = Math.hypot(x - ends[k][0], z - ends[k][1]) + 0.01, ww = 1 / d; w += ww; s += ww * eh[k]; }
         return Math.max(s / w + 0.15, H0(x, z) + 0.5);
       };
-      for (const it of its) bridgeGeom(gb, it, hy, H0);
+      for (const it of its) {
+        if (!it.W) { bridgeGeom(gb, it, hy, H0); continue; }
+        // výška z bridges.json (stejná osa ve všech dlaždicích = bez schodu na hraně); most s modelem dominanty: deska těsně pod mostovkou modelu, bez pilířů
+        const P = it.W.p, lo = (it.W.f & 2) ? 0.35 : 0; it.lm = lo > 0;
+        bridgeGeom(gb, it, (x, z) => { projP(P, x + ox, z + oz); return PJ[0] < 8 ? Math.max(PJ[1] - lo, H0(x, z) + 0.2) : hy(x, z); }, H0);
+      }
     }
   }
   res.roads = gr.out(tr); res.bridges = gb.out(tr);
@@ -922,7 +981,7 @@ function bridgeGeom(g, it, hy, H0) {
       const d = g.v(ax - nx * hw, ya - TH, az - nz * hw, 0, -1, 0); g.ar(0, 0, 0, 60);
       g.t(a, b, c); g.t(a, c, d); g.t(a, c, b); g.t(a, d, c);
     }
-    while (nextP < s + L) {
+    while (!it.lm && nextP < s + L) {
       const tt = (nextP - s) / L, px = x0 + (x1 - x0) * tt, pz = z0 + (z1 - z0) * tt, y = hy(px, pz), gy = H0(px, pz);
       if (y - TH - gy > 4) { const ux = (x1 - x0) / L, uz = (z1 - z0) / L; pierBox(g, px, pz, ux, uz, 1.6, hw * 2 * 0.92, gy - 1.5, y - TH); }
       nextP += 32;
@@ -1127,8 +1186,8 @@ async function opBattle(m) {
     const Ly = t.layers, dx = t.x0 - cx, dz = t.z0 - cz;
     const loc = rings => rings.map(r => { const o = new Array(r.length); for (let k = 0; k < r.length; k += 2) { o[k] = r1(r[k] + dx); o[k + 1] = r1(r[k + 1] + dz); } return o; });
     const str = (L, col, f) => { const s = L.cols[col] ? L.cols[col][f] : 0; return s ? L.strings[s - 1] : ''; };
-    eachFeat(Ly.roads, (f, rings) => { const C = Ly.roads.cols, p = loc(rings); if (!hit(p, 80)) return; roads.push([C.cls[f], C.link ? C.link[f] : 0, C.bridge ? C.bridge[f] : 0, C.tunnel ? C.tunnel[f] : 0, p[0]]); });
-    eachFeat(Ly.rails, (f, rings) => { const C = Ly.rails.cols, p = loc(rings); if (!hit(p, 80)) return; rails.push([C.cls[f], C.bridge ? C.bridge[f] : 0, C.tunnel ? C.tunnel[f] : 0, C.svc ? C.svc[f] : 0, p[0]]); });
+    eachFeat(Ly.roads, (f, rings) => { const C = Ly.roads.cols, p = loc(rings); if (!hit(p, 80)) return; roads.push([C.cls[f], C.link ? C.link[f] : 0, C.bridge ? C.bridge[f] : 0, C.tunnel ? C.tunnel[f] : 0, p[0], C.id ? C.id[f] : 0]); });   // 6. prvek = OSM id (výšky mostů, 39-mosty)
+    eachFeat(Ly.rails, (f, rings) => { const C = Ly.rails.cols, p = loc(rings); if (!hit(p, 80)) return; rails.push([C.cls[f], C.bridge ? C.bridge[f] : 0, C.tunnel ? C.tunnel[f] : 0, C.svc ? C.svc[f] : 0, p[0], C.id ? C.id[f] : 0]); });
     eachFeat(Ly.waterways, (f, rings) => { const C = Ly.waterways.cols, p = loc(rings); if (!hit(p, 80)) return; wways.push([C.cls[f], C.tunnel ? C.tunnel[f] : 0, p[0]]); });
     eachFeat(Ly.areas, (f, rings) => { const p = loc(rings); if (!hit(p, 300)) return; areas.push([Ly.areas.cols.cls[f], p]); });
     eachFeat(Ly.water, (f, rings) => { const p = loc(rings); if (!hit(p, 300)) return; water.push([Ly.water.cols.cls[f], p, str(Ly.water, 'name', f)]); });

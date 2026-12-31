@@ -22,7 +22,7 @@
 // VIZUÁL: jediný sloučený mesh všech mostů (1 draw call): mostovka, boky, zábradlí, pilíře. Most s modelem dominanty (Karlův, Nuselský) vlastní mesh nemá.
 // AI (brgAi z aiTick): AI pošle pěšáka s nálož, když na mostě nebo za ním (na protější straně než její velitelství) stojí viděný nepřítel s převahou
 //   nad jejími jednotkami u mostu a ona sama přes most neútočí; cooldown 45 s.
-var BRG={on:false,list:[],live:0,wet:0,D:null,C:null,sel:-1,hov:-1,hT:0,aiT:[0,0,0],ms:0,mesh:null,idxA:null,idx0:null,fx:[],f1:'',uik:'',log:[]};
+var BRG={on:false,list:[],live:0,wet:0,D:null,C:null,sel:-1,hov:-1,hT:0,aiT:[0,0,0],ms:0,mesh:null,idxA:null,idx0:null,fx:[],f1:'',uik:'',log:[],vis:[],V:null};
 var BRGW={rocket:1,hrocket:1,cannon:1,arty:1},BRGE={soldier:1,engi:1,hero:1},BRG_DEF={name:'Most',hp:1,r:10};
 var BRG_WORK=15,BRG_CHG=.6,BRG_WK=2,BRG_AIT=45,BRG_MAXW=4;
 // ---------- pomocné: geometrie čar ----------
@@ -45,6 +45,73 @@ function brgDist(B,x,z){   // vzdálenost bodu od nejbližší čáry mostu, nej
 }
 var BRG_T=[0,0,0];
 function brgLvl(x,z){for(var i=0;i<WATERS.length;i++){var w=WATERS[i];if(x<w.b[0]||x>w.b[2]||z<w.b[1]||z>w.b[3])continue;if(pipR(x,z,w.rs))return w.lvl;}return NaN;}
+// ---------- výšky z data/bridges/bridges.json (36-mapa2 m2Brj → MAP2.brj, jen vizuál) ----------
+var BRG_P=[0,0,0];   // průmět na lomenou čáru [x,z,y,…]: vzdálenost, výška, 1 = průmět za koncem
+function brgProj(P,x,z){
+  var n=P.length/3,best=1e18,y=NaN,e=0;
+  if(n===1){BRG_P[0]=Math.hypot(x-P[0],z-P[1]);BRG_P[1]=P[2];BRG_P[2]=1;return BRG_P;}
+  for(var k=0;k<n-1;k++){var ax=P[3*k],az=P[3*k+1],dx=P[3*k+3]-ax,dz=P[3*k+4]-az,l2=dx*dx+dz*dz,t=l2>0?((x-ax)*dx+(z-az)*dz)/l2:0,b=0;
+    if(t<0){t=0;b=k===0?1:0;}else if(t>1){t=1;b=k===n-2?1:0;}
+    var d=Math.hypot(x-ax-dx*t,z-az-dz*t);if(d<best){best=d;y=P[3*k+2]+(P[3*k+5]-P[3*k+2])*t;e=b;}}
+  BRG_P[0]=best;BRG_P[1]=y;BRG_P[2]=e;return BRG_P;
+}
+function brgWayY(id,x,z){var J=MAP2.brj,W=J&&id?J.w[id]:null;if(!W)return NaN;brgProj(W.p,x,z);return BRG_P[0]<6?BRG_P[1]:NaN;}
+function brgRampY(a,x,z){var y=NaN;for(var i=0;i<a.length;i++){brgProj(a[i],x,z);if(BRG_P[0]<4&&!BRG_P[2]&&!(BRG_P[1]<=y))y=BRG_P[1];}return y;}
+function brgWet(x,z){var l=brgLvl(x,z);return l===l;}
+function brgRailOn(r){   // železniční most s mostovkou v bitvě: přes vodu nebo aspoň 3 m nad terénem (výška z bridges.json)
+  var s=brgSmp(r[1],4),n=0,hi=0;
+  for(var m=0;m<s.length;m+=2){var x=s[m],z=s[m+1];if(brgWet(x,z))n++;if(brgWayY(r[2],x,z)-H(x,z)>3)hi++;}
+  return n>=2||hi>=2;
+}
+function brgPre(){   // před texturou terénu (30-teren): silnice mostů přes vodu a železniční mosty s mostovkou se do země nekreslí (r.nt = 1)
+  if(!MAP2.on||!MAP2.ok||!MAPD||!MAPD.r)return;
+  MAPD.r.forEach(function(r){if(r[1]!==1||r[0]>5||r[2].length<4)return;var s=brgSmp(r[2],4),n=0;for(var m=0;m<s.length;m+=2)if(brgWet(s[m],s[m+1]))n++;if(n>=2)r.nt=1;});
+  var NT=MAPD.r.filter(function(r){return r.nt;});
+  var onRoad=function(p){var s=brgSmp(p,8),n=0;for(var m=0;m<s.length;m+=2){var hit=false;
+      for(var i=0;i<NT.length&&!hit;i++){var q=NT[i][2];for(var j=2;j<q.length;j+=2)if(brgSegD(s[m],s[m+1],q[j-2],q[j-1],q[j],q[j+1],null)<7){hit=true;break;}}if(hit)n++;}
+    return n*2>s.length/2;};
+  (MAPD.rl||[]).forEach(function(r){if(r[0]===1&&r[1].length>=4&&brgRailOn(r)){r.nt=1;if(onRoad(r[1]))r.nv=1;}});   // tramvaj na silničním mostě: mostovku kreslí most silnice (nv)
+}
+// profil bez bridges.json: úseky spojené do řetězů (sdílený konec ≤ 1 m, i přes hranu dlaždice), lineárně mezi konci řetězu,
+// nejméně H + 0,5, nad vodou nejméně hladina + 4,2 m s náběhem 6 %; konec u úseku s výškou z bridges.json převezme jeho výšku
+function brgChains(lines,ids,g){
+  var used=lines.map(function(){return false;}),out=[],i,k;
+  function d2(a,b,c,e){return Math.hypot(a-c,b-e);}
+  for(i=0;i<lines.length;i++){if(used[i])continue;used[i]=true;var q=lines[i].slice(),grow=true;
+    while(grow){grow=false;
+      for(k=0;k<lines.length;k++){if(used[k])continue;var p=lines[k],n=p.length,m=q.length,rv=null;
+        if(d2(q[m-2],q[m-1],p[0],p[1])<=1)q=q.concat(p.slice(2));
+        else if(d2(q[m-2],q[m-1],p[n-2],p[n-1])<=1){rv=[];for(var j=n-4;j>=0;j-=2)rv.push(p[j],p[j+1]);q=q.concat(rv);}
+        else if(d2(q[0],q[1],p[n-2],p[n-1])<=1)q=p.slice(0,n-2).concat(q);
+        else if(d2(q[0],q[1],p[0],p[1])<=1){rv=[];for(var j2=n-2;j2>=2;j2-=2)rv.push(p[j2],p[j2+1]);q=rv.concat(q);}
+        else continue;
+        used[k]=true;grow=true;}}
+    out.push(q);}
+  return out.map(function(q){
+    var s=brgSmp(q,4),n=s.length/2,P=new Float64Array(3*n),L=0,S=new Float64Array(n),y=new Float64Array(n),j;
+    for(j=1;j<n;j++){L+=Math.hypot(s[2*j]-s[2*j-2],s[2*j+1]-s[2*j-1]);S[j]=L;}
+    var end=function(x,z){for(var l=0;l<ids.length;l++){var v=brgWayY(ids[l],x,z);if(v===v)return v;}return H(x,z);};
+    var yA=end(s[0],s[1]),yB=end(s[2*n-2],s[2*n-1]);
+    for(j=0;j<n;j++)y[j]=Math.max(L>0?yA+(yB-yA)*S[j]/L:yA,H(s[2*j],s[2*j+1])+.5);
+    var c=new Float64Array(n).fill(-1e9);for(j=0;j<n;j++){var lv=brgLvl(s[2*j],s[2*j+1]);if(lv===lv)c[j]=lv+4.2;}
+    for(j=1;j<n;j++)c[j]=Math.max(c[j],c[j-1]-g*(S[j]-S[j-1]));for(j=n-2;j>=0;j--)c[j]=Math.max(c[j],c[j+1]-g*(S[j+1]-S[j]));
+    for(j=0;j<n;j++)y[j]=Math.max(y[j],c[j]);
+    for(var it=0;it<2;it++)for(j=1;j<n-1;j++)y[j]=Math.max(y[j]*.5+(y[j-1]+y[j+1])*.25,H(s[2*j],s[2*j+1])+.5,c[j]);
+    for(j=0;j<n;j++){P[3*j]=s[2*j];P[3*j+1]=s[2*j+1];P[3*j+2]=y[j];}
+    return P;});
+}
+function brgYFn(lines,ids,g){   // výška mostovky v bodě úseku l: bridges.json podle OSM id, jinak profil řetězu
+  var miss=[],mid=[];lines.forEach(function(p,l){var s=brgSmp(p,8),ok=true;for(var m=0;m<s.length;m+=2)if(!(brgWayY(ids[l],s[m],s[m+1])===brgWayY(ids[l],s[m],s[m+1]))){ok=false;break;}if(!ok){miss.push(p);}else mid.push(ids[l]);});
+  var CH=miss.length?brgChains(miss,mid,g):[];
+  return function(l,x,z){var y=brgWayY(ids[l],x,z);if(y===y)return Math.max(y,H(x,z)+.2);
+    var bd=1e18;for(var c=0;c<CH.length;c++){brgProj(CH[c],x,z);if(BRG_P[0]<bd){bd=BRG_P[0];y=BRG_P[1];}}
+    return y===y?y:H(x,z)+.5;};
+}
+var BRG_DY=0;
+function brgDl(p,ys,x,z){   // vzdálenost od husté čáry, výška v BRG_DY
+  var best=1e18;for(var j=2;j<p.length;j+=2){var d=brgSegD(x,z,p[j-2],p[j-1],p[j],p[j+1],BRG_T);if(d<best){best=d;BRG_DY=ys[j/2-1]+(ys[j/2]-ys[j/2-1])*BRG_T[2];}}return best;
+}
+function brgDistD(B,x,z){var best=1e18,y=0;for(var l=0;l<B.dl.length;l++){var d=brgDl(B.dl[l],B.dy[l],x,z);if(d<best){best=d;y=BRG_DY;}}BRG_DY=y;return best;}
 // ---------- sestavení mostů ----------
 function brgCells(lines,hw,cb){   // buňky NAV pod pásem šířky 2·hw kolem čar
   var st=CS*.6,off=hw+CS*.75;
@@ -54,12 +121,12 @@ function brgCells(lines,hw,cb){   // buňky NAV pod pásem šířky 2·hw kolem 
       for(var i=0;i<=n;i++){var x=x0+dx*i/n,z=z0+dz*i/n;for(var o=-off;o<=off+1e-6;o+=st){var k=navCell(x+nx*o,z+nz*o);if(k>=0)cb(k);}}}}
 }
 function brgInit(){
-  brgDispose();BRG.list=[];BRG.live=0;BRG.wet=0;BRG.on=false;BRG.sel=-1;BRG.hov=-1;BRG.fx=[];BRG.log=[];BRG.aiT=[0,0,0];
+  brgDispose();BRG.list=[];BRG.vis=[];BRG.V=null;BRG.live=0;BRG.wet=0;BRG.on=false;BRG.sel=-1;BRG.hov=-1;BRG.fx=[];BRG.log=[];BRG.aiT=[0,0,0];
   if(!MAP2.on||!MAP2.ok||!MAPD||!NAV||!NAV0||!MAPD.r)return;
   var t0=performance.now(),cand=[],i,j,k,a,b;
   MAPD.r.forEach(function(r){if(r[1]!==1||r[0]>5||r[2].length<4)return;var p=r[2],hwn=Math.max(RW[r[0]],5)/2,wet=new Set();
     brgCells([p],hwn,function(q){if(NAV0[q]>0&&brgLvl((q%NC)*CS-HALF+CS/2,((q/NC)|0)*CS-HALF+CS/2)===brgLvl((q%NC)*CS-HALF+CS/2,((q/NC)|0)*CS-HALF+CS/2))wet.add(q);});
-    cand.push({p:p,cls:r[0],g:r[0]<=3?0:1,wet:wet,s:brgSmp(p,12),L:brgLen(p),u:-1});});
+    cand.push({p:p,id:r[3]||0,cls:r[0],g:r[0]<=3?0:1,wet:wet,s:brgSmp(p,12),L:brgLen(p),u:-1});});
   // dominanty ve výseku (suchý Nuselský most; jména Karlův / Nuselský)
   var LM=[];if(typeof ZMAN!=='undefined'&&ZMAN)ZMAN.forEach(function(L){if(L.id==='karluv_most'||L.id==='nuselsky_most')LM.push({id:L.id,x:L.x-WOX,z:L.z-WOZ});});
   var lmNear=function(c,id,R){for(var q=0;q<LM.length;q++)if(LM[q].id===id)for(var m=0;m<c.s.length;m+=2)if(Math.hypot(c.s[m]-LM[q].x,c.s[m+1]-LM[q].z)<=R)return LM[q];return null;};
@@ -77,7 +144,7 @@ function brgInit(){
   var groups={};use.forEach(function(c,q){var r=find(q);(groups[r]||(groups[r]=[])).push(c);});
   var out=[];
   Object.keys(groups).forEach(function(key){
-    var G=groups[key],lines=G.map(function(c){return c.p;}),cls=Math.min.apply(null,G.map(function(c){return c.cls;})),dry=G[0].dry,cells=new Set();
+    var G=groups[key],lines=G.map(function(c){return c.p;}),ids=G.map(function(c){return c.id;}),cls=Math.min.apply(null,G.map(function(c){return c.cls;})),dry=G[0].dry,cells=new Set();
     G.forEach(function(c){c.wet.forEach(function(q){cells.add(q);});});
     var lg=G.reduce(function(m,c){return c.L>m.L?c:m;},G[0]);
     if(!dry&&cells.size<3)return;if(lg.L<10)return;
@@ -85,9 +152,9 @@ function brgInit(){
     for(var q=2;q<lg.p.length;q+=2){var sl=Math.hypot(lg.p[q]-lg.p[q-2],lg.p[q+1]-lg.p[q-1]);if(acc+sl>=half){var t=sl>0?(half-acc)/sl:0;cx=lg.p[q-2]+(lg.p[q]-lg.p[q-2])*t;cz=lg.p[q-1]+(lg.p[q+1]-lg.p[q-1])*t;break;}acc+=sl;}
     var all=[];G.forEach(function(c){for(var m=0;m<c.s.length;m+=2)all.push(c.s[m],c.s[m+1]);});
     var lm=null;for(var m2=0;m2<LM.length;m2++){for(var m3=0;m3<all.length;m3+=2)if(Math.hypot(all[m3]-LM[m2].x,all[m3+1]-LM[m2].z)<=(LM[m2].id==='nuselsky_most'?60:160)){lm=LM[m2].id;break;}if(lm)break;}
-    out.push({x:Math.round(cx*10)/10,z:Math.round(cz*10)/10,lines:lines,cls:cls,dry:dry,cells:cells,L:lg.L,all:all,lm:lm});});
+    out.push({x:Math.round(cx*10)/10,z:Math.round(cz*10)/10,lines:lines,ids:ids,cls:cls,dry:dry,cells:cells,L:lg.L,all:all,lm:lm});});
   var lmO={};out=out.filter(function(o){if(!o.lm)return true;var f=lmO[o.lm];if(!f){lmO[o.lm]=o;return true;}   // části dominanty (Karlův most) = jeden most
-    f.lines=f.lines.concat(o.lines);o.cells.forEach(function(q){f.cells.add(q);});f.all=f.all.concat(o.all);f.L=Math.max(f.L,o.L);f.cls=Math.min(f.cls,o.cls);return false;});
+    f.lines=f.lines.concat(o.lines);f.ids=f.ids.concat(o.ids);o.cells.forEach(function(q){f.cells.add(q);});f.all=f.all.concat(o.all);f.L=Math.max(f.L,o.L);f.cls=Math.min(f.cls,o.cls);return false;});
   out.sort(function(p,q){return p.x-q.x||p.z-q.z;});
   if(out.length>60)out.length=60;
   // jména: nejbližší bod OSM „most“ (cls 9) do 220 m, každý bod jen jednomu mostu
@@ -100,7 +167,7 @@ function brgInit(){
   out.forEach(function(o,oi){
     var hw=Math.max(RW[o.cls]+1.2,3.2)/2,L=Math.round(o.L),name=o.lm?lmN[o.lm]:(best[oi]?best[oi].n:'Most');
     var mh=Math.round((1200+6*L)*(o.lm?2.5:(o.cls>=4?.6:1)));
-    var B={i:oi,idn:'m'+Math.round(o.x)+'_'+Math.round(o.z),name:name,lm:o.lm,dry:o.dry,wet:o.cells.size>0,x:o.x,z:o.z,cy:0,L:L,hw:hw,cls:o.cls,lines:o.lines,ly:null,
+    var B={i:oi,idn:'m'+Math.round(o.x)+'_'+Math.round(o.z),name:name,lm:o.lm,dry:o.dry,wet:o.cells.size>0,x:o.x,z:o.z,cy:0,L:L,hw:hw,cls:o.cls,lines:o.lines,lid:o.ids,ly:null,dl:null,dy:null,
       smp:o.lines.map(function(p){return brgSmp(p,20);}),cellA:Int32Array.from(o.cells),cellS:o.cells,fp:null,hp:mh,maxhp:mh,dead:false,ch:[],fx:0,i0:0,i1:0,ruin:null,nomesh:!!(o.lm&&lmIds[o.lm]),
       brg:1,id:-100-oi,team:-1,def:BRG_DEF,b:true,seen:true,r:10,alt:0,cd:0,order:null,target:null,osm:false};
     B.mn=o.lines.reduce(function(m,q){return brgLen(q)>brgLen(m)?q:m;},o.lines[0]);
@@ -111,25 +178,47 @@ function brgInit(){
     var fp=new Set();brgCells(B.lines,B.hw+1.5,function(q){fp.add(q);});B.fp=Int32Array.from(fp);
     brgDeckY(B);});
   BRG.on=BRG.list.length>0;
+  brgVisInit();
   brgMesh();brgReset();
   BRG.ms=performance.now()-t0;
 }
-function brgDeckY(B){   // výška středu mostu (nejbližší bod čáry ke středu)
-  var d=brgDist(B,B.x,B.z);B.cy=BRG_Q[2];B.alt=B.cy-H(B.x,B.z);return d;
+function brgDeckY(B){   // výška středu mostu (nejbližší bod husté čáry ke středu)
+  var d=brgDistD(B,B.x,B.z);B.cy=BRG_DY;B.alt=B.cy-H(B.x,B.z);return d;
 }
-function brgProfile(B){   // výška mostovky ve vrcholech: lineárně mezi konci, nad vodou nejméně hladina + 4,2 m, jinde nejméně terén + 0,5 m, pak vyhlazení
-  B.ly=B.lines.map(function(p){
-    var n=p.length/2,ys=new Float32Array(n),L=brgLen(p),s=0,j,yA=H(p[0],p[1]),yB=H(p[2*n-2],p[2*n-1]);
-    for(j=0;j<n;j++){if(j>0)s+=Math.hypot(p[2*j]-p[2*j-2],p[2*j+1]-p[2*j-1]);
-      var x=p[2*j],z=p[2*j+1],lin=L>0?yA+(yB-yA)*s/L:yA,y=Math.max(lin,H(x,z)+.5),lv=brgLvl(x,z);if(lv===lv)y=Math.max(y,lv+4.2);ys[j]=y;}
-    for(var it=0;it<2;it++)for(j=1;j<n-1;j++)ys[j]=Math.max(ys[j]*.5+(ys[j-1]+ys[j+1])*.25,H(p[2*j],p[2*j+1])+.5);
-    return ys;});
+function brgProfile(B){   // výška mostovky (jen vizuál): ve vrcholech čar (ly) a na hustých čarách po ≤ 4 m (dl/dy) pro mesh a brgH
+  var f=brgYFn(B.lines,B.lid,.06);
+  B.ly=B.lines.map(function(p,l){var n=p.length/2,ys=new Float32Array(n);for(var j=0;j<n;j++)ys[j]=f(l,p[2*j],p[2*j+1]);return ys;});
+  B.dl=B.lines.map(function(p){return brgSmp(p,4);});
+  B.dy=B.dl.map(function(p,l){var n=p.length/2,ys=new Float32Array(n);for(var j=0;j<n;j++)ys[j]=f(l,p[2*j],p[2*j+1]);return ys;});
+}
+// železniční mosty a nájezdové rampy (jen vizuál, v BRG.vis): mostovka tratí přes vodu nebo nad údolím, rampy z bridges.json u konců mostů s meshem.
+// Nejsou v BRG.list (seznam, hash, navigace a uložení se nemění); jednotky stojí na rampě přes mřížku BRG.V (brgH).
+function brgVisInit(){
+  BRG.vis=[];BRG.V=null;if(!MAPD.rl)return;var J=MAP2.brj;
+  MAPD.rl.forEach(function(r){if(!r.nt||r.nv)return;var f=brgYFn([r[1]],[r[2]||0],.025),d=brgSmp(r[1],4),n=d.length/2,y=new Float32Array(n);
+    for(var j=0;j<n;j++)y[j]=f(0,d[2*j],d[2*j+1]);BRG.vis.push({k:1,p:d,y:y,hw:2.4});});
+  if(!J)return;
+  var E=[];BRG.list.forEach(function(B){if(B.nomesh||B.dry)return;B.lines.forEach(function(p){E.push(p[0],p[1],p[p.length-2],p[p.length-1]);});});
+  BRG.vis.forEach(function(R){var p=R.p;E.push(p[0],p[1],p[p.length-2],p[p.length-1]);});
+  var nearE=function(x,z){for(var i=0;i<E.length;i+=2)if(Math.abs(E[i]-x)<3&&Math.abs(E[i+1]-z)<3)return true;return false;};
+  var ramp=function(p,id,hw,k){var a=J.r[id];if(!a)return;a=a.filter(function(P){return nearE(P[0],P[1]);});if(!a.length)return;
+    var d=brgSmp(p,3),n=d.length/2,y=new Float32Array(n),j,j0=-1;
+    for(j=0;j<n;j++){var v=brgRampY(a,d[2*j],d[2*j+1]),h=H(d[2*j],d[2*j+1]);y[j]=v===v&&v>h?v:h;}
+    for(j=0;j<=n;j++){var up=j<n&&y[j]-H(d[2*j],d[2*j+1])>.15;
+      if(up&&j0<0)j0=Math.max(0,j-1);
+      if(!up&&j0>=0){var j1=Math.min(n-1,j);if(j1>j0)BRG.vis.push({k:k,p:d.slice(2*j0,2*j1+2),y:y.slice(j0,j1+1),hw:hw});j0=-1;}}};
+  var nr=BRG.vis.length;
+  MAPD.r.forEach(function(r){if(r[1]===0&&r[0]<=5&&r[3])ramp(r[2],r[3],Math.max(RW[r[0]],3)/2,2);});
+  MAPD.rl.forEach(function(r){if(r[0]===0&&r[2])ramp(r[1],r[2],2.4,3);});
+  if(BRG.vis.length>nr){BRG.V=new Uint16Array(NC*NC);for(var i=nr;i<BRG.vis.length&&i<65535;i++){var R=BRG.vis[i];if(R.k!==2)continue;brgCells([R.p],R.hw+1,function(q){if(!BRG.V[q])BRG.V[q]=i+1;});}}
 }
 // ---------- mesh (jeden sloučený pro všechny mosty) ----------
 function brgMesh(){
   var P=[],N=[],C=[],I=[],nv=0,col=new THREE.Color();
   function quad(a,b,c,d,hex,sh){   // a→b→c→d proti směru hodinových ručiček při pohledu na přední stranu
-    var ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=d[0]-a[0],vy=d[1]-a[1],vz=d[2]-a[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.hypot(nx,ny,nz)||1;
+    // normála z úhlopříček (c−a)×(d−b): platí i pro čtyřúhelník se zdegenerovanou hranou (zeď rampy nulové výšky na kraji); úplně plochý se vynechá
+    var ux=c[0]-a[0],uy=c[1]-a[1],uz=c[2]-a[2],vx=d[0]-b[0],vy=d[1]-b[1],vz=d[2]-b[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.hypot(nx,ny,nz);
+    if(!(l>1e-9))return;
     col.setHex(hex);var r=col.r*sh,g=col.g*sh,bl=col.b*sh;
     [a,b,c,d].forEach(function(v){P.push(v[0],v[1],v[2]);N.push(nx/l,ny/l,nz/l);C.push(r,g,bl);});
     I.push(nv,nv+1,nv+2,nv,nv+2,nv+3);nv+=4;
@@ -138,21 +227,29 @@ function brgMesh(){
     var nx=-dz,nz=dx,t=1.7,q=[[px-dx*t-nx*w,pz-dz*t-nz*w],[px+dx*t-nx*w,pz+dz*t-nz*w],[px+dx*t+nx*w,pz+dz*t+nz*w],[px-dx*t+nx*w,pz-dz*t+nz*w]];
     for(var m=0;m<4;m++){var u=q[m],v=q[(m+1)%4];quad([u[0],yb,u[1]],[v[0],yb,v[1]],[v[0],yt,v[1]],[u[0],yt,u[1]],0x85817a,m%2?.9:.8);}
   }
+  function deck(p,ys,hw,T,RH,dc,sc,rail){   // hustá čára: mostovka, boky, spodek, zábradlí (RH > 0), pilíře po ~28 m, kde je pod mostem víc než 4 m
+    var n=p.length/2,acc=0,nextP=14;
+    for(var j=0;j<n-1;j++){var x0=p[2*j],z0=p[2*j+1],x1=p[2*j+2],z1=p[2*j+3],L=Math.hypot(x1-x0,z1-z0);if(L<.05)continue;
+      var dx=(x1-x0)/L,dz=(z1-z0)/L,nx=-dz,nz=dx,y0=ys[j],y1=ys[j+1];
+      var a0=[x0-nx*hw,y0,z0-nz*hw],a1=[x1-nx*hw,y1,z1-nz*hw],b0=[x0+nx*hw,y0,z0+nz*hw],b1=[x1+nx*hw,y1,z1+nz*hw];
+      quad(a0,b0,b1,a1,dc,1);   // mostovka (normála nahoru)
+      if(T>0){var d0=[a0[0],y0-T,a0[2]],d1=[a1[0],y1-T,a1[2]],e0=[b0[0],y0-T,b0[2]],e1=[b1[0],y1-T,b1[2]];
+        quad(d0,d1,a1,a0,sc,.9);quad(b0,b1,e1,e0,sc,.9);   // boky (vnější strana ven)
+        quad(e0,e1,d1,d0,0x6c6962,.75);}                     // spodek
+      else{var ga=H(a0[0],a0[2])-.5,gb=H(a1[0],a1[2])-.5,gc=H(b0[0],b0[2])-.5,gd=H(b1[0],b1[2])-.5;   // rampa: opěrné zdi až do terénu
+        quad([a0[0],Math.min(ga,y0),a0[2]],[a1[0],Math.min(gb,y1),a1[2]],a1,a0,sc,.9);quad(b0,b1,[b1[0],Math.min(gd,y1),b1[2]],[b0[0],Math.min(gc,y0),b0[2]],sc,.9);}
+      if(RH>0){quad(a0,a1,[a1[0],y1+RH,a1[2]],[a0[0],y0+RH,a0[2]],0xa7a193,1);quad([b0[0],y0+RH,b0[2]],[b1[0],y1+RH,b1[2]],b1,b0,0xa7a193,1);   // zábradlí (jen vnější plocha, nahoře se neřeší)
+        quad([a0[0],y0+RH,a0[2]],[a1[0],y1+RH,a1[2]],[b1[0],y1+RH,b1[2]],[b0[0],y0+RH,b0[2]],0x8d887c,.7);}
+      if(rail){var rr=.75;[-rr,rr].forEach(function(o){quad([x0+nx*(o-.06),y0+.18,z0+nz*(o-.06)],[x0+nx*(o+.06),y0+.18,z0+nz*(o+.06)],[x1+nx*(o+.06),y1+.18,z1+nz*(o+.06)],[x1+nx*(o-.06),y1+.18,z1+nz*(o-.06)],0x9a958c,1);});}   // kolejnice
+      if(T>0)while(nextP<acc+L){var s=nextP-acc,px=x0+dx*s,pz=z0+dz*s,py=y0+(y1-y0)*s/L,gy=H(px,pz);if(py-T-gy>4)pier(px,pz,py-T,gy-1.5,dx,dz,hw*.8);nextP+=28;}
+      acc+=L;}
+  }
   BRG.list.forEach(function(B){
     B.i0=I.length;
-    if(!B.nomesh&&!B.dry)B.lines.forEach(function(p,l){var ys=B.ly[l],n=p.length/2,hw=B.hw,T=1.1,RH=.9;
-      for(var j=0;j<n-1;j++){var x0=p[2*j],z0=p[2*j+1],x1=p[2*j+2],z1=p[2*j+3],L=Math.hypot(x1-x0,z1-z0);if(L<.05)continue;
-        var dx=(x1-x0)/L,dz=(z1-z0)/L,nx=-dz,nz=dx,y0=ys[j],y1=ys[j+1];
-        var a0=[x0-nx*hw,y0,z0-nz*hw],a1=[x1-nx*hw,y1,z1-nz*hw],b0=[x0+nx*hw,y0,z0+nz*hw],b1=[x1+nx*hw,y1,z1+nz*hw];
-        quad(a0,b0,b1,a1,0x4f4c47,1);   // mostovka (normála nahoru)
-        var d0=[a0[0],y0-T,a0[2]],d1=[a1[0],y1-T,a1[2]],e0=[b0[0],y0-T,b0[2]],e1=[b1[0],y1-T,b1[2]];
-        quad(d0,d1,a1,a0,0x8f8b82,.9);quad(b0,b1,e1,e0,0x8f8b82,.9);   // boky (vnější strana ven)
-        quad(e0,e1,d1,d0,0x6c6962,.75);                                 // spodek
-        quad(a0,a1,[a1[0],y1+RH,a1[2]],[a0[0],y0+RH,a0[2]],0xa7a193,1);quad([b0[0],y0+RH,b0[2]],[b1[0],y1+RH,b1[2]],b1,b0,0xa7a193,1);   // zábradlí (jen vnější plocha, nahoře se neřeší)
-        quad([a0[0],y0+RH,a0[2]],[a1[0],y1+RH,a1[2]],[b1[0],y1+RH,b1[2]],[b0[0],y0+RH,b0[2]],0x8d887c,.7);
-        // pilíře po ~28 m, kde je pod mostem víc než 4 m
-        for(var s=0;s<L;s+=28){var px=x0+dx*s,pz=z0+dz*s,py=y0+(y1-y0)*s/L,gy=H(px,pz);if(py-T-gy>4)pier(px,pz,py-T,gy-1.5,dx,dz,hw*.8);}}});
+    if(!B.nomesh&&!B.dry)B.dl.forEach(function(p,l){deck(p,B.dy[l],B.hw,1.1,.9,0x4f4c47,0x8f8b82,false);});
     B.i1=I.length;});
+  BRG.vis.forEach(function(R){   // železniční mosty (k 1) a nájezdové rampy silnic (2) a tratí (3)
+    if(R.k===1)deck(R.p,R.y,R.hw,1.4,.6,0x56514a,0x8a857b,true);else deck(R.p,R.y,R.hw,0,0,R.k===2?0x4f4c47:0x56514a,0x8f8b82,R.k===3);});
   if(!I.length)return;
   var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
   var idx=new THREE.BufferAttribute(new Uint32Array(I),1);g.setIndex(idx);g.computeBoundingSphere();
@@ -177,9 +274,10 @@ function brgReset(){
 // ---------- výška mostovky (vizuál) ----------
 function brgH(x,z){
   var h=H(x,z);if(BRG.live<=0)return h;
-  var k=navCell(x,z);if(k<0)return h;var q=BRG.D[k];if(!q)return h;
-  var B=BRG.list[q-1];if(brgDist(B,x,z)>B.hw+1.5)return h;
-  return BRG_Q[2]>h?BRG_Q[2]:h;
+  var k=navCell(x,z);if(k<0)return h;var q=BRG.D[k];
+  if(q){var B=BRG.list[q-1];if(brgDistD(B,x,z)<=B.hw+1.5)return BRG_DY>h?BRG_DY:h;}
+  if(BRG.V&&(q=BRG.V[k])){var R=BRG.vis[q-1];if(brgDl(R.p,R.y,x,z)<=R.hw+1)return BRG_DY>h?BRG_DY:h;}   // nájezdová rampa
+  return h;
 }
 // ---------- poškození a zničení ----------
 function brgHurt(B,amt,team,spare){

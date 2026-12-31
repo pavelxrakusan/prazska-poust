@@ -21,7 +21,7 @@ if not os.path.exists(os.path.join(ROOT, 'data', 'landmarks', 'manifest.json')):
              'pipeline/build/landmarks_osm.py --extract a pipeline/build/landmarks.py)')
 rc = 0
 for t in ('test_terrain.py', 'test_js_decoder.py', 'test_buildings.py', 'test_osm.py', 'test_osm_js.py', 'test_transit.py', 'test_legacy_xform.py', 'test_strategy.py',
-          'test_landmarks.py'):
+          'test_landmarks.py', 'test_bridges.py'):
     print('==', t)
     rc |= subprocess.call([sys.executable, os.path.join(HERE, t)])
 print('CELKEM:', 'OK' if rc == 0 else 'SELHALO')
