@@ -24,7 +24,7 @@ function markDyn(e,v){
 }
 function spawn(type,team,x,z,build){
   var d=DEF[type];
-  var e={id:nextId++,type:type,team:team,def:d,x:x,z:z,hp:d.hp,maxhp:d.hp,r:d.r,b:!!d.b,order:null,target:null,cd:0,carry:0,queue:[],prog:build?0:1,field:null,returning:false,dead:false,rally:null,face:SRND()*6,wantFace:null,path:null,pi:0,pending:false};
+  var e={id:nextId++,type:type,team:team,def:d,x:x,z:z,hp:d.hp,maxhp:d.hp,r:d.r,b:!!d.b,order:null,target:null,cd:0,carry:0,queue:[],prog:build?0:1,field:null,returning:false,dead:false,rally:null,face:SRND()*6,wantFace:null,path:null,pi:0,pending:false,lsT:null,lsV:true,lsN:0,nlN:0,nlX:0,nlZ:0,banT:null,banU:0};
   var g=modelOf(type,team);g.position.set(x,H(x,z),z);g.rotation.y=e.face;scene.add(g);e.mesh=g;
   if(e.b){g.rotation.y=team?Math.PI:0;markDyn(e,1);}
   if(build)g.scale.y=.12;
@@ -137,23 +137,54 @@ function sgRange(x,z,r){if(!SGOK)sgBuild();r+=4;
   SGI0=i0<0?0:(i0>=SGN?SGN-1:i0);SGI1=i1<0?0:(i1>=SGN?SGN-1:i1);SGJ0=j0<0?0:(j0>=SGN?SGN-1:j0);SGJ1=j1<0?0:(j1>=SGN?SGN-1:j1);}
 
 // ---------- boj ----------
-var FE_B=null,FE_D=1e9,SG_RMAX=24;   // SG_RMAX: rezerva na poloměr cíle (největší budova r=19)
+var FE_B=null,FE_D=1e9,FE_B2=null,FE_D2=1e9,FE_N=0,FE_NMAX=8,SG_RMAX=24;   // SG_RMAX: rezerva na poloměr cíle (největší budova r=19)
 function feCand(u,e,range){
-  if(e.dead||e.team===u.team||e.team===NEUT)return;   // neutrální jednotky (nábor v misích) nikdo nebere za cíl
+  if(e.dead||e.team===u.team||e.team===NEUT||(e===u.banT&&tickNo<u.banU))return;   // neutrální jednotky (nábor v misích) nikdo nebere za cíl
   var d=dist(u,e)-e.r;
   if(d>range||!(d<FE_D))return;
   if(u.def.minr&&d<u.def.minr)return;
   if(HUMAN[u.team]&&!visT(u.team,e.x,e.z))return;   // lidský tým vidí jen ve své mlze (AI podvádí jako dřív)
   if(!canHit(u,e))return;
-  FE_D=d;FE_B=e;
+  if(FE_N<FE_NMAX){FE_N++;if(fireLosRaw(u,e)){FE_D=d;FE_B=e;return;}}   // cíl s přímou palbou má přednost; omezený počet LOS testů na hledání
+  if(d<FE_D2){FE_D2=d;FE_B2=e;}   // bez LOS (nebo nad limit testů): záložní cíl, mobilní jednotka k němu dojde
 }
 function findEnemy(u,range){
-  FE_B=null;FE_D=1e9;
+  FE_B=null;FE_D=1e9;FE_B2=null;FE_D2=1e9;FE_N=0;FE_NMAX=(u.b||u.gm)?16:8;
   sgRange(u.x,u.z,range+SG_RMAX);
   for(var gj=SGJ0;gj<=SGJ1;gj++)for(var gi=SGI0;gi<=SGI1;gi++){var gc=gj*SGN+gi;for(var gq=SGH[gc];gq<SGH[gc+1];gq++)feCand(u,SGE[SGL[gq]],range);}
   for(var k=0;k<SGNEW.length;k++)feCand(u,SGNEW[k],range);
   if(GARB.length)garFE(u,range);   // posádky budov (38-budovy-vyska)
-  var b=FE_B;FE_B=null;return b;
+  var b=FE_B||((u.b||u.gm)?null:FE_B2);FE_B=FE_B2=null;return b;   // věže a posádky bez LOS cíl nevezmou
+}
+// Přímá viditelnost pro střelbu: DDA po buňkách NAV (CS) od střelce k cíli; blokuje buňka neporušené budovy (NAVF bit 2, po zřícení se maže v destroyOSM).
+// Výjimky: letící střelec/cíl, nepřímá palba (arty), most. Buňky budovy, ve které střelec stojí (posádka, střecha), a budovy cíle (úvodní a závěrečná řada) se ignorují.
+function inOwn(p,i,j){   // buňka patří polygonu budovy: střed uvnitř nebo do 1,2 buňky od obrysu (rastr a obrys RÚIAN se rozcházejí)
+  if(!p)return false;var x=(i+.5)*CS-HALF,z=(j+.5)*CS-HALF;if(pip(x,z,p))return true;
+  var m=1e18,L=CS*1.2;L*=L;
+  for(var k=0,q=p.length-1;k<p.length;q=k++){var a=p[q],b=p[k],dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*dz,t=l2>0?((x-a[0])*dx+(z-a[1])*dz)/l2:0;t=t<0?0:(t>1?1:t);
+    var ex=a[0]+dx*t-x,ez=a[1]+dz*t-z,d2=ex*ex+ez*ez;if(d2<m)m=d2;}
+  return m<=L;
+}
+function fireLosRaw(u,t){
+  var ud=u.def,td=t.def;
+  if(ud.air||(td&&td.air)||ud.wpn==='arty'||t.brg||!NAVF)return true;
+  var fx=(u.x+HALF)/CS,fz=(u.z+HALF)/CS,tx=(t.x+HALF)/CS,tz=(t.z+HALF)/CS,i=Math.floor(fx),j=Math.floor(fz),ie=Math.floor(tx),je=Math.floor(tz);
+  var dx=tx-fx,dz=tz-fz,si=dx>0?1:-1,sj=dz>0?1:-1,tDx=dx!==0?Math.abs(1/dx):1e9,tDz=dz!==0?Math.abs(1/dz):1e9;
+  var tMx=dx>0?(i+1-fx)*tDx:(dx<0?(fx-i)*tDx:1e9),tMz=dz>0?(j+1-fz)*tDz:(dz<0?(fz-j)*tDz:1e9);
+  var ob=u.gm?BINFO[u.gb]:null,tb=t.gm?BINFO[t.gb]:(t.osm?t:null),op=ob&&ob.p,tp=tb&&tb.p;   // budovy střelce (posádka) a cíle: jejich buňky neblokují (dvůr, střed mimo zeď)
+  var lead=true,pend=0,n=Math.abs(ie-i)+Math.abs(je-j)+1;
+  for(;n>0;n--){
+    var bl=i>=0&&j>=0&&i<NC&&j<NC&&(NAVF[j*NC+i]&2)!==0;
+    if(bl&&(op||tp)&&(inOwn(op,i,j)||inOwn(tp,i,j)))bl=false;
+    if(bl){if(!lead)pend++;}else{lead=false;if(pend>0)return false;}   // budova mezi dvěma volnými buňkami = zeď v cestě; závěrečná řada (budova cíle) se toleruje
+    if(i===ie&&j===je)break;
+    if(tMx<tMz){tMx+=tDx;i+=si;}else{tMz+=tDz;j+=sj;}
+  }
+  return true;
+}
+function fireLos(u,t){   // s mezipamětí na jednotce: přepočet při změně cíle a každé 4 ticky (deterministické, tickNo)
+  if(u.lsT===t&&tickNo<u.lsN)return u.lsV;
+  var v=fireLosRaw(u,t);u.lsT=t;u.lsV=v;u.lsN=tickNo+4;return v;
 }
 function damage(e,amt,src){
   if(!(amt>0))return;
@@ -578,11 +609,22 @@ function combatAI(u,dt){
     if(o&&o.type==='move')u.target=null;
   }
   var t=u.target;
-  if(u.hold&&!(o&&o.type==='attack')){if(t&&dist(u,t)-t.r>rg*vysK(u,t))u.target=t=null;if(!t){u.path=null;u.goal=null;return;}}
+  if(u.hold&&!(o&&o.type==='attack')){if(t&&(dist(u,t)-t.r>rg*vysK(u,t)||!fireLos(u,t)))u.target=t=null;if(!t){u.path=null;u.goal=null;return;}}
   if(t){
-    var dd=dist(u,t)-t.r;
+    var dd=dist(u,t)-t.r,los=fireLos(u,t);
+    if(los)u.nlN=0;
+    else{
+      if(!(o&&o.type==='attack')&&(tickNo+u.id)%4===0){var t2=findEnemy(u,rg*vysRS(u)+40);if(t2&&t2!==t&&fireLosRaw(u,t2)){u.target=t=t2;dd=dist(u,t)-t.r;los=fireLos(u,t);u.nlN=0;}}   // bez výhledu: přepni jen na cíl, na který je vidět
+      if(!los){
+        if(++u.nlN===1){u.nlX=u.x;u.nlZ=u.z;}
+        else if(u.nlN>=150){   // ~5 s bez výhledu: když se jednotka nepohnula, cíl je nedosažitelný → pustit (povel attack zrušit), 10 s ho znovu nebrat
+          if(Math.hypot(u.x-u.nlX,u.z-u.nlZ)<8){u.banT=t;u.banU=tickNo+300;u.target=null;if(o&&o.type==='attack')u.order=null;u.path=null;u.goal=null;u.nlN=0;return;}
+          u.nlN=0;
+        }
+      }
+    }
     if(d.minr&&dd<d.minr){u.target=null;var aw=Math.atan2(u.z-t.z,u.x-t.x);stepTo(u,u.x+Math.cos(aw)*20,u.z+Math.sin(aw)*20,dt,0);return;}
-    if(dd<=rg*vysK(u,t)){   // vysK: převýšení nad cílem (38-budovy-vyska)
+    if(los&&dd<=rg*vysK(u,t)){   // vysK: převýšení nad cílem (38-budovy-vyska)
       var aim=Math.atan2(t.x-u.x,t.z-u.z),hd=u.mesh.userData.head;
       if(hd&&u.def.veh){var dfa=((aim-u.face-hd.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;hd.rotation.y+=dfa*Math.min(1,dt*5);u.aiming=1;}else u.wantFace=aim;
       if(u.cd<=0){fire(u,t);u.cd=d.cd*(.9+SRND()*.2);}
@@ -591,7 +633,7 @@ function combatAI(u,dt){
     // pronásledování: nová cesta, jen když cíl utekl od konce cesty (vzdálený cíl s větší tolerancí), nebo stará cesta došla / je po 4 s (a cíl se pohnul)
     if(!u.pending){var gm=u.goal?Math.hypot(u.goal.x-t.x,u.goal.z-t.z):1e9,pe=!u.path||u.pi>=u.path.length;
       if(gm>Math.max(25,dd*.25)||(gm>6&&(pe||time-u.pathT>4))||(pe&&time-u.pathT>4))requestPath(u,t.x,t.z);}
-    followPath(u,dt,rg*.8);
+    followPath(u,dt,los?rg*.8:2);   // bez LOS dojít až k výhledu (zeď v cestě)
     return;
   }
   if(o&&(o.type==='move'||o.type==='amove')){

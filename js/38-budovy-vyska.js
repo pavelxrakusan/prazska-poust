@@ -114,7 +114,7 @@ function garEntry(b,x,z){var P=garExits(b),best=P[0],bd=1e18;for(var k=0;k<P.len
 function garStow(b,u){   // pěšák zmizí v budově, zůstane záznam (tvar entity pro fire/damage/findEnemy)
   if(!b.gq){b.gq=[];b.gt=u.team;b.gi=0;garAdd(b.bi);}
   var m={gm:1,id:u.id,type:u.type,team:u.team,def:u.def,x:b.x,z:b.z,r:Math.max(2,Math.min(14,b.r)*.8),hp:u.hp,maxhp:u.maxhp,xp:u.xp||0,vet:u.vet||0,cd:0,
-    alt:b.h,gy:b.base+1.2,gb:b.bi,dead:false,target:null,b:false};
+    alt:b.h,gy:b.base+1.2,gb:b.bi,dead:false,target:null,b:false,lsT:null,lsV:true,lsN:0,nlN:0,nlX:0,nlZ:0,banT:null,banU:0};
   if(u.mk)m.mk=u.mk;if(u.mg)m.mg=u.mg;
   b.gq.push(m);
   u.dead=true;u.order=null;u.target=null;u.path=null;u.goal=null;scene.remove(u.mesh);ugFree(u.mesh);
@@ -168,7 +168,7 @@ function garSim(dt){
       if(!m.def.wpn)continue;
       m.cd-=dt;var t=m.target;
       if(t&&(t.dead||t.team===m.team||(t.gm&&BINFO[t.gb]===b)))t=m.target=null;
-      if(t&&dist(m,t)-t.r-m.r>garRange(m,b,t)*1.15)t=m.target=null;
+      if(t&&(dist(m,t)-t.r-m.r>garRange(m,b,t)*1.15||!fireLos(m,t)))t=m.target=null;
       if(!t&&(tickNo+m.id)%4===0)t=m.target=findEnemy(m,m.def.range*Math.min(1.6,b.grk*1.3)+m.r);
       if(t&&m.cd<=0&&dist(m,t)-t.r-m.r<=garRange(m,b,t)){fire(m,t);m.cd=m.def.cd*(.9+SRND()*.2);if(!b.gq)break;}
     }
@@ -278,7 +278,7 @@ function garRestore(a){   // loadGame po obnovení entit; starý save bez pole g
       if(MISSEL){u.mk=misKeyOk(q[6]);u.mg=misKeyOk(q[7]);}
       if(!b.gq){b.gq=[];b.gt=g[1];b.gi=0;garAdd(b.bi);}
       var m={gm:1,id:u.id,type:u.type,team:u.team,def:u.def,x:b.x,z:b.z,r:Math.max(2,Math.min(14,b.r)*.8),hp:u.hp,maxhp:u.maxhp,xp:u.xp,vet:u.vet,cd:isNum(q[5])&&q[5]>0?q[5]:0,
-        alt:b.h,gy:b.base+1.2,gb:b.bi,dead:false,target:null,b:false};
+        alt:b.h,gy:b.base+1.2,gb:b.bi,dead:false,target:null,b:false,lsT:null,lsV:true,lsN:0,nlN:0,nlX:0,nlZ:0,banT:null,banU:0};
       if(u.mk)m.mk=u.mk;if(u.mg)m.mg=u.mg;b.gq.push(m);});
   });
   GAR.uik=-2;

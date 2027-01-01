@@ -116,14 +116,20 @@ ENGI = """()=>{const g=window.__game,T=window.__T,ME=g.ME,hq=T.hq();
 
 SNIPER = """()=>{const g=window.__game,T=window.__T,ME=g.ME,hq=T.hq(),D=g.DEF,FOE=1-ME;
   g.ents.forEach(e=>{if(!e.dead&&e.team===ME&&!e.b&&e.type!=='hq')g.kill(e);});
-  const sn=T.put('sniper',ME,hq.x+20,hq.z-200);sn.hold=true;
+  let sn=T.put('sniper',ME,hq.x+20,hq.z-200);sn.hold=true;
   const v=T.put('soldier',FOE,sn.x+200,sn.z);v.hold=true;
   const tk=T.put('tank',FOE,sn.x,sn.z+150);tk.hold=true;
   const vh=v.hp;g.fire(sn,v);const dInf=vh-v.hp;
   const th=tk.hp;g.fire(sn,tk);const dVeh=th-tk.hp;
   g.kill(tk);
   // dálkový souboj: nepřítel 240 m, povel útoku, odstřelovač se nepřibližuje
-  const v2=T.put('soldier',FOE,sn.x+240,sn.z+20);v2.hold=true;sn.hold=false;sn.cd=0;
+  // ve městě budovy blokují výhled (fireLosRaw): najdi stanoviště a cíl 240 m s volným výhledem
+  let sp=[sn.x,sn.z],v2p=[sn.x+240,sn.z+20];
+  if(typeof fireLosRaw==='function'){let ok=false;for(let r=0;r<8&&!ok;r++)for(let j=0;j<8&&!ok;j++){const s0=T.spot(hq.x+20+Math.cos(j*0.785)*(150+r*120),hq.z+Math.sin(j*0.785)*(150+r*120),0);if(!s0)continue;
+    for(let k=0;k<16;k++){const an=k*Math.PI/8,q=T.spot(s0[0]+240*Math.cos(an),s0[1]+240*Math.sin(an),0);
+      if(q&&Math.abs(Math.hypot(q[0]-s0[0],q[1]-s0[1])-240)<15&&fireLosRaw({x:s0[0],z:s0[1],def:D.sniper},{x:q[0],z:q[1],def:D.soldier})){sp=s0;v2p=q;ok=true;break;}}}
+    if(ok&&(sp[0]!==sn.x||sp[1]!==sn.z)){g.kill(sn);sn=g.spawn('sniper',ME,sp[0],sp[1]);}}
+  const v2=T.put('soldier',FOE,v2p[0],v2p[1]);v2.hold=true;sn.hold=false;sn.cd=0;
   const x0=sn.x,z0=sn.z,d0=Math.hypot(v2.x-sn.x,v2.z-sn.z);
   g.issueCmd({c:'at',ids:[sn.id],tid:v2.id,x:v2.x,z:v2.z});g.flushCmds();
   T.run(240);

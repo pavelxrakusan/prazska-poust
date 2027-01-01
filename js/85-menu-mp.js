@@ -1,6 +1,7 @@
 'use strict';
 // Pražská poušť (beta) – jádro hry, část 85-menu-mp: vzkazy, nastavení, hlavní menu, multiplayer 1v1, pevný krok simulace (frame).
 // Klasický skript ve sdíleném globálním rozsahu: spouští ho zavaděč v index.html v pevném pořadí (window.PPJS). Viz CLAUDE.md, „Orientace v betě“.
+var DAILY={arm:false,run:false,day:'',p:null,rows:null,rank:null,err:'',busy:false,sub:null,share:'',bootUsed:false};   // denní bitva (blok „denní bitva“ níž): arm = start čeká na newGame, run = běží denní bitva
 // ---------- vzkazy (jednoduché fórum) ----------
 var FORUM={rows:null,err:'',reply:null,busy:false,kind:'pripominka',mod:false,modU:null},FKIND={pripominka:'Připomínka',chyba:'Chyba',napad:'Nápad',jine:'Jiné'};
 function fAgo(ts){var d=(Date.now()-new Date(ts).getTime())/1000;if(d<60)return 'teď';if(d<3600)return 'před '+Math.floor(d/60)+' min';if(d<86400)return 'před '+Math.floor(d/3600)+' h';var D=new Date(ts);return D.getDate()+'. '+(D.getMonth()+1)+'. '+D.getFullYear();}
@@ -146,8 +147,9 @@ function mtab(t){
   else if(t==='forum'){$('mt').textContent='Vzkazy';$('ms').textContent='Napiš, co tě ve hře baví, štve nebo chybí. Autor hry to čte.';FORUM.rows=null;renderForum();}
   else if(t==='set'){$('mt').textContent='Nastavení';$('ms').textContent='Hlasitost, grafika a ovládání';$('mb').innerHTML=setHTML();}
   else if(t==='mp'){$('mt').textContent='Hra pro dva';$('ms').textContent='Hrát proti kamarádovi po internetu, každý ve svém prohlížeči.';$('mb').innerHTML=mpTabHTML();}
+  else if(t==='daily'){$('mt').textContent='Denní bitva';$('ms').textContent='Jedna bitva denně, stejná pro všechny. Nejrychlejší vítězství vede žebříček.';$('mb').innerHTML=dailyTabHTML();dailyLoad();}
   else if(t==='skirm'){$('mt').textContent='Rychlá bitva';$('ms').textContent='Vyber místo v Praze, stranu a soupeře.';}
-  else if(t==='pause'){$('mt').textContent=MP.on?'Menu':'Pozastaveno';$('ms').textContent=MP.on?'Hra pro dva hráče':CAMPI>=0?'Kampaň – mise '+(CAMPI+1)+': '+CAMPD[CAMPI].n:(C2RUN&&MSTATE?'Kampaň – '+MSTATE.d.n:'Rychlá bitva');$('mb').innerHTML=pauseHTML();}
+  else if(t==='pause'){$('mt').textContent=MP.on?'Menu':'Pozastaveno';$('ms').textContent=MP.on?'Hra pro dva hráče':DAILY.run?'Denní bitva '+dailyFmtDate(DAILY.day):CAMPI>=0?'Kampaň – mise '+(CAMPI+1)+': '+CAMPD[CAMPI].n:(C2RUN&&MSTATE?'Kampaň – '+MSTATE.d.n:'Rychlá bitva');$('mb').innerHTML=pauseHTML();}
   menuBtns();cdfSync();var p=$('mpane');if(p)p.scrollTop=0;
 }
 function showMenu(t){$('modal').className='';document.body.classList.add('inmenu');mtab(t);}
@@ -155,7 +157,7 @@ function hideMenu(){$('modal').className='hide';document.body.classList.remove('
 function menuBtns(){
   $('mpnav').style.display=(MP.on||state==='pause')?'none':'';
   var pz=state==='pause'||MP.menu;$('bcont').style.display=pz?'':'none';$('sv').style.display=pz&&!MP.on?'':'none';$('ld').style.display=hasSave()?'':'none';
-  $('sv').disabled=!!STGB;$('sv').title=STGB?'Bitvu z tažení nelze uložit, výsledek se zapíše do tažení':'';
+  $('sv').disabled=!!STGB||DAILY.run;$('sv').title=STGB?'Bitvu z tažení nelze uložit, výsledek se zapíše do tažení':(DAILY.run?'V denní bitvě se neukládá':'');
   $('mstat').textContent=MREADY?'':($('go').textContent||'Načítám mapu…');
 }
 function resumeGame(){if(MP.menu){MP.menu=false;hideMenu();return;}if(state==='pause'){state='play';hideMenu();}}
@@ -179,10 +181,10 @@ $('mb').addEventListener('click',function(ev){var b=ev.target.closest('button');
   if(b.dataset.minirot){MINIROT=!MINIROT;try{localStorage.setItem('pp_minirot',MINIROT?'1':'0');}catch(e){}b.classList.toggle('on',MINIROT);b.setAttribute('aria-checked',MINIROT?'true':'false');return;}
   if(b.dataset.tog){var o=$(b.dataset.tog);if(o){o.click();var on1=/\bon\b/.test(o.className);b.classList.toggle('on',on1);b.setAttribute('aria-checked',on1?'true':'false');}return;}
 });
-$('sv').addEventListener('click',function(){var ok=saveGame('pp_save');$('ms').textContent=ok?'Hra uložena.':'Uložení se nepodařilo (úložiště prohlížeče je plné nebo zakázané).';menuBtns();});
+$('sv').addEventListener('click',function(){if(DAILY.run){$('ms').textContent='V denní bitvě se nedá ukládat. Načtení uložené hry ji ukončí.';return;}var ok=saveGame('pp_save');$('ms').textContent=ok?'Hra uložena.':'Uložení se nepodařilo (úložiště prohlížeče je plné nebo zakázané).';menuBtns();});
 $('ld').addEventListener('click',function(){if(MP.on)return;if(!MREADY){loadNote();return;}if(loadGame('pp_save')){state='play';hideMenu();paused=false;msg('Hra načtena',1800);}else $('ms').textContent='Žádná uložená hra.';});
 document.querySelectorAll('[data-fc]').forEach(function(b){b.addEventListener('click',function(){menuFac=b.dataset.fc;document.querySelectorAll('[data-fc]').forEach(function(q){q.className='fc'+(q===b?' on':'');});});});
-setInterval(function(){if(state==='play'&&!LOADING&&time>20)saveGame('pp_auto');},90000);
+setInterval(function(){if(state==='play'&&!LOADING&&time>20&&!DAILY.run)saveGame('pp_auto');},90000);
 menuBtns();
 
 function openMenu(){if(state!=='play')return;if(MP.on){MP.menu=true;showMenu('pause');return;}state='pause';showMenu('pause');}   // MP: menu hru nezastaví (simulace běží dál u obou)
@@ -694,4 +696,123 @@ function frame(now){
   miniT+=rdt;if(miniT>.15){miniT=0;drawMini();}
   uiT+=rdt;if(uiT>.2){uiT=0;updateUI();}
 }
+// ================= DENNÍ BITVA =================
+// Každý den jedna rychlá bitva určená datem (Europe/Prague), stejná pro všechny. Parametry čistou funkcí z hashe data (vlastní FNV + mulberry, ne SRND ani Math.random).
+// Start nastaví výsek, frakci, soupeře, režim a SIMSEED; přes reload (jiný výsek) nese příznak `daily` v #boot. newGame volá dailyBegin(), ten příznak vyhodnotí.
+var DLYKEYS=['klasik','zbraslav','chuchle','libus','brezany','stmesto','kacerov','barrandov','letnany','ruzyne'];
+var DLYNAME={klasik:'Modřany a Točná',zbraslav:'Zbraslav a Točná',chuchle:'Chuchle a Modřany',libus:'Libuš a Písnice',brezany:'Dolní Břežany a Točná',stmesto:'Staré Město',kacerov:'Kačerov',barrandov:'Barrandov',letnany:'Letňany',ruzyne:'Letiště Ruzyně'};
+var DLYFAC={pra:'Pražský odboj',poust:'Pouštní klany'},DLYURL='https://pavelxrakusan.github.io/prazska-poust/?utm_campaign=daily',DLYFMT=null;
+function dailyDay(){
+  var o=window.__dailyDay;if(typeof o==='string'&&/^\d{4}-\d\d-\d\d$/.test(o))return o;   // jen pro testy
+  try{if(!DLYFMT)DLYFMT=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Prague',year:'numeric',month:'2-digit',day:'2-digit'});var d=DLYFMT.format(new Date());if(/^\d{4}-\d\d-\d\d$/.test(d))return d;}catch(_){}
+  var n=new Date();return n.getFullYear()+'-'+('0'+(n.getMonth()+1)).slice(-2)+'-'+('0'+n.getDate()).slice(-2);
+}
+function dailyHash(str){var h=0x811c9dc5,i;for(i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,0x01000193);}return h>>>0;}
+function dailyParams(day){
+  var a=dailyHash('pp-daily-'+day)|0;
+  function r(){a=(a+0x6D2B79F5)|0;var t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296;}
+  var win=DLYKEYS[Math.floor(r()*DLYKEYS.length)],fac=r()<.5?'pra':'poust',seed=Math.floor(r()*4294967296)>>>0;
+  return {day:day,win:win,winName:DLYNAME[win],fac:fac,seed:seed,diff:'normal',nen:1,mis:0};
+}
+function dailyFmtDate(day){return (+day.slice(8,10))+'. '+(+day.slice(5,7))+'. '+day.slice(0,4);}
+function dailyFmtT(s){s=Math.max(0,Math.round(s));var m=Math.floor(s/60),q=s%60;return m+':'+(q<10?'0':'')+q;}
+function dailyLossTxt(n){return n+' '+(n===1?'jednotka':n>=2&&n<=4?'jednotky':'jednotek');}
+// nejlepší vítězství dne v localStorage (pp_daily = {day,time,losses}), tvar se při čtení ověřuje
+function dailyBestGet(){try{var o=JSON.parse(localStorage.getItem('pp_daily')||'null');if(o&&typeof o==='object'&&typeof o.day==='string'&&/^\d{4}-\d\d-\d\d$/.test(o.day)&&typeof o.time==='number'&&isFinite(o.time)&&o.time>=0&&o.time<=86400&&typeof o.losses==='number'&&isFinite(o.losses)&&o.losses>=0&&o.losses<=100000)return {day:o.day,time:Math.round(o.time),losses:Math.round(o.losses)};}catch(_){}return null;}
+function dailyBestToday(){var b=dailyBestGet();return b&&b.day===dailyDay()?b:null;}
+function dailyBetter(t,l,b){return !b||t<b.time||(t===b.time&&l<b.losses);}
+function dailyBestSet(day,t,l){try{localStorage.setItem('pp_daily',JSON.stringify({day:day,time:t,losses:l}));}catch(_){}}
+function dailyShareTxt(day,name,t,l){return 'Pražská poušť · Denní bitva '+dailyFmtDate(day)+' ('+name+'): vítězství za '+dailyFmtT(t)+', ztráty '+l;}
+function dailyBegin(){   // z newGame (70): vyhodnotí příznak denní bitvy (z dailyStart, nebo z #boot po reloadu výseku)
+  var P=null;
+  if(DAILY.arm)P=DAILY.p;
+  // #boot: až auto start po načtení (MREADY); úvodní scéna menu (první newGame v 99-start) příznak nespotřebuje
+  else if(MREADY&&!DAILY.bootUsed&&BOOT&&BOOT.auto&&BOOT.daily&&typeof BOOT.daily.day==='string'&&BOOT.daily.day===dailyDay()){P=dailyParams(BOOT.daily.day);if(!sameWin(winOf(WINS[P.win]||WINS.klasik,2000)))P=null;}   // výsek z #boot musí sedět s dnešním (ručně upravený odkaz = běžná bitva)
+  if(MREADY)DAILY.bootUsed=true;
+  DAILY.arm=false;DAILY.run=!!P;
+  if(!P)return;
+  DAILY.p=P;DAILY.day=P.day;DAILY.sub=null;DAILY.share='';
+  SIMSEED=P.seed;MISSEL=null;CAMPI=-1;C2RUN=false;STGB=null;menuFac=P.fac;diff=P.diff;$('mis').value='0';if($('nen'))$('nen').value='1';
+}
+function dailyStart(){
+  if(MP.on)return;if(!MREADY){loadNote();return;}
+  var P=dailyParams(dailyDay());DAILY.p=P;DAILY.arm=true;
+  CAMPI=-1;MISSEL=null;C2RUN=false;STGB=null;STGP=null;menuFac=P.fac;diff=P.diff;
+  if($('win'))$('win').value=P.win;$('mis').value='0';if($('nen'))$('nen').value='1';
+  document.querySelectorAll('[data-fc]').forEach(function(q){q.className='fc'+(q.dataset.fc===menuFac?' on':'');});
+  document.querySelectorAll('[data-df]').forEach(function(q){q.className='tb'+(q.dataset.df===diff?' on':'');});
+  var ww=winOf(WINS[P.win]||WINS.klasik,2000);
+  if(!sameWin(ww)){rebootTo(ww,{auto:1,daily:{day:P.day}});return;}
+  newGame();state='play';hideMenu();
+}
+function dailyErrTxt(){return 'Žebříček zatím není k dispozici.';}
+function dailyLoad(){
+  if(DAILY.busy)return;var day=dailyDay();DAILY.busy=true;DAILY.err='';DAILY.rank=null;
+  sbReq('/rest/v1/daily_scores?select=nick,time_s,losses,kills,user_id&day=eq.'+encodeURIComponent(day)+'&order=time_s.asc,losses.asc&limit=20').then(function(rows){
+    DAILY.rows=Array.isArray(rows)?rows:[];
+    if(!SB.s)return null;
+    return sbFresh().then(function(){return sbReq('/rest/v1/rpc/daily_rank',{m:'POST',auth:true,body:{p_day:day}});}).then(function(r){DAILY.rank=typeof r==='number'?r:null;}).catch(function(){DAILY.rank=null;});
+  }).catch(function(){DAILY.rows=null;DAILY.err=dailyErrTxt();}).then(function(){DAILY.busy=false;dailyBoardPaint();});
+}
+function dailyBoardHTML(){
+  if(DAILY.err)return '<p class="note">'+esc(DAILY.err)+'</p>';
+  if(DAILY.rows===null)return '<p class="note">Načítám žebříček…</p>';
+  if(!DAILY.rows.length)return '<p class="note">Dnes zatím nikdo nevyhrál. Buď první.</p>';
+  var me=SB.s?SB.s.uid:null,h='<ol class="dlyl">',rk=0,pv=null;
+  DAILY.rows.forEach(function(r,i){if(!r||typeof r.time_s!=='number')return;if(!pv||pv.time_s!==r.time_s||pv.losses!==r.losses)rk=i+1;pv=r;h+='<li'+(me&&r.user_id===me?' class="me"':'')+'><span>'+rk+'.</span><b>'+esc(String(r.nick||'Hráč'))+'</b><span>'+dailyFmtT(r.time_s)+'</span><span>ztráty '+(+r.losses||0)+'</span></li>';});
+  h+='</ol>';
+  if(DAILY.rank)h+='<p class="note">Tvoje pořadí dnes: <b>'+(+DAILY.rank)+'.</b></p>';
+  return h;
+}
+function dailyBoardPaint(){if(MTAB!=='daily')return;var el=$('dlyb');if(el)el.innerHTML=dailyBoardHTML();}
+function dailyTabHTML(){
+  var P=dailyParams(dailyDay()),b=dailyBestToday(),h='<p class="lead">Jedna bitva denně, stejná pro všechny hráče: stejné místo, strana i semínko. Vyhraj co nejrychleji a s co nejmenšími ztrátami, hrát můžeš kolikrát chceš a do žebříčku se počítá tvůj nejlepší čas dne.</p>';
+  h+='<div class="tiles"><div class="tile"><b>'+esc(dailyFmtDate(P.day))+'</b><span>dnešní bitva</span></div><div class="tile"><b>'+esc(P.winName)+'</b><span>místo bitvy</span></div><div class="tile"><b>'+esc(DLYFAC[P.fac])+'</b><span>hraješ za tuto stranu, 1 soupeř, střední obtížnost</span></div></div>';
+  h+='<div class="ctas"><button class="cta pri" data-dly="play">Hrát dnešní bitvu<small>'+esc(P.winName)+' · '+esc(DLYFAC[P.fac])+'</small></button>'+(b?'<button class="cta" data-dly="share">Sdílet výsledek<small id="dlyshm">nejlepší dnes: '+dailyFmtT(b.time)+'</small></button>':'')+'</div>';
+  h+='<p class="note">'+(b?'Tvoje nejlepší vítězství dnes: <b>'+dailyFmtT(b.time)+'</b>, ztráty '+b.losses+'.':'Dnes jsi ještě nevyhrál.')+'</p>';
+  if(!SB.s)h+='<p class="note">Do žebříčku se zapisují jen přihlášení hráči (účet je stejný jako pro kampaň). <button class="tb" data-t="forum">Přihlásit se</button></p>';
+  h+='<h3>Žebříček dne</h3><div id="dlyb">'+dailyBoardHTML()+'</div>';
+  return h;
+}
+function dailyShare(){
+  var txt=DAILY.share||'',el=$('dlyshm')||$('dlyshm2');
+  if(!txt){var b=dailyBestToday();if(!b)return;var P=dailyParams(b.day);txt=dailyShareTxt(b.day,P.winName,b.time,b.losses);}
+  var say=function(m){var e=$('dlyshm')||$('dlyshm2');if(e)e.textContent=m;};
+  var full=txt+' '+DLYURL;
+  if(typeof navigator.share==='function'){navigator.share({text:full}).then(function(){say('Sdíleno');}).catch(function(e){if(e&&e.name==='AbortError')return;dailyCopy(full,say);});}
+  else dailyCopy(full,say);
+}
+function dailyCopy(full,say){
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(full).then(function(){say('Zkopírováno');}).catch(function(){say('Zkopírování se nepodařilo.');});
+  else say('Zkopírování se nepodařilo.');
+}
+function dailyErrSub(e){var m=String(e&&e.message||'');if(/rate_limit/.test(m))return 'Zápis do žebříčku je příliš brzy po předchozím, zkus to později.';if(/not_authenticated|nepřihlášen|JWT/i.test(m))return 'Přihlášení vypršelo, přihlas se znovu (záložka Vzkazy nebo Kampaň).';return dailyErrTxt()+' Výsledek zůstává uložený jen u tebe.';}
+function dailySubmit(day,t,l,k){
+  var say=function(m){DAILY.sub=m;var el=$('dlysub');if(el&&state==='over'&&DAILY.run&&DAILY.day===day)el.textContent=m;};
+  if(!SB.s)return 'Do žebříčku se zapisují jen přihlášení hráči. Přihlásit se můžeš v záložce Vzkazy nebo Kampaň.';
+  if(t<60)return 'Tak rychlé vítězství se do žebříčku nezapisuje.';
+  if(t>7200)return 'Bitvy delší než dvě hodiny se do žebříčku nezapisují.';
+  var hs='';try{hs=(stateHash()>>>0).toString(16);}catch(_){}
+  sbFresh().then(function(){return sbReq('/rest/v1/rpc/daily_submit',{m:'POST',auth:true,body:{p_day:day,p_time:t,p_losses:l,p_kills:k,p_hash:hs}});}).then(function(r){DAILY.rows=null;say('Zapsáno do žebříčku'+(typeof r==='number'?': dnes jsi '+r+'.':'.'));}).catch(function(e){say(dailyErrSub(e));});
+  return 'Zapisuji do žebříčku…';
+}
+function dailyEnd(win,reason,st){   // HTML obrazovky výsledku (z endGame v 70)
+  var P=DAILY.p||dailyParams(DAILY.day),t=Math.round(time),l=RSTAT[0],k=RSTAT[1],h;
+  if(!win){
+    return '<p>Denní bitva se tentokrát nepovedla'+(reason==='disc'?'':'. Zkus to znovu, pokusů je neomezeně')+'. Porážka se do žebříčku nezapisuje.</p>'+st+'<div class="ctas"><button class="cta pri" data-dly="play">Hrát znovu<small>stejná denní bitva</small></button><button class="cta" data-t="daily">Žebříček</button><button class="cta" data-t="home">Hlavní menu</button></div>';
+  }
+  var prev=dailyBestGet();if(prev&&prev.day!==DAILY.day)prev=null;var rec=dailyBetter(t,l,prev);
+  if(rec)dailyBestSet(DAILY.day,t,l);
+  DAILY.share=dailyShareTxt(DAILY.day,P.winName,t,l);
+  var sub=dailySubmit(DAILY.day,t,l,k);
+  h='<p>Vítězství v denní bitvě ('+esc(dailyFmtDate(DAILY.day))+', '+esc(P.winName)+') za <b>'+dailyFmtT(t)+'</b>, ztráty '+esc(dailyLossTxt(l))+'.</p>'+st;
+  h+='<p class="note">'+(rec?'Nový osobní rekord dne!':'Tvůj nejlepší čas dne: '+dailyFmtT(prev.time)+', ztráty '+prev.losses+'.')+'</p><p class="note" id="dlysub">'+esc(sub)+'</p>';
+  h+='<div class="ctas"><button class="cta pri" data-dly="share">Sdílet výsledek<small id="dlyshm2">pošli to kamarádům</small></button><button class="cta" data-dly="play">Hrát znovu<small>stejná denní bitva</small></button><button class="cta" data-t="daily">Žebříček</button><button class="cta" data-t="home">Hlavní menu</button></div>';
+  return h;
+}
+$('mb').addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b||!b.dataset.dly)return;
+  if(b.dataset.dly==='play')dailyStart();else if(b.dataset.dly==='share')dailyShare();
+});
+window.__daily={params:dailyParams,day:dailyDay,state:DAILY,start:dailyStart};
+(function(){var s=$('dlyS');if(s){var P=dailyParams(dailyDay());s.textContent='dnes: '+P.winName+', stejná pro všechny';}})();
 window.__ppLoaded.push('85-menu-mp');

@@ -748,3 +748,9 @@ body.inmenu #bcard{display:none!important}
 #bcard p{margin:0;color:var(--dust)}
 #bcard .bcz{margin-top:6px;padding-top:6px;border-top:1px solid var(--line);color:var(--dust)}#bcard .bcz b{color:var(--gold)}
 body.touch #bcard{top:auto;bottom:calc(var(--ph) + 10px);width:min(300px,62vw);max-height:42vh}
+
+/* denní bitva: žebříček */
+#mb .dlyl{list-style:none;margin:8px 0;padding:0}
+#mb .dlyl li{display:grid;grid-template-columns:34px 1fr 64px 120px;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:var(--fs14,14px)}
+#mb .dlyl li.me{color:var(--patina)}
+#mb .dlyl li>span:nth-child(3),#mb .dlyl li>span:nth-child(4){text-align:right}

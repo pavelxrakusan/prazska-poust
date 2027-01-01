@@ -720,6 +720,7 @@ function placeFields(P,E,X){
 var STGB=null,STGP=null;
 function newGame(){
   STGB=STGP;STGP=null;if(STGB){SIMSEED=STGB.seed;MISSEL=null;CAMPI=-1;C2RUN=false;$('mis').value='0';if($('nen'))$('nen').value='1';}   // bitva z tažení je vždy rychlá 1v1 bez mise
+  dailyBegin();   // denní bitva (85-menu-mp): nastaví semínko, frakci, výsek; jiné newGame příznak zruší
   warmPending();   // modely došly až po limitu čekání: shadery se přeloží teď (start bitvy), ne v prvním boji
   envReset();nextId=1;FSTAMP=0;tickNo=0;CMDQ=[];cmdSeq=0;RSTAT[0]=RSTAT[1]=RSTAT[2]=RSTAT[3]=0;
   srndSeed(SIMSEED!==null?SIMSEED:(typeof window.__simSeed==='number'?window.__simSeed:(Math.random()*4294967296)>>>0));SIMSEED=null;   // MP/testy: window.__simSeed (nebo SIMSEED) před newGame
@@ -778,6 +779,7 @@ function endGame(win,reason){
   var sc1=function(k,v){return '<div><span>'+esc(k)+'</span><b>'+esc(String(v))+'</b></div>';};
   var st='<div class="pst rst">'+sc1('Čas',$('clock').textContent)+sc1('Ztráty',RSTAT[0]+' '+(RSTAT[0]===1?'jednotka':RSTAT[0]>=2&&RSTAT[0]<=4?'jednotky':'jednotek'))+sc1('Zničeno',RSTAT[1]+' nepřátel'+(RSTAT[3]?' a '+RSTAT[3]+' staveb':''))+sc1('Sektory',ownedCount(ME)+' / '+SECTORS.length)+(ZON.on?sc1('Prestiž',Math.round(PRESTIGE[ME])):'')+(HERO[ME].rec?sc1(hkit(ME).name,'úroveň '+HERO[ME].lvl):'')+'</div>',h;
   if(STGB){var bt=STRG.btEnd(win);h='<p id="stgbres">'+esc(win?'Sektor je dobytý. Armáda se vrací do tažení se zbylou silou.':'Útok se nezdařil. Zbytky armády se stahují.')+'</p>'+st+'<div class="ctas"><button class="cta pri" id="stgbback" disabled>Zpět do tažení<small>výsledek se zapisuje…</small></button></div>';}
+  else if(DAILY.run)h=dailyEnd(win,reason,st);
   else if(CAMPI>=0){var ce=campEnd(win);var sc=win&&reason==='sectors'&&!SECOFF;h=ce+st+'<div class="ctas">'+(sc?'<button class="cta pri" data-act="secoff">Pokračovat v boji<small>do zničení nepřítele</small></button>':'')+(win?camp2NextBtn(!sc):'')+'<button class="cta'+(win?'':' pri')+'" data-cm="'+CAMPI+'">Hrát misi znovu</button><button class="cta" data-t="camp">Přehled kampaně</button></div>';}
   else if(MSTATE&&C2RUN)h=camp2End(win)+misResHTML()+st+'<div class="ctas">'+(win?camp2NextBtn(true):'')+'<button class="cta'+(win&&camp2Next()?'':' pri')+'" data-act="misagain">Hrát misi znovu</button><button class="cta" data-t="camp">Přehled kampaně</button></div>';
   else if(MSTATE&&MSTATE.d.id==='vycvik'){if(win)vycvikDone();h='<p>'+(win?'Výcvik je hotový. Teď už víš, jak se hýbat, bojovat, stavět, hlídat suroviny a používat velitele. Kampaň na tebe čeká, ale nikam nespěchá.':'Tentokrát to nevyšlo, výcvik můžeš kdykoli zopakovat.')+'</p>'+misResHTML()+st+'<div class="ctas">'+(win?'<button class="cta pri" data-t="camp">Začít kampaň<small>první mise je Výsadek u Chuchle</small></button>':'')+'<button class="cta'+(win?'':' pri')+'" data-act="misagain">Hrát výcvik znovu</button><button class="cta" data-t="home">Hlavní menu</button></div>';}

@@ -26,7 +26,7 @@ function update(dt){
       }
       if(e.def.wpn){
         e.cd-=dt*PW[e.team].k;
-        if(e.target&&(e.target.dead||dist(e,e.target)-e.target.r>e.def.range))e.target=null;
+        if(e.target&&(e.target.dead||dist(e,e.target)-e.target.r>e.def.range||!fireLos(e,e.target)))e.target=null;
         if(!e.target&&(tickNo+e.id)%4===0)e.target=findEnemy(e,e.def.range);   // nečinná věž hledá cíl jen každý 4. tick (rozloženě podle id)
         if(e.target){
           e.mesh.userData.head.rotation.y=Math.atan2(e.target.x-e.x,e.target.z-e.z)-e.mesh.rotation.y;
