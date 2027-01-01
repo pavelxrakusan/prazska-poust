@@ -324,6 +324,7 @@ function updateUI(){
     if(holdT[ME]>0){hs.textContent='Nadvláda za '+fm(HOLD-holdT[ME]);hs.className='mine';}else if(hF>0){hs.textContent='Nepřítel vyhraje za '+fm(HOLD-hF);hs.className='foe';}else hs.textContent='';}
   misUI();zonUI();garUI();brgUI();metUI();
   var m=Math.floor(time/60),s=Math.floor(time%60);$('clock').textContent=m+':'+(s<10?'0':'')+s;
+  if(WKRULE==='blesk'&&state==='play'){var hb=$('hold');if(!hb.textContent||hb.textContent.indexOf('Blesk')===0){hb.textContent='Blesk: zbývá '+dailyFmtT(Math.max(0,1200-time));hb.className=1200-time<120?'foe':'mine';}}
   var bt=document.querySelectorAll('#btns button');
   for(var i=0;i<bt.length;i++){
     var b=bt[i];if(b.style.display==='none'||b.dataset.act==='act')continue;var ty=b.dataset.type,ok=reqOk(ME,ty);
@@ -721,6 +722,7 @@ var STGB=null,STGP=null;
 function newGame(){
   STGB=STGP;STGP=null;if(STGB){SIMSEED=STGB.seed;MISSEL=null;CAMPI=-1;C2RUN=false;$('mis').value='0';if($('nen'))$('nen').value='1';}   // bitva z tažení je vždy rychlá 1v1 bez mise
   dailyBegin();   // denní bitva (85-menu-mp): nastaví semínko, frakci, výsek; jiné newGame příznak zruší
+  weeklyBegin();   // týdenní výzva (85-menu-mp), vylučuje se s denní bitvou; nastaví WKRULE (jinak null)
   warmPending();   // modely došly až po limitu čekání: shadery se přeloží teď (start bitvy), ne v prvním boji
   envReset();nextId=1;FSTAMP=0;tickNo=0;CMDQ=[];cmdSeq=0;RSTAT[0]=RSTAT[1]=RSTAT[2]=RSTAT[3]=0;
   srndSeed(SIMSEED!==null?SIMSEED:(typeof window.__simSeed==='number'?window.__simSeed:(Math.random()*4294967296)>>>0));SIMSEED=null;   // MP/testy: window.__simSeed (nebo SIMSEED) před newGame
@@ -733,7 +735,7 @@ function newGame(){
   ents=[];fields=[];fx=[];selection=[];pathQReset();sgReset();cancelPlace();
   worm.on=false;worm.warn=0;worm.grp.visible=false;worm.ring.visible=false;
   var D=DIFF[diff];
-  credits=[0,1,2].map(function(t){return HUMAN[t]?700:D.cred;});water=[150,150,150];fuel=[150,150,150];AINS={};time=0;nextWorm=240;aiT=0;aiWave=D.wave;AIWV=[0,D.wave,D.wave];aipReset();paused=false;shake=0;holdT=[0,0,0];secT=0;SECOFF=false;
+  credits=[0,1,2].map(function(t){return HUMAN[t]?(WKRULE==='chudoba'?350:700):D.cred;});water=[150,150,150];fuel=[150,150,150];AINS={};time=0;nextWorm=240;aiT=0;aiWave=D.wave;AIWV=[0,D.wave,D.wave];aipReset();paused=false;shake=0;holdT=[0,0,0];secT=0;SECOFF=false;
   garReset();   // posádky budov (38-budovy-vyska)
   brgReset();   // mosty (39-mosty): všechny celé, nálože pryč (NAV obnovil resetWorld)
   metReset();   // metro (41-metro): bez cestujících a min
@@ -774,12 +776,13 @@ function endGame(win,reason){
   EXPL.fill(1);ents.forEach(function(e){if(e.b)e.seen=true;});
   showMenu('res');
   $('mt').textContent=win?'Vítězství!':'Porážka';
-  $('ms').textContent=reason==='mission'?(win?'Mise splněna – ':'Mise selhala – ')+(MSTATE?MSTATE.d.n:(CAMPI>=0?CAMPD[CAMPI].n:MISN[mission]))+'.':reason==='sectors'?(win?'Ovládl jsi většinu čtvrtí ve výseku Prahy.':'Nepřítel ovládl většinu čtvrtí.'):reason==='disc'?'Soupeř se odpojil.':(win?'Nepřátelské velitelství leží v troskách.':'Naše velitelství padlo.');
+  $('ms').textContent=reason==='mission'?(win?'Mise splněna – ':'Mise selhala – ')+(MSTATE?MSTATE.d.n:(CAMPI>=0?CAMPD[CAMPI].n:MISN[mission]))+'.':reason==='sectors'?(win?'Ovládl jsi většinu čtvrtí ve výseku Prahy.':'Nepřítel ovládl většinu čtvrtí.'):reason==='disc'?'Soupeř se odpojil.':reason==='time'?'Čas vypršel – blesková válka se musí vyhrát do 20 minut.':(win?'Nepřátelské velitelství leží v troskách.':'Naše velitelství padlo.');
   $('card').dataset.res=win?'win':'lose';
   var sc1=function(k,v){return '<div><span>'+esc(k)+'</span><b>'+esc(String(v))+'</b></div>';};
   var st='<div class="pst rst">'+sc1('Čas',$('clock').textContent)+sc1('Ztráty',RSTAT[0]+' '+(RSTAT[0]===1?'jednotka':RSTAT[0]>=2&&RSTAT[0]<=4?'jednotky':'jednotek'))+sc1('Zničeno',RSTAT[1]+' nepřátel'+(RSTAT[3]?' a '+RSTAT[3]+' staveb':''))+sc1('Sektory',ownedCount(ME)+' / '+SECTORS.length)+(ZON.on?sc1('Prestiž',Math.round(PRESTIGE[ME])):'')+(HERO[ME].rec?sc1(hkit(ME).name,'úroveň '+HERO[ME].lvl):'')+'</div>',h;
   if(STGB){var bt=STRG.btEnd(win);h='<p id="stgbres">'+esc(win?'Sektor je dobytý. Armáda se vrací do tažení se zbylou silou.':'Útok se nezdařil. Zbytky armády se stahují.')+'</p>'+st+'<div class="ctas"><button class="cta pri" id="stgbback" disabled>Zpět do tažení<small>výsledek se zapisuje…</small></button></div>';}
   else if(DAILY.run)h=dailyEnd(win,reason,st);
+  else if(WEEKLY.run)h=weeklyEnd(win,reason,st);
   else if(CAMPI>=0){var ce=campEnd(win);var sc=win&&reason==='sectors'&&!SECOFF;h=ce+st+'<div class="ctas">'+(sc?'<button class="cta pri" data-act="secoff">Pokračovat v boji<small>do zničení nepřítele</small></button>':'')+(win?camp2NextBtn(!sc):'')+'<button class="cta'+(win?'':' pri')+'" data-cm="'+CAMPI+'">Hrát misi znovu</button><button class="cta" data-t="camp">Přehled kampaně</button></div>';}
   else if(MSTATE&&C2RUN)h=camp2End(win)+misResHTML()+st+'<div class="ctas">'+(win?camp2NextBtn(true):'')+'<button class="cta'+(win&&camp2Next()?'':' pri')+'" data-act="misagain">Hrát misi znovu</button><button class="cta" data-t="camp">Přehled kampaně</button></div>';
   else if(MSTATE&&MSTATE.d.id==='vycvik'){if(win)vycvikDone();h='<p>'+(win?'Výcvik je hotový. Teď už víš, jak se hýbat, bojovat, stavět, hlídat suroviny a používat velitele. Kampaň na tebe čeká, ale nikam nespěchá.':'Tentokrát to nevyšlo, výcvik můžeš kdykoli zopakovat.')+'</p>'+misResHTML()+st+'<div class="ctas">'+(win?'<button class="cta pri" data-t="camp">Začít kampaň<small>první mise je Výsadek u Chuchle</small></button>':'')+'<button class="cta'+(win?'':' pri')+'" data-act="misagain">Hrát výcvik znovu</button><button class="cta" data-t="home">Hlavní menu</button></div>';}

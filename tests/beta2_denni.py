@@ -116,7 +116,7 @@ def main():
         check('Letiště Ruzyně' in t['mb'] and '1. 1. 2027' in t['mb'], 'text záložky obsahuje dnešní místo a datum')
         check('Pouštní klany' in t['mb'], 'text záložky obsahuje stranu')
         check('Letiště Ruzyně' in t['dlyS'] and 'Letiště Ruzyně' in t['navTxt'], 'nav <small> obsahuje místo: %r' % t['dlyS'])
-        check(t['play'] and t['mt'] == 'Denní bitva', 'tlačítko Hrát a nadpis')
+        check(t['play'] and t['mt'] == 'Výzvy', 'tlačítko Hrát a nadpis')
         pg.wait_for_timeout(800)
         brd = pg.evaluate("()=>({txt:document.getElementById('dlyb').innerText,err:DAILY.err})")
         # ---------- 5a) 404 ----------

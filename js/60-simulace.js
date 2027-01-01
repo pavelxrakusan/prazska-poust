@@ -1140,7 +1140,8 @@ function rsMini(c,S){
 function resRates(team){var w=0,f=0,k=!HUMAN[team]?DIFF[diff].inc:1;for(var i=0;i<ents.length;i++){var e=ents[i];if(e.dead||e.team!==team||e.prog<1||!e.yld)continue;if(e.type==='pump')w+=e.yld*RES_Y*k;else f+=e.yld*RES_Y*k;}return [w,f];}
 function hasBuiltN(team,type){var n=0;for(var i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&e.team===team&&e.type===type)n++;}return n;}
 function hasBuilt(team,type){for(var i=0;i<ents.length;i++){var e=ents[i];if(!e.dead&&e.team===team&&e.type===type&&e.prog>=1)return true;}return false;}
-function reqOk(team,type){var d=DEF[type];if(misLocked(team,type))return false;if(type==='hero'){var HS=HERO[team];if(!HS||HS.rec)return false;}if(d.reqAir&&(!SECTORS.length||SECTORS[AIRS].owner!==team))return false;if(d.reqZone&&!zonHeld(team,d.reqZone))return false;var r=d.req;return (!r||hasBuilt(team,r))&&(!d.req2||hasBuilt(team,d.req2));}
+function wkBanned(team,type){var d=DEF[type];return WKRULE==='pechota'&&!!HUMAN[team]&&type!=='harv'&&!!(d.veh||d.air);}   // týdenní výzva „Jen pěchota“: lidský tým nesmí vozidla ani letectvo (sběrač ano)
+function reqOk(team,type){var d=DEF[type];if(misLocked(team,type))return false;if(WKRULE&&wkBanned(team,type))return false;if(type==='hero'){var HS=HERO[team];if(!HS||HS.rec)return false;}if(d.reqAir&&(!SECTORS.length||SECTORS[AIRS].owner!==team))return false;if(d.reqZone&&!zonHeld(team,d.reqZone))return false;var r=d.req;return (!r||hasBuilt(team,r))&&(!d.req2||hasBuilt(team,d.req2));}
 function validSpot(team,type,x,z){
   var r=DEF[type].r,i;
   if(Math.abs(x)>HALF-60||Math.abs(z)>HALF-60)return false;

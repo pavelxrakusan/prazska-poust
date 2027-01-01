@@ -82,6 +82,8 @@ def plan():
             allst.append((False, 'Dějství V Srdce Prahy (volné pořadí, mapa, dohratelnost) ' + p, ['tests/beta2_kampan5.py', '--page', p]))
             allst.append((False, 'střelba jen s přímým výhledem (budovy blokují) ' + p, ['tests/beta2_strelba_los.py']))
             allst.append((False, 'denní bitva a žebříček ' + p, ['tests/beta2_denni.py']))
+            allst.append((False, 'týdenní výzva (pravidla, žebříček) ' + p, ['tests/beta2_tydenni.py']))
+            allst.append((False, 'průchod jednotek centrem (Staré Město, Karlín) ' + p, ['tests/beta2_pruchod_centrum.py']))
             allst.append((True, 'multiplayer 1v1 (lockstep) ' + p, ['tests/mp_beta.py', '--page', p]))
     return allst
 

@@ -11,6 +11,7 @@ function unitPush(a,b){
 function bldPush(a,c){var ex=a.x-c.x,ez=a.z-c.z,ed=Math.hypot(ex,ez),mm=c.r+a.r;if(ed<mm&&ed>0.001){a.x=c.x+ex/ed*mm;a.z=c.z+ez/ed*mm;}}
 function update(dt){
   var i,j,e,list=ents.slice();
+  if(WKRULE==='blesk'&&state==='play'&&time>1200){endGame(false,'time');return;}   // týdenní výzva Blesková válka: po 20 min porážka
   missionTick(dt);powerCalc();heroFrame(dt);
   sgBuild();processPaths();
   for(i=0;i<list.length;i++){
@@ -417,7 +418,7 @@ function execCmd(team,c){
     if(!reqOk(team,c.t)||!canPay(team,c.t)||!validSpot(team,c.t,c.x,c.z))return false;
     resPay(team,c.t);spawn(c.t,team,c.x,c.z,true);return true;
   case 'tr':{
-    var t=c.t;if(typeof t!=='string'||TRAINS.indexOf(t)<0||!facOk(team,t))return false;
+    var t=c.t;if(typeof t!=='string'||TRAINS.indexOf(t)<0||!facOk(team,t)||(WKRULE&&wkBanned(team,t)))return false;
     if(t==='hero'&&heroQueued(team))return false;
     var best=trainBest(Array.isArray(c.ids)?cmdEnts(team,c.ids,true):ents.filter(function(b){return b.team===team;}),t);
     if(!best||!reqOk(team,t)||best.queue.length>=5||popOf(team)+best.queue.length>=popCap(team)||!canPay(team,t))return false;
