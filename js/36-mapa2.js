@@ -109,7 +109,7 @@ function m2Assemble(w,r){
   r.poi.forEach(function(p){if(p[0]!==5&&!(p[0]===6&&/castle|zámek/i.test(p[2]+' '+p[1])))return;
     for(var b2=0;b2<d.b.length;b2++){var q=d.b[b2][2],x=p[3]*2,z=p[4]*2,ins=false;for(var u=0,m=q.length/2,vv=m-1;u<m;vv=u++){var xi=q[2*u],zi=q[2*u+1],xj=q[2*vv],zj=q[2*vv+1];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)ins=!ins;}
       if(ins){d.b[b2][0]=B.typ[b2]=p[0]===5?5:6;break;}}});
-  r.roads.forEach(function(q){var c=M2RC[q[0]];if(c===undefined)return;if(c===0&&q[1])c=1;d.r.push([c,q[3]===1||q[3]===3?2:(q[2]?1:0),q[4],q[5]||0]);});   // 4. prvek = OSM id (výšky mostů a ramp, 39-mosty)
+  r.roads.forEach(function(q){var c=M2RC[q[0]];if(c===undefined)return;if(c===0&&q[1])c=1;var e=[c,q[3]===1||q[3]===3?2:(q[2]?1:0),q[4],q[5]||0];if(q[3]===3)e.bp=1;d.r.push(e);});   // bp = průchod budovou (OSM tunnel=building_passage): kreslí se jako tunel, ale je průchozí (buildNav)   // 4. prvek = OSM id (výšky mostů a ramp, 39-mosty)
   r.rails.forEach(function(q){if(q[2]||q[0]===4||q[0]===6||q[0]===7)return;d.rl.push([q[2]?0:(q[1]?1:0),q[4],q[5]||0]);});
   r.wways.forEach(function(q){if(q[1]||q[0]<2||q[0]>5)return;d.w.push([1,q[2]]);});
   r.areas.forEach(function(q){var c=M2AC[q[0]];if(!c)return;d.a.push([c].concat(q[1]));});

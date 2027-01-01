@@ -264,7 +264,7 @@ function fire(u,t){
 // Zařazení hlídá razítko u.pq (místo pathQ.indexOf): položka fronty platí, jen když se razítko shoduje.
 var pathQ=[],pathQs=[],pathQP=[],pathQPs=[],pathQH=0,pathQPH=0,pathQSeq=0,PATHPRI=0;
 function requestPath(u,x,z){if(u.def.air){u.path=[[x,z]];u.pi=0;u.pending=false;u.goal={x:x,z:z};u.pathT=time;return;}
-  u.pending=true;u.goal={x:x,z:z};u.pathT=time;var pri=PATHPRI>0;
+  u.pending=true;u.goal={x:x,z:z};u.pathT=time;u.lwT=0;var pri=PATHPRI>0;
   if(!u.pq||(pri&&!u.pqP)){u.pq=++pathQSeq;u.pqP=pri;if(pri){pathQP.push(u);pathQPs.push(u.pq);}else{pathQ.push(u);pathQs.push(u.pq);}}}
 function pathQReset(){pathQ.length=pathQs.length=pathQP.length=pathQPs.length=0;pathQH=pathQPH=0;pathQSeq=0;PSRCH=null;ASTAR_NEG.clear();}
 var PATH_NODES_PER_TICK=15000;   // deterministický rozpočet: součet expandovaných uzlů A* na tick (~5 ms), platí i uvnitř jedné cesty (dlouhé hledání pokračuje v dalším ticku)
@@ -366,15 +366,22 @@ function followPath(u,dt,stop){
   var arrive=last?stop:Math.max(2.5,u.r*1.2);
   if(!last){var d0=Math.hypot(u.x-w[0],u.z-w[1]);if(d0<=arrive&&d0>.6){var nw=u.path[u.pi+1];if(!los(u.x,u.z,nw[0],nw[1],u.def.veh))arrive=.6;}}   // z místa, kde by bod uznal, není na další bod vidět (roh budovy): dojít až k němu
   var bx0=u.x,bz0=u.z;
-  if(stepTo(u,w[0],w[1],dt,arrive)){u.pi++;return u.pi>=u.path.length;}
+  if(stepTo(u,w[0],w[1],dt,arrive)){u.pi++;u.lwT=0;return u.pi>=u.path.length;}
+  // cíl obsazený vlastní stojící jednotkou (skupina v úzké ulici): kdo krouží kolem posledního bodu, po 4 s uzná příjezd (po 12 s vždy), jinak objíždí donekonečna a za zaseknutí se to nepočítá
+  if(last&&!u.def.air){var dg=Math.hypot(u.x-w[0],u.z-w[1]);
+    if(dg<20){u.lwT=(u.lwT||0)+dt;
+      if(u.lwT>12||(u.lwT>4&&occAt(u,w[0],w[1]))){u.lwT=0;u.stuck=0;u.stT=0;u.path=null;u.goal=null;return true;}}   // path/goal=null: příští goTo naplánuje znovu (sběrač u obsazeného pole nesmí zamrznout)
+    else u.lwT=0;}
   // zaseknutí
   u.stT=(u.stT||0)+dt;
   if(u.stT>1.5){if(Math.hypot(u.x-(u.stX||1e9),u.z-(u.stZ||1e9))<1.5){var dl=Math.hypot(u.x-w[0],u.z-w[1]);
-    if(last&&dl<Math.max(6,u.r*2.5)){u.stuck=0;u.stT=0;u.pi=u.path.length;return true;}
+    if(last&&dl<Math.max(6,u.r*2.5)){u.stuck=0;u.stT=0;u.lwT=0;u.pi=u.path.length;return true;}
     if(!last&&dl<arrive+4){u.pi++;u.stT=0;return false;}
+    var lp=u.path[u.path.length-1],_ax=w[0]-u.x,_az=w[1]-u.z,_al=Math.hypot(_ax,_az)||1;if(!u.def.air&&Math.hypot(u.x-lp[0],u.z-lp[1])<30&&occAt(u,u.x+_ax/_al*(u.r+3),u.z+_az/_al*(u.r+3),2)){u.stuck=0;u.stT=0;u.lwT=0;u.path=null;u.goal=null;return true;}   // do cíle blízko a vpředu stojí vlastní jednotka (úzký průjezd): zastavit za ní, ne přeplánovávat donekonečna
     u.stuck=(u.stuck||0)+1;if(u.stuck===2)unstick(u,true);if(u.stuck>4){u.stuck=0;if(window.__DBGS){var _dx=w[0]-u.x,_dz=w[1]-u.z,_l=Math.hypot(_dx,_dz)||1;window.__DBGS.push(['giveup',u.type,Math.round(u.x),Math.round(u.z),u.goal&&Math.round(u.goal.x),u.goal&&Math.round(u.goal.z),Math.round(w[0]),Math.round(w[1]),'here',walkable(u.x,u.z)?1:0,walkableV(u.x,u.z)?1:0,'ahead',[2,4,6].map(function(s){var x=u.x+_dx/_l*s,z=u.z+_dz/_l*s;return (walkable(x,z)?1:0)+''+(walkableV(x,z)?1:0)+(navCell(x,z)>=0&&DYN[navCell(x,z)]?'D':'');}).join(' '),'near',ents.filter(function(o){return o!==u&&!o.dead&&Math.hypot(o.x-u.x,o.z-u.z)<o.r+u.r+6;}).map(function(o){return o.type+o.team+'@'+Math.round(Math.hypot(o.x-u.x,o.z-u.z));}).join(' '),u.path&&u.path.narrow?'N':'',u.returning?'RET':'FLD'])}return true;}requestPath(u,u.goal?u.goal.x:w[0],u.goal?u.goal.z:w[1]);}else u.stuck=0;u.stX=u.x;u.stZ=u.z;u.stT=0;}
   return false;
 }
+function occAt(u,x,z,m){m=m||4;for(var i=0;i<ents.length;i++){var o=ents[i];if(o!==u&&o.team===u.team&&!o.dead&&!o.b&&!o.def.air&&!o.order&&Math.abs(o.x-x)<o.r+u.r+m&&Math.hypot(o.x-x,o.z-z)<o.r+u.r+m)return true;}return false;}   // místo zabrané vlastní stojící pozemní jednotkou
 // vysvobození jednotky z neprůchodného místa (do nejbližší volné buňky)
 function unstick(u,veh){
   if(u.def.air)return false;

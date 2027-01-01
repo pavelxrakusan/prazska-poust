@@ -1142,6 +1142,12 @@ function buildNav(){
     var p=pts(r[2],1);g.beginPath();p.forEach(function(q,i){i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});
     g.strokeStyle='rgb(0,0,255)';g.lineWidth=6;g.stroke();
   });
+  // průchody budovou (pasáže, brány do dvorů; v datech tunel s bp): přes budovu průchozí, silnice 6 m, pěší 4 m (jen pěchota, NAVV je zúží)
+  MAPD.r.forEach(function(r){
+    if(!r.bp||r[0]>5)return;
+    var p=pts(r[2],1);g.beginPath();p.forEach(function(q,i){i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});
+    g.strokeStyle='rgb(0,0,255)';g.lineWidth=r[0]<=3?6:4;g.stroke();
+  });
   var d=g.getImageData(0,0,NC,NC).data;
   NAV=new Uint8Array(NC*NC);NAVF=new Uint8Array(NC*NC);DYN=new Uint8Array(NC*NC);
   for(var k=0;k<NC*NC;k++){
@@ -1150,6 +1156,14 @@ function buildNav(){
     NAVF[k]=f;
     NAV[k]=(f&2)?0:((f&1)&&!(f&4)?0:((f&4)?3:((f&8)?6:4)));
   }
+  // průchody budovou přímo do mřížky: vyhlazená čára 4 m na buňce 4 m budovu často nepřebije (G>110) a průchod má mezery; krok 1 m, při změně i j naráz i rohová buňka (4-souvislý řetěz, A* neřeže rohy)
+  MAPD.r.forEach(function(r){
+    if(!r.bp||r[0]>5)return;var p=pts(r[2],1),pc=-1;
+    for(var m=0;m<p.length-1;m++){var ax=p[m][0],az=p[m][1],dx=p[m+1][0]-ax,dz=p[m+1][1]-az,L=Math.hypot(dx,dz),n=Math.max(1,Math.ceil(L));
+      for(var q=0;q<=n;q++){var c=navCell(ax+dx*q/n,az+dz*q/n);if(c<0||c===pc)continue;
+        if(pc>=0&&c%NC!==pc%NC&&((c/NC)|0)!==((pc/NC)|0)){var cc=((pc/NC)|0)*NC+c%NC;NAVF[cc]=(NAVF[cc]&~2)|4;NAV[cc]=(NAVF[cc]&1)?NAV[cc]:3;}
+        NAVF[c]=(NAVF[c]&~2)|4;NAV[c]=(NAVF[c]&1)?NAV[c]:3;pc=c;}}
+  });
   // okraje mapy neprůchodné
   for(k=0;k<NC;k++){NAV[k]=NAV[(NC-1)*NC+k]=NAV[k*NC]=NAV[k*NC+NC-1]=0;}
   calcNAVV(0,0,NC-1,NC-1);

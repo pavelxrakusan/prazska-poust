@@ -40,11 +40,16 @@ window.__fl=function(ax,az,ta,bx,bz,tb){return fireLosRaw({x:ax,z:az,def:DEF[ta]
 // budova s r v rozmezí, body A a B na opačných stranách (vzdálenost ≤ maxD) bez výhledu, a kontrolní dvojice stejné vzdálenosti na volném místě s výhledem
 window.__findPair=function(rmin,rmax,maxD,minD,ta,tb,skip){
   const fr=(x,z)=>walkC(Math.floor((x+HALF)/CS),Math.floor((z+HALF)/CS));
+  // budovy s průjezdem (OSM building_passage, r.bp) přeskočit: průjezdem je výhled i průchod, jednotka by střílela skrz
+  const bpP=[];MAPD.r.forEach(r=>{if(r.bp)pts(r[2],1).forEach(q=>bpP.push(q));});
+  const hasBp=b=>bpP.some(q=>Math.hypot(q[0]-b.x,q[1]-b.z)<b.r+8);
   for(const b of BINFO){
-    if(b.dead||b.zlm!==undefined||b.r<rmin||b.r>rmax||Math.abs(b.x)>1500||Math.abs(b.z)>1500||(skip&&skip.indexOf(b.bi)>=0))continue;
+    if(b.dead||b.zlm!==undefined||b.r<rmin||b.r>rmax||Math.abs(b.x)>1500||Math.abs(b.z)>1500||(skip&&skip.indexOf(b.bi)>=0)||hasBp(b))continue;
     for(let k=0;k<8;k++){const a=k*Math.PI/4,c=Math.cos(a),s=Math.sin(a),o=b.r+10;
       const ax=b.x+c*o,az=b.z+s*o,bx=b.x-c*o,bz=b.z-s*o,D=Math.hypot(ax-bx,az-bz);
       if(D>maxD||D<minD||!fr(ax,az)||!fr(bx,bz)||window.__fl(ax,az,ta,bx,bz,tb))continue;
+      // budova musí zakrývat i souběžné přímky 6 m vedle (jinak ji jednotka hned obejde nebo vykoukne za roh)
+      if([-6,6].some(w=>window.__fl(ax-s*w,az+c*w,ta,bx-s*w,bz+c*w,tb)))continue;
       // kontrola: stejná vzdálenost volným prostorem od A
       for(let q=0;q<16;q++){const a2=q*Math.PI/8,cx=ax+Math.cos(a2)*D,cz=az+Math.sin(a2)*D;
         if(fr(cx,cz)&&window.__fl(ax,az,ta,cx,cz,tb)&&window.__fl(cx,cz,tb,ax,az,ta))return {bi:b.bi,a:[ax,az],b:[bx,bz],c:[cx,cz],d:D,r:b.r};}}
@@ -90,7 +95,7 @@ def run(b):
     pg.evaluate(HELP)
 
     print('a, b) pěchota přes budovu a na volném prostranství')
-    pr = pg.evaluate("()=>window.__findPair(6,30,70,30,'soldier','soldier')")
+    pr = pg.evaluate("()=>window.__findPair(14,30,70,30,'soldier','soldier')")
     check(pr is not None, 'nalezena budova s dvojicí bodů bez výhledu: %s' % (pr and {k: (round(v) if isinstance(v, float) else v) for k, v in pr.items() if k in ('bi', 'd', 'r')}))
     if not pr:
         return
