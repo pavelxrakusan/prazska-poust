@@ -57,7 +57,7 @@ function carveWater(){
 var TEX=LOWQ?2048:4096,groundCanvas;
 // V1 „vyprahlá Praha“: tráva slámová až olivová, pole světlá hlína, les tmavě olivový, zástavba a beton neutrálně šedé (ne béžové), voda zelenohnědomodrá
 var ACOL={farm:'#c4ae7c',meadow:'#a39c56',resid:'#999a62',indus:'#85857d',allot:'#a2985a',orchard:'#8e9448',cemet:'#9a9a60',park:'#8f9249',scrub:'#868848',forest:'#4f6234',pitch:'#8e9a4c',runway:'#a8a499',water:'#3d6660'};
-var RW=[22,12,7,4.5,3.2,1.6,20],RC=['#5c5953','#6b675f','#7c776d','#8b8579','#a58f66','#cfbf96','#9ea866'];
+var RW=[22,12,7,4.5,3.2,1.6,20],RC=['#5c5953','#6b675f','#7c776d','#8b8579','#a58f66','#cfbf96','#9ea866'],RC2=['#8a8270','#908876','#979079','#9d957c','#a58f66','#cfbf96','#9ea866'];
 function buildGroundCanvas(){
   if(typeof brgPre==='function')brgPre();   // 39-mosty: silnice a tratě pod mostovkou (r.nt) se do země nekreslí
   var c=document.createElement('canvas');c.width=c.height=TEX;var g=c.getContext('2d');
@@ -89,17 +89,17 @@ function buildGroundCanvas(){
   MAPD.w.forEach(function(w){var p=pts(w[1],1);g.beginPath();p.forEach(function(q,i){i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});g.strokeStyle=w[0]?'#486f66':'#8a8466';g.lineWidth=w[0]?3:2;g.stroke();});
   // železnice
   MAPD.rl.forEach(function(r){if(r.nt)return;var p=pts(r[1],1);g.beginPath();p.forEach(function(q,i){i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});g.strokeStyle='#8a8078';g.lineWidth=4;g.stroke();g.strokeStyle='#4d4640';g.lineWidth=1.6;g.setLineDash([.6,1.4]);g.stroke();g.setLineDash([]);});
-  // silnice (od nejmenších)
-  var rs=MAPD.r.slice().sort(function(a,b){return b[0]-a[0];});
+  // silnice (od nejmenších); s pásy silnic (44-silnice, mid/high) jen světlejší zaprášené těleso cesty: pod rozežranými okraji pásu je vidět písek, ne asfalt
+  var rs=MAPD.r.slice().sort(function(a,b){return b[0]-a[0];}),rdon=typeof rdWant==='function'&&rdWant()&&!!(typeof MAP2!=='undefined'&&MAP2.rd&&MAP2.rd.nv>0),RCX=rdon?RC2:RC;
   [0,1].forEach(function(pass){
     rs.forEach(function(r){
       if(r[1]===2||r.nt)return;var cls=r[0],p=pts(r[2],1);
       g.beginPath();p.forEach(function(q,i){i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});
       if(cls===4){if(pass)return;g.strokeStyle='rgba(140,110,70,.75)';g.lineWidth=RW[4];g.setLineDash([5,3]);g.stroke();g.setLineDash([]);return;}
       if(cls===5){if(pass)return;g.strokeStyle='rgba(225,210,170,.85)';g.lineWidth=RW[5];g.stroke();return;}
-      if(pass===0){g.strokeStyle='rgba(60,55,48,.55)';g.lineWidth=RW[cls]+2.4;g.stroke();}
-      else{g.strokeStyle=RC[cls];g.lineWidth=RW[cls];g.stroke();
-        if(cls<=1){g.strokeStyle='rgba(235,230,215,.7)';g.lineWidth=.35;g.setLineDash(cls?[3,6]:[]);g.stroke();g.setLineDash([]);}}
+      if(pass===0){g.strokeStyle=rdon?'rgba(96,88,70,.35)':'rgba(60,55,48,.55)';g.lineWidth=RW[cls]+2.4;g.stroke();}
+      else{g.strokeStyle=RCX[cls];g.lineWidth=RW[cls];g.stroke();
+        if(cls<=1&&!rdon){g.strokeStyle='rgba(235,230,215,.7)';g.lineWidth=.35;g.setLineDash(cls?[3,6]:[]);g.stroke();g.setLineDash([]);}}
     });
   });
   // navátý písek: dlouhé vlnky dun a jazyky přes silnice

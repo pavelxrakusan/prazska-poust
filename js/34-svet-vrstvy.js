@@ -7,6 +7,35 @@
 //   z terénu uvnitř polygonu (řeky po pásech 64 m), OSM budovy navíc jako jednoduché bloky. Tunely se nekreslí.
 // Stromy (data/trees: IPR CC BY a OSM ODbL v oddělených souborech, spojují se až v paměti workeru) + procedurální výplň lesů a křovin z OSM ploch
 //   (semínko = dlaždice a buňka). Instancování: na dlaždici 4 druhy (listnatý, jehličnatý, ovocný, keř) blízko, dál jeden zjednodušený tvar, nejdál nic.
+// Vzor pásu silnice a tratě (sdílí Mapa Prahy, rfs níže, a bitva, js/44-silnice): barva podle třídy OSM, povrchu, pruhů a jednosměrky, čáry (síla lk),
+// koleje. Vstupy: cl třída, lanes, surf, ow, hw polovina šířky, ac vzdálenost od osy, de od kraje, s délka, fw šířka filtru, mf útlum drobností, dn šum,
+// sand barva písku, wxz světová poloha; a = krytí (inout).
+var W2RD_GLSL=['float rdLn(float x,float w,float fw){return 1.0-smoothstep(w-fw,w+fw,x);}',
+  'vec3 rdRoad(float cl,float lanes,float surf,float ow,float hw,float ac,float de,float s,float fw,float mf,vec3 dn,vec3 sand,vec2 wxz,float lk,inout float a){',
+  ' vec3 col;bool major=cl<5.5||cl==17.0;bool path=cl>=11.0&&cl<=16.0;',
+  ' if(cl==10.0||cl==12.0||cl==15.0){col=vec3(0.34,0.31,0.27);col*=0.9+0.2*step(0.5,fract(wxz.x*1.4))*step(0.5,fract(wxz.y*1.4))*mf;}',   // dlažba pěší zóny, chodníky, cyklostezky
+  ' else if(cl==11.0||cl==13.0||cl==16.0){col=sand*vec3(0.72,0.68,0.6);a=0.85;}',   // pěšiny a polní cesty: udusaný písek
+  ' else if(cl==14.0){col=vec3(0.30,0.28,0.25)*(0.8+0.25*step(0.5,fract(s/0.35))*mf);}',   // schody
+  ' else if(cl>=20.0){col=vec3(0.15,0.145,0.14);}',
+  ' else col=major?vec3(0.075,0.072,0.068):cl<=8.0?vec3(0.11,0.104,0.095):vec3(0.14,0.13,0.118);',
+  ' if(surf==3.0){col=vec3(0.20,0.18,0.155)*(0.85+0.3*fract(sin(dot(floor(wxz*5.0),vec2(12.9898,78.233)))*43758.5)*mf);}',   // kočičí hlavy
+  ' else if(surf==4.0||surf==5.0){col=sand*vec3(0.66,0.6,0.52);}else if(surf==6.0){col=vec3(0.16,0.18,0.09);a=0.7;}',
+  ' col=mix(col,sand*0.7,0.28*(1.0-smoothstep(0.0,1.3,de))+0.18*(dn.r-0.3));',   // navátý písek u krajů a skvrny
+  ' if(!path&&cl<10.0&&hw>2.2){',
+  '  float m=0.0;if(major||cl==4.0||cl==5.0)m=rdLn(abs(de-0.35),0.075,fw);',   // krajní čáry
+  '  float lw=lanes>1.5?hw*2.0/lanes:0.0;',
+  '  if(ow<0.5)m=max(m,rdLn(ac,0.07,fw)*(major?1.0:step(0.5,fract(s/9.0))));',   // osa: hlavní plná, ostatní přerušovaná
+  '  if(lw>2.4&&major){float o=mod(ac+(ow<0.5?0.0:lw*0.5*mod(lanes,2.0)),lw);m=max(m,rdLn(min(o,lw-o),0.065,fw)*step(0.5,fract(s/12.0))*step(0.8,de));}',   // pruhy
+  '  if(cl>=20.0)m=max(m,rdLn(ac,0.5,fw)*step(0.5,fract(s/30.0)));',
+  '  col=mix(col,vec3(0.6,0.58,0.53),m*mf*lk);}',
+  ' return col;}',
+  'vec3 rdRail(float cl,float ac,float s,float mpp,float fw,float mf,vec3 dn,inout float a){',
+  ' vec3 col;float gauge=0.7175,rl=rdLn(abs(ac-gauge),0.04,fw);',
+  ' if(cl==32.0){col=vec3(0.13,0.12,0.11);a=0.5;}',   // tramvajový pás v ulici
+  ' else{col=vec3(0.21,0.185,0.16)*(0.9+0.2*dn.g);float sl=step(0.55,fract(s/0.62))*step(ac,1.25)*mf;col=mix(col,vec3(0.12,0.09,0.065),sl*0.8);}',   // štěrkové lože a pražce
+  ' float rf=smoothstep(0.08,0.5,mpp);col=mix(col,vec3(0.42,0.41,0.4),rl*(1.0-rf));a=max(a,rl*(1.0-rf));',
+  ' if(cl==32.0)a=max(a*mix(1.0,0.6,rf),0.0);',
+  ' return col;}'].join('\n');
 var W2V=(function(){
   var BRJURL=new URL('data/bridges/bridges.json',location.href).href;
   var OSMB='data/osm/',TRB='data/trees/',api={},OSM=null,TRM=null,LO=null,LT=null,loading=null;
@@ -19,36 +48,14 @@ var W2V=(function(){
     'void main(){vec4 wp=modelMatrix*vec4(position,1.0);vW=wp.xyz;vN=normal;vR=aR;vec4 mv=modelViewMatrix*vec4(position,1.0);',
     ' float cl=mod(aR.w,64.0);float b=uBias.x+(cl>30.5&&cl<40.0?uBias.y:0.0);',   // posun hloubky ke kameře (obrazovková poloha se nemění): proti z-fightingu s terénem v hrubší LOD
     ' mv.xyz*=1.0-b;vDepth=-mv.z;gl_Position=projectionMatrix*mv;}'].join('\n');
-  function rfs(opaque){return [LIGHT,W2SH_GLSL,W2CUT_GLSL,'varying vec3 vW;varying vec3 vN;varying vec4 vR;varying float vDepth;',
-    'float ln(float x,float w,float fw){return 1.0-smoothstep(w-fw,w+fw,x);}',
+  function rfs(opaque){return [LIGHT,W2SH_GLSL,W2CUT_GLSL,W2RD_GLSL,'varying vec3 vW;varying vec3 vN;varying vec4 vR;varying float vDepth;',
     'void main(){W2CUT(vW.xz)',
     ' float cw=floor(vR.w+0.5),cl=mod(cw,64.0),lanes=mod(floor(cw/64.0),16.0),surf=mod(floor(cw/1024.0),16.0),ow=floor(cw/16384.0);',
     ' float hw=max(vR.z,0.01),ac=abs(vR.x)*hw,de=hw-ac,s=vR.y,mpp=max(length(fwidth(vW.xz)),0.02),fw=mpp*0.7;',
     ' vec3 n=normalize(vN);vec3 dn=texture2D(detTex,vW.xz/23.0).rgb;vec3 sand=vec3(0.64,0.535,0.39);',
     ' vec3 col=vec3(0.12,0.112,0.10);float a=1.0;float wet=0.0;float mf=1.0-smoothstep(0.18,0.7,mpp);',
-    ' if(cl<29.5){',
-    '  bool major=cl<5.5||cl==17.0;bool path=cl>=11.0&&cl<=16.0;',
-    '  if(cl==10.0||cl==12.0||cl==15.0){col=vec3(0.34,0.31,0.27);col*=0.9+0.2*step(0.5,fract(vW.x*1.4))*step(0.5,fract(vW.z*1.4))*mf;}',   // dlažba pěší zóny, chodníky, cyklostezky
-    '  else if(cl==11.0||cl==13.0||cl==16.0){col=sand*vec3(0.72,0.68,0.6);a=0.85;}',   // pěšiny a polní cesty: udusaný písek
-    '  else if(cl==14.0){col=vec3(0.30,0.28,0.25)*(0.8+0.25*step(0.5,fract(s/0.35))*mf);}',   // schody
-    '  else if(cl>=20.0){col=vec3(0.15,0.145,0.14);}',
-    '  else col=major?vec3(0.075,0.072,0.068):cl<=8.0?vec3(0.11,0.104,0.095):vec3(0.14,0.13,0.118);',
-    '  if(surf==3.0){col=vec3(0.20,0.18,0.155)*(0.85+0.3*fract(sin(dot(floor(vW.xz*5.0),vec2(12.9898,78.233)))*43758.5)*mf);}',   // kočičí hlavy
-    '  else if(surf==4.0||surf==5.0){col=sand*vec3(0.66,0.6,0.52);}else if(surf==6.0){col=vec3(0.16,0.18,0.09);a=0.7;}',
-    '  col=mix(col,sand*0.7,0.28*(1.0-smoothstep(0.0,1.3,de))+0.18*(dn.r-0.3));',   // navátý písek u krajů a skvrny
-    '  if(!path&&cl<10.0&&hw>2.2){',
-    '   float m=0.0;if(major||cl==4.0||cl==5.0)m=ln(abs(de-0.35),0.075,fw);',   // krajní čáry
-    '   float lw=lanes>1.5?hw*2.0/lanes:0.0;',
-    '   if(ow<0.5)m=max(m,ln(ac,0.07,fw)*(major?1.0:step(0.5,fract(s/9.0))));',   // osa: hlavní plná, ostatní přerušovaná
-    '   if(lw>2.4&&major){float o=mod(ac+(ow<0.5?0.0:lw*0.5*mod(lanes,2.0)),lw);m=max(m,ln(min(o,lw-o),0.065,fw)*step(0.5,fract(s/12.0))*step(0.8,de));}',   // pruhy
-    '   if(cl>=20.0)m=max(m,ln(ac,0.5,fw)*step(0.5,fract(s/30.0)));',
-    '   col=mix(col,vec3(0.6,0.58,0.53),m*mf*0.85);}',
-    ' }else if(cl<40.0){',
-    '  float gauge=0.7175,rl=ln(abs(ac-gauge),0.04,fw);',
-    '  if(cl==32.0){col=vec3(0.13,0.12,0.11);a=0.5;}',   // tramvajový pás v ulici
-    '  else{col=vec3(0.21,0.185,0.16)*(0.9+0.2*dn.g);float sl=step(0.55,fract(s/0.62))*step(ac,1.25)*mf;col=mix(col,vec3(0.12,0.09,0.065),sl*0.8);}',   // štěrkové lože a pražce
-    '  float rf=smoothstep(0.08,0.5,mpp);col=mix(col,vec3(0.42,0.41,0.4),rl*(1.0-rf));a=max(a,rl*(1.0-rf));',
-    '  if(cl==32.0)a=max(a*mix(1.0,0.6,rf),0.0);',
+    ' if(cl<29.5){col=rdRoad(cl,lanes,surf,ow,hw,ac,de,s,fw,mf,dn,sand,vW.xz,0.85,a);',
+    ' }else if(cl<40.0){col=rdRail(cl,ac,s,mpp,fw,mf,dn,a);',
     ' }else if(cl>=50.0&&cl<60.0){',   // potoky
     '  vec3 V=normalize(cameraPosition-vW);float fr=0.04+0.96*pow(1.0-max(V.y,0.0),5.0);col=mix(vec3(0.02,0.045,0.05)*(uHemiS.g+uSunC.g*0.25)*3.0,uSkyC,fr*0.8);wet=1.0;',
     ' }else if(cl==60.0){col=vec3(0.36,0.345,0.315);}else if(cl==61.0){col=vec3(0.09,0.085,0.08);}',

@@ -142,7 +142,7 @@ setTimeout(window.__ppLoadFail,30000);
 <script>
 // Předčasný start stahování (souběžně s Three.js): kód hry, mapa a výšky budov. Dřív se mapa začala stahovat až po načtení Three.js a všech js,
 // takže se řetěz sčítal. Zavaděč níže a js/99-start.js si hotové sliby vezmou z window.__ppSrcP a window.__ppPre.
-const PPJS=window.PPJS=['00-zaklad','10-render','20-zvuk','30-teren','32-svet','33-svet-budovy','34-svet-vrstvy','35-svet-dominanty','36-mapa2','37-zony','38-budovy-vyska','39-mosty','40-budovy-prostredi','41-metro','42-strateg','43-povoden','50-jednotky-modely','60-simulace','65-update-ovladani','70-ui-mlha-sektory','75-pocasi-ai','80-mise','85-menu-mp','90-vizual-hud','94-velitel','96-kampan-ucet','99-start'];
+const PPJS=window.PPJS=['00-zaklad','10-render','20-zvuk','30-teren','32-svet','33-svet-budovy','34-svet-vrstvy','35-svet-dominanty','36-mapa2','37-zony','38-budovy-vyska','39-mosty','40-budovy-prostredi','41-metro','42-strateg','43-povoden','44-silnice','50-jednotky-modely','60-simulace','65-update-ovladani','70-ui-mlha-sektory','75-pocasi-ai','80-mise','85-menu-mp','90-vizual-hud','94-velitel','96-kampan-ucet','99-start'];
 if(!window.__noGL2){
   window.__ppSrcP=PPJS.map(function(n){var p=fetch('js/'+n+'.js',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('js/'+n+'.js: '+r.status);return r.text();});p.catch(function(){});return p;});
   // stará mapa (map.json + heights.json) jen v režimu #legacy; bitva staví výřez z data/ (js/36-mapa2.js)

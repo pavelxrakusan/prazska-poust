@@ -77,7 +77,7 @@ function m2Load(win){
       var wk=new Worker('js/workers/vector-worker.js',{type:'module'});
       wk.onmessage=function(e){wk.terminate();if(e.data&&e.data.ok)ok({w:w,r:e.data});else no(new Error('worker: '+(e.data&&e.data.why)));};
       wk.onerror=function(e){wk.terminate();no(new Error('worker: '+(e.message||'chyba')));};
-      wk.postMessage({id:1,op:'battle',cx:cx,cz:cz,half:hw,q:Q,noprops:!!window.__noRoofProps,nodet:Q==='low',ter:ter,bld:bld,osm:osm,trees:trees,skip:lm.skip});
+      wk.postMessage({id:1,op:'battle',cx:cx,cz:cz,half:hw,q:Q,noprops:!!window.__noRoofProps,nodet:Q==='low',roads:!window.__noRoads&&(Q!=='low'||!!window.__rdLow||(typeof RDLOW!=='undefined'&&RDLOW)),ter:ter,bld:bld,osm:osm,trees:trees,skip:lm.skip});
      })]).then(function(q){q[1].brj=q[0];return q[1];});});
   }).then(function(o){var d=m2Assemble(o.w,o.r);MAP2.brj=m2Brj(o.brj,o.w);MAP2.stats.ms=Math.round(performance.now()-t0);MAP2.stats.workerMs=Math.round(o.r.ms||0);return d;});
 }
@@ -109,8 +109,8 @@ function m2Assemble(w,r){
   r.poi.forEach(function(p){if(p[0]!==5&&!(p[0]===6&&/castle|zámek/i.test(p[2]+' '+p[1])))return;
     for(var b2=0;b2<d.b.length;b2++){var q=d.b[b2][2],x=p[3]*2,z=p[4]*2,ins=false;for(var u=0,m=q.length/2,vv=m-1;u<m;vv=u++){var xi=q[2*u],zi=q[2*u+1],xj=q[2*vv],zj=q[2*vv+1];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)ins=!ins;}
       if(ins){d.b[b2][0]=B.typ[b2]=p[0]===5?5:6;break;}}});
-  r.roads.forEach(function(q){var c=M2RC[q[0]];if(c===undefined)return;if(c===0&&q[1])c=1;var e=[c,q[3]===1||q[3]===3?2:(q[2]?1:0),q[4],q[5]||0];if(q[3]===3)e.bp=1;d.r.push(e);});   // bp = průchod budovou (OSM tunnel=building_passage): kreslí se jako tunel, ale je průchozí (buildNav)   // 4. prvek = OSM id (výšky mostů a ramp, 39-mosty)
-  r.rails.forEach(function(q){if(q[2]||q[0]===4||q[0]===6||q[0]===7)return;d.rl.push([q[2]?0:(q[1]?1:0),q[4],q[5]||0]);});
+  r.roads.forEach(function(q,k){var c=M2RC[q[0]];if(c===undefined)return;if(c===0&&q[1])c=1;var e=[c,q[3]===1||q[3]===3?2:(q[2]?1:0),q[4],q[5]||0];if(q[3]===3)e.bp=1;e.ri=k;d.r.push(e);});   // bp = průchod budovou (OSM tunnel=building_passage): kreslí se jako tunel, ale je průchozí (buildNav)   // 4. prvek = OSM id (výšky mostů a ramp, 39-mosty)
+  r.rails.forEach(function(q,k){if(q[2]||q[0]===4||q[0]===6||q[0]===7)return;var e=[q[2]?0:(q[1]?1:0),q[4],q[5]||0];e.li=k;d.rl.push(e);});   // ri/li = index prvku ve workeru (pásy silnic a tratí, 44-silnice)
   r.wways.forEach(function(q){if(q[1]||q[0]<2||q[0]>5)return;d.w.push([1,q[2]]);});
   r.areas.forEach(function(q){var c=M2AC[q[0]];if(!c)return;d.a.push([c].concat(q[1]));});
   r.water.forEach(function(q){if(q[0]===7)return;d.a.push(['water'].concat(q[1]));});
@@ -120,7 +120,7 @@ function m2Assemble(w,r){
     if(c===10)kd=/suburb|quarter|village|town/.test(p[2])?1:0;else if(c===14)kd=2;else if(c===8||c===2||c===1||c===16||c===15)kd=3;else return;
     seen[nm]=1;d.l.push([nm,p[3],p[4],kd]);});
   if(d.l.length>80)d.l=d.l.filter(function(L){return L[3]>0;}).slice(0,80);
-  MAP2.B=B;MAP2.poi=r.poi;MAP2.ok=true;
+  MAP2.B=B;MAP2.poi=r.poi;MAP2.ok=true;MAP2.rd=r.rd||null;
   MAP2.stats.buildings=B.n;MAP2.stats.tris=B.idx.length/3;MAP2.stats.roads=d.r.length;MAP2.stats.areas=d.a.length;MAP2.stats.trees=r.trees.length/4;MAP2.stats.missH=r.miss;
   window.__heights={ok:true,sha:MAP2.sig,src:'v2',n:B.n,used:B.n};
   return d;
