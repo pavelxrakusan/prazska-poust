@@ -252,21 +252,73 @@ const RP = {
   ind: [0x9fa09b, 0x8e9499, 0xa8a49a, 0x7d7f80, 0x8aa097, 0x7f93a8, 0xa87a62, 0xc4c8c0],
   copper: 0x6f9a86
 };
+// v13.15 fasády: paleta podle oblasti a třídy. Historické jádro (HIST: Staré Město, Malá Strana, Hradčany) = pražské pastely (okr, lososová,
+// světle zelená, lomená bílá, šedomodrá, žlutá „Marie Terezie“), činžáky mimo jádro tlumené omítky, paneláky šedobéžové (štíty barevně podle hashe),
+// vily teplé světlé, průmysl šedý/cihlový. Vše vybledlé pískem (posun k SAND a menší sytost). Jen z dat budovy a hashe (žádná náhoda).
+// FAC2 = false (window.__noFacade2, op bld/battle nofac2) = paleta a varianty stěn před v13.15 (srovnávací snímky).
+const WP2 = {
+  histP: [0xdca850, 0xe0906c, 0xaac890, 0xe8dcc0, 0x98b0c4, 0xe8b830, 0xe0a898, 0xd8bc78, 0xd89868, 0xc0c890, 0xdcc498, 0xa8bca8, 0xeee4cc],
+  cinz: [0xcdb48c, 0xc4b090, 0xc9a48c, 0xb4b89a, 0xc4beb2, 0xcfb47c, 0xb4aa9c, 0xc8aa9c, 0xbcb088, 0xb0b4ac],
+  panel: [0xcfc8ba, 0xc6beae, 0xd6ccb8, 0xbdb8ac, 0xd3c4aa, 0xc9c4b6, 0xc2bcae, 0xd8cebc],
+  house: [0xf0e0c0, 0xe8d4b0, 0xf2e6cc, 0xe6c88e, 0xecc870, 0xe2aa80, 0xcedcaa, 0xecbcaa, 0xe2d2b6, 0xd6cab8, 0xcbb08c],
+  ind: [0xa9adb0, 0x9aa2a6, 0xb8b2a4, 0x8e98a0, 0xc0baac, 0xaaa294, 0x93a69b, 0xa8644c, 0x9c5c46, 0xb08f78, 0xc8cdc4],
+  inter: [0xe6dcc6, 0xdcd2bc, 0xd4c8ae, 0xe2d4b4, 0xc8c4b4, 0xd8ccb8, 0xe0d8c8],
+  civ: [0xd8c8a8, 0xcfc2a8, 0xd4bc9c, 0xc4c0b0, 0xdcd0b4, 0xc8b8a0, 0xbcbcb4, 0xd0c0a0],
+  soc: [0xcfc2a8, 0xbcb2a0, 0xd2c4a4, 0xc0b49a, 0xb4ae9e, 0xc8bca4, 0xc4c4bc]
+};
+const PACC = [0xc4704c, 0xd8a83c, 0x6fa4a2, 0x9cac5c, 0x7494c0, 0xb4604e, 0xcc9460, 0x84a070];   // štíty a pruhy paneláků (sRGB, tlumené)
+let FAC2 = true, BHIST = false;   // BHIST: poslední bldGeom je v historickém jádru (světová poloha středu budovy)
+function histAt(x, z) { return x > -1300 && x < 1900 && z > -11800 && z < -10300 && HIST.some(P => pipF(P, x, z)); }
+function fadeC(c, s, d) {   // vyblednutí: menší sytost (d) a posun k písku (s)
+  const l = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+  return mixc(mixc(c, [l, l, l], d), SAND, s);
+}
+// zdobný činžák (fc 2): staré domy a domy v jádru → římsy mezi patry, kamenný sokl; nese se v bitu 1 varianty stěny (shader fFacade, bldMods)
+function ornOf(R, i, fc) {
+  if (!FAC2 || fc !== 2) return false;
+  const rok = R.rok[i], pod = R.podlazi[i];
+  return (rok > 0 && rok < 1919) || (!rok && pod >= 3) || (BHIST && (!rok || rok < 1950) && pod >= 2);
+}
+function sdOf(hs, k, ri, fc, orn) { const s = (hs + k * 7 + ri * 131) & 3; return FAC2 && fc === 2 ? (s & 1) | (orn ? 2 : 0) : s; }
 function wallCol(R, i, fc, hs) {
   const rok = R.rok[i], vy = R.vyuziti[i];
   let pal;
-  if (fc === 3) pal = WP.ind;
-  else if (fc === 1) pal = WP.panel;
-  else if (vy === 7 || vy === 8 || vy === 2) pal = WP.house;
-  else if (rok && rok < 1919) pal = WP.hist;
-  else if (!rok) pal = R.podlazi[i] >= 3 ? WP.hist : WP.house;
-  else if (rok < 1949) pal = WP.inter;
-  else if (rok < 1991) pal = fc === 4 ? WP.civ : WP.soc;
-  else pal = WP.new;
-  if (fc === 4 && rok && rok < 1919) pal = WP.hist;
+  if (!FAC2) {
+    if (fc === 3) pal = WP.ind;
+    else if (fc === 1) pal = WP.panel;
+    else if (vy === 7 || vy === 8 || vy === 2) pal = WP.house;
+    else if (rok && rok < 1919) pal = WP.hist;
+    else if (!rok) pal = R.podlazi[i] >= 3 ? WP.hist : WP.house;
+    else if (rok < 1949) pal = WP.inter;
+    else if (rok < 1991) pal = fc === 4 ? WP.civ : WP.soc;
+    else pal = WP.new;
+    if (fc === 4 && rok && rok < 1919) pal = WP.hist;
+    const c = hex3(pal[hs % pal.length]);
+    const k = 0.93 + 0.12 * ((hs >>> 8) & 255) / 255;
+    return mixc([c[0] * k, c[1] * k, c[2] * k], SAND, 0.08 + 0.12 * ((hs >>> 16) & 255) / 255).map(v => Math.min(255, Math.round(v)));
+  }
+  const old = !rok || rok < 1950, hist = BHIST && old && fc !== 1 && fc !== 3;
+  let s = 0.12, d = 0.14;   // posun k písku, odbarvení
+  let k = 0.94 + 0.1 * ((hs >>> 8) & 255) / 255;
+  // d < 0 = sytější než paleta: světlé omítky jinak tonemapping a GRADE (sytost 0,72 ve světlech) vybělí do šeda
+  if (hist) { pal = WP2.histP; s = 0.04; d = -0.3; k -= 0.07; }   // pastely o něco tmavší
+  else if (fc === 3) { pal = WP2.ind; s = 0.12; d = 0.05; }
+  else if (fc === 1) { pal = WP2.panel; s = 0.1; d = -0.1; k -= 0.03; }
+  else if (vy === 7 || vy === 8 || vy === 2) { pal = WP2.house; s = 0.06; d = -0.15; k -= 0.04; }
+  else if ((rok && rok < 1919) || (!rok && R.podlazi[i] >= 3)) { pal = WP2.cinz; s = 0.06; d = -0.2; k -= 0.05; }
+  else if (!rok) { pal = WP2.house; d = -0.1; }
+  else if (rok < 1949) { pal = WP2.inter; s = 0.08; d = -0.1; k -= 0.03; }
+  else if (rok < 1991) { pal = fc === 4 ? WP2.civ : WP2.soc; d = -0.1; k -= 0.05; }
+  else { pal = WP.new; s = 0.08; d = -0.05; }
+  if (fc === 4 && rok && rok < 1919 && !hist) { pal = WP2.cinz; d = -0.2; }
   const c = hex3(pal[hs % pal.length]);
-  const k = 0.93 + 0.12 * ((hs >>> 8) & 255) / 255;
-  return mixc([c[0] * k, c[1] * k, c[2] * k], SAND, 0.08 + 0.12 * ((hs >>> 16) & 255) / 255).map(v => Math.min(255, Math.round(v)));
+  return fadeC([c[0] * k, c[1] * k, c[2] * k], s + 0.08 * ((hs >>> 16) & 255) / 255, d).map(v => Math.min(255, Math.max(0, Math.round(v))));
+}
+// štít paneláku (krátká čelní stěna) v barvě podle hashe budovy; null = stěna v barvě budovy
+function panelGable(wc, hs, L, Lmax) {
+  if (!FAC2 || L > 16 || L > 0.5 * Lmax || ((hs >>> 26) & 3) === 0) return null;
+  const a = hex3(PACC[(hs >>> 21) % PACC.length]);
+  return fadeC(mixc(wc, a, 0.7), 0.08, 0).map(v => Math.min(255, Math.max(0, Math.round(v))));
 }
 let ROOFCU = false;   // poslední střecha z roofCol je měděná (bez textury střechy)
 function roofCol(R, i, fc, sloped, hs) {
@@ -356,6 +408,7 @@ let LASTINFO = null;   // poslední bldGeom (plná LOD): parametry fasády pro 3
 let LASTSYN = false;   // poslední bldGeom použila syntetickou (sedlovou/valbovou) střechu bez údajů v datech
 function bldGeom(g, full, rings, R, i, F, E, Rr, tile, ipr) {
   LASTIPR = false;
+  BHIST = FAC2 && !!tile && histAt(R.cx[i] * 0.1 + tile.tx * T, R.cz[i] * 0.1 + tile.tz * T);
   if (ipr && full) {   // chyba v datech IPR = vrátit geometrii a postavit dnešní střechu
     const mk = g.mark();
     try { if (bldGeomIpr(g, rings, R, i, F, ipr)) { LASTIPR = true; return; } } catch (e) { IPRST.bad++; }
@@ -370,12 +423,13 @@ function bldGeom(g, full, rings, R, i, F, E, Rr, tile, ipr) {
   const hs = hh(R.kod[i], 77, 13), fc = bclass(R, i), flat = P.length === 1 && !P[0].kx && !P[0].kz;
   const pod = R.podlazi[i], nfl = pod > 0 ? pod : Math.max(1, Math.round((E - F) / FHD[fc])), fhe = Math.max(2.2, (E - F) / nfl);
   let bv = hh(R.kod[i], 91, 17) & 7; if (fc === 2 && (bv & 3) === 0 && nfl < 3) bv |= 1;   // výlohy v přízemí (fFacade: třída 2, bv&3 = 0) jen u domů od 3 pater
-  const wc = wallCol(R, i, fc, hs), rc = roofCol(R, i, fc, rp.sloped, hs >>> 3);
+  const wc = wallCol(R, i, fc, hs), rc = roofCol(R, i, fc, rp.sloped, hs >>> 3), orn = ornOf(R, i, fc);
+  let Lmax = 0; if (fc === 1) for (const r of rings) for (let k = 0, n = r.length / 2; k < n; k++) { const k2 = (k + 1) % n; Lmax = Math.max(Lmax, Math.hypot(r[2 * k2] - r[2 * k], r[2 * k2 + 1] - r[2 * k + 1])); }
   // materiál střechy (jen plná LOD): 5 taška, 6 lepenka, 7 plech; textura ve shaderu podle třídy ≥ 5 (měděné bez textury)
   const rma = !full || ROOFCU ? 0 : (((rp.sloped ? (fc === 3 ? 7 : 5) : (fc === 3 && (hs & 1) ? 7 : 6)) << 5) | (bv << 2));
   const atika = !full || !flat || rp.sloped ? 0 : E - F > 4.5 && fc !== 3 ? (fc === 1 ? 0.9 : 0.7) : (fc === 3 ? 0.5 : (R.area[i] >= 40 ? 0.3 : 0));
   const wsp = WSP[fc], base = F - 1.2;
-  LASTINFO = full ? { P, fc, flat, atika, nfl, fhe, wsp, wc, bv, hs, sloped: rp.sloped } : null;
+  LASTINFO = full ? { P, fc, flat, atika, nfl, fhe, wsp, wc, bv, hs, sloped: rp.sloped, orn } : null;
   // stěny (každá hrana do výšky střechy, zlomy v místech, kde se mění rovina = štíty)
   for (let ri = 0; ri < rings.length; ri++) {
     const r = rings[ri], n = r.length / 2;
@@ -388,12 +442,13 @@ function bldGeom(g, full, rings, R, i, F, E, Rr, tile, ipr) {
         if (d0 * d1 < 0) ts.push(d0 / (d0 - d1));
       }
       ts.sort((a, b) => a - b);
-      const ncell = Math.max(1, Math.round(L / wsp)), sd = (hs + k * 7 + ri * 131) & 3, ma = full && L >= (fc === 3 ? 3.5 : 2.5) ? (fc << 5) | (bv << 2) | sd : 0;   // krátké stěny bez oken; počet os = round(L/šířka osy), buňky začínají na rohu a na patě (patra = nfl)   // ma: třída 3 b | varianta budovy 3 b | varianta stěny 2 b
+      const ncell = Math.max(1, Math.round(L / wsp)), sd = sdOf(hs, k, ri, fc, orn), ma = full && L >= (fc === 3 ? 3.5 : 2.5) ? (fc << 5) | (bv << 2) | sd : 0;   // krátké stěny bez oken; počet os = round(L/šířka osy), buňky začínají na rohu a na patě (patra = nfl)   // ma: třída 3 b | varianta budovy 3 b | varianta stěny 2 b
+      const ec = fc === 1 ? panelGable(wc, hs, L, Lmax) || wc : wc;   // štít paneláku barevně
       let pa = -1, pb = -1;
       for (let q = 0; q < ts.length; q++) {
         const t = ts[q]; if (q > 0 && t - ts[q - 1] < 1e-4) continue;
         const x = x0 + dx * t, z = z0 + dz * t, top = minH(P, x, z) + atika, ct = flat ? top : E;
-        const a = g.v(x, base, z, nx, 0, nz, wc, ma, t * ncell, (base - F) / fhe, ct, F), b = g.v(x, top, z, nx, 0, nz, wc, ma, t * ncell, (top - F) / fhe, ct, F);
+        const a = g.v(x, base, z, nx, 0, nz, ec, ma, t * ncell, (base - F) / fhe, ct, F), b = g.v(x, top, z, nx, 0, nz, ec, ma, t * ncell, (top - F) / fhe, ct, F);
         if (pa >= 0) { g.t(pa, b, a); g.t(pa, pb, b); }
         pa = a; pb = b;
       }
@@ -468,7 +523,7 @@ function bldGeomIpr(g, rings, R, i, F, ip) {
   const Ei = Math.max(F + 2.2, t.eave[j]);
   const pod = R.podlazi[i], nfl = pod > 0 ? pod : Math.max(1, Math.round((Ei - F) / FHD[fc])), fhe = Math.max(2.2, (Ei - F) / nfl);
   let bv = hh(kod, 91, 17) & 7; if (fc === 2 && (bv & 3) === 0 && nfl < 3) bv |= 1;
-  const wc = wallCol(R, i, fc, hs), wsp = WSP[fc], base = F - 1.2;
+  const wc = wallCol(R, i, fc, hs), wsp = WSP[fc], base = F - 1.2, orn = ornOf(R, i, fc);
   // stěny: každá hrana od paty pod terénem po profil vršku z PIR1 (body t 0..1 na hraně, štíty a zlomy), okna do okapu Ei
   const etop = [];
   let ei = e0;
@@ -480,7 +535,7 @@ function bldGeomIpr(g, rings, R, i, F, ip) {
       et[k] = Ei;
       if (L < 0.05) continue;
       const nx = dz / L, nz = -dx / L, c = t.pc[ei], po = t.pOff[ei];
-      const ncell = Math.max(1, Math.round(L / wsp)), sd = (hs + k * 7 + ri * 131) & 3, ma = L >= (fc === 3 ? 3.5 : 2.5) ? (fc << 5) | (bv << 2) | sd : 0;
+      const ncell = Math.max(1, Math.round(L / wsp)), sd = sdOf(hs, k, ri, fc, orn), ma = L >= (fc === 3 ? 3.5 : 2.5) ? (fc << 5) | (bv << 2) | sd : 0;
       let pa = -1, pb = -1, mn = 1e9, tl = -1;
       const cnt = c >= 2 ? c : 2;
       for (let q = 0; q < cnt; q++) {
@@ -547,7 +602,7 @@ function bldGeomIpr(g, rings, R, i, F, ip) {
   }
   IPRST.b++; IPRST.tris += t1 - t0;
   LASTSYN = false;
-  LASTINFO = { P: [{ k0: Ei, kx: 0, kz: 0 }], fc, flat: true, atika: 0, nfl, fhe, wsp, wc, bv, hs, sloped: false, etop, E: Ei, ipr: true };
+  LASTINFO = { P: [{ k0: Ei, kx: 0, kz: 0 }], fc, flat: true, atika: 0, nfl, fhe, wsp, wc, bv, hs, sloped: false, etop, E: Ei, ipr: true, orn };
   return true;
 }
 function box(g, x, y, z, sx, sy, sz, ax, az, col) {   // kvádr bez dna, osa A = (ax, az), y = spodek
@@ -665,7 +720,7 @@ function fhi(i, j, s) {
 const ACCP = [[214, 120, 84], [92, 140, 170], [196, 170, 96], [128, 160, 110], [170, 110, 120], [226, 220, 205]];
 function bldMods(M, b, near) {
   const I = b.info, fc = I.fc; if (!fc) return;
-  const { P, flat, atika, nfl, fhe, wsp, bv, hs } = I, F = b.F, E = b.E, rings = b.rings, ox = b.dx, oz = b.dz, bi = b.idx;
+  const { P, flat, atika, nfl, fhe, wsp, bv, hs, orn } = I, F = b.F, E = b.E, rings = b.rings, ox = b.dx, oz = b.dz, bi = b.idx;
   const L3 = c => [lin(c[0]), lin(c[1]), lin(c[2])];
   const wc = I.wc, cW = L3(wc), cLt = L3(mixc(wc, [240, 238, 232], 0.4)), cDk = L3(mixc(wc, [60, 56, 52], 0.55)), cCor = L3(mixc(wc, [236, 232, 222], 0.3));
   const cDoor = L3([58, 50, 44]), cShop = L3([46, 48, 50]), cCan = L3(mixc(wc, [150, 150, 146], 0.5)), cAcc = L3(mixc(wc, ACCP[(hs >>> 5) % ACCP.length], 0.55));
@@ -681,7 +736,7 @@ function bldMods(M, b, near) {
       const tx = dx / L, tz = dz / L; let nx = tz, nz = -tx;
       const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
       if (pip(rings, mx + nx * 0.3, mz + nz * 0.3)) { nx = -nx; nz = -nz; }
-      const ncell = Math.max(1, Math.round(L / wsp)), cw = L / ncell, sdi = (hs + k * 7 + ri * 131) & 3, s5 = (bv << 2) | sdi;
+      const ncell = Math.max(1, Math.round(L / wsp)), cw = L / ncell, sdi = sdOf(hs, k, ri, fc, orn), s5 = (bv << 2) | sdi;
       // výška stěny (střecha nad stěnou: u štítu nejnižší v rozích), moduly jen pod ní
       const wt = I.etop ? I.etop[ri][k] : Math.min(minH(P, x0, z0), minH(P, x1, z1), minH(P, mx, mz)) + (flat ? atika : 0), ymax = Math.min(wt, ct);   // střecha IPR: nejnižší bod profilu hrany
       // vnitřní (konkávní) rohy: hluboké prvky (balkony, stříšky) nesmí zasahovat do sousední stěny
@@ -751,7 +806,7 @@ function bldMods(M, b, near) {
           win(i, j, 0.36, 0.34, 0.64, 0.78, cLt, true);
         }
         if (nfl >= 2) band(fy(1) + 0.02, 0.22, 0.18, cCor, 3);
-        if (b.rok && b.rok < 1919) for (let j = 2; j < nfl; j++) band(fy(j) + 0.02, 0.12, 0.1, cCor, 1);
+        if (FAC2 ? orn && (bv & 6) !== 6 : b.rok && b.rok < 1919) for (let j = 2; j < nfl; j++) band(fy(j) + 0.02, 0.12, 0.1, cCor, 1);   // mezipatrové římsy = fFacade (zdobný dům, bv ≠ 6, 7)
         const ch = nfl >= 2 ? 0.45 : 0.25, cd = nfl >= 2 ? 0.4 : 0.2;
         band(ymax - ch / 2 - 0.02, ch, cd, cCor, 3);
       } else if (fc === 3) {   // hala: světlíkový pás pod okapem (parapet a nadpraží), vrata s rámem
@@ -777,7 +832,7 @@ function bldMods(M, b, near) {
 // kódy RÚIAN budov nahrazených modely dominant (35-svet-dominanty): op 'cfg' jednou po vytvoření workeru; geometrie se nestaví, rastr střech zůstává
 let SKIP = new Set();
 async function opBld(m) {
-  SYNTH = m.q !== 'low'; NOPROPS = false;
+  SYNTH = m.q !== 'low'; NOPROPS = false; FAC2 = !m.nofac2;
   const buf = await (await fetch(m.url)).arrayBuffer();
   const t = await G.PPBuildingsDecode.decodeTile(buf);
   const R = t.rec, n = t.n, ox = t.tx * T, oz = t.tz * T, tr = [];
@@ -1214,7 +1269,7 @@ async function fetchDec(url, dec) {
   return dec(await r.arrayBuffer());
 }
 async function opBattle(m) {
-  SYNTH = m.q !== 'low'; NOPROPS = !!m.noprops; for (const k in ROOFCNT) ROOFCNT[k] = 0;
+  SYNTH = m.q !== 'low'; NOPROPS = !!m.noprops; FAC2 = !m.nofac2; for (const k in ROOFCNT) ROOFCNT[k] = 0;
   const cx = m.cx, cz = m.cz, HW = m.half, X0 = cx - HW, Z0 = cz - HW, X1 = cx + HW, Z1 = cz + HW, tr = [];
   const r1 = v => Math.round(v * 10) / 10;
   // --- výšky: mřížka 2 m přímo ze vzorků L3
@@ -1305,7 +1360,7 @@ async function opBattle(m) {
     fac[3 * v] = fc > 0 ? go.fac[4 * v + 2] - y : 0;
     fac[3 * v + 1] = fc > 0 && fc < 5 ? fc + 8 * (Math.imul(Math.round(fF * 10), 2654435761) >>> 19) : fc;   // třída + 8 × hash budovy (13 b, noční okna)
     fac[3 * v + 2] = (ma & 31) / 32;
-    const ab = y - go.fac[4 * v + 3]; base[v] = ab > 9 ? 9 : ab < -3 ? -3 : ab;
+    const ab = y - go.fac[4 * v + 3], abM = FAC2 ? 999 : 9; base[v] = ab > abM ? abM : ab < -3 ? -3 : ab;   // v13.15: výška nad patou bez ořezu 9 m (kontaktní AO a písek u paty lineárně i u vysokých domů)
   }
   const B = { n: tel.length, tel, cx: new Float64Array(cxs), cz: new Float64Array(czs), rOff: new Uint32Array(rOff), rLen: new Uint32Array(rLen), xy: new Float64Array(xy),
     props: Object.assign({}, ROOFCNT), ipr: Object.assign({ tiles: iprs.filter(Boolean).length, ms: Math.round(iprMs), loadMs: iprLoadMs }, IPRST), mod: mods, modst: MODST, vr: new Uint32Array(vr), tr: new Uint32Array(trr), syn: new Uint8Array(synA), ipB: new Uint8Array(ipA), rec: {}, pos: go.pos, nrm: go.nrm, idx: go.idx, col, uv, fac, base, nv };

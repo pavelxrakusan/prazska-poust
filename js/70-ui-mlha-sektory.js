@@ -519,9 +519,9 @@ function fogInit(){
   fogCanvas=document.createElement('canvas');fogCanvas.width=fogCanvas.height=NF;
 }
 // Mlha války a barva sektorů se vkládá před colorspace_fragment. Ztmavení mlhou se s postem násobí lineárně (změřeno compare.py --post-ref: odpovídá r128), barva sektorů (ownTex, bajty = zobrazené hodnoty) se s postem ve dne míchá v zobrazovacím prostoru (v lineárním zvedala tmavou lesní půdu do bílomodra: scéna „les“ v compare.py) a k noci plynule přechází na lineární míchání (r128 ho v noci propaluje exponováním, změřeno scénou noc), bez postu v zobrazovacím (gama) prostoru, protože r128 tam míchá až po sRGB kódování. ownTex zůstává bez colorSpace (bajty = zobrazené hodnoty).
-var FOGMULP={value:new THREE.Vector3(0.13,0.085,0.042)},FOGTINT={value:new THREE.Vector4(0,0.3,0.8,1)},TERSAT={value:new THREE.Vector2(0.45,0.35)};   // post: ztmavení neprozkoumaného terénu (lineárně) a váha lineárního míchání barvy sektorů při mlze 0 (den, noc)
+var FOGMULP={value:new THREE.Vector3(0.105,0.068,0.034)},FOGTINT={value:new THREE.Vector4(0,0.3,0.8,1)},TERSAT={value:new THREE.Vector2(0.45,0.35)};   // post: ztmavení neprozkoumaného terénu (lineárně) a váha lineárního míchání barvy sektorů při mlze 0 (den, noc)
 // Neprozkoumaný terén: low jako dřív (ztmavení), mid/high odbarvená čitelná krajina (~50 % jasu, studený šedomodrý nádech, lehký opar), v noci tmavší (uNightF). Barva sektorů a míchání s viditelným zůstávají.
-var FOGUN=LOWQ?'gd*(fogPost>0.5?fogMulP:vec3(0.24,0.24,0.33))':'(fogPost>0.5?(mix(vec3(dot(gd,vec3(0.2126,0.7152,0.0722))),gd,0.38)*vec3(0.84,0.94,1.1)*mix(0.52,0.2,uNightF)+vec3(0.012,0.016,0.022)*(1.0-uNightF)):gd*vec3(0.24,0.24,0.33))';
+var FOGUN=LOWQ?'gd*(fogPost>0.5?fogMulP:vec3(0.19,0.19,0.27))':'(fogPost>0.5?(mix(vec3(dot(gd,vec3(0.2126,0.7152,0.0722))),gd,0.38)*vec3(0.84,0.94,1.1)*mix(0.42,0.17,uNightF)+vec3(0.010,0.013,0.018)*(1.0-uNightF)):gd*vec3(0.19,0.19,0.27))';
 function fogPatch(mat,own){
   mat.onBeforeCompile=function(sh){
     sh.uniforms.fogTex={value:fogTex};sh.uniforms.fogHalf={value:HALF};sh.uniforms.fogOff=FOGOFF;sh.uniforms.fogPost=FOGPOST;sh.uniforms.uNightF=NIGHTU;sh.uniforms.fogMulP=FOGMULP;sh.uniforms.fogTint=FOGTINT;if(own)sh.uniforms.ownTex={value:ownTex};
@@ -565,9 +565,9 @@ function fogSim(){   // viditelnost pro simulaci (VISS, EXPS) pro každý lidsk�
 function fogVis(instant){   // vykreslení mlhy a viditelnost modelů po snímku
   var i,e,fc=fogCanvas.getContext('2d'),img=fc.createImageData(NF,NF),d=img.data;
   for(var k=0;k<VIS.length;k++){
-    var tg=VIS[k]?255:(EXPL[k]?118:0),v=FOGD[k];
+    var tg=VIS[k]?255:(EXPL[k]?100:0),v=FOGD[k];
     FOGD[k]=instant?tg:(v<tg?Math.min(tg,v+80):Math.max(tg,v-40));
-    d[k*4+3]=VIS[k]?0:(EXPL[k]?95:205);
+    d[k*4+3]=VIS[k]?0:(EXPL[k]?112:220);
   }
   fc.putImageData(img,0,0);
   fogTex.needsUpdate=true;

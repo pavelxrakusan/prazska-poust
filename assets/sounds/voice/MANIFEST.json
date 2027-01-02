@@ -1,0 +1,2338 @@
+{
+"attribution": "Model Pocket TTS Czech (autor vvolhejn, architektura Kyutai Pocket TTS), trénovaný na korpusu ParCzech4Speech (ÚFAL, Univerzita Karlova, CC BY 4.0); hlasové vzorky mluvčích z téhož korpusu.",
+"events": {
+"attack": "radio/b5dcab4940.ogg",
+"built": "radio/1e0023a0fe.ogg",
+"capture": "radio/d01ac49ec9.ogg",
+"dry_f": "radio/6269772c3e.ogg",
+"dry_w": "radio/dd6d213a6a.ogg",
+"dry_wf": "radio/34bb032515.ogg",
+"lose": "radio/130c2eb9fe.ogg",
+"lose_m": "radio/2c6c8d5821.ogg",
+"lost": "radio/34e4a5e553.ogg",
+"short_cukru": "radio/5868d721c5.ogg",
+"short_paliva": "radio/26ac600759.ogg",
+"short_vody": "radio/c6c2f3b798.ogg",
+"unit": "radio/363bf5a0f2.ogg",
+"win": "radio/a442e31725.ogg",
+"win_m": "radio/26daeb1dcb.ogg",
+"worm": "radio/65d6c92c26.ogg"
+},
+"files": {
+"poust/006ca95776.ogg": {
+"bytes": 9085,
+"sec": 2.16,
+"sha256": "21018a88f0e4e0fb170d06528d08c74c0251a019d49669392a91c231e3e276f1",
+"text": "Kudy vede duna…",
+"voice": "poust"
+},
+"poust/039410e916.ogg": {
+"bytes": 8490,
+"sec": 2.0,
+"sha256": "fbe512abc3ee5f3a550f102b367fe3e7d0dc4d607e94c09b5351d2bd6e24a2e1",
+"text": "Červe, probuď se!",
+"voice": "poust"
+},
+"poust/05616df42e.ogg": {
+"bytes": 4572,
+"sec": 0.96,
+"sha256": "fbd3a91596ee07305157ac480265bc895c4b3832499e4b2993e10fee41ad5e61",
+"text": "Úder!",
+"voice": "poust"
+},
+"poust/0b6a9d24d5.ogg": {
+"bytes": 6893,
+"sec": 1.6,
+"sha256": "733574361e86abe1ba74afeb9d666cb4c17fe5bf6192232f1faa7e5f936644f1",
+"text": "Tiše a rychle.",
+"voice": "poust"
+},
+"poust/1b5aa40171.ogg": {
+"bytes": 6377,
+"sec": 1.44,
+"sha256": "e631713f0c53991ffbd1de2baf2df18d1654cec0fa72c705cc3717cb72a375c9",
+"text": "Jejich vůdce je prach!",
+"voice": "poust"
+},
+"poust/1b770e89fc.ogg": {
+"bytes": 6301,
+"sec": 1.44,
+"sha256": "c4efbd3c4f2a17bdf44d1af60c725424b4d60df780c844333a3f52efced8fd32",
+"text": "Cítím vítr.",
+"voice": "poust"
+},
+"poust/22ade28828.ogg": {
+"bytes": 7325,
+"sec": 1.68,
+"sha256": "b813bed9f182424e4931cb645ac2b02e4516bd20aab868e1fe17b88f08b37b61",
+"text": "Duna se vrací.",
+"voice": "poust"
+},
+"poust/23c391bcc5.ogg": {
+"bytes": 8556,
+"sec": 2.0,
+"sha256": "fd3d40701970ab781f18c776896a224ea4f7625bc34229ceb1839a4c22d308c9",
+"text": "Silnější s každou bouří.",
+"voice": "poust"
+},
+"poust/24738304f0.ogg": {
+"bytes": 6982,
+"sec": 1.6,
+"sha256": "c2b75f0120151c25f0a5dbe910e1b6e889f4ccf78f4527f80b11735ecd64ed84",
+"text": "Duna je trpělivá.",
+"voice": "poust"
+},
+"poust/26f828ca41.ogg": {
+"bytes": 7173,
+"sec": 1.6,
+"sha256": "10b6cc904c1bcf4e8a70fe8341da8fda49877377a7d6f374bc9048f678c02ef1",
+"text": "Vstaň, píseční víre!",
+"voice": "poust"
+},
+"poust/2abed62e32.ogg": {
+"bytes": 5920,
+"sec": 1.28,
+"sha256": "50dc406b7299f121f2419f887d1187f27ce34df2adb372f628db295407ef5a80",
+"text": "Vrátím se s bouří…",
+"voice": "poust"
+},
+"poust/318388c1d4.ogg": {
+"bytes": 6656,
+"sec": 1.52,
+"sha256": "6d41201e4826dcdae1923eaca0289ef15137a97ad450885a906cd0588674afa4",
+"text": "Písek šeptá.",
+"voice": "poust"
+},
+"poust/5611b58fff.ogg": {
+"bytes": 6359,
+"sec": 1.44,
+"sha256": "5f4d138b758378a392373dd9776dde5b6a38612b6915630fba236b14c4964a99",
+"text": "Oslepte je!",
+"voice": "poust"
+},
+"poust/624918d423.ogg": {
+"bytes": 7057,
+"sec": 1.6,
+"sha256": "162c114af6b6e31284c3915355da198dbb114de378d59373da0e10e72ba86677",
+"text": "Jarmila poslouchá.",
+"voice": "poust"
+},
+"poust/65f6b04c9b.ogg": {
+"bytes": 7177,
+"sec": 1.76,
+"sha256": "2536d1f4fb86b9fa018aff4e7e42bacffdde38b56bc661d97040d48207faaa0d",
+"text": "Jdu.",
+"voice": "poust"
+},
+"poust/8287a30c29.ogg": {
+"bytes": 6114,
+"sec": 1.44,
+"sha256": "b884cd3c9c3f81b2415d8a67cca794a6874cb49279300e12da1e81c4c2552065",
+"text": "Mluv.",
+"voice": "poust"
+},
+"poust/86080a8d04.ogg": {
+"bytes": 7181,
+"sec": 1.68,
+"sha256": "cdccc759b00cd57464488db22c237a2a2617943057db8e70b928fbc265805bed",
+"text": "Poušť mě učí.",
+"voice": "poust"
+},
+"poust/9f7cc9af48.ogg": {
+"bytes": 7835,
+"sec": 1.92,
+"sha256": "c158396e29364e79a8687d32911d9e2484b356bd33f707c55389881cac224253",
+"text": "Teď!",
+"voice": "poust"
+},
+"poust/a04dc6171b.ogg": {
+"bytes": 8652,
+"sec": 2.08,
+"sha256": "ac4418c9239487e69e2004636256762b786c1a9101bac31512d19e62b7395071",
+"text": "Písek si je vezme.",
+"voice": "poust"
+},
+"poust/a659a662fa.ogg": {
+"bytes": 6300,
+"sec": 1.44,
+"sha256": "498ae3f6ffd88d93ab2bf7bffa77c22f691230b272d9791bbc9aca1163cb231c",
+"text": "Pro klan!",
+"voice": "poust"
+},
+"poust/ab463e8aa1.ogg": {
+"bytes": 8474,
+"sec": 2.0,
+"sha256": "7c4688fe227350f684e5c783df84c568033d1f643529c01e635d514725707aab",
+"text": "Klan roste se mnou.",
+"voice": "poust"
+},
+"poust/ad314b6239.ogg": {
+"bytes": 7833,
+"sec": 1.84,
+"sha256": "0702cd77933ba51923a7d446474f41aade428029e76e1ccf066eb82c1263c4be",
+"text": "Písek mě vrátil.",
+"voice": "poust"
+},
+"poust/da85e36704.ogg": {
+"bytes": 8467,
+"sec": 2.0,
+"sha256": "4fb09b609ddb7f54b72c70e3d3973e78fb49b6e97a6d7c5f5399f63d61d9401d",
+"text": "Písek ukáže cestu.",
+"voice": "poust"
+},
+"poust/dca87becee.ogg": {
+"bytes": 17267,
+"sec": 4.44,
+"sha256": "975686acdca38b1d29311d3917f69ac98f19cfafb666af6c59f99783f4fe0419",
+"text": "Písek… mě… přijme…",
+"voice": "poust"
+},
+"poust/e70c9cea28.ogg": {
+"bytes": 5791,
+"sec": 1.28,
+"sha256": "6136bb322fb9a48737e6d9984f60b5b9220d59362df26530de90a4657a655d20",
+"text": "Skok!",
+"voice": "poust"
+},
+"poust/ee2f0257be.ogg": {
+"bytes": 9317,
+"sec": 2.32,
+"sha256": "df201cf695ae6b6b23f9a2ced1b34a21c3c9c3907d316e24e3c1aa57f7688bd0",
+"text": "Jako vítr.",
+"voice": "poust"
+},
+"poust/f19fc83b48.ogg": {
+"bytes": 7179,
+"sec": 1.68,
+"sha256": "b987041bcc32e2370000d86b56ee65cfa8be66e83ee8221ac828da22c3a2444c",
+"text": "Pohřbím je.",
+"voice": "poust"
+},
+"poust/f5b93fbfbf.ogg": {
+"bytes": 6452,
+"sec": 1.44,
+"sha256": "f06c289e034eff4e6137eae2de6024548af5ad77859229e1fbeee7f80f86aeb1",
+"text": "Pane pouště, přijď!",
+"voice": "poust"
+},
+"poust/fdf823f02f.ogg": {
+"bytes": 5700,
+"sec": 1.28,
+"sha256": "5965d1d5c8fefbc59bd009110cb19ad4545777cd64b76d75270f77b0935d297f",
+"text": "Přes dunu!",
+"voice": "poust"
+},
+"pra/129cc6cabb.ogg": {
+"bytes": 7583,
+"sec": 1.76,
+"sha256": "761b73c51a526cb0a293c331fdce4ea7ab512e65010661e6bf6468493c8f4925",
+"text": "Za mnou, ke mně!",
+"voice": "pra"
+},
+"pra/14380e547d.ogg": {
+"bytes": 11408,
+"sec": 2.72,
+"sha256": "547073f04b80794c80d3ef003a9d06bf1cfaeb43feb2a768b7e9e7d30e5d6463",
+"text": "Dělostřelectvo, palte na moje souřadnice!",
+"voice": "pra"
+},
+"pra/190f149e7c.ogg": {
+"bytes": 5056,
+"sec": 1.12,
+"sha256": "5318ab322952cf246bb25d2fcd0b19f15bc8b79686acc202ef020dd7f90a867b",
+"text": "Do nich!",
+"voice": "pra"
+},
+"pra/1c1929ab12.ogg": {
+"bytes": 7984,
+"sec": 1.76,
+"sha256": "808199705fb438f5941e547c0632c18555303fc8c4cf6e3b12d4005f41ffe5d0",
+"text": "Navádím dělostřelectvo!",
+"voice": "pra"
+},
+"pra/250502c222.ogg": {
+"bytes": 5933,
+"sec": 1.36,
+"sha256": "9a78bddb64a66e6efb270d079ac58bb3de38e75caa68f606f63d4da9f3623029",
+"text": "Rozkaz?",
+"voice": "pra"
+},
+"pra/2c7c495a47.ogg": {
+"bytes": 6446,
+"sec": 1.44,
+"sha256": "163a4604e0432bfe059a581b69e8e0de783be73387fb277c1904ae558abb1013",
+"text": "Jsem připravený.",
+"voice": "pra"
+},
+"pra/2e0dc3806e.ogg": {
+"bytes": 9623,
+"sec": 2.32,
+"sha256": "cb2b51e5053ebfe804ec60682f291405de66644dbcad6a6296c9a129ed1d7eee",
+"text": "Poručík Horák, slyším.",
+"voice": "pra"
+},
+"pra/3ac8d25b5b.ogg": {
+"bytes": 11535,
+"sec": 2.8,
+"sha256": "8c07a71914c64dacaa51352a3a58681b4e577ee56ce294c6aab2c27eb890e507",
+"text": "Poručík Horák hlásí návrat.",
+"voice": "pra"
+},
+"pra/438450b55c.ogg": {
+"bytes": 8619,
+"sec": 2.08,
+"sha256": "2e9582444fd066d108983f6fc511d583a916f4683b2ad291f1b8e856ebda5d77",
+"text": "Rozumím, přesun.",
+"voice": "pra"
+},
+"pra/4b22c8c59f.ogg": {
+"bytes": 7631,
+"sec": 1.76,
+"sha256": "7bb6241dced48dfa6e4367676fd2e93cba6296a5da2794b5dcb634e9edda5cf4",
+"text": "Ještě se vrátím…",
+"voice": "pra"
+},
+"pra/4f42a3f848.ogg": {
+"bytes": 8254,
+"sec": 1.92,
+"sha256": "34785d9ab8c577d72911cc1340a372eb84edd8d95cc5e23848f50676f52a39cf",
+"text": "Zkušenost se počítá.",
+"voice": "pra"
+},
+"pra/4ff8fc48c3.ogg": {
+"bytes": 8531,
+"sec": 2.0,
+"sha256": "7204e78137c2f89b1b77d6299077ed789a32d5e904ef970b907455ebdcf54b1d",
+"text": "Kupředu, Modřany!",
+"voice": "pra"
+},
+"pra/51820dcb30.ogg": {
+"bytes": 4496,
+"sec": 0.96,
+"sha256": "8a1a92692ea31c8766206f09914ca4d5bf89322bace259b162babce112054129",
+"text": "Provedu.",
+"voice": "pra"
+},
+"pra/7069d80261.ogg": {
+"bytes": 9018,
+"sec": 2.16,
+"sha256": "0f56aba1ab69d0e75abf1b50518ed6bbb1257326f0341adb6a7bee3683f4c152",
+"text": "Jsem připraven na víc.",
+"voice": "pra"
+},
+"pra/73561df8d0.ogg": {
+"bytes": 9699,
+"sec": 2.32,
+"sha256": "f07239370e908fe14573ee08c2c7e981e98c6fbf8b26d0a4c3608b876f43ce7d",
+"text": "Modřany se nevzdávají.",
+"voice": "pra"
+},
+"pra/75bc511581.ogg": {
+"bytes": 8452,
+"sec": 2.0,
+"sha256": "a7b5a198437fb278e798618b95f87408cf12b63ef96fd0b21386e282810fab8b",
+"text": "Jejich velitel padl!",
+"voice": "pra"
+},
+"pra/781e52ef67.ogg": {
+"bytes": 7562,
+"sec": 1.76,
+"sha256": "e2d4d6be9929bc427772084bda45bc7ac2ffeb850f5f2f5e205b6f1e7a7ae1d6",
+"text": "Za mnou, chlapi!",
+"voice": "pra"
+},
+"pra/8671c1b5f7.ogg": {
+"bytes": 9916,
+"sec": 2.4,
+"sha256": "6aea031bd1f8facfa6f059e14de31cbca6f263b22a717a0a4d8269a7e84d6b1c",
+"text": "Zase o něco chytřejší.",
+"voice": "pra"
+},
+"pra/932724d4f5.ogg": {
+"bytes": 5154,
+"sec": 1.12,
+"sha256": "5c4fbdbf67f91bf5f20d62e50d54b0fdca8264fceadf7966e874fed6265434b4",
+"text": "Za Prahu!",
+"voice": "pra"
+},
+"pra/9407b15734.ogg": {
+"bytes": 9696,
+"sec": 2.32,
+"sha256": "897f7427bf88b443691a8db25684ef4cac6be1bf20ebda904b41e72dd99326cc",
+"text": "Co potřebujete, veliteli?",
+"voice": "pra"
+},
+"pra/a8f405c545.ogg": {
+"bytes": 6628,
+"sec": 1.52,
+"sha256": "2046b263bdfddd97ce447116c7e0473cde2b87be8076ea070d6b10eabb8c8698",
+"text": "Kryjte ústup…",
+"voice": "pra"
+},
+"pra/af6b8a275c.ogg": {
+"bytes": 5655,
+"sec": 1.28,
+"sha256": "90b2b0998db1d0fae4007fe8231091a1c1bd3a89193c25bd635d911a27ea9a70",
+"text": "Útok!",
+"voice": "pra"
+},
+"pra/cef73d5420.ogg": {
+"bytes": 5731,
+"sec": 1.28,
+"sha256": "af0edf4d11b3246a1ece97257184cd1e72b4a4dec522a7400d098289975c216f",
+"text": "Na pozici.",
+"voice": "pra"
+},
+"pra/d458996c09.ogg": {
+"bytes": 6330,
+"sec": 1.44,
+"sha256": "28b7b34eb321ea39f45c13bbba5a545e9d851a31c2df6bb86883bc007afb614e",
+"text": "Cíl vidím.",
+"voice": "pra"
+},
+"pra/dd07327167.ogg": {
+"bytes": 6027,
+"sec": 1.36,
+"sha256": "5d39fb37dbfb65441944bb479e8218a880ea4bddb8e99e1a42931f409182000d",
+"text": "Granát!",
+"voice": "pra"
+},
+"pra/e4aae4a3cb.ogg": {
+"bytes": 5128,
+"sec": 1.12,
+"sha256": "3d78cac6d89a9cea04888ac6af5b5728a22f47ce1e2715291d0a19ea4502d1a1",
+"text": "Palte!",
+"voice": "pra"
+},
+"pra/e9b1a8a95b.ogg": {
+"bytes": 6838,
+"sec": 1.6,
+"sha256": "610f26b0a4ba46283df4799431389e69f93a7467e4f0374304629c9ece117056",
+"text": "Kryjte se – granát!",
+"voice": "pra"
+},
+"pra/ecfa590dcb.ogg": {
+"bytes": 7271,
+"sec": 1.68,
+"sha256": "5f8848e846618e6d928ea81894a8cb8355d2a41c60450e04be7b6173b475d80e",
+"text": "Zpátky ve službě.",
+"voice": "pra"
+},
+"pra/f1ea2cc0b1.ogg": {
+"bytes": 5312,
+"sec": 1.12,
+"sha256": "5421e64822aa7966fd64873ee0c0a4ce83aaa4c1dadd45fbcdd0451129c4ef36",
+"text": "Jdeme.",
+"voice": "pra"
+},
+"radio/010a49be92.ogg": {
+"bytes": 17334,
+"sec": 4.22,
+"sha256": "183adb9d0a0b85bfd89f6c98519fd1ce4a18be64371ec618842975b5e6912ca4",
+"text": "Od pláně jde první vlna posil Syndikátu. Držte se kolem věží.",
+"voice": "radio"
+},
+"radio/014a0255ef.ogg": {
+"bytes": 14496,
+"sec": 3.5,
+"sha256": "58b6e74d57b9ee7f41646a693ad29cb17cbca7d5c55b5df9f6fa79bbfc858321",
+"text": "Nepřítel se dostal do zóny náměstí! Vyžeňte ho.",
+"voice": "radio"
+},
+"radio/0272bedbb5.ogg": {
+"bytes": 15289,
+"sec": 3.58,
+"sha256": "c95d01fe9c2fc0d94c5db3972aaef81187e1063997be6d1c02d7fdf7f5cff5d9",
+"text": "Syndikát se dostal do zóny vysílače! Vyžeňte ho.",
+"voice": "radio"
+},
+"radio/03172506a0.ogg": {
+"bytes": 21946,
+"sec": 5.24,
+"sha256": "25b39301616bf42171084b1d9ee9957fb8cf6df5a108850b93eebbbd1e70e7b4",
+"text": "Velitelství nepřítele padlo. Jižní Praha je svobodná. Pražská poušť je naše!",
+"voice": "radio"
+},
+"radio/043d5f3bb2.ogg": {
+"bytes": 12828,
+"sec": 3.04,
+"sha256": "0f22fe7a0fe8f3a1e0c3863664e779e0a40df58bb8c48a1b8c1a8a9beea3f5cd",
+"text": "Od Kalibárny vyrazil protiútok, míří na základnu!",
+"voice": "radio"
+},
+"radio/04561ab5ea.ogg": {
+"bytes": 42400,
+"sec": 10.58,
+"sha256": "6e68ab527c29ec46b97a21dfa6de6678b23560d7e6f034db171b6df43bfc68ee",
+"text": "Zázemí hoří. Štáb posílá benzín a peníze. Ale jejich zbytky se stahují k areálu a od východu i jihu jde poslední protiútok. Zpátky na obranu!",
+"voice": "radio"
+},
+"radio/0648981b64.ogg": {
+"bytes": 16472,
+"sec": 3.98,
+"sha256": "36fe44d3e8fbec15b3dff7798b55c9c5dd392fd683c769978cf45c2a3eae5584",
+"text": "Nuselský most se zřítil! Jsme odříznutí a mise je ztracená.",
+"voice": "radio"
+},
+"radio/0691abea25.ogg": {
+"bytes": 21820,
+"sec": 5.34,
+"sha256": "43a56c0842a01d9e054436a8337028eaeefef9d9e799801e5d34ed1611afa5fb",
+"text": "Nové Dvory jsou naše. Teď obsaďte křižovatku u Nemocnice Krč a zničte jejich stanoviště.",
+"voice": "radio"
+},
+"radio/07f1587d5e.ogg": {
+"bytes": 13537,
+"sec": 3.26,
+"sha256": "2498fc38a24183592c6ac8c357e5b797af888cd4d81057cb844c0137bf35e89b",
+"text": "Ranění padli. Hlídku jsme nezachránili.",
+"voice": "radio"
+},
+"radio/091828455f.ogg": {
+"bytes": 25321,
+"sec": 6.22,
+"sha256": "272597b10aa98f292ed838ec8c0602f348f110d2f0e0d28025968024610c1997",
+"text": "Pražský hrad je náš. Syndikát je z centra Prahy vytlačený a vlajka Pražského odboje visí nad Hradem.",
+"voice": "radio"
+},
+"radio/0a3f070e5a.ogg": {
+"bytes": 13805,
+"sec": 3.34,
+"sha256": "81c3be858809cff54e50337a4cea2b79fcb37526d5c2a4f2f632d4661994badf",
+"text": "Obrněná hlídka se hlásí. Konečně posila.",
+"voice": "radio"
+},
+"radio/0a954966b3.ogg": {
+"bytes": 17182,
+"sec": 4.22,
+"sha256": "eab083458bab88a48887134e3aaeaa893db1d4f53b9f6637f89492c9abe1f47e",
+"text": "Od Šabatky po silnici podél řeky jde další oddíl. Jih!",
+"voice": "radio"
+},
+"radio/0aa1fedee6.ogg": {
+"bytes": 33671,
+"sec": 8.52,
+"sha256": "db6bc32fe11472a03a5a0e792ec1bd223ff31429d9edd8bd96d8fc342c5a361f",
+"text": "Výcvik je hotový. Zvládáš pohyb, boj, stavbu, suroviny i velitele. V menu čeká kampaň.",
+"voice": "radio"
+},
+"radio/0b0f796d4f.ogg": {
+"bytes": 16330,
+"sec": 3.98,
+"sha256": "d672383fb297ffa2d7206d7e0b82fb6b6c02e51495d5dd1298c55a7b3069c42f",
+"text": "Poslední zásobovací kolona míří ke štábu. Ať nedojede.",
+"voice": "radio"
+},
+"radio/0cea40defb.ogg": {
+"bytes": 14176,
+"sec": 3.42,
+"sha256": "5d3b859653991920abf58f5c0c7902bfb2c744ec7173c5606cef043597242a26",
+"text": "Cisterny jsou ztracené. Modřany zůstaly na suchu.",
+"voice": "radio"
+},
+"radio/0d8a160359.ogg": {
+"bytes": 17202,
+"sec": 4.14,
+"sha256": "da799cf1841651b016537cefdecd622d56456b3ddf85f4f7ce7bcc8364e1dfa1",
+"text": "Další oddíl Syndikátu jde od jihu, od Krče! Obrana na dvě strany.",
+"voice": "radio"
+},
+"radio/0f0c619932.ogg": {
+"bytes": 26202,
+"sec": 6.52,
+"sha256": "484b8bb6deefaf7e3751265b78ffb9a844e2f63efc65206bad9a95df8a4262b8",
+"text": "Tady štáb. Jste na zemi. Hlídka u tribuny závodiště se odmlčela, jděte se podívat.",
+"voice": "radio"
+},
+"radio/121adea7b1.ogg": {
+"bytes": 13828,
+"sec": 3.28,
+"sha256": "af097d92b2924fb24ba50d583c7c521b4113364efcc8796ca467b5505e9625fd",
+"text": "Od Vyšehradu míří na most první vlna Syndikátu s tankem.",
+"voice": "radio"
+},
+"radio/12c26b5779.ogg": {
+"bytes": 20179,
+"sec": 4.94,
+"sha256": "147e899e9246805e975812e705b0692ad8153e34841ae0ef9802eb1672da1d0e",
+"text": "Poslední vlna, ze severu i z východu naráz. Vydržte, posily už jsou na mostě.",
+"voice": "radio"
+},
+"radio/130c2eb9fe.ogg": {
+"bytes": 5193,
+"sec": 1.12,
+"sha256": "f7f5c494bfcd216083ea7b74a7aab85f13d1ee8df32de82b566c68ed8839d5db",
+"text": "Porážka.",
+"voice": "radio"
+},
+"radio/1361384dbe.ogg": {
+"bytes": 22075,
+"sec": 5.42,
+"sha256": "301d1caf7f1353e579ebd3d001b6fb591b6c957e62220dadb0b470077189a7ec",
+"text": "Orloj odbil naposled a náměstí drží Syndikát. Poslední hodinu jsme prohráli.",
+"voice": "radio"
+},
+"radio/1429088867.ogg": {
+"bytes": 18809,
+"sec": 4.62,
+"sha256": "0782a1227e4137049de72525e2ce37920989144fde2acdb617a5ef97855fd8d7",
+"text": "Od Pankráce jede protiútok Syndikátu s tankem! Držte křižovatku.",
+"voice": "radio"
+},
+"radio/1666be3a13.ogg": {
+"bytes": 17715,
+"sec": 4.3,
+"sha256": "4f2debf1b3bd3bcdb061943d3701c66d93c8edfa371d2496100ee1952037b7b4",
+"text": "Poplach! Hlídky Syndikátu nás objevily, průzkum je prozrazen.",
+"voice": "radio"
+},
+"radio/16d0c1ad07.ogg": {
+"bytes": 29941,
+"sec": 7.42,
+"sha256": "ba09d5c9b128141471b20ef4200b4e756c65023f13982b4d220bcd92622b90df",
+"text": "Staroměstská věž je naše a posily z Nábřeží jsou u vás. Přejděte most k Malostranské věži, opatrně, střílí se i z oken.",
+"voice": "radio"
+},
+"radio/1b184df865.ogg": {
+"bytes": 17032,
+"sec": 4.08,
+"sha256": "532065b4806c1d051771def88a958eeedf991ad82ce67e06c10b1271a732dd60",
+"text": "Čas vypršel, Syndikát obsadil východ z tunelu a průzkum je zmařený.",
+"voice": "radio"
+},
+"radio/1e0023a0fe.ogg": {
+"bytes": 7042,
+"sec": 1.52,
+"sha256": "a85c9a9e31c441a5a95d420ec0531fbc5ee8bbb5a64dfecb6ebe3b456d77bedc",
+"text": "Stavba dokončena.",
+"voice": "radio"
+},
+"radio/21ac20dcff.ogg": {
+"bytes": 17981,
+"sec": 4.38,
+"sha256": "fe91176ae6c6fc9ddf7cd6ffedb5b979d8089b07f29c43ef0df05c0baa4dafd1",
+"text": "Posádka je venku a ranění v bezpečí. Kamýk jsme nevzdali zadarmo.",
+"voice": "radio"
+},
+"radio/2371a4fcbd.ogg": {
+"bytes": 22820,
+"sec": 5.58,
+"sha256": "0292bcdd4d79e527c2e720e78f6781fde847996a14daa0ddfb5ef944ce07b0f2",
+"text": "První vlna Syndikátu jde od Karlova náměstí. V mlze je vidíme pozdě, buďte připraveni.",
+"voice": "radio"
+},
+"radio/24146fabbf.ogg": {
+"bytes": 33600,
+"sec": 8.28,
+"sha256": "be0f769aa9665aba4fa6ca09f2aabd6cfd17e399d7d9a2aa3211dc7f574a80b1",
+"text": "Tady velení. Na Žižkovském vysílači sedí radar Syndikátu: vidí nás, ať se hneme kamkoli. Vyražte nahoru a vyřaďte ho.",
+"voice": "radio"
+},
+"radio/2436039458.ogg": {
+"bytes": 26740,
+"sec": 6.52,
+"sha256": "3bd153d1d178a025c0d63311dd8b1608a102a10c1c8b0388bc0c811b3ce75e8d",
+"text": "Transportéry jsou u domu. Naložte raněné a jeďte k Borovému rybníku. Od Lhotky se za vámi někdo žene.",
+"voice": "radio"
+},
+"radio/26ac600759.ogg": {
+"bytes": 7002,
+"sec": 1.52,
+"sha256": "88968dfb799ac7772176c6ae5e73975f000d057bb4018e2f73c490b7fc4d92e8",
+"text": "Nedostatek paliva.",
+"voice": "radio"
+},
+"radio/26daeb1dcb.ogg": {
+"bytes": 5848,
+"sec": 1.28,
+"sha256": "c9bb55758802c9422965bbfdb50fb33247880946d1b657b7fecdd868569f572c",
+"text": "Mise splněna.",
+"voice": "radio"
+},
+"radio/277881ea84.ogg": {
+"bytes": 19549,
+"sec": 4.7,
+"sha256": "b39c4d534afe68335bff62227e7a03a33879ec72d31fb4d3f8b90100ba6279ee",
+"text": "Zlatá ulička je naše a z Malé Strany dorazily posily. Dál ke katedrále.",
+"voice": "radio"
+},
+"radio/278a3d4473.ogg": {
+"bytes": 15456,
+"sec": 3.66,
+"sha256": "995ebab37938447f2d396ecab8653739d3d4ae032149b9f7bb14bb14a6ca043c",
+"text": "Obě cisterny dojely celé. Modřany mají vodu na týden.",
+"voice": "radio"
+},
+"radio/28649ca876.ogg": {
+"bytes": 17407,
+"sec": 4.14,
+"sha256": "83650ad87d0f04549be2b9fc8b1a08c94e5424be6240a1d59272fcde73b87781",
+"text": "Hlídka hlásí: konečně! Máme tři raněné, sami je neodneseme.",
+"voice": "radio"
+},
+"radio/295bfa6a6a.ogg": {
+"bytes": 22729,
+"sec": 5.58,
+"sha256": "b06831f1eedf0569aeb18c4a16a5e04b199f175dda28101322efe11275369f8c",
+"text": "Čtvrtá hodina, začíná poslední. Držte zónu celou hodinu, než Orloj odbije naposled!",
+"voice": "radio"
+},
+"radio/29bb474864.ogg": {
+"bytes": 11676,
+"sec": 2.72,
+"sha256": "330a8fd890f9730f2e69144316c8efa39d004a6540b2ba3ad6f9e051e394cdd5",
+"text": "Třetí vlna jde od Malé Strany, po Nerudově.",
+"voice": "radio"
+},
+"radio/29e886432e.ogg": {
+"bytes": 19808,
+"sec": 4.86,
+"sha256": "cb64211d3c717c44332f0bee707dba7e4bbff30acb0212b701a462d87a5c2e41",
+"text": "Benzín je zajištěný. Teď velitel: strom dovedností (K), máš jeden bod.",
+"voice": "radio"
+},
+"radio/2ac9cecd1e.ogg": {
+"bytes": 13898,
+"sec": 3.26,
+"sha256": "b08dc6e8c9f16f921286279fce6a67deb49d7c293144d9fc4ac74e415104e58d",
+"text": "Druhá vlna od Kampy, pěšky. Držte most.",
+"voice": "radio"
+},
+"radio/2bc1e0bd06.ogg": {
+"bytes": 12686,
+"sec": 2.94,
+"sha256": "971d397a2e7df43732b733057400ff5daf59578dd852c3a3bb5c42dae502c7c2",
+"text": "Velitel padl. Konvoj se rozprchl.",
+"voice": "radio"
+},
+"radio/2c4ce0f376.ogg": {
+"bytes": 37360,
+"sec": 9.42,
+"sha256": "4590712363699009d934832e02012b85e74e30d7d793363f4451d4d9660b3861",
+"text": "Nahoře máš cukr (peníze, vozí ho sběrač), vodu a benzín. Ty dávají zdroje na mapě: zaber vodu u modré kapky.",
+"voice": "radio"
+},
+"radio/2c6c8d5821.ogg": {
+"bytes": 6098,
+"sec": 1.28,
+"sha256": "1caa99a1ce5e6633f480c2461547a44f885b686c51c9d2886722d9a1f6d7b539",
+"text": "Mise selhala.",
+"voice": "radio"
+},
+"radio/2db11621aa.ogg": {
+"bytes": 21097,
+"sec": 5.16,
+"sha256": "c0493efa6837b8536906523e6ed19e84ea056bf9254de202f06a1af46a9ccc8b",
+"text": "Cisterny jsou plné! Doprovoďte je do Modřan. Pozor, u rokle na ně číhají.",
+"voice": "radio"
+},
+"radio/2f4090423f.ogg": {
+"bytes": 25349,
+"sec": 6.3,
+"sha256": "35ee0ccb0ffd837f3915664f295072c82602fed2330334871e79f4161f869866",
+"text": "První oddíl je rozbitý, ale od Komořan jde druhý, silnější, i s tankem. Držte potok!",
+"voice": "radio"
+},
+"radio/2fc0d6d2e4.ogg": {
+"bytes": 22549,
+"sec": 5.58,
+"sha256": "a8723d152c04bc82c6d3b0ba1bb46e36d11790af41242708f4a060fa79bc87a1",
+"text": "Vítkov je náš. Karlín je z palby venku a z kopce vidíme na celé centrum.",
+"voice": "radio"
+},
+"radio/31931e0712.ogg": {
+"bytes": 25472,
+"sec": 6.3,
+"sha256": "b4eba1d8e9067ffe5e124da2edfa7acf53e9c75c47b79a49d0f262ea33748fa6",
+"text": "Skrýš hlásí: poznali jsme tě, velení. Vrtulník je na cestě, ale pár minut ho musíme udržet.",
+"voice": "radio"
+},
+"radio/331bd5d994.ogg": {
+"bytes": 25680,
+"sec": 6.36,
+"sha256": "5d8680b476f898b1dadb2bdf42d22590199e930f9a8f23f1ecdada7e720b033e",
+"text": "Čistá práce. Teď stavba: kasárna ti dají pěchotu a stojí cukr. Štáb posílá další.",
+"voice": "radio"
+},
+"radio/33c93fcd1f.ogg": {
+"bytes": 18305,
+"sec": 4.46,
+"sha256": "b450342306e925829d44032df5a315c816d32fdf108a97898056a7ab00289a68",
+"text": "Žižkovský vysílač je náš. Syndikát přišel o oči nad celou Prahou.",
+"voice": "radio"
+},
+"radio/34bb032515.ogg": {
+"bytes": 6575,
+"sec": 1.44,
+"sha256": "c89595439dc3deb8be3491b3196bc72f8119ae80df64e7084173547d2ab1b05e",
+"text": "Došel benzín i voda.",
+"voice": "radio"
+},
+"radio/34e4a5e553.ogg": {
+"bytes": 6552,
+"sec": 1.44,
+"sha256": "3a9cc55826353874b30ce32699ebe78665d1daa7d7bee646a3f40a3e1de1da0d",
+"text": "Ztratili jsme pozici.",
+"voice": "radio"
+},
+"radio/36313201ba.ogg": {
+"bytes": 12551,
+"sec": 2.96,
+"sha256": "dabb1c2b21f42d247e15f1b394e620b7565714c76df70b25023b7da6239a4949",
+"text": "První vlna jde od východu, přes Olšanské hřbitovy.",
+"voice": "radio"
+},
+"radio/363bf5a0f2.ogg": {
+"bytes": 9317,
+"sec": 2.16,
+"sha256": "04953d72cfe8eb10e06d0d2edb0cdaf4e90ad28a3ecf48e585deaefd544b2102",
+"text": "Jednotka připravena.",
+"voice": "radio"
+},
+"radio/3662c883c3.ogg": {
+"bytes": 26419,
+"sec": 6.52,
+"sha256": "eed57598a92e171cf9dce8e59a2a29883a6c4730b9d8462de2c476c8e9b82cb5",
+"text": "Druhá vlna je rozbitá. Jejich posily se shromažďují u Lahovic. Zničte to shromaždiště, než udeří znovu.",
+"voice": "radio"
+},
+"radio/36c89f106d.ogg": {
+"bytes": 30808,
+"sec": 7.7,
+"sha256": "d6dc1bb96af3ed3ce843566bd2166324a44f99dfeedcbeb1be237cb3e8729be3",
+"text": "Tady štáb. Bez benzínu se z Libuše nehneme. Doly u Písnice jsou jejich hlavní zdroj paliva. Zavřete jim kohoutek.",
+"voice": "radio"
+},
+"radio/3979fdb203.ogg": {
+"bytes": 16094,
+"sec": 3.9,
+"sha256": "e93a145837409281f1b53be3077ad67d9cb2806e01f8ff5cb42b4aeb8df6b4ac",
+"text": "První hodina! Od Karlova mostu jde pěchota Syndikátu.",
+"voice": "radio"
+},
+"radio/3bb214c49c.ogg": {
+"bytes": 13378,
+"sec": 3.1,
+"sha256": "87f4f03d1322d8f3bf328d7a624fd53c1230810bfbb8d7ddc94c5d36b1b83424",
+"text": "Velitel padl. Stahujte se na Libuš.",
+"voice": "radio"
+},
+"radio/3c47f313e1.ogg": {
+"bytes": 20165,
+"sec": 4.94,
+"sha256": "c164145a0ebae25bfc49bcf3e0cf1a9dd390d08e3d6f6e1e1b90541375f01e4e",
+"text": "Poslední zkouška: od východu míří na základnu malý oddíl. Odraž ho.",
+"voice": "radio"
+},
+"radio/3d59ae0dc1.ogg": {
+"bytes": 17301,
+"sec": 4.24,
+"sha256": "584fcbab55c2de2d657e0dd9cef4476e17bd85ae9d5dfaf1bf29dc4b0f0a4184",
+"text": "Hlídka u tribuny hlásí: rádi vás vidíme, přidáváme se.",
+"voice": "radio"
+},
+"radio/3dda55df7c.ogg": {
+"bytes": 29281,
+"sec": 7.26,
+"sha256": "dcce0c9ef9e69565563cc7309c7fab2e17d0fad33afdd587c41b5c5dd7e7ccfd",
+"text": "Od jejich štábu vyrazil oddíl proti Komořanům. Každá kolona, která dojede ke štábu, posílí jeho obranu.",
+"voice": "radio"
+},
+"radio/3f52c2eed8.ogg": {
+"bytes": 16052,
+"sec": 3.9,
+"sha256": "9698e7077be86b4fcceffa4e6c92bd522f3c8091141ecff7b58e6278348978a4",
+"text": "Na dostihové dráze stojí naše obrněná hlídka. Přiberte ji.",
+"voice": "radio"
+},
+"radio/3fd088e87f.ogg": {
+"bytes": 11000,
+"sec": 2.56,
+"sha256": "ef09fe870dd7feae722dbbe93baf21a03fbefa6af7b1d661462a13702dbb2ab5",
+"text": "První vlna jde od Vinohrad, po Vinohradské.",
+"voice": "radio"
+},
+"radio/4040b666ec.ogg": {
+"bytes": 19537,
+"sec": 4.78,
+"sha256": "114399eb4b527df9592c7da145768dc8770108fd4bc9ec34fd2177a027fe044d",
+"text": "Křižovatku na Radotínské drží jen pár jejich vojáků. Vyčistěte ji a držte.",
+"voice": "radio"
+},
+"radio/41b361f991.ogg": {
+"bytes": 18740,
+"sec": 4.54,
+"sha256": "7b1a4f5fb347919b847fea753321f49f95cf8b16fa643918733bd565ec4a350f",
+"text": "Most je náš. Autobusy a linka C jedou zase naším směrem.",
+"voice": "radio"
+},
+"radio/439d76fa2a.ogg": {
+"bytes": 17917,
+"sec": 4.38,
+"sha256": "c4e16f850047293a0d21b41ab715e8cbd5f9d993e28cff40abf36c932765230c",
+"text": "Zázemí u Písnice-východ hoří. Jejich fronta zůstane na suchu.",
+"voice": "radio"
+},
+"radio/446c91e622.ogg": {
+"bytes": 31835,
+"sec": 7.96,
+"sha256": "adb45f3a55d04ed733a5fd4baf49a309526e2d04be5aedb0b8bb855aff6dcec3",
+"text": "Předsunutá základna u Kalibárny padla, ale od Písnice jde jejich záloha s tanky. Chtějí vám Libuš vzít. Hlídejte základnu!",
+"voice": "radio"
+},
+"radio/4510d2582a.ogg": {
+"bytes": 13954,
+"sec": 3.26,
+"sha256": "3c8bec9154081319203e634b24d7a8486f9462c7a57ae892d72f067506f9145b",
+"text": "Druhá vlna s tankem! Nenechte je dostat se do zóny.",
+"voice": "radio"
+},
+"radio/46eff0bec7.ogg": {
+"bytes": 34710,
+"sec": 8.68,
+"sha256": "8b8ce6f8858e3ae18a1309e817b9bc4b6fc0ef0805d499c525fa1e2e68b3c91d",
+"text": "Tady štáb. Posádka na Kamýku vydrží sotva hodinu. Cestu u Dopravního hřiště zavírá jejich zátaras, dům mají obklíčený.",
+"voice": "radio"
+},
+"radio/476d50127c.ogg": {
+"bytes": 28119,
+"sec": 7.0,
+"sha256": "abf6cb2e9da1e2b088729b47c85b472e04c25deadafbc80c9a5bd1f90af89ad1",
+"text": "Jsi u skladu. Postav se těsně k němu a osm sekund vydrž, nálož se položí sama. Hlídej si hlídku.",
+"voice": "radio"
+},
+"radio/478eb27ec6.ogg": {
+"bytes": 30317,
+"sec": 7.56,
+"sha256": "d55aeda7ab6dfafaae8308f732b97154c06e1c66c1b5fc4aad51fc33ae14dc08",
+"text": "Tady štáb. Cisterny jsou plné, letiště Točná čeká. Jeďte přes Cholupice, nikde nezastavujte déle, než musíte.",
+"voice": "radio"
+},
+"radio/49d70af52e.ogg": {
+"bytes": 14237,
+"sec": 3.34,
+"sha256": "e9da3d24db8f4701d8074a781b3010444d1734a78331bb498cb12c0e0ef58698",
+"text": "Ranění jsou na základně. Dobrá práce.",
+"voice": "radio"
+},
+"radio/49d94942a9.ogg": {
+"bytes": 12991,
+"sec": 3.1,
+"sha256": "9c43cc5af66b860113ce5a2922c09f00736933b042add88f88c0031a69f3c251",
+"text": "Z Nuslí jde druhá vlna! Zůstaňte na mostě.",
+"voice": "radio"
+},
+"radio/4b126c3160.ogg": {
+"bytes": 36576,
+"sec": 9.18,
+"sha256": "5ddee484724f018257a624b5bbbb27a4ef60afb5fadd8d45b38b039d67185c6c",
+"text": "Komořanský benzín je náš: štáb posílá plné nádrže a tank navíc. Písnické doly ale těží dál, jejich tanky hlídají u Cholupic.",
+"voice": "radio"
+},
+"radio/4b47060840.ogg": {
+"bytes": 30045,
+"sec": 7.4,
+"sha256": "c9a5429d144a3fddefb6a6d9b7581394963127d7e9bae0e8f5fa6890e5354715",
+"text": "Tady velení. Mlha leží nad řekou, Vyšehrad je před námi. Syndikát tam má posledního velkého držitele jižní strany.",
+"voice": "radio"
+},
+"radio/4b5c686f38.ogg": {
+"bytes": 27929,
+"sec": 6.84,
+"sha256": "a602c9c622a98b65410bb78d45efc0ca657ca2fad3f42633a21fd2db277f37e6",
+"text": "Vodárna je naše. Technici zprovozňují čerpadla, potřebují chvíli klidu. Od Cholupic už jde jejich oddíl.",
+"voice": "radio"
+},
+"radio/4cfd7bd35d.ogg": {
+"bytes": 27519,
+"sec": 6.76,
+"sha256": "115a19335806f5f40d873a7901a5b39823e3b9a8b60e5d460aac28ab4bf4722b",
+"text": "Tady velení. Z Vítkova nás ostřeluje dělostřelectvo Syndikátu. Nejdřív raketomety, pak památník.",
+"voice": "radio"
+},
+"radio/4d55a58d0f.ogg": {
+"bytes": 16256,
+"sec": 3.82,
+"sha256": "be5941912c2b1cefe4970798a1032fbbe640d3550cce68f481a724fa71323398",
+"text": "Vyjela jejich zásobovací kolona. Míří ke štábu u nádraží.",
+"voice": "radio"
+},
+"radio/50bfa10eb8.ogg": {
+"bytes": 18999,
+"sec": 4.62,
+"sha256": "2e014248d6206e3efd2a2160fae1923d080af12e880cbae98e881d0aee53a909",
+"text": "Poslední protiútok je zlomený. Komořanský průmysl je náš i s benzínem.",
+"voice": "radio"
+},
+"radio/528b2fd6bf.ogg": {
+"bytes": 27606,
+"sec": 6.84,
+"sha256": "0877a13bfeb5c8e3defd0c1fd26d45b5a80e89b24753a39bc240f08f2318339b",
+"text": "Tady štáb. Areál je váš, ale dlouho klid mít nebudete. Posily z Modřan vyrážejí, potřebují pět minut.",
+"voice": "radio"
+},
+"radio/543c70f4aa.ogg": {
+"bytes": 36159,
+"sec": 9.04,
+"sha256": "ae49c41e5b04d9c27df75dfb5b1d2eba15a33e218b8977e07b5333beea18f665",
+"text": "Tady velení. Hrad je před námi. Nejdřív Zlatá ulička, pak katedrála, nakonec 2. nádvoří. Syndikát se drží na hradbách.",
+"voice": "radio"
+},
+"radio/55d90014c8.ogg": {
+"bytes": 16327,
+"sec": 3.98,
+"sha256": "4c263fc6bf7b87375a4fd030f5aaba0dc87b174b88886b2e43764b511a4177d2",
+"text": "Další zásobovací kolona jede k jejich štábu. Zastavte ji.",
+"voice": "radio"
+},
+"radio/5868d721c5.ogg": {
+"bytes": 6399,
+"sec": 1.36,
+"sha256": "087395a978db87a533cfe503699d911952a39d0fda6ef54248dcd1c85375a1bf",
+"text": "Nedostatek cukru.",
+"voice": "radio"
+},
+"radio/58e4ae3d2c.ogg": {
+"bytes": 10372,
+"sec": 2.4,
+"sha256": "02d7b8620252bf7cb2fbeae549c1bf3ecf82c0e7dfef12a4f6e75637e088b980",
+"text": "Poslední vlna s tanky se blíží od Nuslí!",
+"voice": "radio"
+},
+"radio/593e923d0f.ogg": {
+"bytes": 14195,
+"sec": 3.42,
+"sha256": "f083ec23034fa03abd7e0c279858e0f1c1ad9ec5544a4cf809f9e1904afc2ca2",
+"text": "Druhá vlna od Žitné, silnější. Držte hradby.",
+"voice": "radio"
+},
+"radio/5bbd1db738.ogg": {
+"bytes": 42744,
+"sec": 10.68,
+"sha256": "f8b8aaa613e7e44441353dbf41229b26fd7970cde5a6cf06a9b88e3ff53a47b8",
+"text": "Štáb v severních Modřanech padl! Od severu ale jede jejich záložní tankový oddíl. Z Komořan vám jede na pomoc tankový oddíl, držte pozice u trosek štábu a zastavte ho.",
+"voice": "radio"
+},
+"radio/5c14a07a4f.ogg": {
+"bytes": 24518,
+"sec": 6.06,
+"sha256": "2d33e94b3b5cd402ad5cf372afd7066fa9e74e34731413f0667341e9c73bf81b",
+"text": "Protiútok je odražený, ale od Lahovic jde druhá vlna, tentokrát s tanky. Držte základnu!",
+"voice": "radio"
+},
+"radio/5c1b58c421.ogg": {
+"bytes": 10302,
+"sec": 2.32,
+"sha256": "3b34980147c72146fec69bc0a686a8f8f155b89bc6442062546b749da0723bdf",
+"text": "Areál je celý, ani jedna budova nepadla.",
+"voice": "radio"
+},
+"radio/5c8f75c79c.ogg": {
+"bytes": 20890,
+"sec": 5.1,
+"sha256": "ec7cc4abe37821b35e48fa5abf14e61a0864456deb5c186b4332659eed940641",
+"text": "Od jihu, od Pankráce přes Nusle, jde třetí vlna! Hlídejte most, nesmí padnout.",
+"voice": "radio"
+},
+"radio/5dd8b23c79.ogg": {
+"bytes": 27615,
+"sec": 6.76,
+"sha256": "d51431d06e49f63ff64a05b513e7e3b0662545dbd05a23125cdbf8e8054871a6",
+"text": "Vidíme PVO věže na Kamýku. Kryjí je raketové věže a tanky. Vozidla opatrně, rakety na věže.",
+"voice": "radio"
+},
+"radio/5f1b093a5a.ogg": {
+"bytes": 34538,
+"sec": 8.62,
+"sha256": "52aeb23e708b63dfd3deb202907d0ef2e36227983ff077a5f85298e7356be325",
+"text": "Doly hoří, ale jejich záloha se vrací od východu a míří přímo na nás. Držte se u velitele, štáb posílá zásoby, jakmile to ustojíte.",
+"voice": "radio"
+},
+"radio/5fc8220f74.ogg": {
+"bytes": 31172,
+"sec": 7.7,
+"sha256": "93c8632710be1066fffea2d2a0c3fd462a16e59949a042d9fe4ec3536a17bb55",
+"text": "Tady štáb. Celá fronta čeká na vás. Předmostí u Dopravního hřiště je klíč k severu. Vezměte ho a nepouštějte.",
+"voice": "radio"
+},
+"radio/60d82045ff.ogg": {
+"bytes": 29340,
+"sec": 7.32,
+"sha256": "aa9eb7ca9931cd388ff8a2f0819e6e70e5ebcead2e9201e9fe1ccf42a4c94898",
+"text": "Tady štáb. Jejich fronta v Modřanech pije z čerpadel u cukrovaru a tankuje ve staré výtopně. Zavřete jim obojí.",
+"voice": "radio"
+},
+"radio/60e841a336.ogg": {
+"bytes": 16436,
+"sec": 3.98,
+"sha256": "e4f59da3b06c6515bfc83a4d7ebc778f903f55714a215a19e987a05d66eebff1",
+"text": "Poslední zátaras před letištěm. Prorazte, Točná už vás vidí.",
+"voice": "radio"
+},
+"radio/61a5c3e51d.ogg": {
+"bytes": 17961,
+"sec": 4.38,
+"sha256": "976e3b7787043c4ceb577050e9655dbe02924e3cb6ccabb60f5e3eb85dd222a0",
+"text": "Transportéry jsou na cestě. Ještě jeden nápor, sever i západ naráz.",
+"voice": "radio"
+},
+"radio/6269772c3e.ogg": {
+"bytes": 6388,
+"sec": 1.44,
+"sha256": "d71d99e72dd2e68b23f3ebdf34e763ded96acfbc5559b598f91b8d96cc111d34",
+"text": "Došel benzín.",
+"voice": "radio"
+},
+"radio/64dfd8b966.ogg": {
+"bytes": 13620,
+"sec": 3.26,
+"sha256": "da2a01a8e82f073c79c8a5b48e3833dce70092b4ab2cb134a008c3e1d8a1229d",
+"text": "Nepřítel se dostal do zóny Hradu! Vyžeňte ho.",
+"voice": "radio"
+},
+"radio/65064f0204.ogg": {
+"bytes": 19868,
+"sec": 4.86,
+"sha256": "57e5dc24e012c463d9605083fd3771294e01e5d78865396aaeefcd34634bdfd1",
+"text": "Zdravotník hlásí: máme tu raněného. Ošetřím ho cestou, jen nás kryjte.",
+"voice": "radio"
+},
+"radio/65d6c92c26.ogg": {
+"bytes": 7159,
+"sec": 1.6,
+"sha256": "f08516bd48b4d7dcd9bee0f7859edd6cb30b58a26b69ea606d30a91021f523ca",
+"text": "Pozor, červ se blíží!",
+"voice": "radio"
+},
+"radio/6716950644.ogg": {
+"bytes": 29645,
+"sec": 7.24,
+"sha256": "58cc5e58fad85e48d8cf9d8cca8c1e1acd889df54987ac376f0258de0ba87c57",
+"text": "Štáb volá velitele. Rokle je tichá, ale jejich hlídky chodí dnem i nocí. Drž se při okraji, dno rokle hlídají.",
+"voice": "radio"
+},
+"radio/67dddad1dd.ogg": {
+"bytes": 13169,
+"sec": 3.1,
+"sha256": "b87a7932a29c44beb1cbab8e79a088c35fe67a06c6d06e30bbd31f46bf51c122",
+"text": "Záloha je zničená. Cesta na Prahu je otevřená.",
+"voice": "radio"
+},
+"radio/685316106d.ogg": {
+"bytes": 29001,
+"sec": 7.16,
+"sha256": "1ff7aa33e1d6957ae1fd39a5b4598093f2223111ea42604f41855f8912eb31fd",
+"text": "Zdroj je tvůj. Čerpací stanice u něj čerpá naplno, jinde jen čtvrtinu. Štáb posílá cukr.",
+"voice": "radio"
+},
+"radio/68a54f6a8b.ogg": {
+"bytes": 16903,
+"sec": 4.06,
+"sha256": "5854aa2c2f7efac0603bc75e631d8501c04d8e38f282ef449b4e4547444ec78a",
+"text": "Raketomety jsou pryč, cisterny jsou celé. Točná zase létá.",
+"voice": "radio"
+},
+"radio/6b583c611e.ogg": {
+"bytes": 18312,
+"sec": 4.46,
+"sha256": "55ddf0d5386375c317587c9d23c69259ca1b0b81ba5446d990d8b18b5b6b4ded",
+"text": "Libuš hlásí: vidíme vás! Tanky jsou vaše, velte.",
+"voice": "radio"
+},
+"radio/6e36789dd4.ogg": {
+"bytes": 32138,
+"sec": 8.04,
+"sha256": "6a7f609124078b0974855b8ae37676a4f3fd63d5eadd475fb878240b2d14e963",
+"text": "Cisterny jsou na Točné, ale nepřítel to ví. Od východu jde pěchota, aby letiště zapálila dřív, než natankují. Braňte ho!",
+"voice": "radio"
+},
+"radio/6ea8daae3b.ogg": {
+"bytes": 30530,
+"sec": 7.56,
+"sha256": "aa73e734c03e13e421e634595fac0d389d369c29187d93b49003e40bad285ae9",
+"text": "Tady velení. Nuselský most je před námi, Syndikát ho drží z obou konců. Opatrně, most potřebujeme celý.",
+"voice": "radio"
+},
+"radio/7007d3c3ee.ogg": {
+"bytes": 14471,
+"sec": 3.5,
+"sha256": "f0e6656146ef0d8b522aa5d7976656a6f60802da93f39369ad673afdc2a89958",
+"text": "Druhá vlna od Vyšehradu, s tanky. Držte muzeum.",
+"voice": "radio"
+},
+"radio/7024fbcb57.ogg": {
+"bytes": 34025,
+"sec": 8.5,
+"sha256": "e46a922c349c600843c9c2d3578597d9d5549e8fa1248117179cb20ef92c43e3",
+"text": "Jste u nich. Zdravotník k raněným, ostatní do oken. Kulometná hnízda posádky jsou zase obsazená. Od Lhotky už jdou!",
+"voice": "radio"
+},
+"radio/74749f5056.ogg": {
+"bytes": 24160,
+"sec": 5.98,
+"sha256": "f5ae23561ff6c4091ff4127adbd0b5bdd994f34f30bf3e4d07983b77d0a1181a",
+"text": "Jsme pohromadě. Syndikát se stahuje k východu z tunelu, udržte konec tunelu, než odejdeme.",
+"voice": "radio"
+},
+"radio/75f4dad1e6.ogg": {
+"bytes": 11283,
+"sec": 2.64,
+"sha256": "8dbed0f54c834348ea0d85c3d3be104472eca94b697c7d56bc698c627807acf1",
+"text": "Zátaras je pryč, cesta na Libuš je volná.",
+"voice": "radio"
+},
+"radio/7781df88ed.ogg": {
+"bytes": 17552,
+"sec": 4.3,
+"sha256": "b82ba1113ff153cda24037ae28abf2538397ced73384eb8322369109bb330142",
+"text": "Křižovatka je naše. Tady vyroste nová základna, štáb posílá 400 cukru na stavbu.",
+"voice": "radio"
+},
+"radio/78ec2fd590.ogg": {
+"bytes": 14117,
+"sec": 3.42,
+"sha256": "285712a466283ffad3e4aa144656823af412d35c76e2f963656621ccdc2657db",
+"text": "Sklad ve výtopně hoří. Benzín jim došel.",
+"voice": "radio"
+},
+"radio/79c41decbf.ogg": {
+"bytes": 30255,
+"sec": 7.48,
+"sha256": "9b916500b4a5206bb181ac7c8326249abb594694a3d8758ceb38dbe05655b5a5",
+"text": "Nebe je čisté! Spojenci přilétají a na předmostí stavějí základnu s opravnou. Společně na jejich velitelství!",
+"voice": "radio"
+},
+"radio/7c41b7833e.ogg": {
+"bytes": 26888,
+"sec": 6.58,
+"sha256": "cceedcb35a8db3f32f41e865431969baf9ef9b0e8f201f93aa1f99a568c474e7",
+"text": "Tady velení. Jsme nad zemí u Nových Dvorů. Syndikát se drží v domech u tratě. Vyženeme ho.",
+"voice": "radio"
+},
+"radio/7dcf8b4c27.ogg": {
+"bytes": 35509,
+"sec": 8.84,
+"sha256": "41154ae268236961e8e022e53d48f1e644bc02aa0e1f377b3195f043dea6571c",
+"text": "Tady velení. Čtyři pěšáci nastoupí na trase D v Nových Dvorech, velitel čeká u Pankráce. Nesvítejte, tunely jsou rozestavěné.",
+"voice": "radio"
+},
+"radio/7edb6ed0a3.ogg": {
+"bytes": 17455,
+"sec": 4.24,
+"sha256": "fca40c4d813c17757d537bf18f14a44c8f7f47f3f8c873be807fa38795527f8c",
+"text": "Pozor, od Libuše jede jejich oddíl na naši základnu v Modřanech!",
+"voice": "radio"
+},
+"radio/7f191fae8d.ogg": {
+"bytes": 19566,
+"sec": 4.7,
+"sha256": "2eeda675ac90687882554ac1ff7d1c16241abf269e4671f135f24acd8c419a37",
+"text": "Všechna místa máme. Udržte zónu Hradu dvě minuty, ať se Syndikát nevrátí.",
+"voice": "radio"
+},
+"radio/811efd93b4.ogg": {
+"bytes": 11696,
+"sec": 2.72,
+"sha256": "b33e1ea0aed4ab386c256ad8d7b8fe684b527a2e2b40b1376b6ec7cb3a8fe128",
+"text": "První vlna jde od Letné, přes Královskou zahradu.",
+"voice": "radio"
+},
+"radio/81a8098fbe.ogg": {
+"bytes": 12183,
+"sec": 2.94,
+"sha256": "e198cd5fb41b3af46e132e60b784761a001f5228c94d7658ffbd16b967dfa00d",
+"text": "Areál padl. Ustupujeme do Modřan.",
+"voice": "radio"
+},
+"radio/8383134a28.ogg": {
+"bytes": 22685,
+"sec": 5.58,
+"sha256": "1932c94ddacfd5d5cbbf53077eee46f9db35c8607045e084783db948904da2d0",
+"text": "Od Písnice-východ jde jejich oddíl. Míří na Libuš, nenechte základnu bez ochrany.",
+"voice": "radio"
+},
+"radio/84a8db35c0.ogg": {
+"bytes": 32883,
+"sec": 8.26,
+"sha256": "b9869d35a8dce63533e04a8e54b225870ab56c94230ec72c2eda1c1668dfdfb4",
+"text": "Tady štáb. Studny v Modřanech vysychají. Vodárnu pod Cholupickým vrchem drží jejich hlídka s tankem. Vezměte si ji.",
+"voice": "radio"
+},
+"radio/85e647fa6a.ogg": {
+"bytes": 37196,
+"sec": 9.3,
+"sha256": "ff77846f0b021fc52341299eb0b7731988beed20d2fdd3b7382a8c8021112ee5",
+"text": "Útok odražen. Z Točné posílají tanky a pěchotu. Nad letištěm stojí jejich raketomety a kulometné hnízdo, ať už nás neostřelují. Zničte je.",
+"voice": "radio"
+},
+"radio/8685c089f5.ogg": {
+"bytes": 24996,
+"sec": 6.14,
+"sha256": "63fbeba08baf6819d1ee6bbb352a1234983d9218e5374512cdd25008c440c1f1",
+"text": "Pěšáci vystoupili v rozestavěné stanici pod Pankrácí. Sejděte se s velitelem a držte se dál od hlídek.",
+"voice": "radio"
+},
+"radio/877e91a33d.ogg": {
+"bytes": 19580,
+"sec": 4.78,
+"sha256": "02fc8a26214f957414fdaa81d14b1c4425191a70677cf6303a7f51d9ddff043e",
+"text": "Poslední vlna, těžká: tanky a těžký tank od Hradčan. Držte Hrad!",
+"voice": "radio"
+},
+"radio/8919923674.ogg": {
+"bytes": 18026,
+"sec": 4.38,
+"sha256": "fb8d248cc44c11b3934687db8e4f5bbd0f027432fa9cb90904d980623d246262",
+"text": "Vrtulník je tady, nasedat! Bez paliva se jejich tanky na pár dní zastaví.",
+"voice": "radio"
+},
+"radio/89c8853446.ogg": {
+"bytes": 11578,
+"sec": 2.72,
+"sha256": "a3f0fc81f1697314d7b6d8739b138d456cde6969828a8dbdf2ace88d5745fce0",
+"text": "První vlna jde od Malé Strany, přímo na most.",
+"voice": "radio"
+},
+"radio/8a505658a8.ogg": {
+"bytes": 16845,
+"sec": 4.06,
+"sha256": "497bb076ff890ff6f5d599714882096116301bc75b4a23bd58d6383e6f23c75e",
+"text": "Karlův most je náš. Cesta z Malé Strany na Hrad je otevřená.",
+"voice": "radio"
+},
+"radio/8aa4493854.ogg": {
+"bytes": 25643,
+"sec": 6.36,
+"sha256": "22e38e715def0c498d6ca2cfa4744fac64592ad2eff06ea85d0b14102eaa4494",
+"text": "Tady velení. Orloj odbíjí, s každou hodinou přijde vlna. Nejdřív obsaďte náměstí a vydržte.",
+"voice": "radio"
+},
+"radio/8b702d374e.ogg": {
+"bytes": 36430,
+"sec": 9.02,
+"sha256": "5e56dc39fea1f8461b17fc2c9eb5b4909f0202f1dc9464e722671f3919294a87",
+"text": "Vrtulník nemůže přistát, po výbuchu se u Kamýku rozjela jejich protiletadlovka. Jdi na východ k softballovému areálu, tam se ukrývá naše skupina.",
+"voice": "radio"
+},
+"radio/8dae3047c3.ogg": {
+"bytes": 30933,
+"sec": 7.72,
+"sha256": "2c247239f95101dcf6c5c7dd70c75d4a089ff2bfc8cdf282c8b2e8d8e35501c4",
+"text": "Bez vody a benzínu jejich štáb slábne. Tanky štábu zůstaly bez paliva a posádky je vyhodily do vzduchu. Teď na štáb!",
+"voice": "radio"
+},
+"radio/8fb48d5604.ogg": {
+"bytes": 16086,
+"sec": 3.9,
+"sha256": "63bd52162a8e37397ed5bec0d66442b157ebb8e91e2113a7fccf51a7321b093a",
+"text": "Žádná cisterna nepadla. Letiště má benzínu nazbyt.",
+"voice": "radio"
+},
+"radio/908b775494.ogg": {
+"bytes": 10733,
+"sec": 2.48,
+"sha256": "4bbd81a7db3fff88d000ed9e304e5d2209e7f4b28ca81eb10a6339c68a4f75c1",
+"text": "Zátaras je pryč, cesta na Kamýk je volná.",
+"voice": "radio"
+},
+"radio/928647f941.ogg": {
+"bytes": 25786,
+"sec": 6.28,
+"sha256": "2e6c3a303a1bf47801fedeccf9bc82b9d2747e7f8d812a764d48c3a6e50e0395",
+"text": "Tady velení. Karlův most drží Syndikát z obou věží. Nejdřív Staroměstská věž na našem břehu.",
+"voice": "radio"
+},
+"radio/9503edc839.ogg": {
+"bytes": 28227,
+"sec": 7.0,
+"sha256": "cf1468d908b44940e5e426c1c575e89d7e43ab81967ac20559c8d773d3bdaa7e",
+"text": "Hlídka u Komořanského potoka hlásí raněné a docházející munici. Jsou pod Cholupickým vrchem. Vyrazte.",
+"voice": "radio"
+},
+"radio/95ec069591.ogg": {
+"bytes": 34540,
+"sec": 8.6,
+"sha256": "03113ad5be182fade22464a9283ee4d5494f9eb7c61e38bf5dfb0a309ad36561",
+"text": "Posily z Modřan dorazily! Nečekejte, až se vzpamatují. Z Modřan-jih k vám jezdily jejich oddíly: vezměte tam posily a zničte jejich zázemí.",
+"voice": "radio"
+},
+"radio/98acf3f26c.ogg": {
+"bytes": 10990,
+"sec": 2.56,
+"sha256": "b53dbf132575a281d63d265bdfdf19f2a645cf3675dd0ff08c060fd9f1a0cf1b",
+"text": "Pozor, od Lahovic se blíží jejich posila!",
+"voice": "radio"
+},
+"radio/9c2427efd1.ogg": {
+"bytes": 20619,
+"sec": 5.08,
+"sha256": "ccd5304969beb4f40fa84eea641f06fd07afcd176d3b663854997019b2bb4166",
+"text": "Předmostí je naše! Zakopejte se. Od Hodkoviček jde jejich protiútok.",
+"voice": "radio"
+},
+"radio/9cd3a9c257.ogg": {
+"bytes": 16228,
+"sec": 3.9,
+"sha256": "1ed2461570bfd35aec01c45a94e9d667b4f901bb5be2e7a21ef14dee1f9182b6",
+"text": "Ani jedna kolona nedojela. Jejich štáb sedí na suchu.",
+"voice": "radio"
+},
+"radio/9eacab7903.ogg": {
+"bytes": 15345,
+"sec": 3.66,
+"sha256": "9a35cbf7fbd6f07c37272514ca912f327476d321c5d47eeb6cbb8b76d5d4ca0f",
+"text": "Od Modřanských strojíren jedou tanky. Útok z východu!",
+"voice": "radio"
+},
+"radio/9fdc9669d3.ogg": {
+"bytes": 13846,
+"sec": 3.34,
+"sha256": "4b71e4340c6db65ae243386d43d0a10f588e71d19c5d32f2366401dcd13824c7",
+"text": "Ranění padli. Posádku jsme nezachránili.",
+"voice": "radio"
+},
+"radio/a211a6d813.ogg": {
+"bytes": 14498,
+"sec": 3.5,
+"sha256": "d8d4ddc3244e4c7d5ec01cf1c26b2d8929fdee366cea9e412f2dd8daa6db87d7",
+"text": "Od Modřan-jih jde jejich pěchota. Sever, připravte se.",
+"voice": "radio"
+},
+"radio/a2a486da16.ogg": {
+"bytes": 22156,
+"sec": 5.48,
+"sha256": "f08336166b58456d1178cb78fe91993081471bf967165a424aa571a2db3cd294",
+"text": "Spatřili tě! Vyhlásili poplach, od Písnice jdou posily. Nezastavuj se.",
+"voice": "radio"
+},
+"radio/a372f6dca9.ogg": {
+"bytes": 39533,
+"sec": 9.88,
+"sha256": "0caf63a4572e4c5ed06628e1d31284e4907f3e422ac3a8f5b5052449de073b5e",
+"text": "Vysílač je náš. Radar teď slouží nám a ukazuje celý výsek, posily jsou u věže. Syndikát posílá protiútok od Olšanských hřbitovů, udržte věž.",
+"voice": "radio"
+},
+"radio/a442e31725.ogg": {
+"bytes": 5418,
+"sec": 1.12,
+"sha256": "7769b3f83d92cc26cc257504c59d798cc7d1487010b4fb7553665be33aa04efe",
+"text": "Vítězství!",
+"voice": "radio"
+},
+"radio/a563342b17.ogg": {
+"bytes": 30473,
+"sec": 7.58,
+"sha256": "e9e247d026ae2ff63c10a9326e49910d6241afdb5772c6c0fb83d1179c5f45bf",
+"text": "Písnické doly hoří, jejich tanky stojí bez benzínu. Komořany ale drží oni: u letiště čeká jejich pěchota.",
+"voice": "radio"
+},
+"radio/a63685661c.ogg": {
+"bytes": 13232,
+"sec": 3.18,
+"sha256": "41fd73cf7160d2dbfdfe4fb6f3627998e09a4aa0dff00518498b134f5bd18255",
+"text": "Padly dvě cisterny. Konvoj jsme nezachránili.",
+"voice": "radio"
+},
+"radio/ab9661a5b9.ogg": {
+"bytes": 20194,
+"sec": 4.92,
+"sha256": "ce6d291739bb3780e5d2473da50664b0cf0f4e4760f7843eb883489d11dd5ae7",
+"text": "Sklad hoří! Teď rychle pryč, k Borovému rybníku. Za tebou se už někdo žene.",
+"voice": "radio"
+},
+"radio/ae8082bf76.ogg": {
+"bytes": 15395,
+"sec": 3.66,
+"sha256": "212789514a81bccfe2976bc832b7e1b60a88ea3b2ebd4372ea8a83c728d88be1",
+"text": "Muzeum i náměstí jsou naše. Nábor nových rekrutů je otevřený.",
+"voice": "radio"
+},
+"radio/b5dcab4940.ogg": {
+"bytes": 7708,
+"sec": 1.76,
+"sha256": "b9fb455e1f3f224a3928947f1aefb09d97e0864731b91194c30445f2775e2db6",
+"text": "Základna je pod útokem.",
+"voice": "radio"
+},
+"radio/b5ef01b64c.ogg": {
+"bytes": 15305,
+"sec": 3.66,
+"sha256": "7bede98256e4b7bbe23d38514dfa827053d0af4fc9d53c5f90dfb53067f0a07c",
+"text": "Čerpadla jsou zničená. Jejich pěchota zůstala bez vody.",
+"voice": "radio"
+},
+"radio/b64b09f1c8.ogg": {
+"bytes": 11747,
+"sec": 2.7,
+"sha256": "cb9aa607fa84a900eb6445bcc5aca33e8f82dc0552d1ff6d773a81e03315056d",
+"text": "Velitel padl. Stahujte se.",
+"voice": "radio"
+},
+"radio/b8f0fd6a96.ogg": {
+"bytes": 32220,
+"sec": 8.04,
+"sha256": "2a57732df430c4d084b06e6f328ecb75f6613a7e58d1f4e25c8af34d7f233119",
+"text": "Tady štáb. Spojení s Libuší mlčí a továrny bez něj nevyrobí ani šroub. Jděte na východ, u Jalového Dvora mají zátaras.",
+"voice": "radio"
+},
+"radio/b9759f4cfc.ogg": {
+"bytes": 25539,
+"sec": 6.44,
+"sha256": "4f764cb4cda91c05411612a0a5332779570dea428347c0f5a78b7c6450b900e9",
+"text": "Přepad! Z polí jižně od silnice jde pěchota s raketomety. Kryjte cisterny!",
+"voice": "radio"
+},
+"radio/b99633ef5d.ogg": {
+"bytes": 30529,
+"sec": 7.64,
+"sha256": "9166f1a8d24b696fcba383a58292536ce7f48914d418602779de6e2d5c40c8e9",
+"text": "Předmostí drží. Spojenci mají vrtulníky připravené, ale na Kamýku stojí jejich protiletadlová obrana. Zničte ji.",
+"voice": "radio"
+},
+"radio/babbf1f053.ogg": {
+"bytes": 24269,
+"sec": 6.04,
+"sha256": "39b383452e46c9a0dc19f850e6a246072a4ded406249ca17e4734036917e8c5e",
+"text": "Jste u nich. Zdravotník ať je ošetří. Pozor, od Cholupic se blíží jejich oddíl.",
+"voice": "radio"
+},
+"radio/bb6f3b435c.ogg": {
+"bytes": 14806,
+"sec": 3.58,
+"sha256": "2f656a9789800f781e36c7ee34dce411b097f4c0c8de0e87c233d657f4c6255d",
+"text": "Nepřítel se dostal do zóny památníku! Vyžeňte ho.",
+"voice": "radio"
+},
+"radio/bbfb2d11dc.ogg": {
+"bytes": 13828,
+"sec": 3.34,
+"sha256": "b14e8862c8f52fc6a46b763f2ed0142c6a96170683505adbcbef83d2dfef5a4f",
+"text": "Protiútok odražen. Předmostí je pevně naše.",
+"voice": "radio"
+},
+"radio/bc4f8d4da6.ogg": {
+"bytes": 18787,
+"sec": 4.54,
+"sha256": "ac6a91fc74e48a678185f4d4da9ea978d420b6d578227b444b788e4715dd150f",
+"text": "Krč je naše. Syndikát má přes Kunratický les zavřenou cestu.",
+"voice": "radio"
+},
+"radio/bde62221e4.ogg": {
+"bytes": 30453,
+"sec": 7.56,
+"sha256": "5fbbdb384ef5a082496738a4e3fc1aa197e1b218f3f9c986757d9250afb050e9",
+"text": "Raketomety mlčí. Posily z Karlína jsou na cestě. Obsaďte památník a udržte ho, Syndikát už posílá pěchotu.",
+"voice": "radio"
+},
+"radio/bf289cbeb1.ogg": {
+"bytes": 15160,
+"sec": 3.58,
+"sha256": "32af7b4d12e4eb91a1176de7992b624bc44035ce519a6849f2b0cb6dac521221",
+"text": "Velitel padl. Stahujte se do Komořan.",
+"voice": "radio"
+},
+"radio/bf8e99a413.ogg": {
+"bytes": 14018,
+"sec": 3.34,
+"sha256": "d5413cfc16051628724075d9c2625636bfe642af4a45fc7a7da7f6a4a831b462",
+"text": "Útok je zlomený a voda je doma. Štáb posílá 300 vody navíc.",
+"voice": "radio"
+},
+"radio/bfc755f9f3.ogg": {
+"bytes": 21052,
+"sec": 5.1,
+"sha256": "7258e7f04540ac9ca45bab1c126e361fe6f40d69bea23c1e3184205e7c6a7028",
+"text": "Rozvědka hlásí velký oddíl od Lahovic. Míří rovnou na novou základnu, držte ji!",
+"voice": "radio"
+},
+"radio/c049c4184b.ogg": {
+"bytes": 15312,
+"sec": 3.66,
+"sha256": "572660ec9a78df3efc5667a77979ea896e4f1b2ba1ae86f29184578e170826c6",
+"text": "Shromaždiště padlo. Jižní fronta u Chuchle je zajištěná.",
+"voice": "radio"
+},
+"radio/c23720a358.ogg": {
+"bytes": 23685,
+"sec": 5.82,
+"sha256": "34a379b0f28508bc953c453b976ee3f1ce155c3763984691b23cc78867058219",
+"text": "První nápor odražen. Teď jdou dva oddíly: tanky z východu od Jalového Dvora a pěchota ze západu.",
+"voice": "radio"
+},
+"radio/c2640ffc7f.ogg": {
+"bytes": 22670,
+"sec": 5.58,
+"sha256": "77d65b3192d060029ccecfcac1243f34db795da5b38f3de5102bcc3e7a504412",
+"text": "Tunel vede až pod Pankrác, hlídky nás neobjevily. Máme cestu pod linií Syndikátu.",
+"voice": "radio"
+},
+"radio/c30059cb03.ogg": {
+"bytes": 17108,
+"sec": 4.14,
+"sha256": "f4a04d9e212c88281919d4da6683f0573bb23250456f481d702c256e4298816a",
+"text": "Radar nás prozradil! Od východu jde první vlna přímo na velitele.",
+"voice": "radio"
+},
+"radio/c38c96d2c5.ogg": {
+"bytes": 13371,
+"sec": 3.1,
+"sha256": "8a1f764f5c8ee6880a06e9149e4bcc1b295acedcedc898ebcac66dd111e5c3fa",
+"text": "Nikdo tě neviděl. Čistá práce.",
+"voice": "radio"
+},
+"radio/c3d064223e.ogg": {
+"bytes": 27970,
+"sec": 6.94,
+"sha256": "7e2bcaf308c7c813362f7fcfb498d8f0fbe0640e32a44c853fc2638337f09068",
+"text": "První útok odražen. Jejich tanky jedou od Cholupic po silnici k letišti, pomoc z Točné je daleko.",
+"voice": "radio"
+},
+"radio/c4f000aec8.ogg": {
+"bytes": 25233,
+"sec": 6.2,
+"sha256": "69409d97447a15c203a66697c37d7ad01e197af5bd095c412075732e8849ffc7",
+"text": "Dovednost máš. Použij ji: klávesa Y a klik na cíl. Pak se chvíli nabíjí.",
+"voice": "radio"
+},
+"radio/c61cb1a83f.ogg": {
+"bytes": 12799,
+"sec": 2.94,
+"sha256": "0f903bd1fdbf1609a25d83b46daf1edd838f9bacf4907f76ead41642c81c4d59",
+"text": "Velitel padl. Bitva o Prahu je prohraná.",
+"voice": "radio"
+},
+"radio/c6c2f3b798.ogg": {
+"bytes": 6161,
+"sec": 1.36,
+"sha256": "a288c2cc64e34dc478626125ba1a7cec6b17b5b025218a1b04ae0be687901f33",
+"text": "Nedostatek vody.",
+"voice": "radio"
+},
+"radio/c79dc63fdf.ogg": {
+"bytes": 20209,
+"sec": 4.86,
+"sha256": "0eda2a2c5f707b8832aa27170fbabd49533194335c628625f8bd8bf0906dce33",
+"text": "Orloj odbil naposled a poslední hodina je naše. Náměstí je pod naší vlajkou.",
+"voice": "radio"
+},
+"radio/c87a7a9a0d.ogg": {
+"bytes": 18590,
+"sec": 4.54,
+"sha256": "f68ae2a60a69e2911fe09f745be2634442124708868bf7d02f4817d18d47bf58",
+"text": "Stráž je pryč, nádrže jsou naše. Cisterny už vyjely, štáb hlásí 300 litrů benzínu.",
+"voice": "radio"
+},
+"radio/c93a268180.ogg": {
+"bytes": 12289,
+"sec": 2.94,
+"sha256": "6438f83c37fe888b49554974a9345127362fcc2d3f92179ceb41049cecb56b2a",
+"text": "Druhá hodina. Vlna od Dlouhé s tankem.",
+"voice": "radio"
+},
+"radio/ca4042857b.ogg": {
+"bytes": 10021,
+"sec": 2.24,
+"sha256": "314b1f5e3c4adac1366466687e298d16254d0ca3d08f8bf2d05ff7178ddbf706",
+"text": "Záloha je rozbitá, Libuš je zase naše.",
+"voice": "radio"
+},
+"radio/ca9ce33fa7.ogg": {
+"bytes": 19529,
+"sec": 4.62,
+"sha256": "f05ad78433f1adcc91d3abd0286c4efc60b29f9e0aac06f4d28a2fec47602029",
+"text": "Pankrácké věže jsou naše. Syndikát přišel o výhled na celou jižní Prahu.",
+"voice": "radio"
+},
+"radio/cbaaec0666.ogg": {
+"bytes": 24379,
+"sec": 5.96,
+"sha256": "8888caef28059cb073f0981deec683ad7c32519b8831c98ed7bf59bb9e972621",
+"text": "Druhá vlna zlomena. Zvědové hlásí poslední oddíl od severu. Vydržte, pak je řada na nás.",
+"voice": "radio"
+},
+"radio/cd76dd2619.ogg": {
+"bytes": 27849,
+"sec": 7.0,
+"sha256": "e7f439434ecbb314478dc156fb7d2d047ce88b63aae59273fed18123d022482f",
+"text": "Katedrála je naše, posily s tanky jsou u vás. Poslední je 2. nádvoří, tam má Syndikát tanky.",
+"voice": "radio"
+},
+"radio/ce08329b8a.ogg": {
+"bytes": 29786,
+"sec": 7.4,
+"sha256": "011ccde5517f87e16e9388622cae568fb343917188aeb55b44da0ce63acbd043",
+"text": "Spojení obnoveno. Spojenci předávají základnu s kasárnami a továrnou, výroba vozidel jede. Štáb posílá 800 cukru.",
+"voice": "radio"
+},
+"radio/cebf319406.ogg": {
+"bytes": 35813,
+"sec": 8.78,
+"sha256": "894bc840ee102c91848a6c5ba300aad0906ee0a3e9ff7496f8e47452789ec704",
+"text": "Muzeum je naše a otevřelo nábor: nové posily jsou u vás. Teď vyčistěte Václavské náměstí, střelci se drží u kašen a v pasážích.",
+"voice": "radio"
+},
+"radio/d01ac49ec9.ogg": {
+"bytes": 6095,
+"sec": 1.36,
+"sha256": "d993ad1c6712e35a18ee4fb15d85ea43de58730db3b97ad4a7da60e568e62b7c",
+"text": "Území dobyto.",
+"voice": "radio"
+},
+"radio/d24e2163ac.ogg": {
+"bytes": 29963,
+"sec": 7.24,
+"sha256": "7c6da580a67183d06ba362a2338a64cba4dc0076c542485edc4e05e81c89594f",
+"text": "Vidíme těžní věže a sklad. Kryjí je kulometné věže a pár tanků. Rakety na budovy, tanky na tanky.",
+"voice": "radio"
+},
+"radio/d40142dd38.ogg": {
+"bytes": 27968,
+"sec": 6.84,
+"sha256": "6177f4089acfa71b5bed81ed0377e639542fd0e7d27f82631df0aa8943a8f050",
+"text": "U Obecňáku stojí jejich nádrže. Stráž je slabá. Když ji vyženete a nádrže zůstanou celé, palivo je naše.",
+"voice": "radio"
+},
+"radio/d6fe0fae43.ogg": {
+"bytes": 19439,
+"sec": 4.62,
+"sha256": "4e170a5003be25f21d1d71c1e4181399ed8e1a80262faebf52fb09cfa15b0f5b",
+"text": "Raněný je z nejhoršího venku. Štáb posílá na zásobování 150 cukru.",
+"voice": "radio"
+},
+"radio/d9257bdcbd.ogg": {
+"bytes": 26259,
+"sec": 6.46,
+"sha256": "7ebc0ff3a2a540588da5629221d4a8c41f4b68d76f8612d62102a78ce1454974",
+"text": "Čerpadla běží, ale od Cholupic jde druhý oddíl, tentokrát s tankem. Držte vodárnu, cisterny se ještě plní!",
+"voice": "radio"
+},
+"radio/d9c6f6d509.ogg": {
+"bytes": 20533,
+"sec": 4.94,
+"sha256": "ed3e330c08fabbf579f9326ca3f73f864cd58e69e711c0568d68cd3743ca123b",
+"text": "Posádka hlásí: vidíme vás! Máme tři raněné a poslední zásobníky.",
+"voice": "radio"
+},
+"radio/d9d19c4234.ogg": {
+"bytes": 25004,
+"sec": 6.12,
+"sha256": "f9605ed2670c763e64a4eeeafaacbd8370ee39a1590d0114eeab85cca2000ecf",
+"text": "Tady velení. Jsme venku z tunelu, Syndikát nás nečekal. Pankrácké věže jsou před námi.",
+"voice": "radio"
+},
+"radio/dae2a92c91.ogg": {
+"bytes": 19329,
+"sec": 4.7,
+"sha256": "ddd7cb749fae68abd2643387ebcf15913a003fe98d5a35efcdf029804d6f670d",
+"text": "Druhá vlna jde od jihu, od Žižkova, s tanky. Nenechte se vytlačit z kopce.",
+"voice": "radio"
+},
+"radio/dcad6edc13.ogg": {
+"bytes": 20446,
+"sec": 5.08,
+"sha256": "5a26287f1b8570b98db2ca67d1a77d8b8877e29f77d161e04fceb2f10241eca1",
+"text": "Výborně. U stájí čeká hlídka se zdravotníkem. Mají raněného.",
+"voice": "radio"
+},
+"radio/dd5309f82e.ogg": {
+"bytes": 13612,
+"sec": 3.26,
+"sha256": "6a44d24d9971fc1ba4ac579d7a093d8d4567407bb0978790dd01e589891a8991",
+"text": "Nepřítel se dostal do zóny věží! Vyžeňte ho.",
+"voice": "radio"
+},
+"radio/dd6d213a6a.ogg": {
+"bytes": 4900,
+"sec": 1.04,
+"sha256": "8f949c0953e180ce26828599e2555d23c1a3f762e58cb8aa66d2f8e988137fc7",
+"text": "Došla voda.",
+"voice": "radio"
+},
+"radio/e0f85294cd.ogg": {
+"bytes": 13629,
+"sec": 3.26,
+"sha256": "492f1fbf12ed62263bfede5e3069da5a6a0f06cb5c14b19f4333d4acef51a02b",
+"text": "Nepřítel se dostal do zóny mostu! Vyžeňte ho.",
+"voice": "radio"
+},
+"radio/e113bbcabd.ogg": {
+"bytes": 24040,
+"sec": 5.96,
+"sha256": "ab55d4eb6c6c8c323c04254291d4f4e240c5ce28b0b260131d4be7692952ae4c",
+"text": "Jsi ve skrýši. Z rybníka jde za vámi jejich oddíl. Vydržte, než přiletí vrtulník.",
+"voice": "radio"
+},
+"radio/e3c8f7bf54.ogg": {
+"bytes": 27291,
+"sec": 6.78,
+"sha256": "f9ca429de6cfa9e810c77df266643a00f56b16dab90fec22defcbd1175e52ea9",
+"text": "Bez vody je pěchota slabší, bez benzínu vozidla zpomalí. Postav sklad na benzín, štáb posílá cukr.",
+"voice": "radio"
+},
+"radio/e43ee0da32.ogg": {
+"bytes": 25183,
+"sec": 6.2,
+"sha256": "63ac8b6263355d75bfe6177324a57282af6b72297adaf8384b2609bc6cb29eea",
+"text": "Dobře. Na východě stojí tři slabí nepřátelé. Vyber víc jednotek najednou a zaútoč na ně.",
+"voice": "radio"
+},
+"radio/e612c98782.ogg": {
+"bytes": 29831,
+"sec": 7.48,
+"sha256": "2fdeb66f22853d150ff2ec86f234f66aa83c023331a5174f7c29c922f859dcb5",
+"text": "Útok odražen. Štáb posílá 200 litrů benzínu, peníze a tři tanky. Teď jim vezměte zázemí u Písnice-východ, ať už nemají odkud útočit.",
+"voice": "radio"
+},
+"radio/e64234ccb7.ogg": {
+"bytes": 15998,
+"sec": 3.9,
+"sha256": "e35754e141c7f8a6a85158d217c9e494aa7164f590a2c055c77fb990be91fe53",
+"text": "Třetí vlna jde od jihu, od Budějovické. Držte věže!",
+"voice": "radio"
+},
+"radio/e83ce67b14.ogg": {
+"bytes": 12348,
+"sec": 2.94,
+"sha256": "ddd20252d407ea03d4714b52fb91f5df8e3f953840bb592ff070a7712201b6a0",
+"text": "Velitel se neozývá. Akce selhala.",
+"voice": "radio"
+},
+"radio/e9a00ace4c.ogg": {
+"bytes": 31887,
+"sec": 7.96,
+"sha256": "6e15d683be9b5fcf497956944b01cd81fa1e1754739b2c46d9168f93074593ae",
+"text": "Vítej na výcviku, veliteli. Nikam nespěcháme. Nejdřív pohyb: vyber vojáka a pošli ho na označené místo.",
+"voice": "radio"
+},
+"radio/ead85970d4.ogg": {
+"bytes": 20579,
+"sec": 5.02,
+"sha256": "50d737b95efb3a8eac56251afff7e26ee5404233f3b7ba6b3c95b2872ea26d25",
+"text": "Kasárna stojí. Vyber je a vyrob zdravotníka, ten léčí zraněnou pěchotu.",
+"voice": "radio"
+},
+"radio/ec0c433f2d.ogg": {
+"bytes": 16997,
+"sec": 4.08,
+"sha256": "0bd8055ae6208de8277b09e358a8a9ea2937dd2a5e155bb81c760fa1f49a6577",
+"text": "Třetí vlna jde po Příkopech od Můstku, hlídejte náměstí.",
+"voice": "radio"
+},
+"radio/ec3eac0773.ogg": {
+"bytes": 30489,
+"sec": 7.56,
+"sha256": "c27591a9982715a4f87c70861e7efc99bea8df5757af40c4c534c82122c88796",
+"text": "Tady velení. Muzeum a Václavské náměstí drží Syndikát. Postupně: muzeum, náměstí, a pak vydržet.",
+"voice": "radio"
+},
+"radio/eca0df5988.ogg": {
+"bytes": 30417,
+"sec": 7.42,
+"sha256": "f44e5055d709bc7bd31309f927e43959c027a99e0c19481b3606dc6e776c1411",
+"text": "Václavské náměstí je čisté, zdravotník a raketometník jsou u vás. Udržte zónu, Syndikát se chystá na protiútok.",
+"voice": "radio"
+},
+"radio/ece84dedb0.ogg": {
+"bytes": 14978,
+"sec": 3.5,
+"sha256": "52b09e07cfa62f1b535ba450e7f6a25412e188f1b3fbb641963af815d2470d96",
+"text": "Syndikát se dostal do zóny Vyšehradu! Vyžeňte ho.",
+"voice": "radio"
+},
+"radio/ed9331c487.ogg": {
+"bytes": 15397,
+"sec": 3.74,
+"sha256": "97b97d2b8f5e9be3270e734f87ee20006b65624467330237ffe43600f03a4940",
+"text": "Cisterny na letišti padly. Točná zůstane bez paliva.",
+"voice": "radio"
+},
+"radio/ee3ff1ca87.ogg": {
+"bytes": 21115,
+"sec": 5.1,
+"sha256": "ec1310358335c41a67cda279093ade7efdf5f8321d11426fa75590052d634bd7",
+"text": "První vlna je pryč. Od Libuše jde jejich druhý oddíl s tanky, tentokrát z druhé strany.",
+"voice": "radio"
+},
+"radio/f0426b046f.ogg": {
+"bytes": 18558,
+"sec": 4.54,
+"sha256": "ee07eefd01f64dbd058d4a2a0d84b424ad4aa2b08a81d7fd8a64c15c69fbf9f9",
+"text": "Obě věže jsou naše. Udržte zónu mostu, Syndikát se vrací.",
+"voice": "radio"
+},
+"radio/f13eb5e2f1.ogg": {
+"bytes": 20261,
+"sec": 4.94,
+"sha256": "2ad9b4fb005597c1b9c1c3d82140bd91916e66e4cb38da783cdce2b97ed34c79",
+"text": "Třetí hodina! Syndikát jde od Můstku, hlídejte jižní stranu náměstí.",
+"voice": "radio"
+},
+"radio/f41497505a.ogg": {
+"bytes": 16405,
+"sec": 3.9,
+"sha256": "39871d78989d32edbf2d2649acc50d541f9053789f298c32e936327ba2072628",
+"text": "Druhá vlna jde od jihu, od Vinohrad. Radar jí ukazuje cestu.",
+"voice": "radio"
+},
+"radio/f68d566373.ogg": {
+"bytes": 14265,
+"sec": 3.42,
+"sha256": "ac8f03a2c8b82f1228dd8ccc22395198c6874cfa286de3ddadd11d4588e6dd0a",
+"text": "Nepřítel se dostal do zóny muzea! Vyžeňte ho.",
+"voice": "radio"
+},
+"radio/f69acd3931.ogg": {
+"bytes": 14299,
+"sec": 3.42,
+"sha256": "a30ce8bd35c64f4b225bb74fb60bd5bd0f8654891d5484ac447aa4888c633ac6",
+"text": "Od rokle jde další jejich oddíl. Míří na základnu!",
+"voice": "radio"
+},
+"radio/f7af57ff51.ogg": {
+"bytes": 15467,
+"sec": 3.74,
+"sha256": "fcc3e2501dc94e4c588f46c9ab1270dd04ace52eef79ebd55292f2db1a8e9070",
+"text": "Vyšehrad je náš. Syndikát je z jižní Prahy vytlačený.",
+"voice": "radio"
+},
+"radio/fb21602fd3.ogg": {
+"bytes": 34236,
+"sec": 8.6,
+"sha256": "9e036ffc09ab9e53f9cadaa72a362fa5ef48fef6a800d2c35b13cb827e14f11d",
+"text": "Cisterny dojely, ale na jih od základny se objevil silný oddíl s tanky. Chtějí vodu zničit, štáb posílá 300 cukru na obranu. Braňte Modřany!",
+"voice": "radio"
+},
+"radio/fb36722435.ogg": {
+"bytes": 16659,
+"sec": 4.06,
+"sha256": "c6a54f71359e58b523ac43b700902129ae8a54c29111b5247a458f679780a081",
+"text": "Druhá vlna od Břevnova, z jihozápadu. Hlídejte katedrálu.",
+"voice": "radio"
+},
+"radio/fdb7e87f6b.ogg": {
+"bytes": 33584,
+"sec": 8.28,
+"sha256": "5c48d62b96779f9c8b2a3cada0b28dc0dd22eb30e095a86ced9ffcd1e2cab01c",
+"text": "Potok je čistý a ranění jsou ošetření. Teď zpátky do Modřan. Transportér je uveze rychleji, ale po cestě se na vás vrhne další oddíl.",
+"voice": "radio"
+},
+"radio/fddd366588.ogg": {
+"bytes": 12390,
+"sec": 2.94,
+"sha256": "250a48d4a160e7e74f4a01f67a205406d2e9d92ecdf01aef962961269955c4aa",
+"text": "Celá hlídka je doma. Štáb posílá 200 cukru na posily.",
+"voice": "radio"
+},
+"radio/fffb90864f.ogg": {
+"bytes": 22487,
+"sec": 5.42,
+"sha256": "91407cdf4ac238798cc4f3afb86d42802a934dfd6ec7a842911a61e0ee174f13",
+"text": "V Cholupicích na vás čeká tank s pěchotou a od vrchu jede stíhač. Držte se pohromadě.",
+"voice": "radio"
+},
+"syn/3f0748a795.ogg": {
+"bytes": 4757,
+"sec": 1.04,
+"sha256": "fc99723a2a1b6eaf07268fa709edd82c09be942fe9c514cdbee32695043f7893",
+"text": "Nálož!",
+"voice": "syn"
+},
+"syn/522dcebc8a.ogg": {
+"bytes": 5815,
+"sec": 1.28,
+"sha256": "c72de594d8a8b7a6ffa55926ae002ec91671a30e5110ea8452aae6799d1bd5e1",
+"text": "Prémie pro všechny!",
+"voice": "syn"
+},
+"syn/5302b186e1.ogg": {
+"bytes": 4736,
+"sec": 1.04,
+"sha256": "0cc214501e400644a30230e079c6bd29278f2e7f7c76880f4a6eaad66d5212dd",
+"text": "Zaplatí.",
+"voice": "syn"
+},
+"syn/580273f5fa.ogg": {
+"bytes": 5782,
+"sec": 1.28,
+"sha256": "9c00a00f261b04cdf54d35842b9ab606058ef9120a39672e274c8e9061834da7",
+"text": "Jasně, šéfe.",
+"voice": "syn"
+},
+"syn/5e5aa4cbf4.ogg": {
+"bytes": 6381,
+"sec": 1.44,
+"sha256": "50eb56c46ec8fee4f63939fe1faca1b60e31915824284957de18d9a21ed93c9d",
+"text": "Šéf je zpátky.",
+"voice": "syn"
+},
+"syn/61eb29c4be.ogg": {
+"bytes": 4197,
+"sec": 0.88,
+"sha256": "d7ad1ccc88204f2150038288e9f570650fa6e49784ec86d4341db646bcbde943",
+"text": "Co je?",
+"voice": "syn"
+},
+"syn/64c9303c22.ogg": {
+"bytes": 5658,
+"sec": 1.28,
+"sha256": "5f514bacda22c69dd5d7ec0f36674f257256ec72ab34cde2ead4b21349cf2331",
+"text": "Volám nálet!",
+"voice": "syn"
+},
+"syn/6bf5f2698a.ogg": {
+"bytes": 4154,
+"sec": 0.88,
+"sha256": "6b50dff53271b56189b6483867df71a1dbfcc0d84dc5ba4e18a21d69ecac2517",
+"text": "Jdu.",
+"voice": "syn"
+},
+"syn/74b3ea3825.ogg": {
+"bytes": 5461,
+"sec": 1.2,
+"sha256": "183ed13966f9475cf2370d84e790a67c2e55b7c9f455e6ba98c386db3ad7eef3",
+"text": "Byznys roste.",
+"voice": "syn"
+},
+"syn/c38c37ccf1.ogg": {
+"bytes": 13049,
+"sec": 3.24,
+"sha256": "38b52e04cd9b607e1061baaa1e085a33f297533f143282f7178b4c8e9ad4b916",
+"text": "Tohle… si… zapíšu…",
+"voice": "syn"
+},
+"syn/c51c9b2168.ogg": {
+"bytes": 5426,
+"sec": 1.2,
+"sha256": "8be4f834bb2436135b3372fb4cd11fb693c54399e87db5d56603db6086be5c82",
+"text": "Mluvte rychle.",
+"voice": "syn"
+},
+"syn/ca4f5abe5d.ogg": {
+"bytes": 6201,
+"sec": 1.36,
+"sha256": "678252726566981264b95a7fa79f888d96f83505561c9d388fc9dfed6b4865a4",
+"text": "Konkurence skončila.",
+"voice": "syn"
+},
+"syn/e4380e9a13.ogg": {
+"bytes": 6401,
+"sec": 1.44,
+"sha256": "4964d2fc2643a0a2acf5fad852db04c7c271f85a098ef895edfdbd331ffe6919",
+"text": "Čas jsou peníze.",
+"voice": "syn"
+},
+"syn/f2429e4ab3.ogg": {
+"bytes": 5067,
+"sec": 1.12,
+"sha256": "8b0b7e18a3f5a8233b2de259a0fbebd27876478569e3f93b9bac55d25e3cb86f",
+"text": "Vyřiďte je.",
+"voice": "syn"
+}
+},
+"format": "OGG Opus mono 24 kHz",
+"license": "CC BY 4.0",
+"model": "Pocket TTS Czech (vvolhejn/pocket-tts-czech, 6 vrstev, revize 7c1fbd0)",
+"texts": {
+"poust": {
+"Cítím vítr.": "poust/1b770e89fc.ogg",
+"Duna je trpělivá.": "poust/24738304f0.ogg",
+"Duna se vrací.": "poust/22ade28828.ogg",
+"Jako vítr.": "poust/ee2f0257be.ogg",
+"Jarmila poslouchá.": "poust/624918d423.ogg",
+"Jdu.": "poust/65f6b04c9b.ogg",
+"Jejich vůdce je prach!": "poust/1b5aa40171.ogg",
+"Klan roste se mnou.": "poust/ab463e8aa1.ogg",
+"Kudy vede duna…": "poust/006ca95776.ogg",
+"Mluv.": "poust/8287a30c29.ogg",
+"Oslepte je!": "poust/5611b58fff.ogg",
+"Pane pouště, přijď!": "poust/f5b93fbfbf.ogg",
+"Pohřbím je.": "poust/f19fc83b48.ogg",
+"Poušť mě učí.": "poust/86080a8d04.ogg",
+"Pro klan!": "poust/a659a662fa.ogg",
+"Písek mě vrátil.": "poust/ad314b6239.ogg",
+"Písek si je vezme.": "poust/a04dc6171b.ogg",
+"Písek ukáže cestu.": "poust/da85e36704.ogg",
+"Písek šeptá.": "poust/318388c1d4.ogg",
+"Písek… mě… přijme…": "poust/dca87becee.ogg",
+"Přes dunu!": "poust/fdf823f02f.ogg",
+"Silnější s každou bouří.": "poust/23c391bcc5.ogg",
+"Skok!": "poust/e70c9cea28.ogg",
+"Teď!": "poust/9f7cc9af48.ogg",
+"Tiše a rychle.": "poust/0b6a9d24d5.ogg",
+"Vrátím se s bouří…": "poust/2abed62e32.ogg",
+"Vstaň, píseční víre!": "poust/26f828ca41.ogg",
+"Úder!": "poust/05616df42e.ogg",
+"Červe, probuď se!": "poust/039410e916.ogg"
+},
+"pra": {
+"Co potřebujete, veliteli?": "pra/9407b15734.ogg",
+"Cíl vidím.": "pra/d458996c09.ogg",
+"Do nich!": "pra/190f149e7c.ogg",
+"Dělostřelectvo, palte na moje souřadnice!": "pra/14380e547d.ogg",
+"Granát!": "pra/dd07327167.ogg",
+"Jdeme.": "pra/f1ea2cc0b1.ogg",
+"Jejich velitel padl!": "pra/75bc511581.ogg",
+"Ještě se vrátím…": "pra/4b22c8c59f.ogg",
+"Jsem připraven na víc.": "pra/7069d80261.ogg",
+"Jsem připravený.": "pra/2c7c495a47.ogg",
+"Kryjte se – granát!": "pra/e9b1a8a95b.ogg",
+"Kryjte ústup…": "pra/a8f405c545.ogg",
+"Kupředu, Modřany!": "pra/4ff8fc48c3.ogg",
+"Modřany se nevzdávají.": "pra/73561df8d0.ogg",
+"Na pozici.": "pra/cef73d5420.ogg",
+"Navádím dělostřelectvo!": "pra/1c1929ab12.ogg",
+"Palte!": "pra/e4aae4a3cb.ogg",
+"Poručík Horák hlásí návrat.": "pra/3ac8d25b5b.ogg",
+"Poručík Horák, slyším.": "pra/2e0dc3806e.ogg",
+"Provedu.": "pra/51820dcb30.ogg",
+"Rozkaz?": "pra/250502c222.ogg",
+"Rozumím, přesun.": "pra/438450b55c.ogg",
+"Za Prahu!": "pra/932724d4f5.ogg",
+"Za mnou, chlapi!": "pra/781e52ef67.ogg",
+"Za mnou, ke mně!": "pra/129cc6cabb.ogg",
+"Zase o něco chytřejší.": "pra/8671c1b5f7.ogg",
+"Zkušenost se počítá.": "pra/4f42a3f848.ogg",
+"Zpátky ve službě.": "pra/ecfa590dcb.ogg",
+"Útok!": "pra/af6b8a275c.ogg"
+},
+"radio": {
+"Ani jedna kolona nedojela. Jejich štáb sedí na suchu.": "radio/9cd3a9c257.ogg",
+"Areál je celý, ani jedna budova nepadla.": "radio/5c1b58c421.ogg",
+"Areál padl. Ustupujeme do Modřan.": "radio/81a8098fbe.ogg",
+"Benzín je zajištěný. Teď velitel: strom dovedností (K), máš jeden bod.": "radio/29e886432e.ogg",
+"Bez vody a benzínu jejich štáb slábne. Tanky štábu zůstaly bez paliva a posádky je vyhodily do vzduchu. Teď na štáb!": "radio/8dae3047c3.ogg",
+"Bez vody je pěchota slabší, bez benzínu vozidla zpomalí. Postav sklad na benzín, štáb posílá cukr.": "radio/e3c8f7bf54.ogg",
+"Celá hlídka je doma. Štáb posílá 200 cukru na posily.": "radio/fddd366588.ogg",
+"Cisterny dojely, ale na jih od základny se objevil silný oddíl s tanky. Chtějí vodu zničit, štáb posílá 300 cukru na obranu. Braňte Modřany!": "radio/fb21602fd3.ogg",
+"Cisterny jsou na Točné, ale nepřítel to ví. Od východu jde pěchota, aby letiště zapálila dřív, než natankují. Braňte ho!": "radio/6e36789dd4.ogg",
+"Cisterny jsou plné! Doprovoďte je do Modřan. Pozor, u rokle na ně číhají.": "radio/2db11621aa.ogg",
+"Cisterny jsou ztracené. Modřany zůstaly na suchu.": "radio/0cea40defb.ogg",
+"Cisterny na letišti padly. Točná zůstane bez paliva.": "radio/ed9331c487.ogg",
+"Další oddíl Syndikátu jde od jihu, od Krče! Obrana na dvě strany.": "radio/0d8a160359.ogg",
+"Další zásobovací kolona jede k jejich štábu. Zastavte ji.": "radio/55d90014c8.ogg",
+"Dobře. Na východě stojí tři slabí nepřátelé. Vyber víc jednotek najednou a zaútoč na ně.": "radio/e43ee0da32.ogg",
+"Doly hoří, ale jejich záloha se vrací od východu a míří přímo na nás. Držte se u velitele, štáb posílá zásoby, jakmile to ustojíte.": "radio/5f1b093a5a.ogg",
+"Dovednost máš. Použij ji: klávesa Y a klik na cíl. Pak se chvíli nabíjí.": "radio/c4f000aec8.ogg",
+"Došel benzín i voda.": "radio/34bb032515.ogg",
+"Došel benzín.": "radio/6269772c3e.ogg",
+"Došla voda.": "radio/dd6d213a6a.ogg",
+"Druhá hodina. Vlna od Dlouhé s tankem.": "radio/c93a268180.ogg",
+"Druhá vlna jde od jihu, od Vinohrad. Radar jí ukazuje cestu.": "radio/f41497505a.ogg",
+"Druhá vlna jde od jihu, od Žižkova, s tanky. Nenechte se vytlačit z kopce.": "radio/dae2a92c91.ogg",
+"Druhá vlna je rozbitá. Jejich posily se shromažďují u Lahovic. Zničte to shromaždiště, než udeří znovu.": "radio/3662c883c3.ogg",
+"Druhá vlna od Břevnova, z jihozápadu. Hlídejte katedrálu.": "radio/fb36722435.ogg",
+"Druhá vlna od Kampy, pěšky. Držte most.": "radio/2ac9cecd1e.ogg",
+"Druhá vlna od Vyšehradu, s tanky. Držte muzeum.": "radio/7007d3c3ee.ogg",
+"Druhá vlna od Žitné, silnější. Držte hradby.": "radio/593e923d0f.ogg",
+"Druhá vlna s tankem! Nenechte je dostat se do zóny.": "radio/4510d2582a.ogg",
+"Druhá vlna zlomena. Zvědové hlásí poslední oddíl od severu. Vydržte, pak je řada na nás.": "radio/cbaaec0666.ogg",
+"Hlídka hlásí: konečně! Máme tři raněné, sami je neodneseme.": "radio/28649ca876.ogg",
+"Hlídka u Komořanského potoka hlásí raněné a docházející munici. Jsou pod Cholupickým vrchem. Vyrazte.": "radio/9503edc839.ogg",
+"Hlídka u tribuny hlásí: rádi vás vidíme, přidáváme se.": "radio/3d59ae0dc1.ogg",
+"Jednotka připravena.": "radio/363bf5a0f2.ogg",
+"Jsi u skladu. Postav se těsně k němu a osm sekund vydrž, nálož se položí sama. Hlídej si hlídku.": "radio/476d50127c.ogg",
+"Jsi ve skrýši. Z rybníka jde za vámi jejich oddíl. Vydržte, než přiletí vrtulník.": "radio/e113bbcabd.ogg",
+"Jsme pohromadě. Syndikát se stahuje k východu z tunelu, udržte konec tunelu, než odejdeme.": "radio/74749f5056.ogg",
+"Jste u nich. Zdravotník ať je ošetří. Pozor, od Cholupic se blíží jejich oddíl.": "radio/babbf1f053.ogg",
+"Jste u nich. Zdravotník k raněným, ostatní do oken. Kulometná hnízda posádky jsou zase obsazená. Od Lhotky už jdou!": "radio/7024fbcb57.ogg",
+"Karlův most je náš. Cesta z Malé Strany na Hrad je otevřená.": "radio/8a505658a8.ogg",
+"Kasárna stojí. Vyber je a vyrob zdravotníka, ten léčí zraněnou pěchotu.": "radio/ead85970d4.ogg",
+"Katedrála je naše, posily s tanky jsou u vás. Poslední je 2. nádvoří, tam má Syndikát tanky.": "radio/cd76dd2619.ogg",
+"Komořanský benzín je náš: štáb posílá plné nádrže a tank navíc. Písnické doly ale těží dál, jejich tanky hlídají u Cholupic.": "radio/4b126c3160.ogg",
+"Krč je naše. Syndikát má přes Kunratický les zavřenou cestu.": "radio/bc4f8d4da6.ogg",
+"Křižovatka je naše. Tady vyroste nová základna, štáb posílá 400 cukru na stavbu.": "radio/7781df88ed.ogg",
+"Křižovatku na Radotínské drží jen pár jejich vojáků. Vyčistěte ji a držte.": "radio/4040b666ec.ogg",
+"Libuš hlásí: vidíme vás! Tanky jsou vaše, velte.": "radio/6b583c611e.ogg",
+"Mise selhala.": "radio/2c6c8d5821.ogg",
+"Mise splněna.": "radio/26daeb1dcb.ogg",
+"Most je náš. Autobusy a linka C jedou zase naším směrem.": "radio/41b361f991.ogg",
+"Muzeum i náměstí jsou naše. Nábor nových rekrutů je otevřený.": "radio/ae8082bf76.ogg",
+"Muzeum je naše a otevřelo nábor: nové posily jsou u vás. Teď vyčistěte Václavské náměstí, střelci se drží u kašen a v pasážích.": "radio/cebf319406.ogg",
+"Na dostihové dráze stojí naše obrněná hlídka. Přiberte ji.": "radio/3f52c2eed8.ogg",
+"Nahoře máš cukr (peníze, vozí ho sběrač), vodu a benzín. Ty dávají zdroje na mapě: zaber vodu u modré kapky.": "radio/2c4ce0f376.ogg",
+"Nebe je čisté! Spojenci přilétají a na předmostí stavějí základnu s opravnou. Společně na jejich velitelství!": "radio/79c41decbf.ogg",
+"Nedostatek cukru.": "radio/5868d721c5.ogg",
+"Nedostatek paliva.": "radio/26ac600759.ogg",
+"Nedostatek vody.": "radio/c6c2f3b798.ogg",
+"Nepřítel se dostal do zóny Hradu! Vyžeňte ho.": "radio/64dfd8b966.ogg",
+"Nepřítel se dostal do zóny mostu! Vyžeňte ho.": "radio/e0f85294cd.ogg",
+"Nepřítel se dostal do zóny muzea! Vyžeňte ho.": "radio/f68d566373.ogg",
+"Nepřítel se dostal do zóny náměstí! Vyžeňte ho.": "radio/014a0255ef.ogg",
+"Nepřítel se dostal do zóny památníku! Vyžeňte ho.": "radio/bb6f3b435c.ogg",
+"Nepřítel se dostal do zóny věží! Vyžeňte ho.": "radio/dd5309f82e.ogg",
+"Nikdo tě neviděl. Čistá práce.": "radio/c38c96d2c5.ogg",
+"Nové Dvory jsou naše. Teď obsaďte křižovatku u Nemocnice Krč a zničte jejich stanoviště.": "radio/0691abea25.ogg",
+"Nuselský most se zřítil! Jsme odříznutí a mise je ztracená.": "radio/0648981b64.ogg",
+"Obrněná hlídka se hlásí. Konečně posila.": "radio/0a3f070e5a.ogg",
+"Obě cisterny dojely celé. Modřany mají vodu na týden.": "radio/278a3d4473.ogg",
+"Obě věže jsou naše. Udržte zónu mostu, Syndikát se vrací.": "radio/f0426b046f.ogg",
+"Od Kalibárny vyrazil protiútok, míří na základnu!": "radio/043d5f3bb2.ogg",
+"Od Modřan-jih jde jejich pěchota. Sever, připravte se.": "radio/a211a6d813.ogg",
+"Od Modřanských strojíren jedou tanky. Útok z východu!": "radio/9eacab7903.ogg",
+"Od Pankráce jede protiútok Syndikátu s tankem! Držte křižovatku.": "radio/1429088867.ogg",
+"Od Písnice-východ jde jejich oddíl. Míří na Libuš, nenechte základnu bez ochrany.": "radio/8383134a28.ogg",
+"Od Vyšehradu míří na most první vlna Syndikátu s tankem.": "radio/121adea7b1.ogg",
+"Od jejich štábu vyrazil oddíl proti Komořanům. Každá kolona, která dojede ke štábu, posílí jeho obranu.": "radio/3dda55df7c.ogg",
+"Od jihu, od Pankráce přes Nusle, jde třetí vlna! Hlídejte most, nesmí padnout.": "radio/5c8f75c79c.ogg",
+"Od pláně jde první vlna posil Syndikátu. Držte se kolem věží.": "radio/010a49be92.ogg",
+"Od rokle jde další jejich oddíl. Míří na základnu!": "radio/f69acd3931.ogg",
+"Od Šabatky po silnici podél řeky jde další oddíl. Jih!": "radio/0a954966b3.ogg",
+"Orloj odbil naposled a náměstí drží Syndikát. Poslední hodinu jsme prohráli.": "radio/1361384dbe.ogg",
+"Orloj odbil naposled a poslední hodina je naše. Náměstí je pod naší vlajkou.": "radio/c79dc63fdf.ogg",
+"Padly dvě cisterny. Konvoj jsme nezachránili.": "radio/a63685661c.ogg",
+"Pankrácké věže jsou naše. Syndikát přišel o výhled na celou jižní Prahu.": "radio/ca9ce33fa7.ogg",
+"Poplach! Hlídky Syndikátu nás objevily, průzkum je prozrazen.": "radio/1666be3a13.ogg",
+"Porážka.": "radio/130c2eb9fe.ogg",
+"Posily z Modřan dorazily! Nečekejte, až se vzpamatují. Z Modřan-jih k vám jezdily jejich oddíly: vezměte tam posily a zničte jejich zázemí.": "radio/95ec069591.ogg",
+"Poslední protiútok je zlomený. Komořanský průmysl je náš i s benzínem.": "radio/50bfa10eb8.ogg",
+"Poslední vlna s tanky se blíží od Nuslí!": "radio/58e4ae3d2c.ogg",
+"Poslední vlna, těžká: tanky a těžký tank od Hradčan. Držte Hrad!": "radio/877e91a33d.ogg",
+"Poslední vlna, ze severu i z východu naráz. Vydržte, posily už jsou na mostě.": "radio/12c26b5779.ogg",
+"Poslední zkouška: od východu míří na základnu malý oddíl. Odraž ho.": "radio/3c47f313e1.ogg",
+"Poslední zásobovací kolona míří ke štábu. Ať nedojede.": "radio/0b0f796d4f.ogg",
+"Poslední zátaras před letištěm. Prorazte, Točná už vás vidí.": "radio/60e841a336.ogg",
+"Posádka hlásí: vidíme vás! Máme tři raněné a poslední zásobníky.": "radio/d9c6f6d509.ogg",
+"Posádka je venku a ranění v bezpečí. Kamýk jsme nevzdali zadarmo.": "radio/21ac20dcff.ogg",
+"Potok je čistý a ranění jsou ošetření. Teď zpátky do Modřan. Transportér je uveze rychleji, ale po cestě se na vás vrhne další oddíl.": "radio/fdb7e87f6b.ogg",
+"Pozor, od Lahovic se blíží jejich posila!": "radio/98acf3f26c.ogg",
+"Pozor, od Libuše jede jejich oddíl na naši základnu v Modřanech!": "radio/7edb6ed0a3.ogg",
+"Pozor, červ se blíží!": "radio/65d6c92c26.ogg",
+"Pražský hrad je náš. Syndikát je z centra Prahy vytlačený a vlajka Pražského odboje visí nad Hradem.": "radio/091828455f.ogg",
+"Protiútok je odražený, ale od Lahovic jde druhá vlna, tentokrát s tanky. Držte základnu!": "radio/5c14a07a4f.ogg",
+"Protiútok odražen. Předmostí je pevně naše.": "radio/bbfb2d11dc.ogg",
+"První hodina! Od Karlova mostu jde pěchota Syndikátu.": "radio/3979fdb203.ogg",
+"První nápor odražen. Teď jdou dva oddíly: tanky z východu od Jalového Dvora a pěchota ze západu.": "radio/c23720a358.ogg",
+"První oddíl je rozbitý, ale od Komořan jde druhý, silnější, i s tankem. Držte potok!": "radio/2f4090423f.ogg",
+"První vlna Syndikátu jde od Karlova náměstí. V mlze je vidíme pozdě, buďte připraveni.": "radio/2371a4fcbd.ogg",
+"První vlna jde od Letné, přes Královskou zahradu.": "radio/811efd93b4.ogg",
+"První vlna jde od Malé Strany, přímo na most.": "radio/89c8853446.ogg",
+"První vlna jde od Vinohrad, po Vinohradské.": "radio/3fd088e87f.ogg",
+"První vlna jde od východu, přes Olšanské hřbitovy.": "radio/36313201ba.ogg",
+"První vlna je pryč. Od Libuše jde jejich druhý oddíl s tanky, tentokrát z druhé strany.": "radio/ee3ff1ca87.ogg",
+"První útok odražen. Jejich tanky jedou od Cholupic po silnici k letišti, pomoc z Točné je daleko.": "radio/c3d064223e.ogg",
+"Písnické doly hoří, jejich tanky stojí bez benzínu. Komořany ale drží oni: u letiště čeká jejich pěchota.": "radio/a563342b17.ogg",
+"Pěšáci vystoupili v rozestavěné stanici pod Pankrácí. Sejděte se s velitelem a držte se dál od hlídek.": "radio/8685c089f5.ogg",
+"Předmostí drží. Spojenci mají vrtulníky připravené, ale na Kamýku stojí jejich protiletadlová obrana. Zničte ji.": "radio/b99633ef5d.ogg",
+"Předmostí je naše! Zakopejte se. Od Hodkoviček jde jejich protiútok.": "radio/9c2427efd1.ogg",
+"Předsunutá základna u Kalibárny padla, ale od Písnice jde jejich záloha s tanky. Chtějí vám Libuš vzít. Hlídejte základnu!": "radio/446c91e622.ogg",
+"Přepad! Z polí jižně od silnice jde pěchota s raketomety. Kryjte cisterny!": "radio/b9759f4cfc.ogg",
+"Radar nás prozradil! Od východu jde první vlna přímo na velitele.": "radio/c30059cb03.ogg",
+"Raketomety jsou pryč, cisterny jsou celé. Točná zase létá.": "radio/68a54f6a8b.ogg",
+"Raketomety mlčí. Posily z Karlína jsou na cestě. Obsaďte památník a udržte ho, Syndikát už posílá pěchotu.": "radio/bde62221e4.ogg",
+"Ranění jsou na základně. Dobrá práce.": "radio/49d70af52e.ogg",
+"Ranění padli. Hlídku jsme nezachránili.": "radio/07f1587d5e.ogg",
+"Ranění padli. Posádku jsme nezachránili.": "radio/9fdc9669d3.ogg",
+"Raněný je z nejhoršího venku. Štáb posílá na zásobování 150 cukru.": "radio/d6fe0fae43.ogg",
+"Rozvědka hlásí velký oddíl od Lahovic. Míří rovnou na novou základnu, držte ji!": "radio/bfc755f9f3.ogg",
+"Shromaždiště padlo. Jižní fronta u Chuchle je zajištěná.": "radio/c049c4184b.ogg",
+"Sklad hoří! Teď rychle pryč, k Borovému rybníku. Za tebou se už někdo žene.": "radio/ab9661a5b9.ogg",
+"Sklad ve výtopně hoří. Benzín jim došel.": "radio/78ec2fd590.ogg",
+"Skrýš hlásí: poznali jsme tě, velení. Vrtulník je na cestě, ale pár minut ho musíme udržet.": "radio/31931e0712.ogg",
+"Spatřili tě! Vyhlásili poplach, od Písnice jdou posily. Nezastavuj se.": "radio/a2a486da16.ogg",
+"Spojení obnoveno. Spojenci předávají základnu s kasárnami a továrnou, výroba vozidel jede. Štáb posílá 800 cukru.": "radio/ce08329b8a.ogg",
+"Staroměstská věž je naše a posily z Nábřeží jsou u vás. Přejděte most k Malostranské věži, opatrně, střílí se i z oken.": "radio/16d0c1ad07.ogg",
+"Stavba dokončena.": "radio/1e0023a0fe.ogg",
+"Stráž je pryč, nádrže jsou naše. Cisterny už vyjely, štáb hlásí 300 litrů benzínu.": "radio/c87a7a9a0d.ogg",
+"Syndikát se dostal do zóny Vyšehradu! Vyžeňte ho.": "radio/ece84dedb0.ogg",
+"Syndikát se dostal do zóny vysílače! Vyžeňte ho.": "radio/0272bedbb5.ogg",
+"Tady velení. Hrad je před námi. Nejdřív Zlatá ulička, pak katedrála, nakonec 2. nádvoří. Syndikát se drží na hradbách.": "radio/543c70f4aa.ogg",
+"Tady velení. Jsme nad zemí u Nových Dvorů. Syndikát se drží v domech u tratě. Vyženeme ho.": "radio/7c41b7833e.ogg",
+"Tady velení. Jsme venku z tunelu, Syndikát nás nečekal. Pankrácké věže jsou před námi.": "radio/d9d19c4234.ogg",
+"Tady velení. Karlův most drží Syndikát z obou věží. Nejdřív Staroměstská věž na našem břehu.": "radio/928647f941.ogg",
+"Tady velení. Mlha leží nad řekou, Vyšehrad je před námi. Syndikát tam má posledního velkého držitele jižní strany.": "radio/4b47060840.ogg",
+"Tady velení. Muzeum a Václavské náměstí drží Syndikát. Postupně: muzeum, náměstí, a pak vydržet.": "radio/ec3eac0773.ogg",
+"Tady velení. Na Žižkovském vysílači sedí radar Syndikátu: vidí nás, ať se hneme kamkoli. Vyražte nahoru a vyřaďte ho.": "radio/24146fabbf.ogg",
+"Tady velení. Nuselský most je před námi, Syndikát ho drží z obou konců. Opatrně, most potřebujeme celý.": "radio/6ea8daae3b.ogg",
+"Tady velení. Orloj odbíjí, s každou hodinou přijde vlna. Nejdřív obsaďte náměstí a vydržte.": "radio/8aa4493854.ogg",
+"Tady velení. Z Vítkova nás ostřeluje dělostřelectvo Syndikátu. Nejdřív raketomety, pak památník.": "radio/4cfd7bd35d.ogg",
+"Tady velení. Čtyři pěšáci nastoupí na trase D v Nových Dvorech, velitel čeká u Pankráce. Nesvítejte, tunely jsou rozestavěné.": "radio/7dcf8b4c27.ogg",
+"Tady štáb. Areál je váš, ale dlouho klid mít nebudete. Posily z Modřan vyrážejí, potřebují pět minut.": "radio/528b2fd6bf.ogg",
+"Tady štáb. Bez benzínu se z Libuše nehneme. Doly u Písnice jsou jejich hlavní zdroj paliva. Zavřete jim kohoutek.": "radio/36c89f106d.ogg",
+"Tady štáb. Celá fronta čeká na vás. Předmostí u Dopravního hřiště je klíč k severu. Vezměte ho a nepouštějte.": "radio/5fc8220f74.ogg",
+"Tady štáb. Cisterny jsou plné, letiště Točná čeká. Jeďte přes Cholupice, nikde nezastavujte déle, než musíte.": "radio/478eb27ec6.ogg",
+"Tady štáb. Jejich fronta v Modřanech pije z čerpadel u cukrovaru a tankuje ve staré výtopně. Zavřete jim obojí.": "radio/60d82045ff.ogg",
+"Tady štáb. Jste na zemi. Hlídka u tribuny závodiště se odmlčela, jděte se podívat.": "radio/0f0c619932.ogg",
+"Tady štáb. Posádka na Kamýku vydrží sotva hodinu. Cestu u Dopravního hřiště zavírá jejich zátaras, dům mají obklíčený.": "radio/46eff0bec7.ogg",
+"Tady štáb. Spojení s Libuší mlčí a továrny bez něj nevyrobí ani šroub. Jděte na východ, u Jalového Dvora mají zátaras.": "radio/b8f0fd6a96.ogg",
+"Tady štáb. Studny v Modřanech vysychají. Vodárnu pod Cholupickým vrchem drží jejich hlídka s tankem. Vezměte si ji.": "radio/84a8db35c0.ogg",
+"Transportéry jsou na cestě. Ještě jeden nápor, sever i západ naráz.": "radio/61a5c3e51d.ogg",
+"Transportéry jsou u domu. Naložte raněné a jeďte k Borovému rybníku. Od Lhotky se za vámi někdo žene.": "radio/2436039458.ogg",
+"Tunel vede až pod Pankrác, hlídky nás neobjevily. Máme cestu pod linií Syndikátu.": "radio/c2640ffc7f.ogg",
+"Třetí hodina! Syndikát jde od Můstku, hlídejte jižní stranu náměstí.": "radio/f13eb5e2f1.ogg",
+"Třetí vlna jde od Malé Strany, po Nerudově.": "radio/29bb474864.ogg",
+"Třetí vlna jde od jihu, od Budějovické. Držte věže!": "radio/e64234ccb7.ogg",
+"Třetí vlna jde po Příkopech od Můstku, hlídejte náměstí.": "radio/ec0c433f2d.ogg",
+"U Obecňáku stojí jejich nádrže. Stráž je slabá. Když ji vyženete a nádrže zůstanou celé, palivo je naše.": "radio/d40142dd38.ogg",
+"V Cholupicích na vás čeká tank s pěchotou a od vrchu jede stíhač. Držte se pohromadě.": "radio/fffb90864f.ogg",
+"Velitel padl. Bitva o Prahu je prohraná.": "radio/c61cb1a83f.ogg",
+"Velitel padl. Konvoj se rozprchl.": "radio/2bc1e0bd06.ogg",
+"Velitel padl. Stahujte se do Komořan.": "radio/bf289cbeb1.ogg",
+"Velitel padl. Stahujte se na Libuš.": "radio/3bb214c49c.ogg",
+"Velitel padl. Stahujte se.": "radio/b64b09f1c8.ogg",
+"Velitel se neozývá. Akce selhala.": "radio/e83ce67b14.ogg",
+"Velitelství nepřítele padlo. Jižní Praha je svobodná. Pražská poušť je naše!": "radio/03172506a0.ogg",
+"Vidíme PVO věže na Kamýku. Kryjí je raketové věže a tanky. Vozidla opatrně, rakety na věže.": "radio/5dd8b23c79.ogg",
+"Vidíme těžní věže a sklad. Kryjí je kulometné věže a pár tanků. Rakety na budovy, tanky na tanky.": "radio/d24e2163ac.ogg",
+"Vodárna je naše. Technici zprovozňují čerpadla, potřebují chvíli klidu. Od Cholupic už jde jejich oddíl.": "radio/4b5c686f38.ogg",
+"Vrtulník je tady, nasedat! Bez paliva se jejich tanky na pár dní zastaví.": "radio/8919923674.ogg",
+"Vrtulník nemůže přistát, po výbuchu se u Kamýku rozjela jejich protiletadlovka. Jdi na východ k softballovému areálu, tam se ukrývá naše skupina.": "radio/8b702d374e.ogg",
+"Vyjela jejich zásobovací kolona. Míří ke štábu u nádraží.": "radio/4d55a58d0f.ogg",
+"Vysílač je náš. Radar teď slouží nám a ukazuje celý výsek, posily jsou u věže. Syndikát posílá protiútok od Olšanských hřbitovů, udržte věž.": "radio/a372f6dca9.ogg",
+"Vyšehrad je náš. Syndikát je z jižní Prahy vytlačený.": "radio/f7af57ff51.ogg",
+"Václavské náměstí je čisté, zdravotník a raketometník jsou u vás. Udržte zónu, Syndikát se chystá na protiútok.": "radio/eca0df5988.ogg",
+"Vítej na výcviku, veliteli. Nikam nespěcháme. Nejdřív pohyb: vyber vojáka a pošli ho na označené místo.": "radio/e9a00ace4c.ogg",
+"Vítkov je náš. Karlín je z palby venku a z kopce vidíme na celé centrum.": "radio/2fc0d6d2e4.ogg",
+"Vítězství!": "radio/a442e31725.ogg",
+"Výborně. U stájí čeká hlídka se zdravotníkem. Mají raněného.": "radio/dcad6edc13.ogg",
+"Výcvik je hotový. Zvládáš pohyb, boj, stavbu, suroviny i velitele. V menu čeká kampaň.": "radio/0aa1fedee6.ogg",
+"Všechna místa máme. Udržte zónu Hradu dvě minuty, ať se Syndikát nevrátí.": "radio/7f191fae8d.ogg",
+"Z Nuslí jde druhá vlna! Zůstaňte na mostě.": "radio/49d94942a9.ogg",
+"Zdravotník hlásí: máme tu raněného. Ošetřím ho cestou, jen nás kryjte.": "radio/65064f0204.ogg",
+"Zdroj je tvůj. Čerpací stanice u něj čerpá naplno, jinde jen čtvrtinu. Štáb posílá cukr.": "radio/685316106d.ogg",
+"Zlatá ulička je naše a z Malé Strany dorazily posily. Dál ke katedrále.": "radio/277881ea84.ogg",
+"Ztratili jsme pozici.": "radio/34e4a5e553.ogg",
+"Základna je pod útokem.": "radio/b5dcab4940.ogg",
+"Záloha je rozbitá, Libuš je zase naše.": "radio/ca4042857b.ogg",
+"Záloha je zničená. Cesta na Prahu je otevřená.": "radio/67dddad1dd.ogg",
+"Zátaras je pryč, cesta na Kamýk je volná.": "radio/908b775494.ogg",
+"Zátaras je pryč, cesta na Libuš je volná.": "radio/75f4dad1e6.ogg",
+"Zázemí hoří. Štáb posílá benzín a peníze. Ale jejich zbytky se stahují k areálu a od východu i jihu jde poslední protiútok. Zpátky na obranu!": "radio/04561ab5ea.ogg",
+"Zázemí u Písnice-východ hoří. Jejich fronta zůstane na suchu.": "radio/439d76fa2a.ogg",
+"Útok je zlomený a voda je doma. Štáb posílá 300 vody navíc.": "radio/bf8e99a413.ogg",
+"Útok odražen. Z Točné posílají tanky a pěchotu. Nad letištěm stojí jejich raketomety a kulometné hnízdo, ať už nás neostřelují. Zničte je.": "radio/85e647fa6a.ogg",
+"Útok odražen. Štáb posílá 200 litrů benzínu, peníze a tři tanky. Teď jim vezměte zázemí u Písnice-východ, ať už nemají odkud útočit.": "radio/e612c98782.ogg",
+"Území dobyto.": "radio/d01ac49ec9.ogg",
+"Čas vypršel, Syndikát obsadil východ z tunelu a průzkum je zmařený.": "radio/1b184df865.ogg",
+"Čerpadla běží, ale od Cholupic jde druhý oddíl, tentokrát s tankem. Držte vodárnu, cisterny se ještě plní!": "radio/d9257bdcbd.ogg",
+"Čerpadla jsou zničená. Jejich pěchota zůstala bez vody.": "radio/b5ef01b64c.ogg",
+"Čistá práce. Teď stavba: kasárna ti dají pěchotu a stojí cukr. Štáb posílá další.": "radio/331bd5d994.ogg",
+"Čtvrtá hodina, začíná poslední. Držte zónu celou hodinu, než Orloj odbije naposled!": "radio/295bfa6a6a.ogg",
+"Štáb v severních Modřanech padl! Od severu ale jede jejich záložní tankový oddíl. Z Komořan vám jede na pomoc tankový oddíl, držte pozice u trosek štábu a zastavte ho.": "radio/5bbd1db738.ogg",
+"Štáb volá velitele. Rokle je tichá, ale jejich hlídky chodí dnem i nocí. Drž se při okraji, dno rokle hlídají.": "radio/6716950644.ogg",
+"Žižkovský vysílač je náš. Syndikát přišel o oči nad celou Prahou.": "radio/33c93fcd1f.ogg",
+"Žádná cisterna nepadla. Letiště má benzínu nazbyt.": "radio/8fb48d5604.ogg"
+},
+"syn": {
+"Byznys roste.": "syn/74b3ea3825.ogg",
+"Co je?": "syn/61eb29c4be.ogg",
+"Jasně, šéfe.": "syn/580273f5fa.ogg",
+"Jdu.": "syn/6bf5f2698a.ogg",
+"Konkurence skončila.": "syn/ca4f5abe5d.ogg",
+"Mluvte rychle.": "syn/c51c9b2168.ogg",
+"Nálož!": "syn/3f0748a795.ogg",
+"Prémie pro všechny!": "syn/522dcebc8a.ogg",
+"Tohle… si… zapíšu…": "syn/c38c37ccf1.ogg",
+"Volám nálet!": "syn/64c9303c22.ogg",
+"Vyřiďte je.": "syn/f2429e4ab3.ogg",
+"Zaplatí.": "syn/5302b186e1.ogg",
+"Čas jsou peníze.": "syn/e4380e9a13.ogg",
+"Šéf je zpátky.": "syn/5e5aa4cbf4.ogg"
+}
+},
+"voices": {
+"poust": "cs_f_nytrova",
+"pra": "cs_m_zenisek",
+"radio": "cs_m_eybert",
+"syn": "cs_m_rykala"
+}
+}

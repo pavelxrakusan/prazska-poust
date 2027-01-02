@@ -77,7 +77,7 @@ function m2Load(win){
       var wk=new Worker('js/workers/vector-worker.js',{type:'module'});
       wk.onmessage=function(e){wk.terminate();if(e.data&&e.data.ok)ok({w:w,r:e.data});else no(new Error('worker: '+(e.data&&e.data.why)));};
       wk.onerror=function(e){wk.terminate();no(new Error('worker: '+(e.message||'chyba')));};
-      wk.postMessage({id:1,op:'battle',cx:cx,cz:cz,half:hw,q:Q,noprops:!!window.__noRoofProps,nodet:Q==='low',roads:!window.__noRoads&&(Q!=='low'||!!window.__rdLow||(typeof RDLOW!=='undefined'&&RDLOW)),ter:ter,bld:bld,osm:osm,trees:trees,skip:lm.skip});
+      wk.postMessage({id:1,op:'battle',cx:cx,cz:cz,half:hw,q:Q,noprops:!!window.__noRoofProps,nofac2:!!window.__noFacade2,nodet:Q==='low',roads:!window.__noRoads&&(Q!=='low'||!!window.__rdLow||(typeof RDLOW!=='undefined'&&RDLOW)),ter:ter,bld:bld,osm:osm,trees:trees,skip:lm.skip});
      })]).then(function(q){q[1].brj=q[0];return q[1];});});
   }).then(function(o){var d=m2Assemble(o.w,o.r);MAP2.brj=m2Brj(o.brj,o.w);MAP2.stats.ms=Math.round(performance.now()-t0);MAP2.stats.workerMs=Math.round(o.r.ms||0);MAP2.stats.ipr=o.r.B.ipr||null;return d;});
 }

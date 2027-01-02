@@ -490,7 +490,12 @@ var MUIK='',MUIO={},MUID=null;
 function misObjTxt(o){var M=MSTATE,s=o.n||o.id;if(o.t==='metro'&&M.o[o.id]===1)s+=' ('+Math.min(o.cnt,MET.mv[0])+' / '+o.cnt+')';if(o.t==='cross'&&M.o[o.id]===1)s+=' (na našem břehu '+brgFoes(misLX(o.x2,o.z2),misLZ(o.x2,o.z2),o.r2||120)+' / '+o.cnt+' nepřátel)';if((o.t==='hold'||o.t==='survive'||o.t==='charge'||o.t==='zone')&&M.o[o.id]===1&&(M.p[o.id]>0||(o.t==='charge'&&misMarkOk(o))))s+=' ('+Math.floor(M.p[o.id]||0)+' / '+(o.T||(o.t==='hold'?30:(o.t==='charge'?10:(o.t==='zone'?180:60))))+' s)';return s;}
 function misResHTML(){var M=MSTATE;if(!M)return '';var h='<ul class="mres">';(M.d.obj||[]).forEach(function(o){var v=M.o[o.id];if(!v)return;h+='<li>'+(v===2?'✔ ':(v===3?'✖ ':'… '))+esc(o.n||o.id)+'</li>';});return h+'</ul>';}
 function misSpeak(s){
-  AU.duckT=performance.now()+2600;var v=voiceOn&&window.speechSynthesis?czVoice():null;
+  AU.duckT=performance.now()+2600;
+  if(voiceOn&&auvSay('radio',s,2,function(){misSpeakWS(s);}))return;   // předgenerovaný herní hlas (js/20), při chybě Web Speech
+  misSpeakWS(s);
+}
+function misSpeakWS(s){
+  var v=voiceOn&&window.speechSynthesis?czVoice():null;
   if(v){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(s);u.voice=v;u.lang=v.lang;u.rate=1.05;u.volume=AU.on?AU.vol.v*AU.vol.m:0;auRadio(.05);speechSynthesis.speak(u);}catch(_){}}
   else auRadio(.05,Math.min(2.2,s.length*.045));
 }

@@ -25,7 +25,7 @@ TYPES = ['tank', 'htank', 'scout', 'raider', 'harv', 'arty', 'aav', 'heli', 'dro
 NEW2 = ['mech', 'apc']   # fáze 10: modely připravené pro úkol 3 (jednotky zatím nejsou), jen se načtou
 INF = ['soldier', 'rocket', 'hero']
 # pěchota: skinned mesh + AnimationMixer (úkol 3)
-INFH = {'soldier': 1.84, 'rocket': 1.84, 'medic': 1.84, 'engi': 1.825, 'sniper': 1.849, 'hero': 2.061}   # výšky podle MANIFEST_inf.json (game_h_m)
+INFH = {'soldier': 1.836, 'rocket': 1.833, 'medic': 1.833, 'engi': 1.833, 'sniper': 1.848, 'hero': 1.848 * 1.08}   # pěchota v4 (inf2): výšky podle assets/models/inf2/MANIFEST.json (game_h_m), velitel × 1,08
 ROLES = ['sniper', 'engi', 'medic']   # fáze 10: role pěchoty připravené pro úkol 3 (jen se upečou)
 AIR2 = ['hcarrier', 'strike', 'recon']   # Armáda v3: pokročilé letectvo (dřív procedurální)
 BLDX = ['barracks', 'refinery', 'factory', 'radar', 'repair', 'mg', 'rturret', 'aa', 'heliport', 'airbase', 'power', 'dorm', 'pump', 'depot', 'silo']   # Armáda v3: budovy
@@ -106,8 +106,8 @@ def colors_ok(pg, t, units2):
     return good
 
 
-def notfound_units2(route):   # armada, units2 a tank_v2 chybí: použije se dřívější GLB
-    if route.request.url.endswith('.glb') and ('/units2/' in route.request.url or '/tank_v2/' in route.request.url or '/armada/' in route.request.url):
+def notfound_units2(route):   # armada, inf2, units2 a tank_v2 chybí: použije se dřívější GLB
+    if route.request.url.endswith('.glb') and ('/units2/' in route.request.url or '/tank_v2/' in route.request.url or '/armada/' in route.request.url or '/inf2/' in route.request.url):
         return route.fulfill(status=404, body='not found')
     return serve(route)
 
@@ -150,8 +150,11 @@ def run():
         ok &= all([window_info_ok(pg, t, 1000, 6000) for t in NEW2 + AIR2])
         ok &= all([window_info_ok(pg, t, 2000, TRIS_MAX.get(t, 9000)) for t in BLDX + ['hq']])
         ok &= all([colors_ok(pg, t, 'armada') for t in ('tank', 'scout', 'heli', 'barracks')]) and colors_ok(pg, 'htank', True)
-        ok &= all([window_info_ok(pg, t, 6000, 8200) for t in ROLES + INF])   # pěchota Armády v3: ~7,6 k trojúhelníků (zbraň a výstroj v modelu)
-        ok &= all(r['src'].get(t) == 'armada' for t in INF + ROLES)
+        ok &= all([window_info_ok(pg, t, 4000, 6500) for t in ROLES + INF])   # pěchota v4 (inf2): ~4,5–5,7 k trojúhelníků (tělo, výstroj a zbraň v modelu)
+        ok &= all(r['src'].get(t) == 'inf2' for t in INF + ROLES)
+        hv = pg.evaluate("()=>{const r={};for(const f of [0,1]){const m=window.__ugModel('hero',f);let n=0;m.traverse(c=>{if(c.isSkinnedMesh)n=c.geometry.index.count/3;});r[f]=n;}return r;}")
+        print('velitel: trojúhelníky sítě podle týmu (frakce):', hv)
+        ok &= all(4000 <= v <= 6500 for v in hv.values())   # jen síť varianty frakce (vmesh), ne všechny tři
         ib = pg.evaluate("""(HH)=>{const o={};Object.keys(HH).forEach(t=>{const m=window.__ugModel(t,0),i=window.__ugInfo(t);let sk=null;m.traverse(c=>{if(c.isSkinnedMesh)sk=c;});
           o[t]={h:i.dims[1],bones:sk?sk.skeleton.bones.length:0,root:!!sk&&sk.skeleton.bones.some(b=>b.name==='Chest'),clips:Object.keys(m.userData.anim.clips).sort().join()};});return o;}""", INFH)
         for t, d in ib.items():
@@ -298,9 +301,22 @@ def run():
         ok &= r['src'].get('hq') == 'hq' and all(r['st'][t] == 'fail' for t in BLDX + AIR2)   # budovy a letectvo bez armada: hq zálohou (starý GLB), ostatní procedurální
         pg.close()
 
-        # 2b2) jen armada vrací 404: vozidla se vrátí na units2, hq na starý GLB, nové budovy a letectvo na procedurální modely
+        # 2b1) jen pěchota v4 (inf2) vrací 404: pěchota a velitel se vrátí na Armádu v3
+        def notfound_inf2(route):
+            if route.request.url.endswith('.glb') and '/inf2/' in route.request.url:
+                return route.fulfill(status=404, body='not found')
+            return serve(route)
+        pg = new_page(ctx, notfound_inf2)
+        start_battle_fast(pg)
+        wait_js(pg, "Object.values(window.__unitGlb).length===%d&&Object.values(window.__unitGlb).every(v=>v!=='loading')" % (len(TYPES) + len(INF) + len(NEW2) + len(ROLES) + len(BLD)), 120)
+        r = pg.evaluate("()=>({src:window.__unitGlbSrc,st:window.__unitGlb,tris:window.__ugInfo('hero').tris})")
+        print('inf2 404 -> armada:', {t: r['src'].get(t) for t in INF + ROLES}, 'velitel tris', r['tris'])
+        ok &= all(r['src'].get(t) == 'armada' and r['st'][t] == 'ok' for t in INF + ROLES)
+        pg.close()
+
+        # 2b2) armada a inf2 vrací 404: vozidla se vrátí na units2, hq na starý GLB, nové budovy a letectvo na procedurální modely, pěchota na soldier.glb
         def notfound_armada(route):
-            if route.request.url.endswith('.glb') and '/armada/' in route.request.url:
+            if route.request.url.endswith('.glb') and ('/armada/' in route.request.url or '/inf2/' in route.request.url):
                 return route.fulfill(status=404, body='not found')
             return serve(route)
         pg = new_page(ctx, notfound_armada)

@@ -19,19 +19,20 @@ var CAMPD=[
 var CAMPI=-1,CAMP=null,campView=false;
 function campNew(fac){return {v:1,fac:fac,done:[],hero:{lvl:1,xp:0,pts:1,tree:[],gear:[0,0,0],kills:0},t:Date.now()};}
 function isNum(v){return typeof v==='number'&&isFinite(v);}
+function isTid(v){return typeof v==='string'&&/^[A-C][1-9]$/.test(v);}   // id uzlu stromu dovedností velitele ('A1'…'C5', viz HTREE v js/94); dřív se tree chybně filtrovalo jako čísla a vylepšení se při uložení zahodila
 function campValid(c){
   if(!c||typeof c!=='object'||!Array.isArray(c.done)||!c.done.every(isNum))return false;
   if(c.fac!=='pra'&&c.fac!=='poust')return false;
   var h=c.hero;if(!h||typeof h!=='object'||!Array.isArray(h.tree)||!Array.isArray(h.gear))return false;
   if(!isNum(h.lvl)||h.lvl<1||h.lvl>10)return false;
   if(h.xp!==undefined&&!isNum(h.xp))return false;if(h.pts!==undefined&&!isNum(h.pts))return false;if(h.kills!==undefined&&!isNum(h.kills))return false;
-  if(!h.tree.every(isNum)||!h.gear.every(isNum))return false;
+  if(!h.tree.every(function(v){return isTid(v)||isNum(v);})||!h.gear.every(isNum))return false;
   return true;
 }
 function heroClean(q){
   if(!q||typeof q!=='object'||!isNum(q.lvl)||q.lvl<1||q.lvl>10)return null;
   var r={lvl:Math.floor(q.lvl),xp:isNum(q.xp)?q.xp:0,pts:isNum(q.pts)?q.pts:0,resp:isNum(q.resp)?q.resp:0,rec:!!q.rec,kills:isNum(q.kills)?q.kills:0};
-  r.tree=Array.isArray(q.tree)?q.tree.filter(isNum):[];r.gear=Array.isArray(q.gear)?q.gear.filter(isNum).slice(0,3):[0,0,0];
+  r.tree=Array.isArray(q.tree)?q.tree.filter(isTid):[];r.gear=Array.isArray(q.gear)?q.gear.filter(isNum).slice(0,3):[0,0,0];
   while(r.gear.length<3)r.gear.push(0);
   r.rk=Array.isArray(q.rk)&&q.rk.length===3&&q.rk.every(isNum)?q.rk.slice():[0,0,0];
   r.cd=Array.isArray(q.cd)&&q.cd.length===3&&q.cd.every(isNum)?q.cd.slice():[0,0,0];
@@ -68,7 +69,7 @@ function camp2SqOk(s){   // člen družiny: {t, xp, vet 0–3, hp podíl (0,1]},
   return !!s&&typeof s==='object'&&typeof s.t==='string'&&Object.prototype.hasOwnProperty.call(DEF,s.t)&&!DEF[s.t].b&&s.t!=='hero'&&isNum(s.xp)&&s.xp>=0&&isNum(s.vet)&&s.vet>=0&&s.vet<=3&&isNum(s.hp)&&s.hp>0&&s.hp<=1;
 }
 function camp2Sq(a){return a.filter(camp2SqOk).slice(0,40).map(function(q){return {t:q.t,xp:q.xp,vet:Math.floor(q.vet),hp:q.hp};});}   // čistá kopie, neznámé typy a vadné členy vynechá
-function camp2Hero(h){return {lvl:Math.floor(h.lvl),xp:isNum(h.xp)?h.xp:0,pts:isNum(h.pts)?h.pts:0,tree:h.tree.filter(isNum).slice(0,64),gear:h.gear.filter(isNum).slice(0,3),kills:isNum(h.kills)?h.kills:0};}
+function camp2Hero(h){var tr=h.tree.filter(isTid).slice(0,64),lv=Math.floor(h.lvl);return {lvl:lv,xp:isNum(h.xp)?h.xp:0,pts:Math.max(isNum(h.pts)?h.pts:0,Math.min(10,lv)-tr.length),tree:tr,gear:h.gear.filter(isNum).slice(0,3),kills:isNum(h.kills)?h.kills:0};}   // pts aspoň úroveň − naučené uzly: vrátí body hráčům, kterým stará chyba smazala strom
 var C2BADK=['__proto__','constructor','prototype'];   // klíče, které se do čistého objektu nikdy nekopírují
 // čistá kopie jen se známými poli (vstupy z localStorage a cloudu), null = neplatné
 function camp2Clean(c){

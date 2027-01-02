@@ -535,6 +535,73 @@ if os.path.isdir(AD):
     if len(alisted) != 29:
         errs.append('armada: čekám 29 modelů, v MANIFESTu %d' % len(alisted))
     print('assets/models/armada: %d souborů (+%d pěchota), %.0f kB' % (len(alisted), len(ilisted), atotal / 1024))
+# ---- assets/models/inf2 (pěchota v4: lidští vojáci, tělo Quaternius UBC + vlastní výstroj; volitelné, dokud složka neexistuje) ----
+I2 = os.path.join(MD, 'inf2')
+if os.path.isdir(I2):
+    import struct
+    i2m = json.load(open(os.path.join(I2, 'MANIFEST.json'), encoding='utf-8'))
+    i2listed = {f['file'] for f in i2m['files']}
+    i2present = {f for f in os.listdir(I2) if f.endswith('.glb')}
+    for x in sorted(i2listed - i2present):
+        errs.append('inf2: model chybí: ' + x)
+    for x in sorted(i2present - i2listed):
+        errs.append('inf2: model navíc: ' + x)
+    I2T = {'soldier', 'rocket', 'medic', 'engi', 'sniper', 'hero'}
+    if {f['unit'] for f in i2m['files']} != I2T or len(i2listed) != 6:
+        errs.append('inf2: čekám 6 typů pěchoty %s' % sorted(I2T))
+    for src in i2m.get('sources', []):
+        if src.get('license') != 'CC0 1.0' or not src.get('url'):
+            errs.append('inf2: zdroj bez licence CC0 nebo URL: %s' % src.get('name'))
+    i2total = 0
+    for f in i2m['files']:
+        p = os.path.join(I2, f['file'])
+        if not os.path.exists(p):
+            continue
+        b = open(p, 'rb').read()
+        i2total += len(b)
+        n = 'inf2/' + f['file']
+        hero = f['unit'] == 'hero'
+        if b[:4] != b'glTF':
+            errs.append('není GLB: ' + n)
+            continue
+        if hashlib.sha256(b).hexdigest() != f['sha256'] or len(b) != f['size']:
+            errs.append('sha256 nebo velikost nesedí: ' + n)
+        if len(b) > (640 if hero else 400) * 1024:   # velitel = tři sítě (varianty frakcí) v jednom souboru
+            errs.append('inf2: model nad limit: ' + n)
+        tv = f.get('triangles_by_variant', {})
+        if not tv or not all(3500 <= v <= 6500 for v in tv.values()):
+            errs.append('inf2: trojúhelníky %s mimo 3500-6500: %s' % (tv, n))
+        if sorted(f.get('variants', [])) != (['poust', 'pra', 'syn'] if hero else []):
+            errs.append('inf2: varianty %s: %s' % (f.get('variants'), n))
+        if 'Rakušan' not in f.get('author', '') or 'CC0' not in f.get('license', ''):
+            errs.append('inf2: chybí autor nebo licence: ' + n)
+        if f.get('rootBone') != 'Chest' or len(f.get('bones', [])) != 62 or not f.get('skinned') or f.get('front') != '+z':
+            errs.append('inf2: kostra/rootBone/přední strana nesedí: ' + n)
+        jl = struct.unpack('<I', b[12:16])[0]
+        js = json.loads(b[20:20 + jl].decode('utf-8'))
+        if js.get('images') or js.get('textures'):
+            errs.append('inf2: model má textury: ' + n)
+        if set(js.get('extensionsRequired', [])) - {'KHR_mesh_quantization'}:
+            errs.append('inf2: nepovolené rozšíření: ' + n)
+        mats = {m.get('name') for m in js.get('materials', [])}
+        if not {'team', 'vc'} <= mats or not mats <= {'team', 'vc', 'glow'}:
+            errs.append('inf2: materiály %s: %s' % (sorted(mats), n))
+        meshn = sorted(x['name'] for x in js.get('nodes', []) if 'mesh' in x)
+        if meshn != (sorted('inf_hero@' + v for v in ('pra', 'poust', 'syn')) if hero else ['inf_' + f['unit']]):
+            errs.append('inf2: uzly sítí %s: %s' % (meshn, n))
+        if sorted(a['name'].replace('CharacterArmature|', '') for a in js.get('animations', [])) != sorted(['Death', 'Idle_Gun', 'Idle_Gun_Shoot', 'Run', 'Run_Shoot', 'Walk']):
+            errs.append('inf2: klipy nesedí: ' + n)
+        if not all('COLOR_0' in pr['attributes'] and 'JOINTS_0' in pr['attributes'] and 'WEIGHTS_0' in pr['attributes'] for m in js.get('meshes', []) for pr in m['primitives']):
+            errs.append('inf2: chybí COLOR_0, JOINTS_0 nebo WEIGHTS_0: ' + n)
+        if len((js.get('skins') or [{}])[0].get('joints', [])) != 62:
+            errs.append('inf2: počet kostí != 62: ' + n)
+        if not (1.7 < f.get('game_h_m', 0) < 1.95) or len(f.get('muzzle_shoot_m') or []) != 3:
+            errs.append('inf2: výška nebo ústí zbraně chybí: ' + n)
+    if i2total > 4 * 1024 * 1024:
+        errs.append('inf2 celkem nad 4 MB: %d' % i2total)
+    if 'assets/models/inf2' not in lic2 or 'Universal Base Characters' not in lic2:
+        errs.append('LICENSES.md neobsahuje assets/models/inf2')
+    print('assets/models/inf2: %d souborů, %.0f kB' % (len(i2listed), i2total / 1024))
 # ---- assets/map (výšky budov IPR + ortofoto ČÚZK, CC BY 4.0; volitelné, dokud složka neexistuje) ----
 MPD = os.path.join(ROOT, 'assets', 'map')
 if os.path.isdir(MPD):

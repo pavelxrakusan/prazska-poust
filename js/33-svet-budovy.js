@@ -39,8 +39,8 @@ var W2B=(function(){
     '#ifdef W2_FAC',
     // textura fasády/střechy (světové metry, B1), okna procedurálně, noční okna podle bytu a patra (seed budovy z výšky paty)
     ' float vab=vW.y-vF.w;vec3 tC=fSurf(base,vW,n,fc,s5);',
-    ' if(fc>=5){col=tC;}else if(fc>0){float lt=0.0;col=fFacade(tC,vF.xy,vF.z-vW.y,vab,fc,s5,lt);emi=fNight(floor(vF.xy),fract(floor(vF.w*10.0+0.5)*0.0618),fc)*lt*uNight*0.9;}',
-    ' col*=mix(0.5,1.0,smoothstep(0.0,3.5,vab));',
+    ' if(fc>=5){col=tC;}else if(fc>0){float lt=0.0;fWp=vW;col=fFacade(tC,vF.xy,vF.z-vW.y,vab,fc,s5,lt);emi=fNight(floor(vF.xy),fract(floor(vF.w*10.0+0.5)*0.0618),fc)*lt*uNight*0.9;}',
+    ' {float aoF=mix(0.5,1.0,smoothstep(0.0,3.5,vab));col*=mix(aoF,max(aoF,0.85),fSand);}',   // písek u paty (fFacade fSand) bez kontaktního AO
     '#else',
     ' if(abs(n.y)<0.5)col*=0.84;',   // průměr fasády (okna) jako u plné LOD, ať přechod LOD neproblikne jasem
     '#endif',
@@ -79,7 +79,7 @@ var W2B=(function(){
       mats();
       LAYER=W2.addLayer({id:'budovy',tiles:tiles,share:.55,ymax:120,margin:60,pre:600,w:1,attr:'Budovy: RÚIAN © ČÚZK, CC BY 4.0; výšky budov data base © IPR Praha, CC BY 4.0 (odvozeno); střechy v centru data base © IPR Praha, 3D model budov',
         lev:lev,levB:levB,ready:function(t,lv){return typeof W2LM==='undefined'||W2LM.tileReady(t,lv);},   // dlaždice LOD ≥ 1 až po dominantách, které do ní zasahují (worker musí znát jejich nahrazené budovy; 35 je načte přednostně)
-        msg:function(t,l){return {op:'bld',lev:l,url:new URL(BASE+'L1/'+t.tx+'_'+t.tz+'.bin?h='+String(t.meta.sha).slice(0,12),location.href).href,q:Q,ipr:l>=2?iprUrl(IPRM,t.tx,t.tz):null};},
+        msg:function(t,l){return {op:'bld',lev:l,url:new URL(BASE+'L1/'+t.tx+'_'+t.tz+'.bin?h='+String(t.meta.sha).slice(0,12),location.href).href,q:Q,nofac2:!!window.__noFacade2,ipr:l>=2?iprUrl(IPRM,t.tx,t.tz):null};},
         result:result,show:show,drop:drop});
       api.layer=LAYER;return LAYER;
     }).catch(function(e){console.warn('W2 budovy: vrstva se nenačetla:',String(e&&e.message||e));loading=null;});

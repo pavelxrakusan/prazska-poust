@@ -23,7 +23,7 @@ from smoke import BASE, TEST, OUT, serve, wait_js, click, SEED_JS
 from playwright.sync_api import sync_playwright
 
 errs = []
-OLD = {'v': 1, 'fac': 'poust', 'done': [0, 1, 2], 'hero': {'lvl': 4, 'xp': 500, 'pts': 2, 'tree': [1, 5], 'gear': [2, 0, 0], 'kills': 7}, 't': 1000}
+OLD = {'v': 1, 'fac': 'poust', 'done': [0, 1, 2], 'hero': {'lvl': 4, 'xp': 500, 'pts': 2, 'tree': ['A1', 'B2'], 'gear': [2, 0, 0], 'kills': 7}, 't': 1000}
 OLD_S = json.dumps(OLD)
 # localStorage se nastaví jen poprvé v této záložce (init skript běží i po přenačtení výseku)
 INIT = ("try{if(!sessionStorage.getItem('t_c2')){sessionStorage.setItem('t_c2','1');localStorage.clear();"
@@ -67,7 +67,7 @@ def run():
         print('převod:', c2)
         ok = check('převod: CAMP2 v2, frakce, done c0–c2, velitel úr. 4 se stromem a výbavou',
                    bool(c2) and c2['v'] == 2 and c2['fac'] == 'poust' and sorted(c2['done']) == ['c0', 'c1', 'c2']
-                   and c2['hero']['lvl'] == 4 and c2['hero']['tree'] == [1, 5] and c2['hero']['gear'] == [2, 0, 0] and c2['hero']['kills'] == 7, ok)
+                   and c2['hero']['lvl'] == 4 and c2['hero']['tree'] == ['A1', 'B2'] and c2['hero']['gear'] == [2, 0, 0] and c2['hero']['kills'] == 7, ok)
         ok = check('převod: zapsaný do pp_camp2', bool(raw) and json.loads(raw)['done'] == c2['done'], ok)
         ok = check('převod: pp_camp beze změny', ls(pg, 'pp_camp') == OLD_S, ok)
         ok = check('převod: klasický pohled CAMP (done 0–2) pro dnešní mise', pg.evaluate("()=>JSON.stringify(window.__game.CAMP.done.slice().sort())") == '[0,1,2]', ok)
@@ -99,7 +99,7 @@ def run():
         # 3: cloud
         RESTORE = "(s)=>{localStorage.setItem('pp_camp',%s);localStorage.setItem('pp_camp2',s);window.__game.camp2Load();}" % json.dumps(OLD_S)
         r = pg.evaluate("""()=>{const g=window.__game,before=JSON.parse(localStorage.getItem('pp_camp2'));
-          const cloud={v:1,fac:'pra',done:[0,1,2,3,4],hero:{lvl:9,xp:3000,pts:0,tree:[1,2,3],gear:[1,1,0],kills:50},t:9e12};
+          const cloud={v:1,fac:'pra',done:[0,1,2,3,4],hero:{lvl:9,xp:3000,pts:0,tree:['A1','A2','A3'],gear:[1,1,0],kills:50},t:9e12};
           g.sbMerge(cloud);const d=g.sbData(),now=JSON.parse(localStorage.getItem('pp_camp2'));
           return {kept:before.done.every(id=>now.done.includes(id)),done:now.done,lvl:now.hero.lvl,c2:JSON.stringify(d.c2)===JSON.stringify(g.CAMP2),c1:JSON.stringify(d.done)==='[0,1,2,3,4]'&&d.fac==='pra',
             nested:d.c2&&d.c2.c2===undefined,ppc:localStorage.getItem('pp_camp')};}""")
@@ -109,7 +109,7 @@ def run():
         ok = check('cloud bez c2: další nahrání vrátí c2 a zachová klasickou kampaň z cloudu', r['c2'] and r['c1'] and r['nested'], ok)
         ok = check('cloud: pp_camp (beta jen čte) se nezměnil', r['ppc'] == OLD_S, ok)
         pg.evaluate(RESTORE, good_raw)
-        r = pg.evaluate("""()=>{const g=window.__game,n=JSON.parse(localStorage.getItem('pp_camp2'));n.done=['vysadek','c0'];n.t=Date.now()+1e6;n.hero={lvl:6,xp:1000,pts:0,tree:[2],gear:[0,0,0],kills:3};n.choice={x:1};
+        r = pg.evaluate("""()=>{const g=window.__game,n=JSON.parse(localStorage.getItem('pp_camp2'));n.done=['vysadek','c0'];n.t=Date.now()+1e6;n.hero={lvl:6,xp:1000,pts:0,tree:['A2'],gear:[0,0,0],kills:3};n.choice={x:1};
           g.sbMerge({c2:n});const a={done:g.CAMP2.done.slice(),lvl:g.CAMP2.hero.lvl};
           const o=JSON.parse(localStorage.getItem('pp_camp2'));o.done=['c0','c1','c2','c3'];o.t=1;o.hero={lvl:2,xp:100,pts:0,tree:[],gear:[0,0,0],kills:0};o.choice={y:2};g.sbMerge({c2:o});
           return {a:a,done:g.CAMP2.done.slice(),lvl:g.CAMP2.hero.lvl,choice:g.CAMP2.choice};}""")
@@ -168,7 +168,7 @@ def run():
             r = pg.evaluate("""()=>{const g=window.__game;g.paused=true;const h=g.ents.find(e=>!e.dead&&e.team===0&&e.type==='hero');
               return {c2:g.C2RUN,lvl:g.HERO[0].lvl,tree:g.HERO[0].tree.slice(),hero:!!h,fac:g.FACT[0]};}""")
             print('mise:', r)
-            ok = check('mise v kampani: C2RUN, velitel z kampaně (úr. 4, strom), frakce kampaně', r['c2'] and r['lvl'] == 4 and r['tree'] == [1, 5] and r['hero'] and r['fac'] == 'poust', ok)
+            ok = check('mise v kampani: C2RUN, velitel z kampaně (úr. 4, strom), frakce kampaně', r['c2'] and r['lvl'] == 4 and r['tree'] == ['A1', 'B2'] and r['hero'] and r['fac'] == 'poust', ok)
             pg.evaluate("()=>window.__game.endGame(true,'mission')")
             r = pg.evaluate("""()=>{const g=window.__game,mb=document.getElementById('mb'),b=mb.querySelector('[data-c2].pri');
               return {done:g.CAMP2.done.slice(),ls:JSON.parse(localStorage.getItem('pp_camp2')).done,btn:b?b.dataset.c2:null,txt:b?b.textContent:''};}""")

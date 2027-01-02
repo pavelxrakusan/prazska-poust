@@ -317,7 +317,7 @@ function brgDie(B,team,quiet,spare){   // spare = pěšák, který nálož polo�
     brgRepath();
     BRG.log.push([B.idn,Math.round(time),team,n]);
     if(!LOADING){
-      msg('💥 Most '+B.name+' byl zničen'+(n?' ('+n+' jednotek spadlo do řeky)':''),4500);auChime('lost');
+      msg('💥 Most '+B.name+' byl zničen'+(n?' ('+n+' jednotek spadlo do řeky)':''),4500);auChime('lost',true);
       var pts=brgSmp(B.mn,22),mx=Math.min(10,pts.length/2|0);
       for(i=0;i<mx;i++){var px=pts[2*i],pz=pts[2*i+1];boom(px,pz,Math.max(1,B.cy-H(px,pz)),Math.min(12,B.hw*1.3+4),0xff8a3a);}
       auCollapse(B.x,B.z,Math.min(60,B.L*.3));shake=Math.max(shake,.25);

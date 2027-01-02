@@ -73,6 +73,13 @@ Vyrobil `tools/fetch_units2.mjs` dne 2026-12-03 z katalogu **tevy.dev** (https:/
 - URL: žádná, modely vznikly pro tento repozitář (zdroj `armada.blend` a `knihovna.blend` zůstává u autora, v repozitáři není, `.gitignore` vylučuje `*.blend`). Zdrojové skripty jsou v `tools/blender/armada/`.
 - Úpravy: export `tools/blender/armada/export_glb.py` (sloučení do uzlů `body`/`head`/`spin*`/`usti*`, zjednodušení na herní rozpočet, barvy do `COLOR_0`, materiály `team`/`vc`/`glow`, kvantizace). Sha256, trojúhelníky, rozměry, pivoty a ústí v `assets/models/armada/MANIFEST.json`.
 
+## Pěchota v4, lidští vojáci (`assets/models/inf2/`)
+
+- Soubory: 6 modelů `inf_<typ>.glb` (soldier, rocket, medic, engi, sniper, hero; velitel obsahuje tři sítě `inf_hero@pra`, `@poust`, `@syn`) a `MANIFEST.json` (zdroje, sha256, trojúhelníky, výšky, ústí zbraní).
+- Tělo: **Universal Base Characters [Standard]**, autor **Quaternius**, licence **CC0 1.0**, https://quaternius.com/packs/universalbasecharacters.html (stažení https://quaternius.itch.io/universal-base-characters, anonymní bezplatné stažení skriptem `tools/fetch_inf2.py`, sha256 balíku v MANIFESTu). Použité jen `Male.glb` a `Female.glb` (síť těla, váhy, barva pleti z textury). Původní soubory balíku v repozitáři nejsou.
+- Kostra a animace: **SWAT** (`assets/models/soldier.glb`), autor Quaternius, CC0 1.0, https://poly.pizza/m/Btfn3G5Xv4. Jména kloubů a 6 klipů (Idle_Gun, Walk, Run, Run_Shoot, Idle_Gun_Shoot, Death), klouby přesunuté na proporce UBC a klipy přepočítané (IK paží ke zbrani v obou rukou, IK nohou).
+- Výstroj, zbraně, uniformy a úpravy: Pavel X. Rakušan, vlastní dílo pro hru (skripty `tools/blender/inf2/`: decimace těla na ~2,6–3 k trojúhelníků, oblečení a maskování v barvách vrcholů, helmy, nosiče plátů, batohy, zbraně z vlastních low-poly dílů, export s `KHR_mesh_quantization`, bez textur).
+
 ## Věrnější mapa: výšky budov a ortofoto (`assets/map/`)
 
 Obě sady jsou **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/), uvedení zdroje je povinné (ve hře v menu u zdrojů dat). Soubory jsou záměrně oddělené od `map.json` (OSM, ODbL), aby se licence nemíchaly. Zdroj, sha256, úpravy a datum stažení jsou v `assets/map/MANIFEST.json`, postup `tools/fetch_heights.py` a `tools/fetch_ortho.py`.
@@ -83,6 +90,11 @@ Obě sady jsou **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/), uve
 ## Střechy historického centra (`data/buildings/ipr/`)
 
 - **3D model budov (BD3)**: data base © **IPR Praha**, 3D model budov (open data IPR Praha, katalog „Budovy 3D“ uvádí CC BY). Úprava: střechy a profil stěn převedené do formátu PIR1 po dlaždicích L1 (`pipeline/build/ipr_roofs.py`, stahuje `pipeline/fetch/ipr_bd3.py`), souřadnice kvantované po 5 cm. Uvést: „data base © IPR Praha, 3D model budov (CC BY 4.0)“ (ve hře v menu a na úvodní obrazovce). **Před vydáním ověřit u IPR, že CC BY 4.0 platí i pro BD3 shapefile** (položky ArcGIS mají `licenseInfo` prázdné).
+
+## Hlas hry (`assets/sounds/voice/`)
+
+- **Model**: Pocket TTS Czech (`vvolhejn/pocket-tts-czech`, 6 vrstev, architektura Kyutai Pocket TTS, Hugging Face), váhy licence **CC BY 4.0**. Trénováno na korpusu **ParCzech4Speech** (ÚFAL, Univerzita Karlova, CC BY 4.0), hlasové vzorky mluvčích (`cs_m_zenisek`, `cs_f_nytrova`, `cs_m_rykala`, `cs_m_eybert`) jsou z téhož korpusu. Uvést: „Hlas: Pocket TTS Czech (vvolhejn), data ParCzech4Speech, ÚFAL UK, CC BY 4.0“.
+- Hlášky velitelů (`pra`, `poust`, `syn`), rádio misí a události (`radio`) jsou vygenerované `tools/tts/gen_voice.py`, filtr (pásmová propust, lehké zkreslení, šum) ve stejném skriptu, výstup OGG Opus. Zdroj textů, sha256 a velikosti jsou v `assets/sounds/voice/MANIFEST.json`.
 
 ## Písmo Archivo (`assets/fonts/`)
 

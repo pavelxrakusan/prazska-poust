@@ -14,8 +14,17 @@ var ROOFC=[0xa5482f,0x8c3c28,0x6b5f58,0x96543a,0x50504e,0xb05a36];
 // palety fasád podle třídy: [barvy, síla přimíchání do původní barvy]
 var FPAL={1:[[0xe9dfc2,0xd9e3d0,0xe6d3c4,0xd3dde6,0xefe4b8,0xdcd6e2],.6],2:[[0xeadcc0,0xe8c9a0,0xd9b8a0,0xf0e4cc,0xd8c8a8,0xe2d0b4],.5],3:[[0x9aa3a8,0x8d99a3,0xa8adb0,0x7f8c97],.7],4:[[0xd8d0c0,0xc9ccc8,0xdcd3b8],.4]};
 // procedurální fasáda (jen mimo low): okna, spáry, lodžie, vrata, výlohy. uv = (buňky podél stěny, patra), td = vzdálenost od římsy (m), vab = výška nad terénem (m)
+// v13.15 (FAC2ON, vypíná window.__noFacade2): sokl (kamenný u zdobných domů), hlavní římsa s profilem a stínem, kordonové římsy mezi patry
+// (zdobný dům = bit 1 varianty stěny u třídy 2, vector-worker ornOf/sdOf; stejná patra jako římsy bldMods), barevné pruhy paneláků, stékající
+// šmouhy pod parapety a římsou, zašlá spodní část stěny a navátý písek u paty (výška podle hashe budovy a polohy fWp, 0,3–1,5 m).
+// Výška patra fhM = poměr derivací td a uv.y (obojí lineární ve výšce), vz = výška nad patou F v metrech (přesně v bitvě i v Mapě Prahy).
+// fWp = světová poloha (nastaví volající před fFacade), fSand = podíl písku (volající podle něj tlumí kontaktní AO).
+var FAC2ON=!window.__noFacade2;
+function fac2Src(a){return FAC2ON?a.join('\n'):'';}
 var FACADE_GLSL=[
-'vec2 fUv=vec2(0.0);float fLit=1.0;',
+'vec2 fUv=vec2(0.0);float fLit=1.0;vec3 fWp=vec3(0.0);float fSand=0.0;',
+'float fVn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453),fract(sin(dot(i+vec2(1.0,0.0),vec2(127.1,311.7)))*43758.5453),f.x),mix(fract(sin(dot(i+vec2(0.0,1.0),vec2(127.1,311.7)))*43758.5453),fract(sin(dot(i+vec2(1.0,1.0),vec2(127.1,311.7)))*43758.5453),f.x),f.y);}',
+'vec3 fAcc(int k){k=k&7;return k==0?vec3(0.56,0.24,0.14):k==1?vec3(0.64,0.42,0.10):k==2?vec3(0.24,0.42,0.42):k==3?vec3(0.40,0.45,0.20):k==4?vec3(0.27,0.37,0.56):k==5?vec3(0.50,0.19,0.16):k==6?vec3(0.58,0.36,0.19):vec3(0.32,0.42,0.28);}',
 'float fHs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
 'float fHi(vec2 fl,int s){uint h=uint(int(fl.x))*0x9E3779B1u+uint(int(fl.y))*0x85EBCA6Bu+uint(s)*0xC2B2AE35u;h^=h>>15u;h*=0x2C1B3C6Du;h^=h>>12u;h*=0x297A2D39u;h^=h>>15u;return float(h>>8u)/16777216.0;}',   // celočíselný hash buňky = fhi ve vector-workeru (dveře, vrata: 3D detaily sedí na stejné buňky)
 'float fBx(vec2 f,vec4 r,vec2 aa){vec2 s=smoothstep(r.xy-aa,r.xy+aa,f)*(1.0-smoothstep(r.zw-aa,r.zw+aa,f));return s.x*s.y;}',
@@ -23,6 +32,8 @@ var FACADE_GLSL=[
 ' float sd=float(s5&3)/4.0;',
 ' vec2 f=fract(uv),fl=floor(uv),aa=fwidth(uv)+vec2(1e-4);',
 ' float far=smoothstep(0.18,0.55,max(aa.x,aa.y));',
+' float fwy=fwidth(uv.y);float fhM=fwy>1e-6?clamp(fwidth(td)/fwy,2.0,7.0):3.0;float vz=uv.y*fhM;float aaM=fwy*fhM+0.01;',
+' int bvI=(s5>>2)&7;bool orn=fc==2&&(s5&2)!=0;float dm=0.0;',
 ' vec3 gD=vec3(0.07,0.10,0.13),gL=vec3(0.29,0.39,0.46);',
 ' float hc=fHs(fl+sd*91.0),hd=fHs(fl.yx+sd*37.0);',
 ' vec3 col=wall;float wm=0.0,avg=0.85;vec4 r=vec4(0.2,0.34,0.8,0.82);',
@@ -31,13 +42,17 @@ var FACADE_GLSL=[
 ' if(fc==1){',
 '  float jx=1.0-smoothstep(0.010,0.010+aa.x*1.2,f.x),jy=1.0-smoothstep(0.012,0.012+aa.y*1.2,f.y);',
 '  col=wall*(1.0-0.12*max(jx,jy))*(0.96+0.08*fHs(fl+sd*17.0));',
+fac2Src(['  {vec3 ac=mix(wall,fAcc(bvI*3+1),0.72);int pv=bvI&3;',   // barevné pruhy paneláků: parapetní pásy, svislý pruh u schodiště, pás pod střechou
+'   if(pv==1&&fl.y>0.5&&!lg)col=mix(col,ac*(0.96+0.08*fHs(fl+sd*17.0)),fBx(f,vec4(-0.1,0.05,1.1,0.31),aa));',
+'   else if(pv==2&&mod(fl.x,4.0)<1.0&&fl.y>0.5)col=mix(col,ac,0.85);',
+'   else if(pv==3&&td<1.2&&td>0.0)col=mix(col,ac,0.85);}']),
 '  if(lg){col=mix(col,wall*0.78,fBx(f,vec4(0.08,0.34,0.92,0.94),aa));col=mix(col,wall*0.45,fBx(f,vec4(0.08,0.06,0.92,0.34),aa));}',
 '  if(td<0.45)col=wall*1.1;',
 '  r=vec4(0.2,0.36,0.8,0.84);avg=0.78;',
 ' }else if(fc==2&&!shop){',
 '  r=vec4(0.36,0.34,0.64,0.78);avg=0.9;',
 '  bool door=fl.y<0.5&&fHi(fl,s5)<0.22;',
-'  if(door){col=mix(col,vec3(0.10,0.05,0.035),fBx(f,vec4(0.38,0.0,0.62,0.72),aa));r=vec4(2.0);}',
+'  if(door){dm=fBx(f,vec4(0.38,0.0,0.62,0.72),aa);col=mix(col,vec3(0.10,0.05,0.035),dm);r=vec4(2.0);}',
 '  else{if(hd>0.7){vec3 sc=mix(vec3(0.16,0.26,0.19),vec3(0.35,0.17,0.12),hc);col=mix(col,sc,fBx(f,vec4(0.24,0.34,0.34,0.78),aa)+fBx(f,vec4(0.66,0.34,0.76,0.78),aa));}',
 '   col=mix(col,wall*1.12,fBx(f,vec4(0.32,0.30,0.68,0.34),aa));}',
 ' }else if(fc==3){',
@@ -47,7 +62,7 @@ var FACADE_GLSL=[
 '  if(sd>0.2&&sd<0.35){float cb=smoothstep(0.5,0.5+aa.y*3.0,td)*(1.0-smoothstep(1.4,1.4+aa.y*3.0,td));col=mix(col,mix(wall.bgr*0.6,vec3(0.12,0.25,0.5),0.5),cb);}',   // barevný pruh pod římsou (firemní)
 '  float yy=fl.y+f.y;',
 '  if(sd>0.35){float band=smoothstep(0.8,0.8+aa.y*4.5,td)*(1.0-smoothstep(2.0,2.0+aa.y*4.5,td));wm=band*smoothstep(0.05,0.05+aa.x*6.0,fract(m*0.5));avg=0.8;}',
-'  if(fl.y<0.5&&fHi(fl,s5+32)<0.12){float gt=fBx(f,vec4(0.2,0.0,0.8,0.8),aa);vec3 gc=vec3(0.10,0.12,0.14)*(0.85+0.15*step(0.5,fract(f.y*14.0)));col=mix(col,gc,gt);}',
+'  if(fl.y<0.5&&fHi(fl,s5+32)<0.12){float gt=fBx(f,vec4(0.2,0.0,0.8,0.8),aa);vec3 gc=vec3(0.10,0.12,0.14)*(0.85+0.15*step(0.5,fract(f.y*14.0)));col=mix(col,gc,gt);dm=gt;}',
 '  r=vec4(0.0);',
 ' }else{',
 '  if(shop){float sf=fBx(f,vec4(0.05,0.10,0.95,0.78),aa);float mu=smoothstep(0.012,0.012+aa.x,abs(f.x-0.5));wm=sf*mu;r=vec4(0.0);',
@@ -60,12 +75,42 @@ var FACADE_GLSL=[
 ' if(fc==1||(fc==2&&!shop)){wm=fBx(f,r,aa);vec3 frC=(fc==2&&hd>0.55)?wall*0.5:wall*1.15;col=mix(col,frC,fBx(f,r+vec4(-0.03,-0.035,0.03,0.035),aa));',
 '  col=mix(col,wall*1.2,fBx(f,vec4(r.x-0.06,r.y-0.085,r.z+0.06,r.y-0.02),aa)*(1.0-far)*(lg?0.0:1.0));}', // parapet pod oknem
 ' if(shop)glass=mix(gL,gD,smoothstep(0.1,0.78,f.y))*0.9;',
-' float sok=1.0-smoothstep(0.45,0.7,vab);',
+(FAC2ON?'':' float sok=1.0-smoothstep(0.45,0.7,vab);'),
+fac2Src([' float bh=fHs(vec2(float(bvI)*7.3+sd*3.1,float(fc)));',   // sokl: výška podle třídy a hashe, pod okny přízemí a výlohami nižší
+' float sH=fc==1?0.5+0.3*bh:(fc==3?0.3+0.3*bh:(orn||fc==4?0.8+0.4*bh:0.55+0.4*bh));',
+' if(shop)sH=min(sH,0.1*fhM-0.04);else if(fc==1||fc==2)sH=min(sH,r.y*fhM-0.12);',
+' float sok=1.0-smoothstep(sH-aaM,sH+aaM,vz);',
+' float cH=orn?0.6:0.36,cm=0.0,st=0.0;',
+' if(fc==2||fc==4){cm=(1.0-smoothstep(cH-aaM,cH+aaM,td))*step(-0.02,td);float pr=td/cH;',   // hlavní římsa: světlá deska, tmavá drážka, zuby (zdobné), stín pod ní
+'  float g1=smoothstep(0.33,0.36,pr)*(1.0-smoothstep(0.44,0.47,pr));float k=mix(1.16,1.05,smoothstep(0.3,0.36,pr))*(1.0-0.3*g1*(1.0-far));',
+'  if(orn)k*=1.0-0.18*step(0.55,pr)*step(pr,0.85)*step(0.5,fract(uv.x*12.0))*(1.0-smoothstep(0.1,0.4,aa.x*12.0));',
+'  col=mix(col,wall*k,cm);wm*=1.0-cm;',
+'  col*=1.0-0.3*step(cH,td)*(1.0-smoothstep(cH,cH+0.3,td))*(1.0-far);}',
+' if(fc==2){float my=f.y*fhM,mb=(1.0-f.y)*fhM;bool up=orn&&(bvI&6)!=6;',   // kordonové římsy: nad přízemím vždy, výš u zdobných domů (= bldMods)
+'  bool cBe=fl.y>0.5&&(fl.y<1.5||up),cAb=(fl.y>-0.5&&fl.y<0.5)||(up&&fl.y>0.5);float lb=0.0,sb=0.0;',
+'  if(cBe){float h1=fl.y<1.5?0.13:0.08;lb=max(lb,1.0-smoothstep(h1-aaM,h1+aaM,my));}',
+'  if(cAb){float h0=fl.y<0.5?0.09:0.04;lb=max(lb,1.0-smoothstep(h0-aaM,h0+aaM,mb));sb=smoothstep(h0-aaM,h0,mb)*(1.0-smoothstep(h0,h0+0.25,mb));}',
+'  lb*=1.0-cm;col=mix(col,wall*1.13,lb*(1.0-0.7*far));col*=1.0-0.22*sb*(1.0-far);wm*=1.0-lb;}',
+' if((fc==1||(fc==2&&!shop))&&r.x<1.5){float dy=(r.y-0.085-f.y)*fhM;',   // šmouhy pod parapety (tenké pruhy, délka podle hashe)
+'  if(dy>0.0){float n=fHs(vec2(floor((f.x+fl.x)*22.0),fl.y*7.0+sd*13.0));st=smoothstep(0.55,0.9,n)*(1.0-smoothstep(0.0,0.3+1.1*n,dy))*fBx(f,vec4(r.x-0.02,-1.0,r.z+0.02,2.0),aa)*(0.5+0.5*hc);}}',
+' {float dc=td-((fc==2||fc==4)?cH:(fc==1?0.45:0.35));if(dc>0.0&&dc<3.0){float n=fHs(vec2(floor(uv.x*9.0),sd*31.0+float(bvI)));st=max(st,smoothstep(0.35,0.85,n)*(1.0-smoothstep(0.0,0.5+2.5*n*n,dc)));}}',   // šmouhy pod římsou
+' col*=(1.0-0.2*st*(1.0-far))*(1.0-0.1*(1.0-smoothstep(0.0,2.2,vz)));']),   // zašlá spodní část stěny
 ' wm*=(1.0-sok)*step(-0.03,td);',
 ' if(fc!=3){float rvT=smoothstep(r.w-0.10,r.w,f.y)*step(0.01,r.w),rvL=(1.0-smoothstep(r.x,r.x+0.06,f.x))*((fc==4||shop)?0.0:1.0);glass*=1.0-(0.5*rvT+0.28*rvL)*(1.0-far);}',   // ostění: stín horního a levého ostění okna
 ' col=mix(col,glass,wm);',
-' col*=mix(1.0,0.55,sok);',
-' col=mix(col,wall*avg,far);lit=wm*(1.0-0.6*far);',
+(FAC2ON?'':' col*=mix(1.0,0.55,sok);'),
+' col=mix(col,wall*avg,far);',
+fac2Src([' {vec3 sC=(orn||fc==4)?mix(wall*0.6,vec3(0.30,0.29,0.27),0.55):((fc==1||fc==3)?wall*0.68:mix(wall*0.62,vec3(0.28,0.26,0.24),0.3));',   // sokl: kamenné kvádry u zdobných a občanských budov
+'  if(orn||fc==4){float jx=1.0-smoothstep(0.02,0.02+aa.x*4.0,abs(fract(uv.x*4.0+0.5*step(sH*0.5,vz))-0.5));float jy=1.0-smoothstep(0.015,0.015+aaM,abs(vz-sH*0.5));sC*=1.0-0.35*max(jx,jy)*(1.0-far);}',
+'  sC=mix(sC,wall*0.86,0.6*smoothstep(sH-0.07-aaM,sH-0.07,vz));col=mix(col,sC,sok*(1.0-dm));}',
+' if(vz<2.2){float sn=fVn(fWp.xz*0.09+float(bvI)*3.7),sn2=fVn(fWp.xz*0.6+sd*5.0);',   // navátý písek u paty (duny podél stěny)
+'  float sandH=mix(0.3,1.5,clamp(sn*1.2-0.05+0.25*(bh-0.5),0.0,1.0))+0.1*(sn2-0.5);',
+'  float sm=1.0-smoothstep(sandH-0.05-aaM,sandH+0.03+aaM,vz);',
+'  vec3 sC2=vec3(0.64,0.41,0.15)*(0.88+0.18*sn2)*(0.86+0.2*smoothstep(sandH-0.7,sandH-0.05,vz));',   // světlejší hřbet závěje
+'  col*=1.0-0.28*smoothstep(sandH-aaM,sandH+0.02,vz)*(1.0-smoothstep(sandH+0.02,sandH+0.35,vz));',   // zašlý pruh nad pískem (vlhkost, prach)
+'  col=mix(col,sC2,sm);fSand=sm;wm*=1.0-sm;}']),
+' lit=wm*(1.0-0.6*far);',
+(window.__fac2Dbg?' col=vec3(clamp(vz/3.0,0.0,1.0),fhM/7.0,fSand);':''),
 ' return col;}'
 ].join('\n')+'\n';
 // ---------- povrchy bez textur (v13.7): barvy podle třídy z vrcholů + jemný procedurální vzor v shaderu ----------
@@ -389,6 +434,9 @@ function buildBuildings(){
   m.castShadow=true;m.receiveShadow=true;scene.add(m);BMESH=m;initBuildingData();
   return P.length/9;
 }
+// low (v13.15): jen navátý písek u paty stěn (vAB = výška nad patou, jen stěny: střechy a prvky mají vAB ≥ 9), duny podle polohy; bez oken a soklu
+var FSAND_LOW="{vec2 q=vSW*0.09;vec2 i=floor(q),ff=fract(q);ff=ff*ff*(3.0-2.0*ff);float n=mix(mix(fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453),fract(sin(dot(i+vec2(1.0,0.0),vec2(127.1,311.7)))*43758.5453),ff.x),mix(fract(sin(dot(i+vec2(0.0,1.0),vec2(127.1,311.7)))*43758.5453),fract(sin(dot(i+vec2(1.0,1.0),vec2(127.1,311.7)))*43758.5453),ff.x),ff.y);\n"+
+  "float sH=mix(0.3,1.5,clamp(n*1.2-0.05,0.0,1.0));float aw=fwidth(vAB)+0.02;fSand=1.0-smoothstep(sH-0.05-aw,sH+0.03+aw,vAB);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.64,0.41,0.15)*(0.92+0.1*n),fSand);}\n";
 // materiál budov (fasády FACADE_GLSL, noční okna, kontaktní AO u paty): sdílí stará mapa i beta2 (buildBuildings2)
 function bldMaterial(DET){
   // textura oken
@@ -402,13 +450,14 @@ function bldMaterial(DET){
   if(DET){facUniforms({});}
   bmat.onBeforeCompile=function(sh){bprev(sh);
     if(DET){facUniforms(sh.uniforms);}
-    sh.vertexShader=chunkIns('attribute float aBase;varying float vAB;\n'+(DET?'attribute vec3 aFac;varying vec3 vFac;varying vec3 vFWp;varying vec3 vFWn;\n':'')+sh.vertexShader,'begin_vertex','vAB=aBase;'+(DET?'vFac=aFac;vFWp=(modelMatrix*vec4(transformed,1.0)).xyz;vFWn=mat3(modelMatrix)*normal;':''));
+    var LS=!DET&&FAC2ON;   // low: písek u paty (světová poloha xz)
+    sh.vertexShader=chunkIns('attribute float aBase;varying float vAB;\n'+(LS?'varying vec2 vSW;\n':'')+(DET?'attribute vec3 aFac;varying vec3 vFac;varying vec3 vFWp;varying vec3 vFWn;\n':'')+sh.vertexShader,'begin_vertex','vAB=aBase;'+(LS?'vSW=(modelMatrix*vec4(transformed,1.0)).xz;':'')+(DET?'vFac=aFac;vFWp=(modelMatrix*vec4(transformed,1.0)).xyz;vFWn=mat3(modelMatrix)*normal;':''));
     // aFac = (výška římsy − y, třída + 8 × hash budovy, varianta stěny/budovy); třída 1-4 stěny, 5-7 střecha (textura taška/lepenka/plech)
-    sh.fragmentShader=chunkIns('varying float vAB;\n'+(DET?FACADE_GLSL+FACTEX_GLSL+'varying vec3 vFac;varying vec3 vFWp;varying vec3 vFWn;\n':'')+sh.fragmentShader,'color_fragment',
+    sh.fragmentShader=chunkIns('varying float vAB;\n'+(LS?'varying vec2 vSW;\n':'')+(DET?FACADE_GLSL+FACTEX_GLSL+'varying vec3 vFac;varying vec3 vFWp;varying vec3 vFWn;\n':'float fSand=0.0;\n')+sh.fragmentShader,'color_fragment',
       (DET?'fUv=vMapUv;fLit=1.0;float fGl=0.0;vec3 fNightC=vec3(0.0);int fcR=int(vFac.y+0.5);int fcI=fcR&7;int fS5=int(vFac.z*32.0+0.5);\n'+
         'vec3 fN=normalize(vFWn);vec3 fTc=fSurf(fcI>=5?diffuseColor.rgb:(fcI>0?vColor.rgb:diffuseColor.rgb),vFWp,fN,fcI,fS5);\n'+
-        'if(fcI>=5){diffuseColor.rgb=fTc;}else if(fcI>0){float ltF=0.0;diffuseColor.rgb=fFacade(fTc,vMapUv,vFac.x,vAB,fcI,fS5,ltF);fUv=floor(vMapUv)+vec2(0.5,0.52);fLit=ltF;fGl=ltF;fNightC=fNight(floor(vMapUv),float(fcR>>3)/8192.0,fcI);}\n'+
-        '':'')+'diffuseColor.rgb*=mix(0.4,1.0,smoothstep(0.0,4.0,vAB));');
+        'if(fcI>=5){diffuseColor.rgb=fTc;}else if(fcI>0){float ltF=0.0;fWp=vFWp;diffuseColor.rgb=fFacade(fTc,vMapUv,vFac.x,vAB,fcI,fS5,ltF);fUv=floor(vMapUv)+vec2(0.5,0.52);fLit=ltF;fGl=ltF;fNightC=fNight(floor(vMapUv),float(fcR>>3)/8192.0,fcI);}\n'+
+        '':(FAC2ON?FSAND_LOW:''))+'{float aoF=mix(0.4,1.0,smoothstep(0.0,4.0,vAB));diffuseColor.rgb*=mix(aoF,max(aoF,0.85),fSand);}');
     if(STD){   // plech (třída 7) polokov, okna (fLit) lesklé sklo, zbytek matný
       sh.fragmentShader=chunkIns(sh.fragmentShader,'roughnessmap_fragment','roughnessFactor=fcI==7?0.5:mix(0.8,0.14,fGl);');
       sh.fragmentShader=chunkIns(sh.fragmentShader,'metalnessmap_fragment','metalnessFactor=fcI==7?0.3:0.0;');
@@ -419,7 +468,7 @@ function bldMaterial(DET){
       else sh.fragmentShader=fs.replace(litSrc,'fNightC*fLit*0.6');
     }};
   if(DET)bmat.onBeforeRender=function(){litKNow();};
-  bmat.customProgramCacheKey=function(){return 'nightwin_bao'+(DET?'_fac4'+(STD?'s':''):'');};
+  bmat.customProgramCacheKey=function(){return 'nightwin_bao'+(DET?'_fac4'+(STD?'s':''):'')+(FAC2ON?'_f2':'');};
   if(STD&&typeof iblReg==='function')iblReg(bmat,.5);   // odraz oblohy (js/10)
   return bmat;
 }

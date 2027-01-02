@@ -98,7 +98,12 @@ function heroSay(t,kind,i,force){
   var s=L[Math.floor(Math.random()*L.length)];
   if(e){bubE=e;bubT=now+2800;if(!BUB){BUB=document.createElement('div');BUB.id='hbub';document.body.appendChild(BUB);}BUB.textContent=s;BUB.style.display='block';BUB.className=t===ME?'':'foe';}
   else msg(hkit(t).name+': „'+s+'“',2500);
-  if(voiceOn&&t===ME){var VV=window.speechSynthesis&&czVoice()?czFor(FACT[ME]):null;AU.duckT=performance.now()+2600;
+  if(voiceOn&&t===ME){AU.duckT=performance.now()+2600;
+    if(auvSay(FACT[ME],s,1,function(){heroSayWS(s);}))auRadio(.05);   // předgenerovaný hlas velitele (js/20), při chybě Web Speech
+    else heroSayWS(s);}
+}
+function heroSayWS(s){
+  {var VV=window.speechSynthesis&&czVoice()?czFor(FACT[ME]):null;
     if(VV&&(VV.real||!VV.male)){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(s);u.voice=VV.v;u.lang=VV.v.lang;u.pitch=VV.male?.92:1.05;u.rate=VV.male?1.02:.97;u.volume=AU.on?AU.vol.v*AU.vol.m:0;auRadio(.05);speechSynthesis.speak(u);}catch(_){}}
     else auRadio(.05,Math.min(2.2,s.length*.045));}
 }

@@ -96,6 +96,70 @@ function ausPlay(k,sp,vol,rev,rate,maxN){
   s.connect(o);s.start(AU.ctx.currentTime+.005);return true;
 }
 
+// ----- hlas (assets/sounds/voice, Pocket TTS Czech, CC BY 4.0; tools/tts/gen_voice.py) -----
+// Předgenerované hlášky: velitelé (klíče pra/poust/syn) a herní hlas (radio: rádio misí + události). MANIFEST.json mapuje text → soubor.
+// Jen audio: žádná simulace, jen Math.random. Priorita: 2 rádio misí a konec hry (fronta), 1 velitel, 0 události (zahodí se, když něco hraje).
+// Když manifest nebo soubor chybí, volající dostane fb() (dnešní Web Speech); události bez zálohy zůstanou tiché.
+var AUV={man:null,st:0,wait:null,base:'',buf:{},order:[],pend:{},cur:null,prio:-1,end:0,q:[],evT:{},n:{played:0,loaded:0,failed:0,fallback:0,events:0}};
+window.__voice=AUV;
+var AUVCD={built:4000,unit:6000,attack:25000,short_cukru:8000,short_vody:8000,short_paliva:8000,dry_w:20000,dry_f:20000,dry_wf:20000,capture:5000,lost:8000,worm:20000,win_m:0,lose_m:0,win:0,lose:0};
+var AUVRE=/^[a-z]{1,8}\/[0-9a-f]{10}\.ogg$/;
+function auvManifest(cb){   // cb(manifest | null); stahuje se líně při první hlášce
+  if(AUV.st===2){cb(AUV.man);return;}
+  (AUV.wait||(AUV.wait=[])).push(cb);
+  if(AUV.st===1)return;AUV.st=1;AUV.base=new URL('assets/sounds/voice/',location.href).href;
+  fetch(AUV.base+'MANIFEST.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+    .then(function(m){if(!m||!m.texts||!m.events)throw new Error('manifest');AUV.man=m;}).catch(function(){AUV.man=null;AUV.n.failed++;})
+    .then(function(){AUV.st=2;var w=AUV.wait;AUV.wait=null;if(w)w.forEach(function(f){f(AUV.man);});});
+}
+function auvBuf(rel,cb){   // cb(AudioBuffer | null); dekódované hlášky drží max. 24 (nejstarší se zahodí)
+  if(AUV.buf[rel]){cb(AUV.buf[rel]);return;}
+  if(AUV.nodec){cb(null);return;}   // prohlížeč Ogg Opus nedekóduje: nestahovat znovu
+  if(AUV.pend[rel]){AUV.pend[rel].push(cb);return;}
+  AUV.pend[rel]=[cb];
+  function done(b){var w=AUV.pend[rel];delete AUV.pend[rel];
+    if(b){AUV.buf[rel]=b;AUV.order.push(rel);AUV.n.loaded++;if(AUV.order.length>24)delete AUV.buf[AUV.order.shift()];}else AUV.n.failed++;
+    if(w)w.forEach(function(f){f(b);});}
+  fetch(AUV.base+rel,{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();})
+    .then(function(ab){return new Promise(function(ok,ko){var p=AU.ctx.decodeAudioData(ab,ok,ko);if(p&&p.catch)p.catch(ko);}).catch(function(e){AUV.nodec=true;throw e;});})
+    .then(done,function(){done(null);});
+}
+function auvStop(){if(AUV.cur){try{AUV.cur.onended=null;AUV.cur.stop();}catch(_){}AUV.cur=null;}AUV.end=0;AUV.prio=-1;AUV.q.length=0;}
+function auvStart(buf,prio){
+  var c=AU.ctx,s=c.createBufferSource(),g=c.createGain();
+  s.buffer=buf;g.gain.value=AU.vol.v;s.connect(g);g.connect(AU.master);
+  AUV.cur=s;AUV.prio=prio;AUV.end=performance.now()+buf.duration*1000;AU.duckT=Math.max(AU.duckT||0,AUV.end+250);
+  s.onended=function(){if(AUV.cur===s){AUV.cur=null;AUV.end=0;AUV.prio=-1;if(AUV.q.length)auvStart(AUV.q.shift(),2);}};
+  s.start(c.currentTime+.01);AUV.n.played++;
+}
+function auvGive(buf,prio){   // hrát hned / do fronty / zahodit
+  if(!AU.ctx||!AU.on||!voiceOn)return;
+  if(AUV.cur&&performance.now()<AUV.end){
+    if(prio<AUV.prio||(prio===0&&AUV.prio===0))return;
+    if(prio===2&&AUV.prio===2){if(AUV.q.length>=3)AUV.q.shift();AUV.q.push(buf);return;}
+    auvStop();
+  }
+  auvStart(buf,prio);
+}
+// přehraje hlášku hlasu v (pra/poust/syn/radio) podle textu; false = hlasový systém nejde (volající použije vlastní zálohu hned),
+// true = zpracováno (zahrálo se, zahodilo, nebo se po chybě zavolá fb)
+function auvSay(v,text,prio,fb){
+  if(!AU.ctx||AU.ctx.state!=='running')return false;
+  if(!AU.on)return true;
+  auvManifest(function(m){var t=m&&m.texts&&m.texts[v],rel=t&&t[text];
+    if(!rel||!AUVRE.test(rel)){AUV.n.fallback++;if(fb)fb();return;}
+    auvBuf(rel,function(b){if(!b){AUV.n.fallback++;if(fb)fb();return;}auvGive(b,prio);});});
+  return true;
+}
+// událost herním hlasem (jen pro hráče ME, volat jen za ME); odstup podle AUVCD, první sekundy hry ticho (stav z načtení mise)
+function voiceEvt(k){
+  var cd=AUVCD[k];if(cd===undefined||!voiceOn||!auReady()||state==='menu')return;
+  var n=performance.now(),win=k==='win'||k==='lose'||k==='win_m'||k==='lose_m';
+  if(!win&&typeof time==='number'&&time<3)return;
+  if(n-(AUV.evT[k]||-1e9)<cd)return;AUV.evT[k]=n;AUV.n.events++;
+  auvManifest(function(m){var rel=m&&m.events&&m.events[k];if(!rel||!AUVRE.test(rel))return;auvBuf(rel,function(b){if(b)auvGive(b,win?2:0);});});
+}
+
 function auShot(u,w){
   if(w==='hero'||w==='hero2'||w==='hero3')w=w==='hero3'?'rocket':'rifle';
   if(w==='snipe'||w==='pistol')w='rifle';
@@ -166,8 +230,9 @@ function auRadio(len,chat){ // vysílačka: šum otevření, případně „hovo
   auBurst(o,end,.04,'highpass',3000,3000,.7,.035,.001);auTone(o,end,1900,1900,.02,.02,'square',.001);
   return end-t;}
 function auCmd(){if(!auReady()||!auCool('cm',90))return;if(ausPlay('ui_cmd',null,.5,0,1,1))return;var c=AU.ctx,t=c.currentTime,o=auOut(null,1);auBurst(o,t,.06,'bandpass',2200,1500,2.5,.06,.002);auTone(o,t+.04,1000,1250,.05,.03,'square',.002);auTone(o,t+.1,1250,1250,.04,.02,'square',.002);}
-function auChime(k){
+function auChime(k,mute){   // mute = bez hlášky (např. zničený most kohokoli)
   if(!auReady())return;
+  if(!mute&&(k==='built'||k==='capture'||k==='lost'))voiceEvt(k);else if(k==='win'||k==='lose')voiceEvt(typeof MSTATE!=='undefined'&&MSTATE?k+'_m':k);   // herní hlas (jen audio)
   if(k==='built'&&ausPlay('ui_ok',null,.55,.3,1,1))return;
   if(k==='ready'&&ausPlay('ui_ready',null,.55,.3,1,1))return;
   if(k==='deny'&&ausPlay('ui_err',null,.5,0,1,1))return;
@@ -184,7 +249,7 @@ function auChime(k){
 }
 function auAlert(e){
   if(!auReady())return;var n=performance.now();if(n-AU.alertT<9000)return;AU.alertT=n;
-  auHeat(.1);if(ausPlay('alarm',null,.6,.3,1,1))return;
+  voiceEvt('attack');auHeat(.1);if(ausPlay('alarm',null,.6,.3,1,1))return;
   var c=AU.ctx,t=c.currentTime+.01,o=auOut(null,1,.3);
   for(var i=0;i<4;i++){auTone(o,t+i*.24,i%2?587:784,i%2?587:784,.2,.07,'triangle',.01);auTone(o,t+i*.24,i%2?1174:1568,i%2?1174:1568,.15,.02,'square',.01);}
 }
@@ -251,6 +316,7 @@ function musTick(){
 function auFrame(dt){
   if(!AU.ctx||AU.ctx.state!=='running')return;
   AU.inten=Math.max(0,AU.inten-dt*.06);
+  if(AUV.cur&&!voiceOn)auvStop();   // tlačítko hlasu vypnuto za běhu hlášky
   if(AU.mus)musStart();
   if(AU.musG){var tg=AU.mus?AU.vol.mu*(state==='play'?.55:.5):0;AU.musG.gain.setTargetAtTime(tg,AU.ctx.currentTime,.4);}
   if(AU.duck){var dk=performance.now()<(AU.duckT||0)?.45:1;AU.duck.gain.setTargetAtTime(dk,AU.ctx.currentTime,dk<1?.08:.6);}

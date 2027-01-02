@@ -105,7 +105,7 @@ function homeHTML(){
   else h+='<button class="cta'+(vyn?'':' pri')+'" data-t="camp">Začít kampaň<small>'+(vyn?'až budeš chtít':'doporučeno pro začátek')+'</small></button>';
   if(misDef('vycvik')&&!vyn)h+=vycvikBtn(false);
   h+='<button class="cta" data-t="skirm">Rychlá bitva<small>výsek 4 × 4 km kdekoli v Praze</small></button></div>';
-  h+='<p class="mcopy">© 2026 <a href="https://www.airepublic.cz/" target="_blank" rel="noopener">Pavel X. Rakušan</a> · mapa © OpenStreetMap, výškopis a ortofoto © ČÚZK, výšky budov, střechy v centru (data base © IPR Praha, 3D model budov) a záplavová území © IPR Praha (CC BY 4.0) · modely: Quaternius, kazuma (CC0); <a href="https://poly.pizza/m/DNbUoMtG3H" target="_blank" rel="noopener">Drone</a> © NateGazzard (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>) · <a href="https://github.com/pavelxrakusan/prazska-poust/blob/main/assets/LICENSES.md" target="_blank" rel="noopener">licence</a></p>';
+  h+='<p class="mcopy">© 2026 <a href="https://www.airepublic.cz/" target="_blank" rel="noopener">Pavel X. Rakušan</a> · mapa © OpenStreetMap, výškopis a ortofoto © ČÚZK, výšky budov, střechy v centru (data base © IPR Praha, 3D model budov) a záplavová území © IPR Praha (CC BY 4.0) · hlas: Pocket TTS Czech (vvolhejn), data ParCzech4Speech, ÚFAL UK (CC BY 4.0) · modely: Quaternius, kazuma (CC0); <a href="https://poly.pizza/m/DNbUoMtG3H" target="_blank" rel="noopener">Drone</a> © NateGazzard (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>) · <a href="https://github.com/pavelxrakusan/prazska-poust/blob/main/assets/LICENSES.md" target="_blank" rel="noopener">licence</a></p>';
   return h;
 }
 var HPAGE=0;   // stránka Jak hrát v menu
@@ -140,12 +140,55 @@ function pauseHTML(){
    '<div class="ctas"><button class="cta pri" data-act="cont">Pokračovat<small>Esc / M</small></button><button class="cta" data-act="save">Uložit hru<small>přepíše předchozí uložení</small></button></div><p class="note">Nová bitva nebo mise přes nabídku vlevo ukončí tuhle rozehranou hru.</p>');
 }
 function cityPark(){var z=$('zmisg'),p=$('mpane');if(z&&p&&z.parentNode!==p)p.appendChild(z);}   // živý uzel Mise ve městě (tlačítka z 37-zony) čeká skrytý na konci panelu; Kampaň ho vloží do podzáložky
+// ---------- NOVINKY: deník změn a verze (changelog.json) ----------
+var NEWS={rows:null,err:false,busy:false};
+function verNum(v){var m=String(v==null?'':v).match(/^(\d+)(?:\.(\d+))?/);return m?(+m[1])*1000+(+(m[2]||0)):0;}   // „13.15“ → 13015
+function newsSeen(){try{return localStorage.getItem('pp_seenver');}catch(e){return null;}}
+function newsMark(){try{localStorage.setItem('pp_seenver',BUILD);}catch(e){}var b=$('newsBd');if(b)b.hidden=true;}
+function newsBadge(){var b=$('newsBd');if(!b)return;var s=newsSeen();if(s==null){b.hidden=true;return;}b.hidden=!(verNum(s)<verNum(BUILD));if(!b.hidden)b.textContent='Nová verze '+BUILD;}
+function newsDateStr(d){var m=/^(\d+)-(\d+)-(\d+)$/.exec(String(d||''));return m?(+m[3])+'. '+(+m[2])+'. '+m[1]:'';}
+function newsFoot(){var b=$('verlk');if(!b)return;var d='';if(NEWS.rows)for(var i=0;i<NEWS.rows.length;i++)if(verNum(NEWS.rows[i].v)<=verNum(BUILD)){d=NEWS.rows[i].d;break;}b.textContent='Verze '+BUILD+(d?' · '+newsDateStr(d):'');}
+function newsLoad(cb){
+  if(NEWS.rows||NEWS.busy){if(cb&&NEWS.rows)cb();return;}
+  NEWS.busy=true;
+  fetch('changelog.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){
+    if(!Array.isArray(j))throw 0;
+    NEWS.rows=j.filter(function(x){return x&&typeof x.v==='string'&&Array.isArray(x.i);});NEWS.err=false;NEWS.busy=false;newsFoot();if(cb)cb();
+  }).catch(function(){NEWS.err=true;NEWS.busy=false;if(cb)cb();});
+}
+function newsHTML(){
+  if(NEWS.err)return '<p class="note">Deník změn se nepodařilo načíst.</p>';
+  if(!NEWS.rows)return '<p class="note">Načítám deník změn…</p>';
+  var h='<div class="newsl" id="newsl">';
+  NEWS.rows.forEach(function(x){
+    h+='<section class="nwv'+(x.v===BUILD?' cur':'')+'"><h3><b>v'+esc(x.v)+'</b>'+esc(x.t||'')+(x.d?'<time>'+esc(newsDateStr(x.d)||x.d)+'</time>':'')+'</h3><ul>'+x.i.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ul></section>';
+  });
+  return h+'</div>';
+}
+function newsShow(){
+  newsMark();if(NEWS.err)NEWS.err=false;$('mt').textContent='Novinky';$('ms').textContent='Deník změn a verze hry. Nainstalovaná verze: '+BUILD+'.';$('mb').innerHTML=newsHTML();
+  newsLoad(function(){if(MTAB==='news')$('mb').innerHTML=newsHTML();});
+}
+function newsCur(){if(!NEWS.rows)return null;for(var i=0;i<NEWS.rows.length;i++)if(verNum(NEWS.rows[i].v)<=verNum(BUILD))return NEWS.rows[i];return null;}
+function newsSub(){var e=$('newsS'),c=newsCur();if(e&&c)e.textContent='v'+c.v+': '+(c.t||'co je nového');}   // podtitulek tlačítka Novinky = aktuální verze
+function newsPop(){   // po otevření stránky: karta s aktuální verzí a novinkami (jednou pro každou novou verzi, i při první návštěvě)
+  var c=newsCur(),s=newsSeen();if(!c||(s!=null&&verNum(s)>=verNum(BUILD))||$('newsPop'))return;
+  if(typeof BOOT==='object'&&BOOT&&(BOOT.auto||BOOT.load))return;   // přenačtení do rozehrané hry/mise: nerušit
+  if(typeof state!=='undefined'&&state!=='menu')return;
+  var d=document.createElement('div');d.id='newsPop';d.setAttribute('role','dialog');d.setAttribute('aria-label','Co je nového');
+  d.innerHTML='<h3><b>Verze '+esc(c.v)+'</b>'+esc(c.t||'')+'</h3><ul>'+c.i.slice(0,5).map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ul><div class="npb"><button type="button" class="cta pri" data-np="ok">Rozumím</button><button type="button" class="cta" data-np="all">Celý deník změn</button></div>';
+  d.addEventListener('click',function(ev){var b=ev.target.closest('[data-np]');if(!b)return;d.remove();newsMark();if(b.dataset.np==='all'&&typeof showMenu==='function')showMenu('news');});
+  document.body.appendChild(d);
+  var iv=setInterval(function(){if(!d.isConnected){clearInterval(iv);return;}if(typeof state!=='undefined'&&state!=='menu'){d.remove();clearInterval(iv);}},500);   // start bitvy kartu schová (bez zápisu, ukáže se příště)
+}
+(function(){var v=$('verlk');newsFoot();newsBadge();if(v)v.addEventListener('click',function(){if(typeof showMenu==='function')showMenu('news');});setTimeout(function(){newsLoad(function(){newsSub();setTimeout(newsPop,600);});},0);})();
 function mtab(t){
   cityPark();MTAB=t;$('card').dataset.tab=t;if(t!=='res')delete $('card').dataset.res;campView=t==='camp';
   document.querySelectorAll('#mnav [data-tab]').forEach(function(b){b.classList.toggle('on',b.dataset.tab===t);});
   var sk=t==='skirm';$('skirm').style.display=sk?'':'none';$('mb').style.display=sk?'none':'';
   if(t==='home'){$('mt').textContent='Vítej, veliteli';$('ms').textContent='Realtime strategie ve vyprahlé Praze v měřítku 1 : 1';$('mb').innerHTML=homeHTML();}
   else if(t==='help'){$('mt').textContent='Jak hrát';$('ms').textContent='Pravidla v kostce';$('mb').innerHTML=helpHTML();}
+  else if(t==='news'){newsShow();}
   else if(t==='camp'){$('mt').textContent='Kampaň';$('ms').textContent='Mise po celé Praze seřazené do dějství. Velitel si nese úroveň, strom dovedností a výbavu z mise do mise.';renderCamp();}
   else if(t==='forum'){$('mt').textContent='Vzkazy';$('ms').textContent='Napiš, co tě ve hře baví, štve nebo chybí. Autor hry to čte.';FORUM.rows=null;renderForum();}
   else if(t==='set'){$('mt').textContent='Nastavení';$('ms').textContent='Hlasitost, grafika a ovládání';$('mb').innerHTML=setHTML();}

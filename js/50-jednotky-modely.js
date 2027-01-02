@@ -691,6 +691,18 @@ var UNITGLB={
     o[t]=c;
   }
 })();
+// Pěchota v4 (assets/models/inf2/inf_<typ>.glb, tools/blender/inf2/export_inf2.py): lidští vojáci. Tělo Quaternius UBC v uniformě, kostra a 6 klipů soldier.glb přecílené tak,
+// že puška drží v obou rukou; výstroj a zbraň jsou v modelu (COLOR_0, materiály team/vc/glow, žádné extra). Velitel: tři sítě inf_hero@pra/@poust/@syn se společnou kostrou
+// (vmesh: ugPrepSkin bere jen síť varianty frakce), o 8 % větší kvůli čitelnosti. h = manifest game_h_m, mz = ústí v Idle_Gun_Shoot (muzzle_shoot_m). Řetěz fb: inf2 → Armáda v3 → soldier.glb → procedurální.
+(function(){
+  var o=UNITGLB,HT={soldier:1.836,rocket:1.833,medic:1.833,engi:1.833,sniper:1.848,hero:1.848};
+  var MZ={soldier:[-.109,1.462,.876],rocket:[-.184,1.536,.985],medic:[-.109,1.459,.876],engi:[-.109,1.462,.795],sniper:[-.109,1.486,1.18],hero:[-.109,1.459,.876]};
+  for(var t in HT){
+    var c={file:'inf2/inf_'+t+'.glb',skinned:true,h:HT[t]*(t==='hero'?1.08:1),rotY:0,rootBone:'Chest',team:['team'],vcol:true,mz:MZ[t],fb:o[t]};
+    if(t==='hero'){c.variants=['pra','poust','syn'];c.vmesh=true;}
+    o[t]=c;
+  }
+})();
 var UGT={},UGC={},UGF={},UGSU=null,CORPSES=[],UGSEQ=7;   // UGSU = SkeletonUtils (dynamický import), CORPSES = padlí vojáci, kteří dohrávají Death
 window.__unitGlbSrc={};window.__unitGlb={};for(var _ut in UNITGLB)window.__unitGlb[_ut]='loading';   // všechny typy hned na „loading“: smoke čeká, až žádný nezbude
 // TESTOVACÍ HÁČKY (jen pro tests/units_shots.py a snímky, hra je nepoužívá): __THREE a __ugModel
@@ -1073,7 +1085,7 @@ async function ugLoad(){
         if(!UGF[cfg.file])UGF[cfg.file]=(async function(f){var d=await ugFetch(new URL('./assets/models/'+f,location.href).href);return await ugCpu(async function(){return {gltf:await loader.parseAsync(d.buf,''),tex:d.tex};});})(cfg.file);   // jeden soubor = jedno načtení (scout/raider, truck/harv/arty/aav)
         var gf=await UGF[cfg.file];
         await ugCpu(function(){if(cfg.skinned)ugPrepSkin(type,cfg,gf.gltf);else ugPrep(type,cfg,gf.gltf,gf.tex);});
-        window.__unitGlb[type]='ok';window.__unitGlbSrc[type]=cfg.file.indexOf('armada/')===0?'armada':cfg.file.indexOf('units2/')===0?'units2':(cfg.file.indexOf('hq/')===0?'hq':(cfg.file.indexOf('tank_v2/')===0?'tank_v2':'old'));ugSwap(type);if(type==='hero'&&typeof heroPortraitReset==='function')heroPortraitReset();break;
+        window.__unitGlb[type]='ok';window.__unitGlbSrc[type]=cfg.file.indexOf('inf2/')===0?'inf2':cfg.file.indexOf('armada/')===0?'armada':cfg.file.indexOf('units2/')===0?'units2':(cfg.file.indexOf('hq/')===0?'hq':(cfg.file.indexOf('tank_v2/')===0?'tank_v2':'old'));ugSwap(type);if(type==='hero'&&typeof heroPortraitReset==='function')heroPortraitReset();break;
       }catch(err){
         UGT[type]=undefined;   // UGF[soubor] zůstává (i odmítnutý): ostatní typy ze stejného souboru ho nestahují znovu
         if(ti===tries.length-1){window.__unitGlb[type]='fail';console.warn('glTF model '+type+' se nenačetl, zůstává procedurální:',err&&err.message);}
@@ -1087,21 +1099,8 @@ async function ugLoad(){
   }
 }
 
-// ---------- glTF pěchota se skeletální animací (fáze 3, úkol 3) ----------
-// soldier.glb má 4 skinned meshe (nohy, boty, tělo, hlava) po 2–3 materiálech a 62 kostí. ugPrepSkin je slije do JEDNÉ indexované geometrie (barvy materiálů do vrcholů,
-// UMAT jako u ostatních jednotek, tedy 1 draw call na postavu a 1 ve stínu), doplňky z primitiv (puška, raketomet, plášť, anténa) se do ní přidají s váhou 1 na kost (drží se jí
-// pevně) a jejich pozice je zadaná v pozici Idle_Gun. Klipy (AnimationClip) a šablona skeletu jsou jednou na typ, každá jednotka má SkeletonUtils.clone šablony a vlastní AnimationMixer.
-// Mixer se neaktualizuje ve mlze války ani daleko od kamery a vzdálené jednotky jedou s nižší frekvencí (ugAnimTick). Při smrti hraje Death a mrtvola chvíli leží (CORPSES).
-function ugPrepSkin(type,cfg,gltf){
-  var src=gltf.scene,sm=[],i,k;
-  src.updateMatrixWorld(true);
-  src.traverse(function(o){if(o.isSkinnedMesh&&o.geometry.attributes.skinIndex)sm.push(o);});
-  if(!sm.length)throw new Error('model bez skinned meshe');
-  var sig=sm[0].skeleton.bones.map(function(b){return b.name;}).join();
-  sm.forEach(function(o){if(o.skeleton.bones.map(function(b){return b.name;}).join()!==sig)throw new Error('meshe mají různé skelety');});
-  var tpl=UGSU.clone(src),host=null,drop=[];
-  tpl.traverse(function(o){if(o.isSkinnedMesh){if(!host)host=o;else drop.push(o);}});
-  drop.forEach(function(o){o.parent.remove(o);});
+function ugSkinBase(sm,cfg){   // skinned sítě -> jedna indexovaná geometrie (poloha, normála, skin, druh barvy KD, barva LT)
+  var i;
   var n=0;sm.forEach(function(o){n+=o.geometry.attributes.position.count;});
   var P=new Float32Array(n*3),N=new Float32Array(n*3),SI=new Uint16Array(n*4),SW=new Float32Array(n*4),KD=new Uint8Array(n),LT=new Float32Array(n*3),IX=[],vo=0;
   sm.forEach(function(o){
@@ -1120,6 +1119,25 @@ function ugPrepSkin(type,cfg,gltf){
     if(g.index){for(i=0;i<g.index.count;i++)IX.push(vo+g.index.getX(i));}else for(i=0;i<pa.count;i++)IX.push(vo+i);
     vo+=pa.count;
   });
+  return {P:P,N:N,SI:SI,SW:SW,KD:KD,LT:LT,IX:IX,n:n};
+}
+// ---------- glTF pěchota se skeletální animací (fáze 3, úkol 3) ----------
+// soldier.glb má 4 skinned meshe (nohy, boty, tělo, hlava) po 2–3 materiálech a 62 kostí. ugPrepSkin je slije do JEDNÉ indexované geometrie (barvy materiálů do vrcholů,
+// UMAT jako u ostatních jednotek, tedy 1 draw call na postavu a 1 ve stínu), doplňky z primitiv (puška, raketomet, plášť, anténa) se do ní přidají s váhou 1 na kost (drží se jí
+// pevně) a jejich pozice je zadaná v pozici Idle_Gun. Klipy (AnimationClip) a šablona skeletu jsou jednou na typ, každá jednotka má SkeletonUtils.clone šablony a vlastní AnimationMixer.
+// Mixer se neaktualizuje ve mlze války ani daleko od kamery a vzdálené jednotky jedou s nižší frekvencí (ugAnimTick). Při smrti hraje Death a mrtvola chvíli leží (CORPSES).
+function ugPrepSkin(type,cfg,gltf){
+  var src=gltf.scene,sm=[],i,k;
+  src.updateMatrixWorld(true);
+  src.traverse(function(o){if(o.isSkinnedMesh&&o.geometry.attributes.skinIndex)sm.push(o);});
+  if(!sm.length)throw new Error('model bez skinned meshe');
+  var sig=sm[0].skeleton.bones.map(function(b){return b.name;}).join();
+  sm.forEach(function(o){if(o.skeleton.bones.map(function(b){return b.name;}).join()!==sig)throw new Error('meshe mají různé skelety');});
+  var tpl=UGSU.clone(src),host=null,drop=[];
+  tpl.traverse(function(o){if(o.isSkinnedMesh){if(!host)host=o;else drop.push(o);}});
+  drop.forEach(function(o){o.parent.remove(o);});
+  var vmOf=function(o){for(var q=o;q;q=q.parent){var mm=/@([a-z]+)/.exec(q.name||'');if(mm)return mm[1];}return '';};   // pěchota v4: síť varianty velitele inf_hero@<frakce>
+  var B0=ugSkinBase(sm,cfg),P=B0.P,n=B0.n;   // obálka a měřítko ze všech sítí
   // výška v bind póze -> měřítko a posun nohou na y = 0
   var v=new THREE.Vector3(),mnY=1e9,mxY=-1e9,mnX=1e9,mxX=-1e9,mnZ=1e9,mxZ=-1e9;
   for(i=0;i<n;i++){v.set(P[i*3],P[i*3+1],P[i*3+2]).applyMatrix4(host.matrixWorld);if(v.y<mnY)mnY=v.y;if(v.y>mxY)mxY=v.y;if(v.x<mnX)mnX=v.x;if(v.x>mxX)mxX=v.x;if(v.z<mnZ)mnZ=v.z;if(v.z>mxZ)mxZ=v.z;}
@@ -1132,6 +1150,9 @@ function ugPrepSkin(type,cfg,gltf){
   var mx=new THREE.AnimationMixer(tpl);mx.clipAction(clips.Idle_Gun).play();mx.update(0);tpl.updateMatrixWorld(true);
   var vars={},V=cfg.variants||[''],bones=host.skeleton.bones;
   V.forEach(function(vr){
+    var BS=B0;
+    if(cfg.vmesh){var sv=sm.filter(function(o){return vmOf(o)===vr;});if(!sv.length)throw new Error('chybí síť varianty '+vr);BS=ugSkinBase(sv,cfg);}
+    var n=BS.n,IX=BS.IX;
     var p=new PB(),xP=[],xN=[],xS=[],xW=[],xK=[],xL=[],tri=0;
     if(cfg.extra)cfg.extra(p,UGTEAM,vr);
     for(var nd in p.n){
@@ -1148,7 +1169,7 @@ function ugPrepSkin(type,cfg,gltf){
       });
     }
     var nx=xK.length,nt=n+nx,pp=new Float32Array(nt*3),nn=new Float32Array(nt*3),ss=new Uint16Array(nt*4),ww=new Float32Array(nt*4),kk=new Uint8Array(nt),ll=new Float32Array(nt*3),ix=nt>65535?new Uint32Array(IX.length+nx):new Uint16Array(IX.length+nx);
-    pp.set(P);nn.set(N);ss.set(SI);ww.set(SW);kk.set(KD);ll.set(LT);ix.set(IX);
+    pp.set(BS.P);nn.set(BS.N);ss.set(BS.SI);ww.set(BS.SW);kk.set(BS.KD);ll.set(BS.LT);ix.set(IX);
     pp.set(xP,n*3);nn.set(xN,n*3);ss.set(xS,n*4);ww.set(xW,n*4);kk.set(xK,n);ll.set(xL,n*3);
     for(i=0;i<nx;i++)ix[IX.length+i]=n+i;
     fixNormalArr(nn,pp,ix);

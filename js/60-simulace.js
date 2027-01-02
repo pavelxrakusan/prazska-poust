@@ -200,7 +200,8 @@ function damage(e,amt,src){
     if(e.hero&&HM){if(HM.dodge&&SRND()<HM.dodge)return;amt*=HM.dr;
       if(e.shield>0){var ab=Math.min(e.shield,amt);e.shield-=ab;amt-=ab;e.lastHit=time;if(!(amt>0))return;}}}
   if(src&&src.hero&&!src.dead&&HMOD[src.team]&&HMOD[src.team].leech)src.hp=Math.min(src.maxhp,src.hp+amt*HMOD[src.team].leech);
-  e.hp-=amt;if(e.hero)e.lastHit=time;if(e.b&&src&&src.team!==undefined&&src.team!==e.team&&!src.osm){e.aiHit=src;e.aiHitT=time;}   // AI ví, kdo jí střílí do budov (i z mlhy)if(e.team===ME&&src&&src.team>=0&&src.team!==ME)auAlert(e);
+  e.hp-=amt;if(e.hero)e.lastHit=time;if(e.b&&src&&src.team!==undefined&&src.team!==e.team&&!src.osm){e.aiHit=src;e.aiHitT=time;}   // AI ví, kdo jí střílí do budov (i z mlhy)
+  if(e.team===ME&&src&&src.team>=0&&src.team!==ME)auAlert(e);
   if(e.hp<=0&&e.hero&&HMOD[e.team]&&HMOD[e.team].cheat&&time>=(e.cheatT||0)){e.hp=e.maxhp*.3;e.cheatT=time+120;boom(e.x,e.z,1.5,4,0xffd65a);if(e.team===ME)msg('★ '+hkit(ME).name+' odmítl padnout!',2000);return;}
   if(src&&!e.b&&e.def.wpn&&!e.order&&!e.target&&src.team!==e.team&&!src.dead&&!src.osm&&canHit(e,src))e.target=src;
   if(e.hp<=0){gainXP(src,e);kill(e);}
@@ -671,7 +672,7 @@ function harvAI(u,dt){
   }else{goTo(u,f.x,f.z);followPath(u,dt,f.r*.6);}
 }
 function spawnFrom(b,type){
-  if(b.team===ME&&state==='play'&&time>1){auChime('ready');if(DEF[type].say)msg(DEF[type].say,1800);}   // hláška nových jednotek (fáze 10)
+  if(b.team===ME&&state==='play'&&time>1){auChime('ready');voiceEvt('unit');if(DEF[type].say)msg(DEF[type].say,1800);}   // hláška nových jednotek (fáze 10)
   var fbp=foeBase(b.team),a0=Math.atan2(fbp[1]-b.z,fbp[0]-b.x),x=b.x,z=b.z;
   for(var i=0;i<40;i++){
     var a=a0+(i%2?1:-1)*Math.ceil(i/2)*0.3,rr=b.r+5+(i>20?8:0);
@@ -875,7 +876,7 @@ function wormUpdate(dt){
       var c=pool[Math.floor(SRND()*pool.length)];
       worm.tx=c.x+(SRND()-.5)*30;worm.tz=c.z+(SRND()-.5)*30;worm.warn=8;
       worm.ring.visible=true;worm.ring.position.set(worm.tx,H(worm.tx,worm.tz)+1,worm.tz);
-      msg('⚠ Zem se chvěje! Červ se vynoří u červeného kruhu – ujížděj!',5000);auWorm(false);
+      msg('⚠ Zem se chvěje! Červ se vynoří u červeného kruhu – ujížděj!',5000);auWorm(false);voiceEvt('worm');
     }
   }
   if(worm.warn>0){
@@ -935,7 +936,7 @@ var RES_Y=2,RES_NEAR=60;
 function resShort(team,type){var d=DEF[type];if(credits[team]<(d.cost||0))return 'cukru';if(d.w&&water[team]<d.w)return 'vody';if(d.f&&fuel[team]<d.f)return 'paliva';return '';}
 function canPay(team,type,extra){var d=DEF[type],c=(d.cost||0)+(extra||0);return credits[team]>=c&&water[team]>=(d.w||0)&&fuel[team]>=(d.f||0);}
 function resPay(team,type){var d=DEF[type];credits[team]-=d.cost||0;water[team]-=d.w||0;fuel[team]-=d.f||0;}
-function resDeny(team,type){var s=resShort(team,type);if(!s)return false;msg('Nedostatek '+s,1500);auChime('deny');return true;}
+function resDeny(team,type){var s=resShort(team,type);if(!s)return false;msg('Nedostatek '+s,1500);auChime('deny');if(team===ME)voiceEvt('short_'+s);return true;}
 function costText(type){var d=DEF[type],a=[];if(d.cost)a.push(d.cost+' cukru');if(d.w)a.push(d.w+' vody');if(d.f)a.push(d.f+' paliva');return a.join(', ');}
 var RESC={src:null,water:[],indus:[],flow:[]};
 function resInit(){
@@ -1087,9 +1088,9 @@ function rsSim(step){
   for(var tm=0;tm<3;tm++){   // nedostatek: jedna hláška při každém vyschnutí (jen pohled ME)
     var df=rsDry(tm,'f'),dw=rsDry(tm,'w');
     var nf=df&&!RSDRY[tm][1],nw=dw&&!RSDRY[tm][0];
-    if(tm===ME&&nf&&nw)msg('⚠ Došel benzín i voda: vozidla zpomalí a nejdou vyrábět, pěchota slábne. Zaber zdroje nebo postav sklad a pumpu.',6000);
-    else if(tm===ME&&nf)msg('⚠ Došel benzín: vozidla a letectvo jedou pomaleji a výroba vozidel stojí. Zaber benzínový zdroj nebo postav Palivový sklad.',6000);
-    else if(tm===ME&&nw)msg('⚠ Došla voda: pěchota je pomalejší a slabší. Zaber vodní zdroj nebo postav Čerpací stanici.',6000);
+    if(tm===ME&&nf&&nw){msg('⚠ Došel benzín i voda: vozidla zpomalí a nejdou vyrábět, pěchota slábne. Zaber zdroje nebo postav sklad a pumpu.',6000);voiceEvt('dry_wf');}
+    else if(tm===ME&&nf){msg('⚠ Došel benzín: vozidla a letectvo jedou pomaleji a výroba vozidel stojí. Zaber benzínový zdroj nebo postav Palivový sklad.',6000);voiceEvt('dry_f');}
+    else if(tm===ME&&nw){msg('⚠ Došla voda: pěchota je pomalejší a slabší. Zaber vodní zdroj nebo postav Čerpací stanici.',6000);voiceEvt('dry_w');}
     RSDRY[tm][0]=dw?1:0;RSDRY[tm][1]=df?1:0;
   }
 }
