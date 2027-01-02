@@ -105,7 +105,7 @@ function homeHTML(){
   else h+='<button class="cta'+(vyn?'':' pri')+'" data-t="camp">Začít kampaň<small>'+(vyn?'až budeš chtít':'doporučeno pro začátek')+'</small></button>';
   if(misDef('vycvik')&&!vyn)h+=vycvikBtn(false);
   h+='<button class="cta" data-t="skirm">Rychlá bitva<small>výsek 4 × 4 km kdekoli v Praze</small></button></div>';
-  h+='<p class="mcopy">© 2026 <a href="https://www.airepublic.cz/" target="_blank" rel="noopener">Pavel X. Rakušan</a> · mapa © OpenStreetMap, výškopis a ortofoto © ČÚZK, výšky budov a záplavová území © IPR Praha (CC BY 4.0) · modely: Quaternius, kazuma (CC0); <a href="https://poly.pizza/m/DNbUoMtG3H" target="_blank" rel="noopener">Drone</a> © NateGazzard (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>) · <a href="https://github.com/pavelxrakusan/prazska-poust/blob/main/assets/LICENSES.md" target="_blank" rel="noopener">licence</a></p>';
+  h+='<p class="mcopy">© 2026 <a href="https://www.airepublic.cz/" target="_blank" rel="noopener">Pavel X. Rakušan</a> · mapa © OpenStreetMap, výškopis a ortofoto © ČÚZK, výšky budov, střechy v centru (data base © IPR Praha, 3D model budov) a záplavová území © IPR Praha (CC BY 4.0) · modely: Quaternius, kazuma (CC0); <a href="https://poly.pizza/m/DNbUoMtG3H" target="_blank" rel="noopener">Drone</a> © NateGazzard (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>) · <a href="https://github.com/pavelxrakusan/prazska-poust/blob/main/assets/LICENSES.md" target="_blank" rel="noopener">licence</a></p>';
   return h;
 }
 var HPAGE=0;   // stránka Jak hrát v menu

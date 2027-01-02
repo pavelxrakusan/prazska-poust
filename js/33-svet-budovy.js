@@ -8,10 +8,20 @@
 // (půdorys DP 0,9 m, bez detailů, jednoduchý materiál), 0 = jen rastr střech v terénu (W2LU_GLSL, přehled 20 m/px). Jedna dlaždice = 1 draw call.
 // Barvy jen z hashe kódu budovy (žádné Math.random): paleta podle využití a období (rok dokončení), paneláky (konstrukce stěnové panely) šedé/pastelové.
 // Výběr: klik → paprsek proti hranolům budov (stěny + střecha v půlce mezi okapem a hřebenem) v kreslených dlaždicích, nejbližší zásah; panel #w2info.
+// střechy z 3D modelu budov IPR Praha (v13.14, data/buildings/ipr, PIR1): manifest jednou, jen mid/high (low ani s window.__noIpr nic nestahuje).
+// Slib vrací mapu 'tx_tz' → sha dlaždice, nebo null (bez střech IPR: chybí manifest, low, vypnuto). Geometrii staví vector-worker (bldGeomIpr).
+var IPRMP=null;
+function iprMan(){
+  if(LOWQ||window.__noIpr)return Promise.resolve(null);
+  if(!IPRMP)IPRMP=fetch('data/buildings/ipr/manifest.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():null;}).then(function(m){
+    if(!m||m.format!=='PIR1'||!Array.isArray(m.tiles))return null;var o={};m.tiles.forEach(function(t){o[t[0]+'_'+t[1]]=t[4];});return o;}).catch(function(){return null;});
+  return IPRMP;
+}
+function iprUrl(M,tx,tz){var s=M&&!window.__noIpr&&M[tx+'_'+tz];return s?new URL('data/buildings/ipr/L1/'+tx+'_'+tz+'.bin?h='+String(s).slice(0,12),location.href).href:null;}
 var W2B=(function(){
-  var BASE='data/buildings/',MAN=null,LAYER=null,MATF=null,MATS=null,SHMAT=null,SEL=null,loading=null;
+  var BASE='data/buildings/',IPRM=null,MAN=null,LAYER=null,MATF=null,MATS=null,SHMAT=null,SEL=null,loading=null;
   var QD={low:{full:0,simple:2600,sh:0},mid:{full:1100,simple:4200,sh:1500},high:{full:1700,simple:7000,sh:2600,bat:2000}}[Q]||{full:1100,simple:4200,sh:1500};QD.bat=QD.bat||(Q==='low'?1000:1600);
-  var api={};
+  var api={},IPRW={};api.ipr=IPRW;   // počty střech IPR po dlaždicích v plné LOD (ladění, tests/beta2_ipr.py)
   function lev(d){return QD.full&&d<QD.full?2:(d<QD.simple?1:0);}
   function levB(d){return d<QD.bat?1:0;}   // okolí bitvy: jen zjednodušené bloky blízko, dál rastr střech v terénu
   // ---------- materiály ----------
@@ -62,13 +72,14 @@ var W2B=(function(){
   // ---------- vrstva ----------
   function setup(){
     if(loading)return loading;
-    loading=fetch(BASE+'manifest.json').then(function(r){if(!r.ok)throw new Error('manifest HTTP '+r.status);return r.json();}).then(function(m){
+    loading=Promise.all([fetch(BASE+'manifest.json').then(function(r){if(!r.ok)throw new Error('manifest HTTP '+r.status);return r.json();}),iprMan()]).then(function(mm){
+      var m=mm[0];IPRM=mm[1];
       if(m.format!=='PBD1'||m.version!==1)throw new Error('nepodporovaný manifest budov');
       MAN=m;var tiles={};m.tiles.forEach(function(t){tiles[t[0]+'_'+t[1]]={n:t[2],bytes:t[3],sha:t[4]};});
       mats();
-      LAYER=W2.addLayer({id:'budovy',tiles:tiles,share:.55,ymax:120,margin:60,pre:600,w:1,attr:'Budovy: RÚIAN © ČÚZK, CC BY 4.0; výšky budov data base © IPR Praha, CC BY 4.0 (odvozeno)',
+      LAYER=W2.addLayer({id:'budovy',tiles:tiles,share:.55,ymax:120,margin:60,pre:600,w:1,attr:'Budovy: RÚIAN © ČÚZK, CC BY 4.0; výšky budov data base © IPR Praha, CC BY 4.0 (odvozeno); střechy v centru data base © IPR Praha, 3D model budov',
         lev:lev,levB:levB,ready:function(t,lv){return typeof W2LM==='undefined'||W2LM.tileReady(t,lv);},   // dlaždice LOD ≥ 1 až po dominantách, které do ní zasahují (worker musí znát jejich nahrazené budovy; 35 je načte přednostně)
-        msg:function(t,l){return {op:'bld',lev:l,url:new URL(BASE+'L1/'+t.tx+'_'+t.tz+'.bin?h='+String(t.meta.sha).slice(0,12),location.href).href,q:Q};},
+        msg:function(t,l){return {op:'bld',lev:l,url:new URL(BASE+'L1/'+t.tx+'_'+t.tz+'.bin?h='+String(t.meta.sha).slice(0,12),location.href).href,q:Q,ipr:l>=2?iprUrl(IPRM,t.tx,t.tz):null};},
         result:result,show:show,drop:drop});
       api.layer=LAYER;return LAYER;
     }).catch(function(e){console.warn('W2 budovy: vrstva se nenačetla:',String(e&&e.message||e));loading=null;});
@@ -78,6 +89,7 @@ var W2B=(function(){
     W2.lu.put('ub',t.tx,t.tz,m.ov);
     if(l<1||(!m.g1&&!m.g2)){if(!t.o)return 0;return t.mem;}
     var o=t.o;if(o)disposeMeshes(o);
+    if(m.ipr)IPRW[t.tx+'_'+t.tz]=m.ipr;else delete IPRW[t.tx+'_'+t.tz];
     o=t.o={n:m.n,rec:m.rec,tel:m.tel,xy:m.xy,bb:m.bb,ringLen:m.ringLen,ringEnd:m.ringEnd,skip:m.skip||null,ms:null,mf:null};   // skip: budovy nahrazené dominantou (nekreslí se, nevybírají)
     var mem=m.xy.byteLength+m.bb.byteLength+m.n*80;
     if(m.g1){o.ms=mkMesh(t,mkGeo(m.g1),MATS);mem+=o.ms.geometry.userData.bytes;}

@@ -49,8 +49,8 @@ function m2Fnv(s,h){h=h>>>0||2166136261;for(var i=0;i<s.length;i++){h^=s.charCod
 function m2Url(p,sha){return new URL('data/'+p+(sha?'?h='+String(sha).slice(0,12):''),location.href).href;}
 function m2Load(win){
   var hw=win&&win[2]===3000?3000:2000,t0=performance.now();
-  return Promise.all([m2Json('data/terrain/manifest.json'),m2Json('data/buildings/manifest.json'),m2Json('data/osm/manifest.json'),m2Json('data/trees/manifest.json').catch(function(){return null;})]).then(function(a){
-    var TM=a[0].j,BM=a[1].j,OM=a[2].j,RM=a[3]&&a[3].j;
+  return Promise.all([m2Json('data/terrain/manifest.json'),m2Json('data/buildings/manifest.json'),m2Json('data/osm/manifest.json'),m2Json('data/trees/manifest.json').catch(function(){return null;}),iprMan()]).then(function(a){
+    var TM=a[0].j,BM=a[1].j,OM=a[2].j,RM=a[3]&&a[3].j,IM=a[4];a=a.slice(0,4);   // IM: dlaždice střech IPR (33-svet-budovy iprMan, jen mid/high)
     if(TM.format!=='PDT1'||BM.format!=='PBD1'||OM.format!=='PVT1')throw new Error('nepodporovaný formát dat');
     var h=0;a.forEach(function(q){if(q)h=m2Fnv(q.t,h);});MAP2.sig='v2-'+h.toString(16);MAP2.man={ter:TM,bld:BM,osm:OM,trees:RM};
     var L3=TM.levels.L3,T3=L3.tileSize,bx=[1e9,1e9,-1e9,-1e9],k3={};
@@ -62,7 +62,7 @@ function m2Load(win){
     var l1={};TM.levels.L1.tiles.forEach(function(t){l1[t[0]+'_'+t[1]]=t[5];});
     function terU(tx,tz){var u=function(lv,x,z,s){return s?m2Url('terrain/L'+lv+'/'+x+'_'+z+'.dem',s):null;};return {l1:u(1,tx,tz,l1[tx+'_'+tz]),l3:[0,1,2,3].map(function(q){var x=2*tx+(q&1),z=2*tz+(q>>1);return u(3,x,z,k3[x+'_'+z]);})};}
     function list(tiles,mg,f){var o=[];tiles.forEach(function(t){var x0=t[0]*1280,z0=t[1]*1280;if(x0<X1+mg&&x0+1280>X0-mg&&z0<Z1+mg&&z0+1280>Z0-mg)o.push(f(t));});return o;}
-    var bld=list(BM.tiles,0,function(t){return {tx:t[0],tz:t[1],url:m2Url('buildings/L1/'+t[0]+'_'+t[1]+'.bin',t[4])};});   // budova patří dlaždici podle těžiště: stačí dlaždice protínající výřez
+    var bld=list(BM.tiles,0,function(t){return {tx:t[0],tz:t[1],url:m2Url('buildings/L1/'+t[0]+'_'+t[1]+'.bin',t[4]),ipr:iprUrl(IM,t[0],t[1])};});   // budova patří dlaždici podle těžiště: stačí dlaždice protínající výřez
     var osm=list(OM.tiles,300,function(t){return {tx:t[0],tz:t[1],url:m2Url('osm/L1/'+t[0]+'_'+t[1]+'.pvt',t[3])};});
     var trees=[];
     if(RM){var ipr={},osq={},ar={},all={};RM.sets.ipr.tiles.forEach(function(t){ipr[t[0]+'_'+t[1]]=t[3];all[t[0]+'_'+t[1]]=t;});RM.sets.osm.tiles.forEach(function(t){osq[t[0]+'_'+t[1]]=t[3];all[t[0]+'_'+t[1]]=t;});
@@ -79,7 +79,7 @@ function m2Load(win){
       wk.onerror=function(e){wk.terminate();no(new Error('worker: '+(e.message||'chyba')));};
       wk.postMessage({id:1,op:'battle',cx:cx,cz:cz,half:hw,q:Q,noprops:!!window.__noRoofProps,nodet:Q==='low',roads:!window.__noRoads&&(Q!=='low'||!!window.__rdLow||(typeof RDLOW!=='undefined'&&RDLOW)),ter:ter,bld:bld,osm:osm,trees:trees,skip:lm.skip});
      })]).then(function(q){q[1].brj=q[0];return q[1];});});
-  }).then(function(o){var d=m2Assemble(o.w,o.r);MAP2.brj=m2Brj(o.brj,o.w);MAP2.stats.ms=Math.round(performance.now()-t0);MAP2.stats.workerMs=Math.round(o.r.ms||0);return d;});
+  }).then(function(o){var d=m2Assemble(o.w,o.r);MAP2.brj=m2Brj(o.brj,o.w);MAP2.stats.ms=Math.round(performance.now()-t0);MAP2.stats.workerMs=Math.round(o.r.ms||0);MAP2.stats.ipr=o.r.B.ipr||null;return d;});
 }
 // RÚIAN využití → typ budovy hry (BTNAMES: 0 rodinný dům, 1 bytový dům, 2 hala, 3 garáž/kůlna, 4 veřejná budova, 5 kostel, 6 zámek)
 function m2Typ(vy,pod,area){

@@ -80,6 +80,10 @@ Obě sady jsou **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/), uve
 - **Výšky budov** (`heights.json`): data base © **IPR Praha**, služba Relativní výšky budov (https://gs-pub.praha.eu/imgs/rest/services/d3m/relativni_vysky_budov/ImageServer), licence CC BY 4.0. Úprava: zonální statistika (medián, u šikmých střech 85. percentil) nad půdorysy budov z `map.json`, výška po 0,1 m, budovy bez dostatečného pokrytí mají 0. Uvést: „Výšky budov © IPR Praha (CC BY 4.0)“.
 - **Ortofoto** (`ortho_2048.jpg`, `ortho_4096.jpg`): **ČÚZK**, Ortofoto ČR (https://ags.cuzk.gov.cz/arcgis1/rest/services/ORTOFOTO/MapServer), licence CC BY 4.0. Úprava: export 1 m/px v S-JTSK, převzorkováno na lokální osy mapy, zmenšeno, JPEG. Uvést: „Ortofoto © ČÚZK“ (s poznámkou o úpravě).
 
+## Střechy historického centra (`data/buildings/ipr/`)
+
+- **3D model budov (BD3)**: data base © **IPR Praha**, 3D model budov (open data IPR Praha, katalog „Budovy 3D“ uvádí CC BY). Úprava: střechy a profil stěn převedené do formátu PIR1 po dlaždicích L1 (`pipeline/build/ipr_roofs.py`, stahuje `pipeline/fetch/ipr_bd3.py`), souřadnice kvantované po 5 cm. Uvést: „data base © IPR Praha, 3D model budov (CC BY 4.0)“ (ve hře v menu a na úvodní obrazovce). **Před vydáním ověřit u IPR, že CC BY 4.0 platí i pro BD3 shapefile** (položky ArcGIS mají `licenseInfo` prázdné).
+
 ## Písmo Archivo (`assets/fonts/`)
 
 - Autor: Omnibus-Type (Archivo), licence **SIL Open Font License 1.1** (text v `assets/fonts/OFL.txt`), zdroj https://github.com/google/fonts/tree/main/ofl/archivo. Použití a vložení do webu je dovolené, písmo se nesmí samostatně prodávat.

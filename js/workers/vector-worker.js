@@ -4,6 +4,7 @@
 // Dekodéry jsou referenční pipeline/js/*.js (jediný zdroj pravdy, testy pipeline je ověřují proti Pythonu), triangulace = Earcut z Three.js (ShapeUtils).
 // Zprávy (hlavní vlákno -> worker):
 //   {id, op:'bld',   lev, url, q}                       budovy RÚIAN: lev 0 = jen rastr (přehled), 1 = + zjednodušené bloky, 2 = + plná geometrie (fasády, atiky, technika)
+//                                                       ipr = URL dlaždice střech IPR (PIR1) nebo null: v plné LOD střechy a profil stěn z IPR (bldGeomIpr)
 //   {id, op:'osm',   lev, url, ter, river, q, brj}      OSM: rastr ploch (přehled 64², detail 512² od lev 1), silnice/tratě/potoky, mosty, voda, OSM budovy navíc (lev 2);
 //                                                       brj = URL data/bridges/bridges.json (výšky mostovek a ramp podle OSM id, jinak odhad z DMR)
 //   {id, op:'trees', urls:[ipr|null, osm|null], osm, ter, q}   stromy IPR + OSM (jen v paměti dohromady) + procedurální výplň lesů
@@ -13,6 +14,7 @@
 import '../../pipeline/js/buildings_decode.js';
 import '../../pipeline/js/vector_decode.js';
 import '../../pipeline/js/terrain_decode.js';
+import '../../pipeline/js/ipr_roofs_decode.js';
 import { ShapeUtils, Vector2 } from '../../vendor/three-0.187.0/three.core.js';
 
 const T = 1280, OVR = 64, DR = 512;   // dlaždice (m), rastr přehledu (20 m/px), detailní rastr (2,5 m/px)
@@ -50,6 +52,8 @@ class Geo {
     return this.nv++;
   }
   ar(a, b, c, d) { const r = this.r; r.need(4); r.a[r.n++] = a; r.a[r.n++] = b; r.a[r.n++] = c; r.a[r.n++] = d; }
+  mark() { return [this.p.n, this.nm.n, this.c ? this.c.n : 0, this.f ? this.f.n : 0, this.r ? this.r.n : 0, this.i.n, this.nv]; }   // stav pro návrat po chybě
+  undo(m) { this.p.n = m[0]; this.nm.n = m[1]; if (this.c) this.c.n = m[2]; if (this.f) this.f.n = m[3]; if (this.r) this.r.n = m[4]; this.i.n = m[5]; this.nv = m[6]; }
   t(a, b, c) { const i = this.i; i.need(3); i.a[i.n++] = a; i.a[i.n++] = b; i.a[i.n++] = c; }
   out(tr) {
     if (!this.nv) return null;
@@ -350,7 +354,13 @@ function minH(P, x, z) { let m = 1e9; for (const p of P) { const v = p.k0 + p.kx
 // jedna budova do geometrie g; full = fasády, atika, technika
 let LASTINFO = null;   // poslední bldGeom (plná LOD): parametry fasády pro 3D detaily (bldMods)
 let LASTSYN = false;   // poslední bldGeom použila syntetickou (sedlovou/valbovou) střechu bez údajů v datech
-function bldGeom(g, full, rings, R, i, F, E, Rr, tile) {
+function bldGeom(g, full, rings, R, i, F, E, Rr, tile, ipr) {
+  LASTIPR = false;
+  if (ipr && full) {   // chyba v datech IPR = vrátit geometrii a postavit dnešní střechu
+    const mk = g.mark();
+    try { if (bldGeomIpr(g, rings, R, i, F, ipr)) { LASTIPR = true; return; } } catch (e) { IPRST.bad++; }
+    g.undo(mk);
+  }
   const cx = R.cx[i] * 0.1, cz = R.cz[i] * 0.1;
   const rp = roofPlanes(R, i, F, E, Rr, cx, cz, rings);
   let P = rp.planes;
@@ -426,6 +436,119 @@ function bldGeom(g, full, rings, R, i, F, E, Rr, tile) {
     }
   }
   if (full && !NOPROPS) roofProps(g, rings, R, i, P, rp, fc, flat, E, hs, wc, rc);
+}
+// ---------- střechy z 3D modelu budov IPR Praha (v13.14, data/buildings/ipr, PIR1; data base © IPR Praha, 3D model budov) ----------
+// Jen plná LOD na mid/high (hlavní vlákno posílá URL dlaždice jen mimo low). Stěny zůstávají z půdorysu RÚIAN (barva wallCol, okna fFacade do okapu
+// z PIR1, štíty nad okapem hladké), vršek každé hrany sleduje profil z PIR1, střecha a detaily (komíny, vikýře, nástavby) jsou trojúhelníky IPR.
+// Bez roofProps a atiky (IPR má vlastní detaily). Čistě vizuální: B.rec se nemění. Barvy jen z hashe kódu budovy a roviny (žádná náhoda).
+const IPRC = new Map();   // URL → Promise dekódované dlaždice (null = chybí / chyba), nejvýš 12 dlaždic
+function iprLoad(url) {
+  if (!url || !G.PPIprRoofsDecode) return Promise.resolve(null);
+  let p = IPRC.get(url);
+  if (!p) {
+    p = fetch(url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then(b => G.PPIprRoofsDecode.decodeTile(b)).catch(() => { IPRC.delete(url); return null; });   // chybu si nepamatovat, příště zkusit znovu
+    IPRC.set(url, p); if (IPRC.size > 12) IPRC.delete(IPRC.keys().next().value);
+  }
+  return p;
+}
+const IPRP = {   // paleta střech historického centra (sRGB): pálené tašky, tmavá břidlice a plech, měděná patina
+  tile: [0xb04a2a, 0x9a3f24, 0xbc5a32, 0xa8502e, 0xb4603a, 0x9c4628, 0xc06638, 0xa45434, 0x8e4228],
+  dark: [0x4e5052, 0x5a5c5e, 0x46484a, 0x605c58],
+  tin: [0x6a6e70, 0x7a7c7a, 0x5e6468],
+  copper: [0x6f9a86, 0x5f8f7a, 0x7aa592]
+};
+const IPRST = { b: 0, tris: 0, bad: 0 };   // počty budov se střechou IPR, trojúhelníků IPR a odmítnutých (profil nesedí, chyba v datech)
+let LASTIPR = false;   // poslední bldGeom postavila střechu IPR (B.ipB)
+const IPRVM = new Map();   // sdílení vrcholů IPR v rámci budovy: index vrcholu × třída → [normála, index]
+function bldGeomIpr(g, rings, R, i, F, ip) {
+  const t = ip.t, j = ip.j, e0 = t.eOff[j], ne = t.eOff[j + 1] - e0;
+  let nE = 0; for (const r of rings) nE += r.length / 2;
+  if (nE !== ne) { IPRST.bad++; return false; }
+  const kod = R.kod[i], hs = hh(kod, 77, 13), fc = bclass(R, i);
+  const Ei = Math.max(F + 2.2, t.eave[j]);
+  const pod = R.podlazi[i], nfl = pod > 0 ? pod : Math.max(1, Math.round((Ei - F) / FHD[fc])), fhe = Math.max(2.2, (Ei - F) / nfl);
+  let bv = hh(kod, 91, 17) & 7; if (fc === 2 && (bv & 3) === 0 && nfl < 3) bv |= 1;
+  const wc = wallCol(R, i, fc, hs), wsp = WSP[fc], base = F - 1.2;
+  // stěny: každá hrana od paty pod terénem po profil vršku z PIR1 (body t 0..1 na hraně, štíty a zlomy), okna do okapu Ei
+  const etop = [];
+  let ei = e0;
+  for (let ri = 0; ri < rings.length; ri++) {
+    const r = rings[ri], n = r.length / 2, et = new Float32Array(n);
+    etop.push(et);
+    for (let k = 0; k < n; k++, ei++) {
+      const k2 = (k + 1) % n, x0 = r[2 * k], z0 = r[2 * k + 1], x1 = r[2 * k2], z1 = r[2 * k2 + 1], dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz);
+      et[k] = Ei;
+      if (L < 0.05) continue;
+      const nx = dz / L, nz = -dx / L, c = t.pc[ei], po = t.pOff[ei];
+      const ncell = Math.max(1, Math.round(L / wsp)), sd = (hs + k * 7 + ri * 131) & 3, ma = L >= (fc === 3 ? 3.5 : 2.5) ? (fc << 5) | (bv << 2) | sd : 0;
+      let pa = -1, pb = -1, mn = 1e9, tl = -1;
+      const cnt = c >= 2 ? c : 2;
+      for (let q = 0; q < cnt; q++) {
+        const tt = c >= 2 ? t.pt[po + q] : q, hv = c >= 2 ? t.ph[po + q] : Ei;
+        if (tt - tl < 1e-4 && q > 0) continue; tl = tt;
+        const x = x0 + dx * tt, z = z0 + dz * tt, top = Math.max(F + 1, hv); if (top < mn) mn = top;
+        const a = g.v(x, base, z, nx, 0, nz, wc, ma, tt * ncell, (base - F) / fhe, Ei, F), b = g.v(x, top, z, nx, 0, nz, wc, ma, tt * ncell, (top - F) / fhe, Ei, F);
+        if (pa >= 0) { g.t(pa, b, a); g.t(pa, pb, b); }
+        pa = a; pb = b;
+      }
+      et[k] = Math.min(mn, Ei);
+    }
+  }
+  // střecha: barva budovy podle hashe (převážně tašky, menšina břidlice/plech, vzácně měď u velkých nebo strmých střech)
+  const t0 = t.tOff[j], t1 = t.tOff[j + 1], v0 = t.vOff[j], P = t.pos, I = t.idx, ox = ip.ox, oz = ip.oz;
+  let smax = 0, area = 0;
+  for (let q = t0; q < t1; q++) {
+    if (t.cls[q] !== 0) continue;
+    const a = 3 * (v0 + I[3 * q]), b = 3 * (v0 + I[3 * q + 1]), c = 3 * (v0 + I[3 * q + 2]);
+    const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], wx = P[c] - P[a], wy = P[c + 1] - P[a + 1], wz = P[c + 2] - P[a + 2];
+    const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, l = Math.hypot(nx, ny, nz); if (l < 1e-9) continue;
+    area += Math.abs(ny) / 2; const s = Math.hypot(nx, nz) / Math.abs(ny || 1e-6); if (s > smax) smax = s;
+  }
+  const rh = hh(kod, 203, 29), rsel = (rh & 255) / 255;
+  let rcs, rmat;
+  if ((area > 350 || smax > 1.5) && ((rh >>> 8) & 15) === 0) { rcs = IPRP.copper[(rh >>> 12) % 3]; rmat = 7; }
+  else if (rsel < 0.74) { rcs = IPRP.tile[(rh >>> 12) % IPRP.tile.length]; rmat = 5; }
+  else if (rsel < 0.9) { rcs = IPRP.dark[(rh >>> 12) % IPRP.dark.length]; rmat = 5; }
+  else { rcs = IPRP.tin[(rh >>> 12) % IPRP.tin.length]; rmat = 7; }
+  const rc0 = hex3(rcs), fl0 = hex3(RP.flat[hs % RP.flat.length]), kb = 0.92 + 0.14 * ((rh >>> 16) & 255) / 255, sb = 0.6 + 0.8 * ((rh >>> 24) & 255) / 255;
+  const dcs = mixc(wc, [120, 112, 104], 0.18), dtop = mixc(rc0, [60, 58, 56], 0.35);
+  const VM = IPRVM; VM.clear();
+  const cl255 = v => Math.min(255, Math.max(0, Math.round(v)));
+  for (let q = t0; q < t1; q++) {
+    const cls = t.cls[q], ia = [I[3 * q], I[3 * q + 1], I[3 * q + 2]];
+    const a = 3 * (v0 + ia[0]), b = 3 * (v0 + ia[1]), c = 3 * (v0 + ia[2]);
+    const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], wx = P[c] - P[a], wy = P[c + 1] - P[a + 1], wz = P[c + 2] - P[a + 2];
+    let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const l = Math.hypot(nx, ny, nz); if (l < 1e-9) continue;
+    nx /= l; ny /= l; nz /= l;
+    if (cls !== 2 && ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    // barva roviny: jemná odchylka tónu podle roviny (hash normály), navátý písek na méně strmých plochách
+    const ph = hh(Math.round(nx * 50), Math.round(nz * 50), kod & 0xffff), pk = 0.95 + 0.08 * ((ph & 255) / 255);
+    let col, ma;
+    if (cls === 0) {
+      const sand = (0.04 + 0.2 * Math.min(1, Math.max(0, (ny - 0.6) / 0.35))) * sb;
+      col = mixc(rc0.map(v => v * kb * pk), SAND, sand); ma = (rmat << 5) | (bv << 2);
+    } else if (cls === 1) {
+      col = mixc(fl0.map(v => v * (0.85 + 0.25 * ((rh >>> 20) & 255) / 255)), SAND, 0.1 + 0.2 * ((hs >>> 20) & 255) / 255); ma = (6 << 5) | (bv << 2);
+    } else if (cls === 2) { col = dcs.map(v => v * pk); ma = 0; }
+    else { col = mixc(dtop, SAND, 0.12 * ny); ma = ny > 0.97 ? 0 : (rmat << 5) | (bv << 2); }
+    col = col.map(cl255);
+    const vi = [0, 0, 0];
+    for (let m = 0; m < 3; m++) {
+      const key = ia[m] * 4 + cls; let arr = VM.get(key), hit = -1;
+      if (arr) for (let h = 0; h < arr.length; h += 4) if (arr[h] * nx + arr[h + 1] * ny + arr[h + 2] * nz > 0.9995) { hit = arr[h + 3]; break; }
+      if (hit < 0) {
+        const o = 3 * (v0 + ia[m]);
+        hit = g.v(P[o] + ox, P[o + 1], P[o + 2] + oz, nx, ny, nz, col, ma, 0, 0, 0, -1e4);
+        if (!arr) VM.set(key, arr = []); arr.push(nx, ny, nz, hit);
+      }
+      vi[m] = hit;
+    }
+    g.t(vi[0], vi[1], vi[2]);
+  }
+  IPRST.b++; IPRST.tris += t1 - t0;
+  LASTSYN = false;
+  LASTINFO = { P: [{ k0: Ei, kx: 0, kz: 0 }], fc, flat: true, atika: 0, nfl, fhe, wsp, wc, bv, hs, sloped: false, etop, E: Ei, ipr: true };
+  return true;
 }
 function box(g, x, y, z, sx, sy, sz, ax, az, col) {   // kvádr bez dna, osa A = (ax, az), y = spodek
   const bx = -az, bz = ax, hx = sx / 2, hz = sz / 2;
@@ -560,7 +683,7 @@ function bldMods(M, b, near) {
       if (pip(rings, mx + nx * 0.3, mz + nz * 0.3)) { nx = -nx; nz = -nz; }
       const ncell = Math.max(1, Math.round(L / wsp)), cw = L / ncell, sdi = (hs + k * 7 + ri * 131) & 3, s5 = (bv << 2) | sdi;
       // výška stěny (střecha nad stěnou: u štítu nejnižší v rozích), moduly jen pod ní
-      const wt = Math.min(minH(P, x0, z0), minH(P, x1, z1), minH(P, mx, mz)) + (flat ? atika : 0), ymax = Math.min(wt, ct);
+      const wt = I.etop ? I.etop[ri][k] : Math.min(minH(P, x0, z0), minH(P, x1, z1), minH(P, mx, mz)) + (flat ? atika : 0), ymax = Math.min(wt, ct);   // střecha IPR: nejnižší bod profilu hrany
       // vnitřní (konkávní) rohy: hluboké prvky (balkony, stříšky) nesmí zasahovat do sousední stěny
       const concA = pip(rings, x0 + (nx - tx) * 0.3, z0 + (nz - tz) * 0.3), concB = pip(rings, x1 + (nx + tx) * 0.3, z1 + (nz + tz) * 0.3);
       // zakrytí sousední budovou (společná zeď, blízký soused): výška střechy souseda před osou (0,5 a 1,4 m od líce)
@@ -665,6 +788,7 @@ async function opBld(m) {
   const sum = new Float32Array(OVR * OVR * 4), DRB = 256;
   const g1 = m.lev >= 1 ? new Geo(false) : null, g2 = m.lev >= 2 ? new Geo(true) : null;
   let tris = 0, skip = null;
+  const it = g2 && m.q !== 'low' ? await iprLoad(m.ipr) : null; for (const k in IPRST) IPRST[k] = 0;   // střechy IPR jen v plné LOD
   for (let i = 0; i < n; i++) {
     const rs = t.ringsOf(i), F = 150 + R.foot[i] * 0.1, E = F + R.eave[i] * 0.1, Rr = F + R.ridge[i] * 0.1;
     const rings = [];
@@ -680,7 +804,7 @@ async function opBld(m) {
     const rc = roofCol(R, i, fc, sl, hs >>> 3), lr = lin(rc[0]), lg = lin(rc[1]), lb = lin(rc[2]), bs = DRB / OVR;
     scanFill(rings, DRB, (row, a, b) => { for (let x = a; x <= b; x++) { const o = 4 * (((row / bs) | 0) * OVR + ((x / bs) | 0)); sum[o] += lr; sum[o + 1] += lg; sum[o + 2] += lb; sum[o + 3] += 1; } });
     if (SKIP.size && SKIP.has(R.kod[i])) { (skip || (skip = new Uint8Array(n)))[i] = 1; continue; }   // dominanta: kreslí ji model
-    if (g2) bldGeom(g2, true, rings, R, i, F, E, Rr, t);
+    if (g2) { const j = it ? it.find(R.kod[i]) : -1; bldGeom(g2, true, rings, R, i, F, E, Rr, t, j >= 0 ? { t: it, j, ox: it.ox - ox, oz: it.oz - oz } : null); }
     if (g1) {
       if (R.area[i] < 12 && !g2) continue;
       const rr = [];
@@ -698,7 +822,7 @@ async function opBld(m) {
   if (skip) tr.push(skip.buffer);
   const G1 = g1 && g1.out(tr), G2 = g2 && g2.out(tr);
   if (G1) tris += G1.idx.length / 3; if (G2) tris += G2.idx.length / 3;
-  return [{ n, rec, tel, xy, bb, ov, ringLen, ringEnd, g1: G1, g2: G2, tris, skip }, tr];
+  return [{ n, rec, tel, xy, bb, ov, ringLen, ringEnd, g1: G1, g2: G2, tris, skip, ipr: it ? Object.assign({}, IPRST) : null }, tr];
 }
 
 // ---------- OSM: plochy, silnice, tratě, voda, mosty, budovy navíc ----------
@@ -1081,7 +1205,7 @@ async function opTrees(m) {
 }
 
 // ---------- bitevní výřez (36-mapa2): data pro simulaci a geometrie budov jedním voláním ----------
-// m = {cx, cz, half, q, ter:[{tx,tz,url}] (L3), bld:[{tx,tz,url}], osm:[{tx,tz,url}], trees:[{tx,tz,ipr,osm,areas,ter}]}
+// m = {cx, cz, half, q, ter:[{tx,tz,url}] (L3), bld:[{tx,tz,url,ipr}] (ipr = střechy IPR nebo null), osm:[{tx,tz,url}], trees:[{tx,tz,ipr,osm,areas,ter}]}
 // Vše v lokálních souřadnicích bitvy (svět − (cx, cz)), střed a polovina jsou násobky 2 m, takže mřížka výšek leží přesně na vzorcích DMR 5G.
 // Výsledek nemá žádnou náhodu: geometrie budov stejná jako v Mapě Prahy (bldGeom), záznamy RÚIAN, OSM prvky a stromy jen z dat a hashů.
 const PICK = ['kod', 'vyuziti', 'podlazi', 'konstrukce', 'rok', 'byty', 'vytah', 'zastavena', 'area', 'foot', 'eave', 'ridge', 'roof', 'slope', 'hsrc', 'typ_so', 'flags', 'terr_range'];
@@ -1113,8 +1237,14 @@ async function opBattle(m) {
   // --- budovy RÚIAN: záznamy, půdorysy a geometrie (indexovaná, rozsahy vrcholů a trojúhelníků po budovách)
   const full = m.q !== 'low', g = new Geo(true), bskip = new Set(m.skip || []);   // dominanty ve výřezu: záznam zůstává (simulace), geometrii kreslí model
   const rec = {}; for (const k of PICK) rec[k] = [];
-  const tel = [], cxs = [], czs = [], rOff = [0], rLen = [], xy = [], vr = [], trr = [], synA = [], mbl = [];
+  const tel = [], cxs = [], czs = [], rOff = [0], rLen = [], xy = [], vr = [], trr = [], synA = [], ipA = [], mbl = [];
   const blds = await Promise.all(m.bld.map(t => fetchDec(t.url, b => G.PPBuildingsDecode.decodeTile(b)).catch(() => null)));
+  // střechy IPR (jen plná LOD, URL posílá hlavní vlákno jen na mid/high): kód RÚIAN → dlaždice a index (budova může být v sousední dlaždici IPR)
+  const it0 = performance.now(); for (const k in IPRST) IPRST[k] = 0;
+  const iprs = full ? await Promise.all(m.bld.map(t => iprLoad(t.ipr))) : [], IPK = new Map();
+  iprs.forEach((it, ti) => { if (it) for (let j = 0; j < it.n; j++) IPK.set(it.kod[j], j + 1e6 * ti); });
+  const iprLoadMs = Math.round(performance.now() - it0);
+  let iprMs = 0;
   for (const t of blds) {
     if (!t) continue;
     const R = t.rec, ox = t.tx * T, oz = t.tz * T, dx = ox - cx, dz = oz - cz;
@@ -1129,9 +1259,13 @@ async function opBattle(m) {
       const F = 150 + R.foot[i] * 0.1, E = F + R.eave[i] * 0.1, Rr = F + R.ridge[i] * 0.1;
       const v0 = g.nv, t0 = g.i.n / 3;
       LASTSYN = false; LASTINFO = null;
-      if (!bskip.has(R.kod[i])) bldGeom(g, full, rings, R, i, F, E, Rr, t);
-      if (full && LASTINFO) mbl.push({ idx: tel.length, rings, dx, dz, F, E, info: LASTINFO, rok: R.rok[i] });
-      synA.push(LASTSYN ? 1 : 0);
+      let ip = null;
+      if (IPK.size && !bskip.has(R.kod[i])) { const q = IPK.get(R.kod[i]); if (q !== undefined) { const it = iprs[Math.floor(q / 1e6)]; ip = { t: it, j: q % 1e6, ox: it.ox - ox, oz: it.oz - oz }; } }
+      const ib0 = ip ? performance.now() : 0;
+      if (!bskip.has(R.kod[i])) bldGeom(g, full, rings, R, i, F, E, Rr, t, ip);
+      if (ip) iprMs += performance.now() - ib0;
+      if (full && LASTINFO) mbl.push({ idx: tel.length, rings, dx, dz, F, E: LASTINFO.E !== undefined ? LASTINFO.E : E, info: LASTINFO, rok: R.rok[i] });
+      synA.push(LASTSYN ? 1 : 0); ipA.push(LASTIPR ? 1 : 0); LASTIPR = false;
       const pa = g.p.a; for (let v = v0; v < g.nv; v++) { pa[3 * v] += dx; pa[3 * v + 2] += dz; }
       vr.push(v0, g.nv); trr.push(t0, g.i.n / 3);
       for (const k of PICK) rec[k].push(R[k][i]);
@@ -1174,9 +1308,9 @@ async function opBattle(m) {
     const ab = y - go.fac[4 * v + 3]; base[v] = ab > 9 ? 9 : ab < -3 ? -3 : ab;
   }
   const B = { n: tel.length, tel, cx: new Float64Array(cxs), cz: new Float64Array(czs), rOff: new Uint32Array(rOff), rLen: new Uint32Array(rLen), xy: new Float64Array(xy),
-    props: Object.assign({}, ROOFCNT), mod: mods, modst: MODST, vr: new Uint32Array(vr), tr: new Uint32Array(trr), syn: new Uint8Array(synA), rec: {}, pos: go.pos, nrm: go.nrm, idx: go.idx, col, uv, fac, base, nv };
+    props: Object.assign({}, ROOFCNT), ipr: Object.assign({ tiles: iprs.filter(Boolean).length, ms: Math.round(iprMs), loadMs: iprLoadMs }, IPRST), mod: mods, modst: MODST, vr: new Uint32Array(vr), tr: new Uint32Array(trr), syn: new Uint8Array(synA), ipB: new Uint8Array(ipA), rec: {}, pos: go.pos, nrm: go.nrm, idx: go.idx, col, uv, fac, base, nv };
   for (const k of PICK) { B.rec[k] = Float64Array.from(rec[k]); tr.push(B.rec[k].buffer); }
-  tr.push(B.cx.buffer, B.cz.buffer, B.rOff.buffer, B.rLen.buffer, B.xy.buffer, B.vr.buffer, B.tr.buffer, col.buffer, uv.buffer, fac.buffer, base.buffer, B.syn.buffer);
+  tr.push(B.cx.buffer, B.cz.buffer, B.rOff.buffer, B.rLen.buffer, B.xy.buffer, B.vr.buffer, B.tr.buffer, col.buffer, uv.buffer, fac.buffer, base.buffer, B.syn.buffer, B.ipB.buffer);
   // --- OSM: silnice, tratě, potoky, plochy, voda, popisky (prvky přes hranu dlaždice jsou v každé dlaždici zvlášť)
   const osm = await Promise.all(m.osm.map(t => fetchDec(t.url, b => G.PPVectorDecode.decodeTile(b)).catch(() => null)));
   const roads = [], rails = [], wways = [], areas = [], water = [], poi = [];
